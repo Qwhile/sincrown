@@ -1,0 +1,11 @@
+.gradle/
+build/
+runs/
+run/
+.venv/
+__pycache__/
+*.py[cod]
+.idea/
+*.iml
+.vscode/
+out/

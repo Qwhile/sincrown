@@ -1,0 +1,19 @@
+{
+  "name": "Altar Trials",
+  "category": "sincrown:overload",
+  "icon": "sincrown:rift_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:rift_shard",
+      "title": "A Visitor",
+      "text": "Learn Awakening. Leave three blocks clear over the altar. Outside Peaceful, use an amethyst shard on the core. Kill the visitor for 2–3 Rift Shards."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Sovereign",
+      "text": "Use four Rift Shards on the altar. Retreat five blocks from the ring.$(br2)This optional fight gives a mark and core. Buy the final skill after all branches and 1100 karma. Only the Sanctum advances the world."
+    }
+  ]
+}

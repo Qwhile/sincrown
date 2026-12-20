@@ -1,0 +1,4 @@
+{
+  "type":"minecraft:crafting_shaped","category":"building","pattern":["S","S"],
+  "key":{"S":{"item":"sincrown:mirror_stone_bricks"}},"result":{"id":"sincrown:mirror_pillar","count":2}
+}

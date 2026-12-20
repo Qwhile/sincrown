@@ -1,0 +1,104 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+group = 'com.sincrown'
+version = mod_version
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.theillusivec4.top/' } }
+        filter { includeGroup 'top.theillusivec4.curios' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
+        filter { includeGroup 'software.bernie.geckolib' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.blamejared.com/' } }
+        filter { includeGroup 'vazkii.patchouli' }
+    }
+    mavenCentral()
+}
+
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations.gameTestImplementation.extendsFrom(configurations.implementation)
+
+neoForge {
+    version = neo_version
+    addModdingDependenciesTo sourceSets.gameTest
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gameTest
+            gameDirectory = file('build/gameTestServer')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'minecraft'
+        }
+    }
+    mods {
+        sincrown {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+}
+
+def venvPython = file(System.getProperty('os.name').startsWith('Windows') ?
+        '.venv/Scripts/python.exe' : '.venv/bin/python')
+def python = providers.gradleProperty('pythonExecutable').getOrElse(
+        venvPython.isFile() ? venvPython.absolutePath : 'python')
+
+tasks.register('generateAssets', Exec) {
+    group = 'build'
+    description = 'Generate SinCrown resources, render review sheets and test the exporters.'
+    commandLine python, 'tools/build_assets.py', '--self-test'
+}
+
+tasks.register('verifyAssets', Exec) {
+    group = 'verification'
+    description = 'Check release resources, progression, sound streams, translations and the packaged mod.'
+    dependsOn tasks.named('jar')
+    commandLine python, 'tools/verify_assets.py'
+    doFirst {
+        args '--jar', tasks.named('jar').get().archiveFile.get().asFile.absolutePath
+    }
+    mustRunAfter 'generateAssets'
+}
+
+processResources.mustRunAfter 'generateAssets'
+tasks.named('runGameTestServer') {
+    doFirst {
+        def props = file('build/gameTestServer/server.properties')
+        props.parentFile.mkdirs()
+        if (!props.exists()) props.text = '# Use the GameTest server defaults.\n'
+    }
+}
+check.dependsOn gameTestClasses, 'verifyAssets'
+
+dependencies {
+    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version}"
+    implementation "vazkii.patchouli:Patchouli:${patchouli_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+processResources {
+    def metadata = [mod_version: project.version.toString()]
+    filteringCharset = 'UTF-8'
+    inputs.properties(metadata)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(metadata) }
+}

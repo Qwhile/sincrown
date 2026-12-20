@@ -1,0 +1,20 @@
+{
+  "name": "追寻三座哨塔",
+  "category": "sincrown:rift",
+  "icon": "sincrown:shattered_mirror_core",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:shattered_mirror_core",
+      "title": "碎镜哨塔",
+      "text": "从破损尖顶下的门洞进入。沿塔心黑石梯转两圈，别在中层窗口离开。最高露台中央的箱子必有一枚裂镜之核。$(br2)找三座未开过箱的哨塔。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_summon_altar",
+      "title": "万镜圣殿",
+      "text": "把三枚裂镜之核交给一人叠在同一格。找一座带环形断拱的圆台，辨认中央的万镜召唤台。$(br2)全队只需献一次。先读$(l:sincrown:duel)三阶段攻略$()再动手。"
+    }
+  ]
+}

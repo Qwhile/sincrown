@@ -1,0 +1,39 @@
+{
+  "name": "Shard Workshop",
+  "category": "sincrown:rift",
+  "icon": "sincrown:shardblade_of_envy",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:shardblade_of_envy",
+      "title": "The Shardblade",
+      "text": "The blade marks on hit. Use it to detonate and store 5 energy per mark. At 100, the next detonation spends it for 8 bonus damage. Start with an iron sword."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:shardblade_of_envy"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mask_of_hollow_envy",
+      "title": "Hollow Mask",
+      "text": "Equip the mask in your Sin Relic slot. Peering Eye reaches 24 blocks and shows shields. Stolen boons last up to 16s. Use either recipe."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:mask_from_plates",
+      "recipe2": "sincrown:mask_of_hollow_envy"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Smithing Table",
+      "text": "Left to right: shard, diamond sword, amethyst shard. The blade keeps its name and enchantments.$(br2)After victory, use Envy Core, blade, shard to fill energy. Tower cores are for the Sanctum."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:forge_shardblade",
+      "recipe2": "sincrown:charge_shardblade"
+    }
+  ]
+}

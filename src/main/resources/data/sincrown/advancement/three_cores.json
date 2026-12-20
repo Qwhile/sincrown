@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:shattered_mirror_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.three_cores.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.three_cores.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:enter_rift",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sincrown:shattered_mirror_core",
+            "count": {
+              "min": 3
+            }
+          }
+        ]
+      }
+    }
+  }
+}

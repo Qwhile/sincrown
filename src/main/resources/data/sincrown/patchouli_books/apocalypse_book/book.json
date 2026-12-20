@@ -1,0 +1,13 @@
+{
+  "name": "book.sincrown.name",
+  "subtitle": "book.sincrown.subtitle",
+  "landing_text": "book.sincrown.landing",
+  "version": "1",
+  "model": "sincrown:apocalypse_book",
+  "use_resource_pack": true,
+  "use_blocky_font": true,
+  "show_progress": false,
+  "link_color": "0F5C42",
+  "link_hover_color": "5A2C82",
+  "header_color": "462B1B"
+}

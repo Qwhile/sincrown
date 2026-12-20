@@ -1,0 +1,34 @@
+{
+  "name": "Two Hunters",
+  "category": "sincrown:rift",
+  "icon": "sincrown:hollow_mirror_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:hollow_stalker",
+      "scale": 0.88,
+      "name": "Hollow Stalker",
+      "text": "It copies a dash or shot. Strafe after firing."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:mirror_sentinel",
+      "scale": 0.78,
+      "name": "Mirror Sentinel",
+      "text": "It reflects arrows. Flank, strip three armour or shatter."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:hollow_mirror_shard",
+      "title": "Hollow Shards",
+      "text": "Stalkers drop 1–3 shards. Save four for the blade and three for the mask. The blade and obsidian mask also accept Rift Shards from the altar."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_plate",
+      "title": "Mirror Plates",
+      "text": "Sentinels drop 1–2 plates. Two plates, three Hollow Mirror Shards and one gold ingot make a mask without obsidian. See the $(l:sincrown:forge)workshop$()."
+    }
+  ]
+}

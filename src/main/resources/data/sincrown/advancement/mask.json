@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:mask_of_hollow_envy"
+    },
+    "title": {
+      "translate": "advancement.sincrown.mask.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.mask.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:enter_rift",
+  "criteria": {
+    "mask_from_plates": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:mask_from_plates"
+      }
+    },
+    "mask_of_hollow_envy": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:mask_of_hollow_envy"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "mask_from_plates",
+      "mask_of_hollow_envy"
+    ]
+  ]
+}

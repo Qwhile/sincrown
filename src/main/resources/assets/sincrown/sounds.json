@@ -1,0 +1,194 @@
+{
+  "mirror_cast": {
+    "subtitle": "subtitles.sincrown.mirror_cast",
+    "sounds": [
+      "sincrown:mirror_cast"
+    ]
+  },
+  "resonance": {
+    "subtitle": "subtitles.sincrown.resonance",
+    "sounds": [
+      "sincrown:resonance"
+    ]
+  },
+  "altar_awaken": {
+    "subtitle": "subtitles.sincrown.altar_awaken",
+    "sounds": [
+      "sincrown:altar_awaken"
+    ]
+  },
+  "altar_pedestal_place": {
+    "subtitle": "subtitles.sincrown.altar_pedestal_place",
+    "sounds": [
+      "sincrown:altar_pedestal_place"
+    ]
+  },
+  "ui_skill_unlock": {
+    "subtitle": "subtitles.sincrown.ui_skill_unlock",
+    "sounds": [
+      "sincrown:ui_skill_unlock"
+    ]
+  },
+  "ui_click": {
+    "subtitle": "subtitles.sincrown.ui_click",
+    "sounds": [
+      "sincrown:ui_click"
+    ]
+  },
+  "envy_steal": {
+    "subtitle": "subtitles.sincrown.envy_steal",
+    "sounds": [
+      "sincrown:envy_steal"
+    ]
+  },
+  "envy_mirror_shatter": {
+    "subtitle": "subtitles.sincrown.envy_mirror_shatter",
+    "sounds": [
+      "sincrown:envy_mirror_shatter"
+    ]
+  },
+  "envy_shadow_swap": {
+    "subtitle": "subtitles.sincrown.envy_shadow_swap",
+    "sounds": [
+      "sincrown:envy_shadow_swap"
+    ]
+  },
+  "envy_overload_warn": {
+    "subtitle": "subtitles.sincrown.envy_overload_warn",
+    "sounds": [
+      "sincrown:envy_overload_warn"
+    ]
+  },
+  "envy_overload_burst": {
+    "subtitle": "subtitles.sincrown.envy_overload_burst",
+    "sounds": [
+      "sincrown:envy_overload_burst"
+    ]
+  },
+  "envy_ultimate": {
+    "subtitle": "subtitles.sincrown.envy_ultimate",
+    "sounds": [
+      "sincrown:envy_ultimate"
+    ]
+  },
+  "envy_resonance": {
+    "subtitle": "subtitles.sincrown.envy_resonance",
+    "sounds": [
+      "sincrown:envy_resonance"
+    ]
+  },
+  "portal_open": {
+    "subtitle": "subtitles.sincrown.portal_open",
+    "sounds": [
+      "sincrown:portal_open"
+    ]
+  },
+  "portal_travel": {
+    "subtitle": "subtitles.sincrown.portal_travel",
+    "sounds": [
+      "sincrown:portal_travel"
+    ]
+  },
+  "mirror_ambient": {
+    "subtitle": "subtitles.sincrown.mirror_ambient",
+    "sounds": [
+      "sincrown:mirror_ambient"
+    ]
+  },
+  "hollow_stalker_idle": {
+    "subtitle": "subtitles.sincrown.hollow_stalker_idle",
+    "sounds": [
+      "sincrown:hollow_stalker_idle"
+    ]
+  },
+  "hollow_stalker_attack": {
+    "subtitle": "subtitles.sincrown.hollow_stalker_attack",
+    "sounds": [
+      "sincrown:hollow_stalker_attack"
+    ]
+  },
+  "hollow_stalker_hurt": {
+    "subtitle": "subtitles.sincrown.hollow_stalker_hurt",
+    "sounds": [
+      "sincrown:hollow_stalker_hurt"
+    ]
+  },
+  "hollow_stalker_death": {
+    "subtitle": "subtitles.sincrown.hollow_stalker_death",
+    "sounds": [
+      "sincrown:hollow_stalker_death"
+    ]
+  },
+  "mirror_sentinel_idle": {
+    "subtitle": "subtitles.sincrown.mirror_sentinel_idle",
+    "sounds": [
+      "sincrown:mirror_sentinel_idle"
+    ]
+  },
+  "mirror_sentinel_hurt": {
+    "subtitle": "subtitles.sincrown.mirror_sentinel_hurt",
+    "sounds": [
+      "sincrown:mirror_sentinel_hurt"
+    ]
+  },
+  "mirror_sentinel_shield_bash": {
+    "subtitle": "subtitles.sincrown.mirror_sentinel_shield_bash",
+    "sounds": [
+      "sincrown:mirror_sentinel_shield_bash"
+    ]
+  },
+  "mirror_sentinel_halberd_sweep": {
+    "subtitle": "subtitles.sincrown.mirror_sentinel_halberd_sweep",
+    "sounds": [
+      "sincrown:mirror_sentinel_halberd_sweep"
+    ]
+  },
+  "mirror_sentinel_death": {
+    "subtitle": "subtitles.sincrown.mirror_sentinel_death",
+    "sounds": [
+      "sincrown:mirror_sentinel_death"
+    ]
+  },
+  "boss_summon": {
+    "subtitle": "subtitles.sincrown.boss_summon",
+    "sounds": [
+      "sincrown:boss_summon"
+    ]
+  },
+  "boss_slash": {
+    "subtitle": "subtitles.sincrown.boss_slash",
+    "sounds": [
+      "sincrown:boss_slash"
+    ]
+  },
+  "boss_mirror_retreat": {
+    "subtitle": "subtitles.sincrown.boss_mirror_retreat",
+    "sounds": [
+      "sincrown:boss_mirror_retreat"
+    ]
+  },
+  "boss_collapse_charge": {
+    "subtitle": "subtitles.sincrown.boss_collapse_charge",
+    "sounds": [
+      "sincrown:boss_collapse_charge"
+    ]
+  },
+  "boss_collapse_boom": {
+    "subtitle": "subtitles.sincrown.boss_collapse_boom",
+    "sounds": [
+      "sincrown:boss_collapse_boom"
+    ]
+  },
+  "boss_stagger": {
+    "subtitle": "subtitles.sincrown.boss_stagger",
+    "sounds": [
+      "sincrown:boss_stagger"
+    ]
+  },
+  "boss_death": {
+    "subtitle": "subtitles.sincrown.boss_death",
+    "sounds": [
+      "sincrown:boss_death"
+    ]
+  }
+}

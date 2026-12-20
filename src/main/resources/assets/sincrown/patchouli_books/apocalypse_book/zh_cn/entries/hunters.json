@@ -1,0 +1,34 @@
+{
+  "name": "两种猎手",
+  "category": "sincrown:rift",
+  "icon": "sincrown:hollow_mirror_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:hollow_stalker",
+      "scale": 0.88,
+      "name": "空壳潜行者",
+      "text": "会模仿冲刺或射击。出箭后立即横移！"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:mirror_sentinel",
+      "scale": 0.78,
+      "name": "镜面卫士",
+      "text": "正面弹箭。绕背、破甲三层或引爆印记。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:hollow_mirror_shard",
+      "title": "空壳镜片",
+      "text": "空壳潜行者掉落 1～3 枚空壳镜片。攒四枚给双刃，再攒三枚做假面。$(br2)双刃与黑曜石假面也能用祭坛试炼的倒影裂隙碎片。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_plate",
+      "title": "镜面甲片",
+      "text": "镜面卫士掉落 1～2 枚甲片。没有黑曜石时，用两枚甲片、三枚空壳镜片和金锭制作假面。$(br2)详见$(l:sincrown:forge)碎镜工坊$()。"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:sin_altar"
+    },
+    "title": {
+      "translate": "advancement.sincrown.root.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "background": "sincrown:textures/block/mirror_stone_bricks.png"
+  },
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "patchouli:guide_book",
+            "components": {
+              "patchouli:book": "sincrown:apocalypse_book"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

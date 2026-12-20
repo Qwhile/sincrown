@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:add",
+  "argument1": {"type":"minecraft:noise","noise":"sincrown:rift_shards","xz_scale":1.18,"y_scale":1.35},
+  "argument2": {
+    "type":"minecraft:min",
+    "argument1":{"type":"minecraft:y_clamped_gradient","from_y":32,"to_y":56,"from_value":-1.9,"to_value":0.06},
+    "argument2":{"type":"minecraft:y_clamped_gradient","from_y":56,"to_y":66,"from_value":0.06,"to_value":-0.96}
+  }
+}

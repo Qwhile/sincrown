@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["DGD", " D ", "DDD"],
+  "key": {
+    "G": {"item": "minecraft:gold_ingot"},
+    "D": {"item": "minecraft:cobbled_deepslate"}
+  },
+  "result": {"id": "sincrown:ritual_pedestal", "count": 4}
+}

@@ -1,0 +1,91 @@
+package com.sincrown.data;
+
+import com.sincrown.sin.SinType;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.HashMap;
+import java.util.UUID;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+public final class SinWorldData extends SavedData {
+    private static final Factory<SinWorldData> FACTORY = new Factory<>(SinWorldData::new, SinWorldData::load);
+    private final EnumSet<SinType> cleared = EnumSet.noneOf(SinType.class);
+    private final HashMap<UUID, Integer> pendingEnvy = new HashMap<>();
+    private int override;
+
+    public static SinWorldData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "sincrown_world");
+    }
+
+    public List<SinType> cleared() {
+        return List.copyOf(cleared);
+    }
+
+    /** Count individual victories, including a contributor who died or disconnected before the last hit. */
+    public void reserveEnvy(UUID player) {
+        pendingEnvy.merge(player, 1, Integer::sum);
+        setDirty();
+    }
+
+    public int claimEnvy(UUID player) {
+        Integer count = pendingEnvy.remove(player);
+        if (count == null) return 0;
+        setDirty();
+        return count;
+    }
+
+    public boolean complete(SinType sin) {
+        if (sin == SinType.PRIDE || !cleared.add(sin)) return false;
+        override = 0;
+        setDirty();
+        return true;
+    }
+
+    public int tier() {
+        return override == 0 ? Math.min(6, 1 + cleared.size()) : override;
+    }
+
+    public void setTier(int tier) {
+        if (tier < 1 || tier > 6) throw new IllegalArgumentException("Sin Tier: " + tier);
+        override = tier;
+        setDirty();
+    }
+
+    public int prideStage() {
+        return cleared.size() / 2;
+    }
+
+    public int markSlots(SinType main) {
+        return 3 + (main == SinType.PRIDE ? prideStage() : 0);
+    }
+
+    public double markMultiplier(SinType main) {
+        return main == SinType.PRIDE ? 1 + 0.1 * prideStage() : 1;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.put("cleared", SinType.CODEC.listOf().encodeStart(NbtOps.INSTANCE, cleared()).getOrThrow());
+        tag.putInt("tier_override", override);
+        var pending = new CompoundTag();
+        pendingEnvy.forEach((id, count) -> pending.putInt(id.toString(), count));
+        tag.put("envy_rewards", pending);
+        return tag;
+    }
+
+    public static SinWorldData load(CompoundTag tag, HolderLookup.Provider registries) {
+        var data = new SinWorldData();
+        if (tag.contains("cleared")) {
+            data.cleared.addAll(SinType.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("cleared")).getOrThrow());
+            data.cleared.remove(SinType.PRIDE);
+        }
+        data.override = Math.clamp(tag.getInt("tier_override"), 0, 6);
+        var pending = tag.getCompound("envy_rewards");
+        for (String id : pending.getAllKeys()) data.pendingEnvy.put(UUID.fromString(id), pending.getInt(id));
+        return data;
+    }
+}

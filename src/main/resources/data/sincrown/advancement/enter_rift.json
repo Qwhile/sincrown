@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:mirror_rift_key"
+    },
+    "title": {
+      "translate": "advancement.sincrown.enter_rift.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.enter_rift.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "sincrown:mirror_rift"
+      }
+    }
+  }
+}

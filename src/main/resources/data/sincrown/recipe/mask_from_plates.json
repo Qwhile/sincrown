@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["SGS", "P P", " S "],
+  "key": {
+    "S": {"item": "sincrown:hollow_mirror_shard"},
+    "P": {"item": "sincrown:mirror_plate"},
+    "G": {"item": "minecraft:gold_ingot"}
+  },
+  "result": {"id": "sincrown:mask_of_hollow_envy"}
+}

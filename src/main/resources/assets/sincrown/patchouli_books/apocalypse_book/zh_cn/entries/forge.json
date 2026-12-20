@@ -1,0 +1,39 @@
+{
+  "name": "碎镜工坊",
+  "category": "sincrown:rift",
+  "icon": "sincrown:shardblade_of_envy",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:shardblade_of_envy",
+      "title": "碎镜双刃",
+      "text": "双刃能自行叠印。右键引爆，每层储存 5 点精粹。充满 100 后，下次右键引爆消耗能量，追加 8 点伤害。$(br2)无需钻石，铁剑就能起步。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:shardblade_of_envy"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mask_of_hollow_envy",
+      "title": "裂面假面",
+      "text": "将假面放入饰品栏的圣遗物槽。窥视之眼扩大到 24 格，还会显示目标护盾。窃取的增益最长可留 16 秒。$(br2)两种配方任选其一。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:mask_from_plates",
+      "recipe2": "sincrown:mask_of_hollow_envy"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "锻造台",
+      "text": "锻造台从左到右放镜片、钻石剑、紫水晶碎片，保留剑名与附魔。$(br2)胜利后，依次放入嫉妒核心、双刃、镜片，将双刃充至 100。$(br2)别拿哨塔里的裂镜之核充能，它是召唤信物。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:forge_shardblade",
+      "recipe2": "sincrown:charge_shardblade"
+    }
+  ]
+}

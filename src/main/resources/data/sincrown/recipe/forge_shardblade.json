@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {"tag":"sincrown:mirror_shards"},
+  "base": {"item":"minecraft:diamond_sword"},
+  "addition": {"item":"minecraft:amethyst_shard"},
+  "result": {"id":"sincrown:shardblade_of_envy"}
+}

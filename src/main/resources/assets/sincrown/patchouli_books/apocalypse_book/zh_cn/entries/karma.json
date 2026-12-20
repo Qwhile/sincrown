@@ -1,0 +1,29 @@
+{
+  "name": "业力与副罪印记",
+  "category": "sincrown:origin",
+  "icon": "minecraft:echo_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "镜里的刻度",
+      "text": "击杀生命上限或护甲高于你的生物能积累更多业力。连续猎杀同种弱敌只会降低业力收益，最低一成，停猎后恢复。$(br2)每首次跨过整百刻度得 1 技能点。二、三阶分别需要 100、200 业力。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_envy",
+      "title": "印记与槽位",
+      "text": "饰品栏能容纳三枚副罪印记和一件圣遗物。技能树右侧记录你获得过的印记，死亡也不会抹去。$(br2)要激活被动，仍需将实物戴入对应槽位。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "双向共鸣",
+      "text": "攻击留下 6 秒原罪标记。另一途径或同一计分板队伍的另一位旅人命中同一目标时，双方各得 1 业力、回复 1 点生命。标记者需在目标 64 格内。$(br2)没有组队也可以共同挑战圣殿。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "第一场狩猎",
+      "text": "用起始点学会嫉妒觉醒，战斗中窃取并造成伤害也能积业。攒够 100 后按 $(k:key.sincrown.tree) 学窥视之眼。$(br2)再选$(l:sincrown:envy)一条支线$()，或先备好$(l:sincrown:mirror_rift)钥匙和门框$()。圣殿胜利可直达四阶。"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {"item":"sincrown:envy_core"},
+  "base": {"item":"sincrown:shardblade_of_envy"},
+  "addition": {"tag":"sincrown:mirror_shards"},
+  "result": {"id":"sincrown:shardblade_of_envy", "components":{"sincrown:mirror_energy":100}}
+}

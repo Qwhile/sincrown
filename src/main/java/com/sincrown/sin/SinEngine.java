@@ -1,0 +1,80 @@
+package com.sincrown.sin;
+
+import com.sincrown.data.SinData;
+import com.sincrown.data.SinSlots;
+import com.sincrown.data.SinWorldData;
+import com.sincrown.envy.EnvyCombat;
+import com.sincrown.network.SinNetwork;
+import com.sincrown.skill.SkillActions;
+import com.sincrown.skill.SkillNode;
+import com.sincrown.skill.SkillTrees;
+import java.util.function.UnaryOperator;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Server-thread entry points shared by packets, combat events and operator commands. */
+public final class SinEngine {
+    private SinEngine() {}
+
+    private static boolean ready(ServerPlayer player) {
+        return !player.level().isClientSide && player.isAlive() && !player.isSpectator() && !player.isRemoved();
+    }
+
+    public static boolean update(ServerPlayer player, UnaryOperator<SinData> operation) {
+        if (player.level().isClientSide || !player.server.isSameThread()) return false;
+        var before = player.getData(SinData.PLAYER);
+        var after = operation.apply(before);
+        if (before.equals(after)) return false;
+        player.setData(SinData.PLAYER, after);
+        if (!before.main().equals(after.main())) SinSlots.refresh(player);
+        SinNetwork.player(player);
+        return true;
+    }
+
+    public static boolean select(ServerPlayer player, SinType sin) {
+        return ready(player) && SinPath.get(sin).implemented() && update(player, data -> data.select(sin));
+    }
+
+    public static void karma(ServerPlayer player, SinType sin, int amount, boolean relative) {
+        update(player, data -> {
+            var path = data.paths().get(sin);
+            return data.update(sin, path.withKarma(relative ? (long) path.karma() + amount : amount));
+        });
+    }
+
+    public static boolean unlock(ServerPlayer player, SinType sin, String id) {
+        if (!ready(player) || !SinPath.get(sin).implemented()) return false;
+        var node = SkillTrees.get(sin).get(id);
+        if (node == null) return false;
+        return update(player, data -> data.main().orElse(null) == sin && data.eligible(sin, node)
+                ? data.update(sin, data.paths().get(sin).unlock(node)) : data);
+    }
+
+    public static boolean cast(ServerPlayer player, int slot) {
+        if (!ready(player) || slot < 1 || slot > SkillNode.MAX_SLOTS) return false;
+        var data = player.getData(SinData.PLAYER);
+        var sin = data.main().orElse(null);
+        if (sin == null || !SinPath.get(sin).implemented()) return false;
+        var path = data.paths().get(sin);
+        var id = path.activeSlots().get(Integer.toString(slot));
+        if (id == null) return false;
+        var node = SkillTrees.get(sin).get(id);
+        long now = player.server.overworld().getGameTime();
+        if (!data.eligible(sin, node)) return false;
+        if (sin == SinType.ENVY && id.equals("envy_phantom") && EnvyCombat.hasMirror(player))
+            return path.canCast(node, slot, Long.MAX_VALUE) && EnvyCombat.swap(player);
+        if (!path.canCast(node, slot, now)) return false;
+        Runnable action = SkillActions.prepare(player, node.action());
+        if (action == null) return false;
+        // Commit before invoking effects so combat callbacks cannot bypass cooldown or lose rewards.
+        if (!update(player, current -> current.update(sin, path.startCooldown(node, now)))) return false;
+        action.run();
+        return true;
+    }
+
+    public static boolean completeDimension(MinecraftServer server, SinType sin) {
+        if (!server.isSameThread() || !SinWorldData.get(server).complete(sin)) return false;
+        SinNetwork.worldChanged(server);
+        return true;
+    }
+}

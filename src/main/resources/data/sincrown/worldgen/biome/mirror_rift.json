@@ -1,0 +1,15 @@
+{
+  "carvers": {}, "has_precipitation": false, "temperature": 0.5, "downfall": 0,
+  "effects": {
+    "fog_color": 997944, "sky_color": 997944, "water_color": 467995, "water_fog_color": 267540,
+    "ambient_sound": "sincrown:mirror_ambient",
+    "additions_sound": {"sound": "minecraft:block.amethyst_block.chime", "tick_chance": 0.002},
+    "particle": {"probability": 0.002, "options": {"type": "minecraft:glow"}}
+  },
+  "features": [[], [], [], [], [], [], [], [], [], ["sincrown:mirror_crystals"]],
+  "spawn_costs": {},
+  "spawners": {"monster": [
+    {"type":"sincrown:hollow_stalker","minCount":1,"maxCount":3,"weight":75},
+    {"type":"sincrown:mirror_sentinel","minCount":1,"maxCount":2,"weight":25}
+  ]}
+}

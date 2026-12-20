@@ -1,0 +1,43 @@
+{
+  "name": "三阶段攻略",
+  "category": "sincrown:sanctum",
+  "icon": "sincrown:mirror_summon_altar",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:faceless_mimic",
+      "scale": 0.78,
+      "name": "无面窃影",
+      "text": "不要盯着它的脸。看它手中的刃。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "召唤之前",
+      "text": "非和平难度下，持三枚裂镜之核右键万镜召唤台。世界位阶与台旁 48 格内人数影响战斗，适合 1～4 人。$(br2)开战前，每个人都选一根能跑到的粗镜柱。记住它的位置，最后一阶段会用上。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "一 · 映照决斗",
+      "text": "读出宿主的名字。魔君窃取增益并披上翠盾，击碎或抽空盾能令它短暂硬直。$(br2)宿主持弓、弩或三叉戟时，横移躲两轮箭雨。否则让开横扫，再闪跃劈。位阶三起，留意追加的直线剑气。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:envy_mirror",
+      "scale": 0.88,
+      "name": "二 · 四面楚歌",
+      "text": "65% 时停打本体。真镜有旋转翠环。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "十秒回流",
+      "text": "魔君退回中央，无敌并在 10 秒内回复至多 8% 最大生命。单人两面，双人三面，三到四人四面。$(br2)假镜召出失窃之影。集火唯一的翠环真镜，打断回血并清场。魔君接下来倒地 6 秒，承受 1.5 倍伤害。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_pillar",
+      "title": "三 · 镜界崩塌",
+      "text": "30% 时紫色风暴升起。光束亮起后有 3.5 秒躲到粗柱后，让它挡住魔君。看到「已遮蔽」就别动。$(br2)也可剥离一层新护甲或合力打掉 6.5% 最大生命来打断。"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+"""Single entry point for all shipping assets + optional isolated pipeline acceptance."""
+import argparse
+
+from art_pipeline.common import ASSETS, PREVIEWS, save_png
+from art_pipeline import altar, gothic, seals, envy, reflections, rift_mobs, structure_builder, rift_art, sanctum
+from art_pipeline.pixel_art import icon
+from art_pipeline.preview_renderer import sheet
+from audio_pipeline import sfx_builder
+from verify_assets import verify
+
+
+def build():
+    textures = []
+    for name in ("sin_relic", "sin_mark"):
+        path = ASSETS / "textures/slot" / f"{name}.png"
+        save_png(icon(name), path)
+        textures.append(path)
+    sheet(textures, PREVIEWS / "icons.png", columns=3)
+    altar.build()
+    seals.build()
+    gothic.build()
+    envy.build()
+    reflections.build()
+    rift_mobs.build()
+    sanctum.build()
+    structure_builder.build()
+    rift_art.build()
+    sfx_builder.build()
+    print("PASS release:", verify())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true", help="also run non-shipping asset fixtures")
+    if parser.parse_args().self_test:
+        from self_test import run
+        run()
+    build()

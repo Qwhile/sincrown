@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "minecraft:book"}, {"item": "minecraft:charcoal"}],
+  "result": {
+    "id": "patchouli:guide_book",
+    "components": {"patchouli:book": "sincrown:apocalypse_book"}
+  }
+}

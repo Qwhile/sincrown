@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "sincrown:item/hollow_mirror_shard"
+  }
+}

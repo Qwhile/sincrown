@@ -1,0 +1,44 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="sincrown"
+version="${mod_version}"
+displayName="SinCrown: Eclipse"
+description='''罪冕：蚀天 / SinCrown: Eclipse'''
+
+[[dependencies.sincrown]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.sincrown]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.265,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.sincrown]]
+modId="curios"
+type="required"
+versionRange="[9.6.1+1.21.1,10)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.sincrown]]
+modId="geckolib"
+type="required"
+versionRange="[4.9.6,5)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.sincrown]]
+modId="patchouli"
+type="required"
+versionRange="[1.21.1-93-NEOFORGE,1.21.2)"
+ordering="AFTER"
+side="BOTH"

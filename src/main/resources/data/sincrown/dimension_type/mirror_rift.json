@@ -1,0 +1,9 @@
+{
+  "ambient_light": 0.25, "bed_works": false, "coordinate_scale": 1.0,
+  "effects": "sincrown:mirror_rift", "fixed_time": 13500,
+  "has_ceiling": false, "has_raids": false, "has_skylight": false,
+  "height": 192, "logical_height": 192, "min_y": 0,
+  "infiniburn": "#minecraft:infiniburn_end",
+  "monster_spawn_block_light_limit": 7, "monster_spawn_light_level": 7,
+  "natural": false, "piglin_safe": false, "respawn_anchor_works": false, "ultrawarm": false
+}

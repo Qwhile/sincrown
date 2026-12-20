@@ -1,0 +1,751 @@
+"""Fail on broken SinCrown resource references; external namespaces belong to their mods."""
+import argparse
+import json
+import math
+import re
+import zipfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from art_pipeline.common import ASSETS, ROOT, read_json
+from art_pipeline.geo_builder import box_faces
+from audio_pipeline.sfx_builder import check_ogg
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def strict_json(path):
+    def unique(pairs):
+        result = {}
+        for name, value in pairs:
+            require(name not in result, f"duplicate JSON key: {name}")
+            result[name] = value
+        return result
+
+    def finite(value):
+        number = float(value)
+        require(math.isfinite(number), f"nonfinite JSON number: {value}")
+        return number
+
+    obj = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique,
+                     parse_constant=finite, parse_float=finite)
+    require(isinstance(obj, dict), "expected JSON object")
+    return obj
+
+
+def vector(values, length=3, integer=False):
+    return isinstance(values, list) and len(values) == length and all(
+        type(n) is int or (not integer and type(n) is float and math.isfinite(n)) for n in values)
+
+
+def check_geo(geo, texture, mask):
+    model = read_json(geo)
+    require(model["format_version"] == "1.12.0", "expected geometry 1.12.0")
+    geometry, = model["minecraft:geometry"]
+    desc = geometry["description"]
+    require(desc["identifier"] == f"geometry.sincrown.{geo.name.removesuffix('.geo.json')}", "wrong rig ID")
+    w, h = desc["texture_width"], desc["texture_height"]
+    require(w == h and w in (64, 128), "invalid entity resolution")
+    base, glow = [np.array(Image.open(p).convert("RGBA")) for p in (texture, mask)]
+    require(base.shape == glow.shape == (h, w, 4), "atlas/glow dimensions")
+    require(glow[:, :, 3].any(), "empty glow layer")
+    require(not np.any((glow[:, :, 3] != 0) & (base[:, :, 3] == 0)), "glow outside texture")
+    occupied = np.zeros((h, w), dtype=bool)
+    bones = geometry["bones"]
+    parents = {b["name"]: b.get("parent") for b in bones}
+    require(len(parents) == len(bones), "duplicate bone")
+    for bone in bones:
+        require(isinstance(bone["name"], str) and bone["name"] and vector(bone["pivot"]), "bad bone")
+        require("rotation" not in bone or vector(bone["rotation"]), "bad bone rotation")
+        name, visited = bone["name"], set()
+        while name is not None:
+            require(name in parents and name not in visited, f"missing or cyclic bone: {name}")
+            visited.add(name)
+            name = parents[name]
+        for cube in bone.get("cubes", ()):
+            require(vector(cube["origin"]) and vector(cube["size"], integer=True) and min(cube["size"]) > 0
+                    and vector(cube["uv"], 2, True), "bad cube geometry")
+            for key in ("rotation", "pivot"):
+                require(key not in cube or vector(cube[key]), f"invalid cube {key}")
+            for x, y, dx, dy in box_faces(cube["size"], cube["uv"]).values():
+                require(0 <= x < x+dx <= w and 0 <= y < y+dy <= h, "UV out of bounds")
+                region = occupied[y:y+dy, x:x+dx]
+                require(not region.any(), f"UV overlap at {x},{y}")
+                region[:] = True
+    require(occupied.any(), "empty geometry")
+    return set(parents)
+
+
+def check_animation(path, bones):
+    data = read_json(path)
+    require(data["format_version"] == "1.8.0" and data["animations"], "invalid animation")
+    for key, clip in data["animations"].items():
+        require(key.startswith("animation."+path.name.removesuffix(".animation.json")+"."),
+                f"wrong animation prefix: {key}")
+        require(type(clip["animation_length"]) in (float, int) and clip["animation_length"] > 0
+                and type(clip["loop"]) is bool and clip["bones"], "empty clip or bad duration/loop")
+        for name, tracks in clip["bones"].items():
+            require(name in bones and tracks, f"unknown or empty bone: {name}")
+            for key, frames in tracks.items():
+                require(key in ("rotation", "position", "scale"), f"unknown channel: {key}")
+                require(frames and len(set(map(float, frames))) == len(frames), "empty or duplicate frames")
+                for time, values in frames.items():
+                    require(0 <= float(time) <= clip["animation_length"], f"invalid time: {time}")
+                    require(vector(values), "bad keyframe")
+
+
+def strings(data):
+    if isinstance(data, dict):
+        for value in data.values():
+            yield from strings(value)
+    elif isinstance(data, list):
+        for value in data:
+            yield from strings(value)
+    elif isinstance(data, str):
+        yield data
+
+
+def check_tree(path, tree, actions):
+    nodes = tree["nodes"]
+    require(isinstance(nodes, list), "expected node list")
+    graph, positions, slots = {}, set(), set()
+    for node in nodes:
+        key = node["id"]
+        require(re.fullmatch("[a-z0-9_]{1,64}", key) and key not in graph, f"bad or duplicate node {key}")
+        require(re.fullmatch("[a-z0-9_]{1,64}", node["branch"]), f"{key}: invalid branch")
+        xy = (node["x"], node["y"])
+        require(all(type(p) is int and -2**31 <= p < 2**31 for p in xy) and xy not in positions,
+                f"{key}: invalid or overlapping coordinates")
+        positions.add(xy)
+        for attr, low, high in (("rank", 1, 4), ("karma", 0, 2**31-1), ("cost", 0, 1000000),
+                                ("slot", 0, 4), ("cooldown", 0, 72000)):
+            n = node.get(attr, 0) if attr in ("slot", "cooldown") else node[attr]
+            require(type(n) is int and low <= n <= high, f"{key}: invalid {attr}")
+        slot, action = node.get("slot", 0), node.get("action", "passive")
+        if slot:
+            require(slot not in slots and action in actions and node["cooldown"] > 0,
+                    f"{key}: conflicting slot, missing action or cooldown")
+            slots.add(slot)
+        else:
+            require(action == "passive", f"{key}: active skill without slot")
+        parents = node["prerequisites"]
+        require(isinstance(parents, list) and len(set(parents)) == len(parents), f"{key}: bad prerequisites")
+        graph[key] = parents
+        if path.stem == "envy":
+            require(node["icon"] == f"sincrown:textures/skill/{key}.png", f"{key}: wrong icon")
+    visited = set()
+
+    def visit(key, trail):
+        require(key in graph and key not in trail, f"unknown or cyclic prerequisite: {key}")
+        if key not in visited:
+            for parent in graph[key]:
+                visit(parent, trail | {key})
+            visited.add(key)
+
+    for key in graph:
+        visit(key, set())
+    if path.stem == "envy":
+        require(set(graph) == actions | {"envy_awakening", "peering_eye", "strip_armor", "misfortune",
+                                        "hatred", "catharsis", "rivalry", "last_reflection"},
+                "missing Envy implementation or mismatched skill ID")
+
+
+def check_jar(jar, resources):
+    with zipfile.ZipFile(jar) as archive:
+        entries = set(archive.namelist())
+        require(len(entries) == len(archive.namelist()) and archive.testzip() is None, "damaged or duplicate ZIP entries")
+        meta = "META-INF/neoforge.mods.toml"
+        require(meta in entries and b'${' not in archive.read(meta), "unexpanded mod metadata")
+        for file in resources.rglob("*"):
+            name = file.relative_to(resources).as_posix()
+            if file.is_file() and name != meta:
+                require(name in entries and archive.read(name) == file.read_bytes(), f"missing or stale JAR resource: {name}")
+        require({"com/sincrown/SinCrown.class", "com/sincrown/client/SinCrownClient.class"} <= entries,
+                "missing entrypoints")
+        require(not any(n.endswith(("Tests.class", ".py", ".java", ".log", "BookReview.class"))
+                        or n.startswith(("tools/", "com/sincrown/test/")) for n in entries), "non-release content in JAR")
+        for name in entries:
+            if name.endswith(".class") and not name.startswith("com/sincrown/client/"):
+                require(b"net/minecraft/client/" not in archive.read(name), f"client dependency in {name}")
+
+
+def verify(assets=ASSETS, java=ROOT / "src/main/java"):
+    errors = []
+    resources = assets.parents[1]
+    namespace = assets.name
+    parsed = {}
+    for path in sorted(resources.rglob("*")):
+        if path.suffix in (".json", ".mcmeta"):
+            try:
+                parsed[path] = strict_json(path)
+            except (OSError, ValueError) as exc:
+                errors.append(f"{path}: {exc}")
+
+    def check(path, action, *args):
+        try:
+            return action(*args)
+        except (ValueError, TypeError, OSError, RuntimeError, KeyError, IndexError, AttributeError, EOFError,
+                OverflowError, AssertionError) as exc:
+            errors.append(f"{path}: {exc}")
+            return None
+
+    def table(name):
+        path = assets / name
+        obj = parsed.get(path)
+        if not isinstance(obj, dict):
+            errors.append(f"{path}: missing or invalid object")
+            return {}
+        return obj
+
+    def local(ref):
+        domain, colon, name = ref.partition(":")
+        if not colon:
+            return ref
+        return name if domain == namespace else None
+
+    def need(path, origin):
+        if not path.is_file():
+            errors.append(f"{origin}: missing {path}")
+
+    def texture(ref, source):
+        name = local(ref)
+        if name is None or name.startswith("#"):
+            return
+        name = name.removeprefix("textures/").removesuffix(".png")
+        need(assets / "textures" / f"{name}.png", source)
+
+    en, zh = table("lang/en_us.json"), table("lang/zh_cn.json")
+    for key in sorted(en.keys() ^ zh.keys()):
+        errors.append(f"{'zh_cn' if key in en else 'en_us'}: missing key {key}")
+    for key in en.keys() & zh.keys():
+        if any(not isinstance(t, str) or not t.strip() or t == key
+               or re.search(r"\b(?:item|block|entity)\.sincrown\.", t) for t in (en[key], zh[key])):
+            errors.append(f"empty or untranslated value: {key}")
+            continue
+        if en[key].count("%s") != zh[key].count("%s"):
+            errors.append(f"translation arguments differ: {key}")
+    events = table("sounds.json")
+    files = set()
+
+    def event_check(value):
+        require(isinstance(value["sounds"], list) and value["sounds"], "expected nonempty sounds list")
+        for entry in value["sounds"]:
+            item = {"name": entry} if isinstance(entry, str) else entry
+            name = local(item["name"])
+            require(name and item["name"].startswith(namespace+":") and item.get("type", "file") == "file",
+                    f"expected a local Vorbis sample, got {item}")
+            files.add(assets / "sounds" / f"{name}.ogg")
+
+    for event, spec in events.items():
+        subtitle = spec.get("subtitle") if isinstance(spec, dict) else None
+        if subtitle != f"subtitles.{namespace}.{event}" or subtitle not in en or subtitle not in zh:
+            errors.append(f"sounds.json/{event}: missing or untranslated subtitle {subtitle}")
+        check("sounds.json/" + event, event_check, spec)
+    for sound in sorted(files):
+        check(sound, check_ogg, sound)
+    for sound in set(assets.rglob("*.ogg")) - files:
+        errors.append(f"unregistered audio: {sound}")
+
+    def check_png(path):
+        with Image.open(path) as image:
+            require(image.format == "PNG", "expected PNG")
+            image.load()
+            require(image.convert("RGBA").getchannel("A").getbbox(), "fully transparent image")
+            meta = parsed.get(path.with_suffix(".png.mcmeta"), {}).get("animation")
+            if meta is not None:
+                w, h = meta.get("width", image.width), meta.get("height", image.width)
+                require(w > 0 and h > 0 and image.width % w == 0 and image.height % h == 0
+                        and meta.get("frametime", 1) > 0, "invalid animation strip")
+                for frame in meta.get("frames", []):
+                    index = frame["index"] if isinstance(frame, dict) else frame
+                    require(0 <= index < image.width//w * (image.height//h), "frame outside strip")
+
+    for png in assets.rglob("*.png"):
+        check(png, check_png, png)
+    for meta in assets.rglob("*.png.mcmeta"):
+        need(meta.with_suffix(""), meta)
+    for anim in assets.rglob("*.animation.json"):
+        need(assets/"geo"/anim.name.replace(".animation.json", ".geo.json"), anim)
+    for geo in assets.rglob("*.geo.json"):
+        name = geo.name.removesuffix(".geo.json")
+        tex = assets / "textures/entity" / f"{name}.png"
+        mask = tex.with_name(f"{name}_glowmask.png")
+        bones = check(geo, check_geo, geo, tex, mask)
+        anim = assets / "animations" / f"{name}.animation.json"
+        need(anim, geo)
+        if bones and anim.is_file():
+            check(anim, check_animation, anim, bones)
+
+    def check_model(source, obj):
+        seen = set()
+        while isinstance(obj, dict):
+            materials = obj.get("textures", {})
+            for slot, value in materials.items():
+                chain = {slot}
+                while value.startswith("#"):
+                    alias = value[1:]
+                    require(alias in materials and alias not in chain, f"missing or cyclic material {value}")
+                    chain.add(alias)
+                    value = materials[alias]
+                texture(value, source)
+            for cube in obj.get("elements", []):
+                require(vector(cube["from"]) and vector(cube["to"]) and cube["faces"] and
+                        all(-16 <= a < b <= 32 for a, b in zip(cube["from"], cube["to"])), "bad cuboid")
+                for face in cube["faces"].values():
+                    key = face["texture"]
+                    if key.startswith("#"):
+                        require(key[1:] in obj["textures"], f"missing material {key}")
+                    else:
+                        texture(key, source)
+            parent = obj.get("parent", "")
+            if not parent.startswith(namespace + ":"):
+                break
+            require(parent not in seen, f"cyclic parent {parent}")
+            seen.add(parent)
+            file = assets / "models" / f"{local(parent)}.json"
+            need(file, source)
+            obj = parsed.get(file)
+
+    for path, obj in parsed.items():
+        if path.is_relative_to(assets / "models"):
+            check(path, check_model, path, obj)
+        if "blockstates" in path.parts:
+            for ref in strings(obj):
+                if ref.startswith(namespace + ":"):
+                    need(assets / "models" / f"{local(ref)}.json", path)
+        if "curios" in path.parts and isinstance(obj, dict) and "icon" in obj:
+            texture(obj["icon"], path)
+        for ref in strings(obj):
+            if ref.endswith(".png") or ref.startswith(f"{namespace}:textures/"):
+                texture(ref, path)
+
+    data = resources / "data" / namespace
+    code_root = java / "com/sincrown"
+    def source(name):
+        return (code_root / (name + ".java")).read_text(encoding="utf-8")
+
+    def catalog(folder):
+        return {p.relative_to(folder).with_suffix("").as_posix(): obj for p, obj in parsed.items()
+                if p.is_relative_to(folder) and p.suffix == ".json"}
+
+    blocks, items, mobs = set(), set(), set()
+    recipes = catalog(data/"recipe")
+    def check_registry():
+        registration = "\n".join(source(f) for f in ("registry/ModBlocks", "registry/EnvyItems", "rift/MirrorRift"))
+        blocks.update(re.findall(r'BLOCKS\.register(?:SimpleBlock)?\(\s*"(\w+)"', registration))
+        items.update(re.findall(r'ITEMS\.register(?:SimpleItem)?\(\s*"(\w+)"', registration))
+        block_items = blocks - {"mirror_portal"}
+        items.update(block_items)
+        types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob")))
+        mobs.update(types.values())
+        require(len(blocks) == 8 and len(items) == 18 and len(mobs) == 8, "v0.1 registry coverage changed")
+        require(set(catalog(assets/"blockstates")) == set(catalog(assets/"models/block")) == blocks,
+                "blockstates or block models differ from registered blocks")
+        require(set(catalog(assets/"models/item")) == items | {"apocalypse_book"},
+                "item models differ from registered items and Patchouli cover")
+        for block in sorted(blocks):
+            require(f"block.sincrown.{block}" in en, f"untranslated block {block}")
+            variants = parsed[assets/"blockstates"/(block+".json")]["variants"]
+            axes = {"mirror_pillar": "xyz", "mirror_portal": "xz"}.get(block)
+            require(set(variants) == ({f"axis={x}" for x in axes} if axes else {""}) and
+                    all(v["model"] == "sincrown:block/"+block for v in variants.values()), f"{block}: invalid variants")
+            model = parsed[assets/"models/block"/(block+".json")]
+            require(model["elements"] and model["textures"]["particle"].startswith("sincrown:block/") and
+                    all(t.startswith("sincrown:block/") for t in model["textures"].values()), f"{block}: invalid model")
+        for item in sorted(items | {"apocalypse_book"}):
+            obj = parsed[assets/"models/item"/(item+".json")]
+            if item in block_items:
+                require(obj["parent"] == "sincrown:block/"+item, f"{item}: wrong block item")
+                continue
+            if item != "apocalypse_book":
+                require(f"item.sincrown.{item}" in en, f"untranslated item {item}")
+            if item.endswith("_spawn_egg"):
+                require(obj["parent"] == "minecraft:item/template_spawn_egg" and item[:-10] in mobs,
+                        f"{item}: unknown egg or model")
+            else:
+                require(obj["parent"] in ("minecraft:item/generated", "minecraft:item/handheld")
+                        and obj["textures"]["layer0"] == "sincrown:item/"+item, f"{item}: wrong texture or parent")
+        client = source("client/SinCrownClient")
+        for field, mob in types.items():
+            require(f"entity.sincrown.{mob}" in en, f"untranslated entity {mob}")
+            require(f"registerEntityRenderer(MirrorMob.{field}.get()," in client, f"missing renderer {mob}")
+            rig = "shadow_mirror" if mob == "hostile_echo" else mob
+            need(assets/"geo"/(rig+".geo.json"), mob)
+        require('return "shadow_mirror"' in source("envy/HostileEcho"), "echo rig changed")
+        sounds = set(re.findall(r'\bregister\(\s*"([\w.-]+)"', source("registry/ModSounds")))
+        require(sounds == set(events), f"sound registry mismatch: {sounds ^ set(events)}")
+        for name in sounds:
+            require(f"sincrown:{name}" in strings(events[name]["sounds"]), f"mismatched sample {name}")
+
+    def check_opening():
+        book_id = "apocalypse_book"
+        book = parsed[data/"patchouli_books"/book_id/"book.json"]
+        require(book["use_resource_pack"], "Patchouli must load client resources")
+        need(assets / "models/item" / (local(book["model"]) + ".json"), book_id)
+        for label in ("name", "subtitle", "landing_text"):
+            require(book[label] in en, f"untranslated book {label}")
+        pack = assets / "patchouli_books" / book_id
+        original = None
+        for locale, lang in (("en_us", en), ("zh_cn", zh)):
+            root = pack / locale
+            categories = catalog(root/"categories")
+            entries = catalog(root/"entries")
+            used, layout = set(), {}
+            require(set(categories) == {"origin", "overload", "rift", "sanctum"} and len(entries) >= 10
+                    and {local(e["category"]) for e in entries.values()} == set(categories),
+                    f"{locale}: missing chapter, entry or category")
+            for path, record in catalog(root).items():
+                require(record["name"].strip() and (local(record["icon"]) in items or
+                        record["icon"] in {"minecraft:amethyst_shard", "minecraft:echo_shard"}),
+                        f"{locale}/{path}: unknown icon or empty name")
+                layout[path] = {key: value for key, value in record.items()
+                                if key not in ("name", "description", "pages")}
+            for category in categories.values():
+                require(category["description"].strip(), f"{locale}: empty category description")
+            for text in [lang[book["landing_text"]], *strings(categories), *strings(entries)]:
+                for link in re.findall(r"\$\(l:([^)]+)\)", text):
+                    require(local(link) in entries or local(link) in categories, f"{locale}: broken book link {link}")
+                for key in re.findall(r"\$\(k:([^)]+)\)", text):
+                    require(key in lang, f"unknown book keybind {key}")
+                require(not re.search(r"(?:item|block|entity)\.sincrown\.",text), f"untranslated text: {text}")
+            for entry, record in entries.items():
+                chapter = layout["entries/"+entry]
+                pages = record["pages"]
+                require(isinstance(pages, list) and pages, f"{locale}/{entry}: empty entry")
+                chapter["pages"] = []
+                for page in pages:
+                    kind = page["type"]
+                    require(kind in {"patchouli:"+t for t in ("text", "crafting", "smithing", "multiblock",
+                                                              "spotlight", "entity")}, f"unknown page {kind}")
+                    if kind in ("patchouli:crafting", "patchouli:smithing"):
+                        require("recipe" in page, f"{entry}: missing recipe")
+                    else:
+                        require(page["text"].strip(), f"{locale}/{entry}: empty page")
+                    if kind == "patchouli:spotlight":
+                        require(local(page["item"]) in items, f"{entry}: missing spotlight item")
+                    if kind == "patchouli:entity":
+                        require(local(page["entity"]) in mobs, f"{entry}: missing display entity")
+                    if kind == "patchouli:multiblock":
+                        multi = page["multiblock"]
+                        require(all(local(b) in blocks for b in multi["mapping"].values()) and
+                                all(set(row) <= set(multi["mapping"]) | {"_", " "}
+                                    for layer in multi["pattern"] for row in layer), "invalid projection")
+                    for tag in ("recipe", "recipe2"):
+                        if tag in page:
+                            key = local(page[tag])
+                            require(key in recipes and recipes[key]["type"].startswith(
+                                "minecraft:"+kind.split(":")[1]+"_"), f"{entry}: wrong or missing recipe {page[tag]}")
+                            used.add(key)
+                    chapter["pages"].append({k:v for k,v in page.items() if k not in ("name", "title", "text")})
+            require(used == set(recipes), f"{locale}: missing recipes {set(recipes) - used}")
+            require(original is None or original == layout, f"{locale}: book layouts or IDs differ")
+            original = layout
+    def check_skills():
+        require(set(catalog(data/"skill_trees")) == {"gluttony", "sloth", "greed", "lust", "envy", "wrath", "pride"},
+                "missing or unexpected skill path")
+        actions = set(re.findall(r'"(\w+)"', source("skill/SkillActions")))
+        for path in (data/"skill_trees").glob("*.json"):
+            check(path, check_tree, path, parsed[path], actions)
+            seal = assets/"textures/gui/seal"/f"{path.stem}.png"
+            with Image.open(seal) as image:
+                require(image.size == (32, 32), f"bad seal {path.stem}")
+            for section in ("lore", "engine", "backlash"):
+                require(f"altar.sincrown.{path.stem}.{section}" in en, f"missing {path.stem} {section}")
+            for node in parsed[path]["nodes"]:
+                key = f"skill.sincrown.{node['id']}"
+                require(key in en and key+".description" in en, f"missing tooltip {key}")
+        for path in (assets/"textures/block").glob("*.png"):
+            with Image.open(path) as image:
+                require(image.size == (16, 16) or path.with_suffix(".png.mcmeta").exists(), f"bad tile {path}")
+
+    def check_advancements():
+        milestones = catalog(data/"advancement")
+        require(set(milestones) == {"root", "awaken", "enter_rift", "three_cores", "shardblade", "mask",
+                                    "faceless_mimic"}, "missing or unknown milestone")
+        for key, record in milestones.items():
+            current, seen = key, set()
+            while current != "root":
+                require(current in milestones and current not in seen, f"broken parent chain: {key}")
+                seen.add(current)
+                current = local(milestones[current]["parent"])
+            ui = record["display"]
+            require(local(ui["icon"]["id"]) in items, f"{key}: invalid advancement icon")
+            for field in ("title", "description"):
+                require(ui[field]["translate"] in en, f"{key}: missing {field} translation")
+            criteria = record["criteria"]
+            require(criteria and ("requirements" not in record or
+                    {v for group in record["requirements"] for v in group} == set(criteria)), f"{key}: invalid criteria")
+            for name, criterion in criteria.items():
+                trigger = criterion["trigger"]
+                if trigger == "minecraft:recipe_crafted":
+                    recipe = recipes[local(criterion["conditions"]["recipe_id"])]
+                    require(recipe["result"]["id"] == ui["icon"]["id"], f"{key}: mismatched craft target")
+                elif trigger == "minecraft:changed_dimension":
+                    require(criterion["conditions"]["to"] == "sincrown:mirror_rift", "wrong destination")
+                elif trigger == "minecraft:inventory_changed":
+                    item, = criterion["conditions"]["items"]
+                    require((key == "three_cores" and item["items"] == "sincrown:shattered_mirror_core"
+                             and item["count"] == {"min":3}) or (key == "root" and item["items"] == "patchouli:guide_book"
+                             and item["components"] == {"patchouli:book":"sincrown:apocalypse_book"}), f"{key}: wrong item")
+                else:
+                    require(trigger == "minecraft:impossible" and name == "achieved"
+                            and f'award(player, "{key}")' in source("registry/Milestones"), f"{key}: unhandled milestone")
+        require("parent" not in milestones["root"] and "background" in milestones["root"]["display"],
+                "invalid advancement root")
+
+    def check_survival():
+        drops = blocks - {"mirror_portal", "mirror_summon_altar"}
+        pickaxe = parsed[resources/"data/minecraft/tags/block/mineable/pickaxe.json"]["values"]
+        for block in drops:
+            loot = parsed[data/"loot_table/blocks"/(block+".json")]
+            require("sincrown:"+block in pickaxe and "sincrown:"+block in strings(loot), f"{block}: no recovery")
+        for name, table in catalog(data/"loot_table").items():
+            for key in strings(table):
+                if key.startswith("sincrown:"):
+                    require(local(key) in items, f"{name}: unregistered loot {key}")
+        shards = parsed[data/"tags/item/mirror_shards.json"]["values"]
+        require(set(shards) == {"sincrown:hollow_mirror_shard", "sincrown:rift_shard"}, "missing shard alternative")
+        require(recipes["apocalypse_book"]["result"]["components"]["patchouli:book"] == "sincrown:apocalypse_book",
+                "guide binding missing")
+        require(recipes["charge_shardblade"]["result"]["components"]["sincrown:mirror_energy"] == 100,
+                "broken blade recharge")
+        materials = {"book", "charcoal", "cobbled_deepslate", "gold_ingot", "amethyst_shard",
+                     "iron_ingot", "iron_sword", "diamond_sword", "obsidian"}
+        accessible = {"minecraft:"+item for item in materials}
+        inputs = {}
+        for name, spec in recipes.items():
+            if spec["type"] == "minecraft:crafting_shaped":
+                pattern = spec["pattern"]
+                require(1 <= len(pattern) <= 3 and 1 <= len(pattern[0]) <= 3
+                        and all(len(row) == len(pattern[0]) for row in pattern)
+                        and set("".join(pattern))-{" "} == set(spec["key"]), f"{name}: invalid crafting layout")
+                parts = spec["key"].values()
+            elif spec["type"] == "minecraft:crafting_shapeless":
+                parts = spec["ingredients"]
+                require(1 <= len(parts) <= 9, f"{name}: invalid ingredient count")
+            else:
+                require(spec["type"] == "minecraft:smithing_transform", f"{name}: unknown crafting station")
+                parts = [spec[key] for key in ("template", "base", "addition")]
+            inputs[name] = [[p["item"]] if "item" in p else
+                            parsed[data/"tags/item"/(local(p["tag"])+".json")]["values"] for p in parts]
+            result = spec["result"]["id"]
+            require(local(result) in items or result == "patchouli:guide_book", f"{name}: bad craft output")
+
+        def reachable():
+            pending = set(inputs)
+            while True:
+                ready = {key for key in pending if all(accessible.intersection(group) for group in inputs[key])}
+                if not ready:
+                    return pending
+                pending -= ready
+                accessible.update(recipes[key]["result"]["id"] for key in ready)
+
+        # Neither the altar nor the gate can rely on anything behind the gate.
+        reachable()
+        require({"sincrown:sin_altar", "sincrown:ritual_pedestal", "patchouli:guide_book",
+                 "sincrown:mirror_stone", "sincrown:mirror_rift_key"} <= accessible, "circular opening progression")
+        for table in ("entities/hollow_stalker", "entities/mirror_sentinel", "chests/mirror_watchtower"):
+            accessible.update(s for s in strings(parsed[data/"loot_table"/(table+".json")]) if s.startswith("sincrown:"))
+        pending = reachable()
+        require(pending == {"charge_shardblade"}, f"unreachable pre-boss recipes: {pending}")
+        accessible.update(("sincrown:envy_core", "sincrown:mark_of_envy", "sincrown:rift_shard",
+                           "sincrown:fractured_emerald_crystal"))
+        require(not reachable(), "unreachable post-boss recipes")
+        required = {"sincrown:"+i for i in items if not i.endswith("_spawn_egg") and i != "mirror_summon_altar"}
+        require(required <= accessible, f"unobtainable items: {required-accessible}")
+
+    def check_envy():
+        data = resources / "data" / namespace
+        nodes = parsed[data/"skill_trees/envy.json"]["nodes"]
+        require(len(nodes)==len({n["icon"] for n in nodes})==12, "expected twelve distinct Envy glyphs")
+        require({n["slot"] for n in nodes if n.get("slot")} == {1,2,3,4}, "missing active slot")
+        pixels = set()
+
+        def sprite(file, size):
+            with Image.open(file) as image:
+                raw = np.array(image.convert("RGBA"))
+                require(image.size == (size,size), f"{file}: invalid sprite size")
+                require(set(np.unique(raw[:,:,3])) == {0,255}, f"{file}: expected crisp alpha")
+                require(not np.any(raw[raw[:,:,3]==0,:3]), f"{file}: colour outside alpha")
+                require(raw.tobytes() not in pixels, f"{file}: duplicate artwork")
+                pixels.add(raw.tobytes())
+
+        for node in nodes:
+            sprite(assets/local(node["icon"]),16)
+        for item in ("shardblade_of_envy","mask_of_hollow_envy","mark_of_envy","rift_shard","envy_core"):
+            need(assets/"models/item"/f"{item}.json", item)
+            gear = item not in ("rift_shard","envy_core")
+            sprite(assets/"textures/item"/f"{item}.png",32 if gear else 16)
+            require(f"item.sincrown.{item}" in en, f"missing {item} name")
+            if gear:
+                require(f"item.sincrown.{item}.hint" in en, f"missing {item} tooltip")
+        for slot, item in (("sin_relic","mask_of_hollow_envy"),("sin_mark","mark_of_envy")):
+            tag = parsed[resources/"data/curios/tags/item"/f"{slot}.json"]
+            require(f"sincrown:{item}" in tag["values"], f"{item}: missing Curios slot")
+        for mob,size in (("shadow_mirror",64),("rift_stalker",64),("envy_sovereign",128)):
+            need(assets/"geo"/f"{mob}.geo.json",mob)
+            with Image.open(assets/"textures/entity"/f"{mob}_glowmask.png") as glow:
+                require(glow.size==(size,size) and glow.getbbox(),f"{mob}: bad glow mask")
+            clips = parsed[assets/"animations"/f"{mob}.animation.json"]["animations"]
+            require(all(f"animation.{mob}.{key}" in clips for key in ("idle","slash")), f"{mob}: missing clip")
+            require(f"entity.sincrown.{mob}" in en, f"{mob}: missing name")
+        for label in ("ultimate","bounty","edge","swap"):
+            require(f"hud.sincrown.{label}" in en, f"missing timer: {label}")
+        for name in ("steal","mirror_shatter","shadow_swap","overload_warn","overload_burst","ultimate","resonance"):
+            need(assets/"sounds"/f"envy_{name}.ogg",name)
+            require("envy_"+name in events,f"missing sound registration: {name}")
+
+    def check_rift():
+        from art_pipeline.structure_builder import validate
+        data = resources/"data"/namespace
+        world = data/"worldgen"
+        for path in (data/"structure").rglob("*.nbt"):
+            check(path, validate, path, {"sincrown:"+b for b in blocks})
+        name = "sincrown:mirror_rift"
+        dimension = parsed[data/"dimension/mirror_rift.json"]
+        require(dimension["type"]==dimension["generator"]["settings"]==
+                dimension["generator"]["biome_source"]["biome"]==name, "rift generation references")
+        require(parsed[data/"dimension_type/mirror_rift.json"]["effects"]==name,"sky effects")
+        biome = parsed[world/"biome/mirror_rift.json"]
+        require(biome["effects"]["ambient_sound"]=="sincrown:mirror_ambient","ambient event")
+        spawns={entry["type"] for entry in biome["spawners"]["monster"]}
+        for reg, ref in (("noise_settings","mirror_rift"),("density_function","islands"),("noise","rift_shards"),
+                         ("configured_feature","mirror_crystals"),("placed_feature","mirror_crystals")):
+            need(world/reg/(ref+".json"),reg)
+        for n in ("mirror_watchtower","mirror_sanctum"):
+            key = "sincrown:"+n
+            need(data/"structure"/(n+".nbt"), n)
+            require(parsed[world/"structure_set"/(n+".json")]["structures"][0]["structure"]==key,"structure set "+n)
+            start=parsed[world/"structure"/(n+".json")]
+            require(start["start_pool"]==key and start["biomes"]==name and start["size"]>0,"structure start "+n)
+            pool=parsed[world/"template_pool"/(n+".json")]
+            require(pool["elements"][0]["element"]["location"]==key,"template "+n)
+        pool=parsed[data/"loot_table/chests/mirror_watchtower.json"]["pools"][0]
+        require(pool["rolls"]==1 and pool["entries"]==[{"type":"minecraft:item","name":"sincrown:shattered_mirror_core"}]
+                and not pool.get("conditions"),"tower core not guaranteed")
+        for n in ("mirror_stone","mirror_stone_bricks","fractured_emerald_crystal","mirror_pillar","mirror_summon_altar","mirror_portal"):
+            need(assets/"blockstates"/(n+".json"),n)
+            if n!="mirror_portal": need(assets/"models/item"/(n+".json"),n)
+            if n not in ("mirror_portal","mirror_summon_altar"): need(data/"loot_table/blocks"/(n+".json"),n)
+            require("block.sincrown."+n in en,"missing block label: "+n)
+        for n,width in (("block/mirror_portal",16),("item/mirror_rift_key",32),("item/shattered_mirror_core",32)):
+            path=assets/"textures"/(n+".png")
+            need(path.with_suffix(".png.mcmeta"),n)
+            with Image.open(path) as image:
+                require(image.width==width and image.height>=width*4,"bad strip "+n)
+                frames=np.asarray(image).reshape(-1,width,width,4)
+                require(len({f.tobytes() for f in frames})>=4,"static strip "+n)
+                if width==16: require(np.all((frames[...,3]>0)&(frames[...,3]<255)),"opaque portal")
+        for mob,drop,actions in (("hollow_stalker","hollow_mirror_shard",("attack_mimic",)),
+                                 ("mirror_sentinel","mirror_plate",("shield_bash","halberd_sweep"))):
+            require("sincrown:"+mob in spawns and "entity.sincrown."+mob in en,"unregistered native "+mob)
+            require("sincrown:"+drop in strings(parsed[data/"loot_table/entities"/(mob+".json")]),"loot "+mob)
+            need(assets/"models/item"/(mob+"_spawn_egg.json"),mob)
+            need(assets/"geo"/(mob+".geo.json"),mob)
+            with Image.open(assets/"textures/entity"/(mob+"_glowmask.png")) as glow:
+                require(glow.size==(64,64) and glow.getbbox(), "invalid glow "+mob)
+            clips=parsed[assets/"animations"/(mob+".animation.json")]["animations"]
+            for clip in ("idle","walk",*actions):
+                require(f"animation.{mob}.{clip}" in clips, "missing action "+clip)
+        for n in ("mirror_stone","mirror_rift_key"):
+            recipe=parsed[data/"recipe"/(n+".json")]
+            require(all(i["item"].startswith("minecraft:") for i in recipe["key"].values()),"circular recipe "+n)
+
+    def check_sanctum():
+        from art_pipeline.sanctum import check_motion
+        boss = "faceless_mimic"
+        require("sincrown:"+boss in parsed[resources/"data/c/tags/entity_type/bosses.json"]["values"], "missing boss tag")
+        for mob, size, actions in ((boss, 128, ("idle","walk","slash_combo","mirror_retreat","collapse_charge","staggered")),
+                                    ("envy_mirror", 64, ("idle","pulse"))):
+            geo = parsed[assets/"geo"/f"{mob}.geo.json"]["minecraft:geometry"][0]
+            with Image.open(assets/"textures/entity"/f"{mob}_glowmask.png") as mask:
+                require(mask.size==(size,size) and mask.getbbox(), "invalid mask: "+mob)
+            require("entity.sincrown."+mob in en, "missing name: "+mob)
+            clips = parsed[assets/"animations"/f"{mob}.animation.json"]["animations"]
+            for action in actions:
+                require(f"animation.{mob}.{action}" in clips, "missing clip: "+action)
+            if mob == boss:
+                bones = {bone["name"] for bone in geo["bones"]}
+                require(18<=len(bones)<=22 and 6<=sum(b.startswith("shard_") for b in bones)<=8
+                        and sum(b.startswith("hem_") for b in bones)==4, "incomplete boss rig")
+                require(clips["animation.faceless_mimic.collapse_charge"]["animation_length"]==3.5,
+                        "collapse animation must match 70 ticks")
+                check_motion(geo, clips)
+        for name in ("summon","slash","mirror_retreat","collapse_charge","collapse_boom","stagger","death"):
+            key = "boss_"+name
+            require(key in events and "subtitles.sincrown."+key in en, "missing boss cue: "+key)
+            need(assets/"sounds"/(key+".ogg"), key)
+        require(check_ogg(assets/"sounds/boss_collapse_charge.ogg").shape==(154350,1), "charge must last 3.5 s")
+
+    project = (code_root/"registry/GuideBook.java").exists() or (assets/"patchouli_books").exists()
+    if project:
+        check("registry", check_registry)
+        check("opening resources", check_opening)
+        check("skill trees", check_skills)
+        check("advancements", check_advancements)
+        check("survival", check_survival)
+        check("Envy assets", check_envy)
+        check("Mirror Rift",check_rift)
+        check("Sanctum",check_sanctum)
+
+    source_tree = java.parents[1] if java.parent.name == "main" and java.parents[1].name == "src" else java
+    java_files = sorted(source_tree.rglob("*.java"))
+    for file in java_files:
+        code = file.read_text(encoding="utf-8")
+        client = re.search(r"(?m)^\s*package\s+com\.sincrown\.client(?:\.\w+)*\s*;", code)
+        if not client and re.search(r"\bnet\s*\.\s*minecraft\s*\.\s*client\s*\.", code):
+            errors.append(f"{file}: client import in common code")
+        if not file.is_relative_to(java):
+            # Test-only fixtures are generated under build/ by self_test, never shipped.
+            continue
+        if client:
+            for ref in re.findall(r'\bart\("([a-z0-9_]+)"', code):
+                texture("gui/" + ref, file)
+            for options in re.findall(r'\bdraw\(g,\s*([^,\n]+),', code):
+                for ref in re.findall(r'"([a-z0-9_]+)"', options):
+                    texture("gui/" + ref, file)
+            for prefix, call in (("altar", "label"), ("tree", "text")):
+                for key in re.findall(r'\b'+call+r'\("([a-z0-9_]+)"\s*[,)]', code):
+                    if f"{prefix}.{namespace}.{key}" not in en:
+                        errors.append(f"{file}: missing {prefix} label {key}")
+        for ref in re.findall(r'"((?:[a-z0-9_.-]+:)?[a-z0-9_./-]+\.png)"', code):
+            texture(ref, file)
+        for ref in re.findall(r'"((?:[a-z0-9_.-]+:)?[a-z0-9_./-]+\.(?:geo|animation)\.json)"', code):
+            if local(ref) is not None:
+                need(assets / local(ref), file)
+        if "DeferredRegister<SoundEvent>" in code:
+            for key in re.findall(r'\bregister\(\s*"([a-z0-9_.-]+)"', code):
+                if key not in events:
+                    errors.append(f"{file}: unregistered sound {key}")
+        for key in re.findall(r'\btranslatable\(\s*"([^"]+)"\s*[,)]', code):
+            if namespace in key and (key not in en or key not in zh):
+                errors.append(f"{file}: untranslated {key}")
+    if errors:
+        raise ValueError("\n".join(dict.fromkeys(errors)))
+    summary = (f"{len(parsed)} JSON/mcmeta, {len(list(assets.rglob('*.png')))} PNG, {len(files)} Vorbis, "
+               f"{len(en)} language keys, {len(java_files)} Java sources")
+    if project:
+        summary += (f", {len(blocks)} blocks, {len(items)} items, {len(mobs)} entities, "
+                    f"{len(list(assets.rglob('*.geo.json')))} rigs, {len(list(data.rglob('*.nbt')))} structures, "
+                    f"{len(recipes)} recipes, {len(catalog(data/'advancement'))} advancements")
+    return summary
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--assets", type=Path, default=ASSETS)
+    parser.add_argument("--java", type=Path, default=ROOT / "src/main/java")
+    parser.add_argument("--jar", type=Path, help="also compare the distribution JAR with the resource tree")
+    args = parser.parse_args()
+    try:
+        print("PASS", verify(args.assets.resolve(), args.java.resolve()))
+        if args.jar:
+            check_jar(args.jar, args.assets.resolve().parents[1])
+            print("PASS JAR", args.jar)
+    except (ValueError, OSError, zipfile.BadZipFile) as error:
+        raise SystemExit(f"Asset verification failed:\n{error}")

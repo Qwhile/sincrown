@@ -1,0 +1,5 @@
+{
+  "type":"minecraft:crafting_shaped","category":"misc","pattern":[" AG"," IA","I  "],
+  "key":{"A":{"item":"minecraft:amethyst_shard"},"I":{"item":"minecraft:iron_ingot"},"G":{"item":"minecraft:gold_ingot"}},
+  "result":{"id":"sincrown:mirror_rift_key"}
+}

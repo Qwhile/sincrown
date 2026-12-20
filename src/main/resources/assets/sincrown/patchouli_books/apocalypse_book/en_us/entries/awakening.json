@@ -1,0 +1,54 @@
+{
+  "name": "Last Words",
+  "category": "sincrown:origin",
+  "icon": "minecraft:amethyst_shard",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Original Sin",
+      "text": "At the eclipse, every mirror fell a beat behind. People left. Their reflections stayed, reaching for a broken crown.$(br2)Seven rings fell. Six sleep. One jade eye seeks its owner.$(br2)Lost your reflection? Build this altar."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:sin_altar",
+      "recipe2": "sincrown:ritual_pedestal"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Altar of Sin",
+      "multiblock": {
+        "pattern": [
+          [
+            "__P__",
+            "_____",
+            "P_0_P",
+            "_____",
+            "__P__"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:sin_altar",
+          "P": "sincrown:ritual_pedestal"
+        },
+        "symmetrical": true
+      },
+      "text": "Project the core. Leave a one-block gap on each side."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "First Fracture",
+      "text": "Gather 10 cobbled deepslate, 3 gold ingots and 1 amethyst shard.$(br2)Use the core empty-handed and awaken the split eye for free.$(br2)Press $(k:key.sincrown.tree) and spend your first point on Envy Awakening."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Another Ring",
+      "text": "Use a pedestal to place or take one item.$(br2)Offer one amethyst shard per pedestal to change paths. Only a successful change consumes them.$(br2)Only Envy stirs now. Each path keeps its karma, skills and timers. Your marks stay with you."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:apocalypse_book",
+      "text": "Bind a new copy with a book and charcoal. Returning or respawning will not give you another copy."
+    }
+  ]
+}

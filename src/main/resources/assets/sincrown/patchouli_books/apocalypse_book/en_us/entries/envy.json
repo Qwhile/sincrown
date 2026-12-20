@@ -1,0 +1,39 @@
+{
+  "name": "Read the Eye",
+  "category": "sincrown:overload",
+  "icon": "sincrown:mask_of_hollow_envy",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Read Your Prey",
+      "text": "Peering Eye reads health, armour and boons at 12 blocks. Compare max health plus twice the armour.$(br2)A jade ring marks a bounty. Kill that foe within 20s for 100 extra karma."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mask_of_hollow_envy",
+      "title": "Before Five",
+      "text": "Theft fills the short bar. At full heat, deal 30% more damage for 5s (50% masked). Cast, swap or shatter in time or lose stolen power and take 3 damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pilfer Boon",
+      "text": "Use $(k:key.sincrown.slot_3) to take a boon or forge attack and absorption. Strip Armour trades one armour for two absorption each second, up to five layers.$(br2)Misfortune passes a curse on hit or cast. Immunity yields essence instead."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mark, Then Break",
+      "text": "Hatred stacks five times in melee and lasts 10s. Use $(k:key.sincrown.slot_1) within 12 blocks. Shards spread marks and damage nearby foes within five blocks.$(br2)Catharsis at five stacks vents heat, heals 5 and refunds 2s of cooldowns."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Borrow a Step",
+      "text": "Use $(k:key.sincrown.slot_2) for an 8s Phantom. Draw foes to it while you keep to cover. Press again to swap and dodge for half a second.$(br2)Last Reflection marks and hits foes within three blocks on expiry and refunds 5s."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rivalry",
+      "text": "Hit the same foe within 5s of an ally, or aim at a scoreboard teammate.$(br2)Copy weapon and enchantment power for 12s. Your ally gains 15% attack speed and crit chance. See $(l:sincrown:authority)Authority$()."
+    }
+  ]
+}

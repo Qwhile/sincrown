@@ -1,0 +1,38 @@
+{
+  "name": "越过镜面",
+  "category": "sincrown:rift",
+  "icon": "sincrown:mirror_rift_key",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "两批镜石",
+      "text": "制作两批镜石。竖起外宽四格、高五格的镜石框，中间留出 2 × 3 空气，四角可省。$(br2)持裂隙钥匙右键门框，站进门内稍候。钥匙可反复使用。备好食物、镐、搭桥石料和照明，选非和平难度。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:mirror_stone",
+      "recipe2": "sincrown:mirror_rift_key"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_stone_bricks",
+      "title": "回程门",
+      "text": "记下平台坐标，沿途用火把标路。回程门会把每位旅人送回各自的来处，传送后冷却三秒。$(br2)岛与岛之间可以铺镜石砖。先留两枚甲片做假面，再拆多余的搭桥。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_mirror_plate"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "镜湖上方",
+      "text": "看见孤立的翡翠晶光，先观察它是否围着一座尖塔。找不到路时，沿同一方向跨岛搜索。$(br2)镜石能做成砖，再叠成镜柱。采集碎翡翠晶簇可为归途照明。不要拆掉圣殿用来躲避崩塌的四根粗柱。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:mirror_stone_bricks",
+      "recipe2": "sincrown:mirror_pillar"
+    }
+  ]
+}

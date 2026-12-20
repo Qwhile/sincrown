@@ -1,0 +1,19 @@
+{
+  "name": "可选：祭坛试炼",
+  "category": "sincrown:overload",
+  "icon": "sincrown:rift_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:rift_shard",
+      "title": "镜外来客",
+      "text": "学会嫉妒觉醒，祭坛上方留三格净空。非和平难度下，持一枚紫水晶碎片右键完整核心。附近若已有裂隙敌人，先击杀它。潜行者掉落 2～3 枚倒影裂隙碎片。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "嫉妒主宰",
+      "text": "持四枚倒影裂隙碎片右键核心可召唤主宰。地面环亮起时撤到五格外。$(br2)这是个人试炼，能获得权柄和嫉妒核心。达到 1100 业力并学完三线可购买终阶。试炼不推进世界位阶，也不需要在进裂隙前完成。"
+    }
+  ]
+}

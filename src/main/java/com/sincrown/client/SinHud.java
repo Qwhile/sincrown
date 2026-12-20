@@ -1,0 +1,104 @@
+package com.sincrown.client;
+
+import static com.sincrown.client.GothicGui.*;
+
+import com.sincrown.data.PathProgress;
+import com.sincrown.skill.SkillNode;
+import java.util.List;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+
+final class SinHud {
+    static void bar(GuiGraphics g, int x, int y, PathProgress p, boolean overload) {
+        draw(g, "karma_frame", x, y, 120, 14);
+        int filled = Math.min(p.karma(), 1100) * 98 / 1100;
+        if (filled > 0) g.blit(art("karma_liquid"), x + 11, y + 5, 0, 0, filled, 4, 98, 4);
+        if (overload) {
+            g.setColor(1, 1, 1, .68f + .3f * (float)Math.sin(Minecraft.getInstance().level.getGameTime() * .4));
+            draw(g, "overload", x, y, 120, 14);
+            g.setColor(1, 1, 1, 1);
+        }
+    }
+
+    static void render(GuiGraphics g, DeltaTracker delta) {
+        var mc = Minecraft.getInstance();
+        var snapshot = SinCrownClient.player();
+        var world = SinCrownClient.world();
+        if (mc.options.hideGui || mc.player == null || mc.level == null || mc.player.isSpectator()
+                || mc.screen != null || snapshot == null || world == null || snapshot.data().main().isEmpty()) return;
+        var sin = snapshot.data().main().get();
+        var p = snapshot.data().paths().get(sin);
+        long now = mc.level.getGameTime();
+        var state = SinCrownClient.combat;
+        for (SkillNode n : world.trees().getOrDefault(sin, List.of())) {
+            if (n.slot() == 0 || !n.id().equals(p.activeSlots().get(Integer.toString(n.slot())))) continue;
+            int x = 10 + 29 * (n.slot() - 1);
+            long ticks = p.cooldowns().getOrDefault(n.id(), 0L) - now;
+            if (state != null && state.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
+            draw(g, ticks > 0 ? "locked" : "learned", x, 30, 26, 26);
+            if (ticks > 0) g.setColor(.37f, .44f, .47f, 1);
+            image(g, n.icon(), x+6, 36, 14, 14);
+            g.setColor(1, 1, 1, 1);
+            if (ticks > 0) {
+                centered(g, mc.font, Component.literal(Long.toString((ticks + 19) / 20)), x+13, 39, 20, 0xFFFFFF);
+            }
+            draw(g, "keycap", x+2, 53, 22, 13);
+            centered(g, mc.font, SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage(), x+13, 56, 17, GOLD);
+        }
+        boolean overload = state != null && state.danger() > now;
+        draw(g, "hud_title", 11, 3, 110, 16);
+        bar(g, 6, 15, p, overload);
+        centered(g, mc.font, overload ? Component.translatable("hud.sincrown.overload", (state.danger()-now+19)/20,
+                snapshot.data().rank(sin))
+                : Component.translatable("hud.sincrown.karma", p.karma(), snapshot.data().rank(sin)),
+                66, 7, 94, overload ? 0xFF927F : JADE);
+        if (state == null) return;
+        if (p.unlocked().containsKey("envy_awakening")) {
+            draw(g, "heat_frame", 8, 68, 116, 10);
+            if (state.heat() > 0) {
+                if (overload) g.setColor(1, .58f, .7f, .78f + .2f * (float)Math.sin(now*.5));
+                g.blit(art("heat"), 16, 71, 0, 0, state.heat(), 4, 100, 4);
+                g.setColor(1, 1, 1, 1);
+            }
+        }
+        int line = 81;
+        line = timer(g, "bounty", state.bounty()-now, line);
+        line = timer(g, "ultimate", state.ultimate()-now, line);
+        line = timer(g, "swap", state.swap()-now, line);
+        timer(g, "edge", state.edge()-now, line);
+        if (mc.options.getCameraType().isMirrored()) return;
+        if (mc.level.getEntity(state.target()) instanceof LivingEntity target && target.isAlive()
+                && !target.isInvisibleTo(mc.player)) {
+            int difference = strength(target) - strength(mc.player);
+            int x = g.guiWidth()/2, y = g.guiHeight()/2 + 12;
+            if (state.stacks() > 0) centered(g, mc.font, Component.translatable("hud.sincrown.stacks",
+                    state.stacks()), x, y-34, 100, JADE);
+            if (!p.unlocked().containsKey("peering_eye")) return;
+            draw(g, "hud_title", x - 72, y, 144, 16);
+            centered(g, mc.font, Component.translatable("hud.sincrown.vitals", (int)Math.ceil(target.getHealth()),
+                    (int)target.getMaxHealth(), target.getArmorValue(), (difference > 0 ? "+" : "") + difference),
+                    x, y+4, 126, difference > 0 ? 0xFFB18F : JADE);
+            var buffs = Component.empty();
+            for (String key : state.effects()) {
+                if (!buffs.getSiblings().isEmpty()) buffs.append(" · ");
+                buffs.append(Component.translatable(key));
+            }
+            if (state.masked()) buffs.append(Component.translatable("hud.sincrown.guard", (int)target.getAbsorptionAmount()));
+            centered(g, mc.font, buffs, x, y+18, 160, JADE);
+        }
+    }
+
+    private static int timer(GuiGraphics g, String label, long ticks, int line) {
+        if (ticks <= 0) return line;
+        centered(g, Minecraft.getInstance().font, Component.translatable("hud.sincrown." + label, (ticks+19)/20),
+                66, line, 110, GOLD);
+        return line+11;
+    }
+
+    private static int strength(LivingEntity entity) {
+        return Math.round(entity.getMaxHealth()) + 2 * entity.getArmorValue();
+    }
+}

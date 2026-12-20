@@ -1,0 +1,45 @@
+package com.sincrown.registry;
+
+import com.sincrown.SinCrown;
+import com.sincrown.rift.MirrorRift;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModCreativeTabs {
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SinCrown.MODID);
+    public static final Supplier<CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.sincrown"))
+            .icon(() -> ModBlocks.ALTAR.get().asItem().getDefaultInstance())
+            .displayItems((params, out) -> {
+                var book = GuideBook.stack();
+                if (!book.isEmpty()) out.accept(book);
+                out.accept(ModBlocks.ALTAR.get());
+                out.accept(ModBlocks.PEDESTAL.get());
+
+                out.accept(MirrorRift.KEY.get());
+                out.accept(MirrorRift.STONE.get());
+                out.accept(MirrorRift.BRICKS.get());
+                out.accept(MirrorRift.PILLAR.get());
+                out.accept(MirrorRift.CRYSTAL.get());
+
+                out.accept(EnvyItems.SHARD.get());
+                out.accept(MirrorRift.SHARD.get());
+                out.accept(MirrorRift.PLATE.get());
+                out.accept(EnvyItems.BLADE.get());
+                out.accept(EnvyItems.MASK.get());
+
+                out.accept(MirrorRift.CORE.get());
+                out.accept(MirrorRift.ALTAR.get());
+                out.accept(EnvyItems.CORE.get());
+                out.accept(EnvyItems.MARK.get());
+                out.accept(MirrorRift.STALKER_EGG.get());
+                out.accept(MirrorRift.SENTINEL_EGG.get());
+            })
+            .build());
+
+    private ModCreativeTabs() {}
+}

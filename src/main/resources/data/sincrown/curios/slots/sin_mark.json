@@ -1,0 +1,6 @@
+{
+  "size": 3,
+  "order": 211,
+  "icon": "sincrown:slot/sin_mark",
+  "validators": ["curios:tag"]
+}

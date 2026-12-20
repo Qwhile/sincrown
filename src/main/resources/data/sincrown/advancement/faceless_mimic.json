@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:mark_of_envy"
+    },
+    "title": {
+      "translate": "advancement.sincrown.faceless_mimic.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.faceless_mimic.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:three_cores",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

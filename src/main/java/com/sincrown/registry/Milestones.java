@@ -1,0 +1,26 @@
+package com.sincrown.registry;
+
+import com.sincrown.SinCrown;
+import com.sincrown.data.SinData;
+import com.sincrown.rift.MirrorRift;
+import com.sincrown.sin.SinType;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Award from server-owned progress, including pre-advancement saves and deferred boss loot. */
+public final class Milestones {
+    private Milestones() {}
+
+    public static void refresh(ServerPlayer player) {
+        var data = player.getData(SinData.PLAYER);
+        if (data.guideIssued()) award(player, "root");
+        if (data.main().orElse(null) == SinType.ENVY) award(player, "awaken");
+        if (player.level().dimension() == MirrorRift.LEVEL) award(player, "enter_rift");
+        // The overworld Sovereign also sets envyCleared, but never grants the free capstone.
+        if (data.envyCleared() && data.paths().get(SinType.ENVY).hasMimicryGift()) award(player, "faceless_mimic");
+    }
+
+    private static void award(ServerPlayer player, String name) {
+        var milestone = player.server.getAdvancements().get(SinCrown.id(name));
+        if (milestone != null) player.getAdvancements().award(milestone, "achieved");
+    }
+}

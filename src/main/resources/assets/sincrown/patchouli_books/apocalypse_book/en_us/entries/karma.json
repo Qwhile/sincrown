@@ -1,0 +1,29 @@
+{
+  "name": "Karma and Marks",
+  "category": "sincrown:origin",
+  "icon": "minecraft:echo_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "The First Hundred",
+      "text": "Kill enemies with more health or armour than you for extra karma. Repeated weak kills of one kind give as little as 10% karma. Change prey to recover.$(br2)Gain a point at each new 100. Ranks II and III open at 100 and 200."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_envy",
+      "title": "Marks and Slots",
+      "text": "Curios holds three marks and one relic. Your skill tree remembers earned marks even after death. Equip the actual item to activate it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shared Resonance",
+      "text": "A hit leaves a seal for 6s. Another path or a fellow scoreboard teammate can strike the same foe to heal both players for 1 and give each 1 karma. Stay within 64 blocks.$(br2)The Sanctum needs no formal team."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "First Hunt",
+      "text": "Spend your first point on Envy Awakening. Damaging thefts also earn karma. At 100, press $(k:key.sincrown.tree) and learn Peering Eye.$(br2)Choose a $(l:sincrown:envy)branch$() or build the $(l:sincrown:mirror_rift)gate$(). A Sanctum victory grants rank IV."
+    }
+  ]
+}

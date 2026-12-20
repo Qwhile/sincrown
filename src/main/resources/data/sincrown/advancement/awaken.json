@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:ritual_pedestal"
+    },
+    "title": {
+      "translate": "advancement.sincrown.awaken.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.awaken.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

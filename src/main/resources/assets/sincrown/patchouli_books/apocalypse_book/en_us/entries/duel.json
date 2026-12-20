@@ -1,0 +1,43 @@
+{
+  "name": "Three Phases",
+  "category": "sincrown:sanctum",
+  "icon": "sincrown:mirror_summon_altar",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:faceless_mimic",
+      "scale": 0.78,
+      "name": "Faceless Mimic",
+      "text": "Watch the blade, not the face."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Offering",
+      "text": "Outside Peaceful, use three tower cores on the altar. Sin Tier and nearby fighters within 48 blocks set the difficulty for 1–4 players.$(br2)Each of you should pick a thick pillar before the fight."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "I · The Duel",
+      "text": "Read the host name. The Mimic steals a boon. Break or drain its shield to stagger it.$(br2)Bow, crossbow or trident: strafe twice. Otherwise dodge the sweep and leap. From Sin Tier 3, sidestep blade waves too."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:envy_mirror",
+      "scale": 0.88,
+      "name": "II · Mirrors",
+      "text": "At 65%, find the one mirror with a green orbit."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ten Seconds",
+      "text": "The Mimic returns to centre, immune, healing up to 8% in 10s. Expect two, three or four mirrors. Fakes summon shadows.$(br2)Break the true one to stop healing and clear them all. Deal 1.5× damage for 6s."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_pillar",
+      "title": "III · Collapse",
+      "text": "At 30%, watch the beam. Hide behind a thick pillar within 3.5s. Hold when Sheltered. Or strip a new layer of armour or deal 6.5% max health to interrupt."
+    }
+  ]
+}

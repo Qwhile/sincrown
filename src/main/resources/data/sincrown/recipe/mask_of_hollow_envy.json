@@ -1,0 +1,6 @@
+{
+  "type":"minecraft:crafting_shaped","category":"equipment",
+  "pattern":["RGR","O O"," R "],
+  "key":{"R":{"tag":"sincrown:mirror_shards"},"G":{"item":"minecraft:gold_ingot"},"O":{"item":"minecraft:obsidian"}},
+  "result":{"id":"sincrown:mask_of_hollow_envy"}
+}

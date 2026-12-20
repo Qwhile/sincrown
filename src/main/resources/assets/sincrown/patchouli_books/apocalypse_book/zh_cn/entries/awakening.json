@@ -1,0 +1,54 @@
+{
+  "name": "倒影遗言",
+  "category": "sincrown:origin",
+  "icon": "minecraft:amethyst_shard",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "原罪伊始",
+      "text": "日蚀那天，城里每面镜子都晚了一息。人已离开，倒影却留在镜中，伸手去够一顶破碎的王冠。$(br2)王冠裂为七环。六环沉睡，只有一只翠眼仍在寻找它的主人。$(br2)如果你在水面看不见自己，就照下面的图样造一座祭坛。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:sin_altar",
+      "recipe2": "sincrown:ritual_pedestal"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "原罪祭坛",
+      "multiblock": {
+        "pattern": [
+          [
+            "__P__",
+            "_____",
+            "P_0_P",
+            "_____",
+            "__P__"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:sin_altar",
+          "P": "sincrown:ritual_pedestal"
+        },
+        "symmetrical": true
+      },
+      "text": "开启虚影，中心对准核心。四座基座与它同高，各隔一格。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "第一道裂痕",
+      "text": "用镐采集十块深板岩圆石，另备三枚金锭与一枚紫水晶碎片。基座一次合成四座。$(br2)空手右键核心，点选碎眼，再点免费觉醒。$(br2)按 $(k:key.sincrown.tree) 打开技能树，用起始的一点学会嫉妒觉醒。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "献给下一环",
+      "text": "右键基座放上一件手中物品，再次右键取回。$(br2)若要转途，四座基座各放一枚紫水晶碎片，选择另一条已苏醒途径。仅成功转途才消耗。$(br2)目前唯有嫉妒苏醒。各途径分别保留业力、技能和冷却，副罪印记随身保留。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:apocalypse_book",
+      "text": "遗失启示录时，用一本书和一块木炭重新装订。重生或重新登录不会重复发放。"
+    }
+  ]
+}

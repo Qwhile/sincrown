@@ -1,0 +1,30 @@
+{
+  "name": "副罪权柄与终阶",
+  "category": "sincrown:sanctum",
+  "icon": "sincrown:mark_of_envy",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "每个人的胜利",
+      "text": "击伤魔君、翠盾、魔镜或失窃之影即可参战。无需抢最后一击。每名贡献者各得一枚窥视权柄与一枚嫉妒核心。$(br2)阵亡或离线者重生或登录后补领。背包满时记得捡起自己的掉落物。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_envy",
+      "title": "窥视权柄",
+      "text": "在副罪印记槽佩戴。任意途径对精英与首领增伤 12%，每 18 秒可通过攻击窃盾，失败则伪造精粹。$(br2)世界首次攻克圣殿会推进堕落位阶，重打不会再升。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "万象窃影",
+      "text": "圣殿为每位贡献者永久解封嫉妒四阶和万象窃影，不花技能点。已购买则退回点数。$(br2)使用嫉妒途径，靠近强敌按 $(k:key.sincrown.slot_4)。复制 16 格内最强目标攻防 12 秒。普攻追加二重斩与碎镜折射，冷却 60 秒。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:envy_core",
+      "title": "镜外余音",
+      "text": "把嫉妒核心带回$(l:sincrown:forge)锻造台$()，再给双刃充一次能。$(br2)回到主世界，等水面静下来。镜子里的人终于和你同时收起了剑。"
+    }
+  ]
+}

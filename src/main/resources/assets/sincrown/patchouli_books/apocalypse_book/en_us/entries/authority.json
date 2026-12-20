@@ -1,0 +1,30 @@
+{
+  "name": "Mark and Mastery",
+  "category": "sincrown:sanctum",
+  "icon": "sincrown:mark_of_envy",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A Shared Victory",
+      "text": "Damage the lord, its shield, a mirror or a shadow. Each contributor gets a mark and an Envy Core. No last hit needed.$(br2)Respawn or log back in to claim missed rewards. Full pack? Pick up your own drops."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_envy",
+      "title": "Authority",
+      "text": "Equip in a mark slot for 12% more damage to elites and bosses. Every 18s, hit to steal a shield or forge essence. Only the first world clear raises Sin Tier."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mimicry",
+      "text": "Victory grants rank IV and permanent Mimicry. Any spent point is refunded.$(br2)As Envy, press $(k:key.sincrown.slot_4) to copy the strongest foe within 16 blocks for 12s. Melee echoes twice and refracts. Cooldown: 60s."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:envy_core",
+      "title": "After the Eclipse",
+      "text": "Take the core back to the $(l:sincrown:forge)smithing table$() and charge the blade.$(br2)Let the water settle. This time you and your reflection lower your swords together."
+    }
+  ]
+}

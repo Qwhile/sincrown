@@ -1,0 +1,16 @@
+{
+  "nodes": [
+    {"id":"envy_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/envy_awakening.png"},
+    {"id":"peering_eye","branch":"trunk","x":0,"y":24,"prerequisites":["envy_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/peering_eye.png"},
+    {"id":"pilfer_boon","branch":"theft","x":-52,"y":48,"prerequisites":["peering_eye"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/pilfer_boon.png","slot":3,"action":"pilfer_boon","cooldown":160},
+    {"id":"strip_armor","branch":"theft","x":-52,"y":72,"prerequisites":["pilfer_boon"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/strip_armor.png"},
+    {"id":"misfortune","branch":"theft","x":-52,"y":96,"prerequisites":["strip_armor"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/misfortune.png"},
+    {"id":"hatred","branch":"mirror","x":0,"y":48,"prerequisites":["peering_eye"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/hatred.png"},
+    {"id":"chain_shatter","branch":"mirror","x":0,"y":72,"prerequisites":["hatred"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/chain_shatter.png","slot":1,"action":"chain_shatter","cooldown":120},
+    {"id":"catharsis","branch":"mirror","x":0,"y":96,"prerequisites":["chain_shatter"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/catharsis.png"},
+    {"id":"envy_phantom","branch":"phantom","x":52,"y":48,"prerequisites":["peering_eye"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/envy_phantom.png","slot":2,"action":"envy_phantom","cooldown":360},
+    {"id":"rivalry","branch":"phantom","x":52,"y":72,"prerequisites":["envy_phantom"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/rivalry.png"},
+    {"id":"last_reflection","branch":"phantom","x":52,"y":96,"prerequisites":["rivalry"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/last_reflection.png"},
+    {"id":"omniscient_mimicry","branch":"trunk","x":0,"y":122,"prerequisites":["misfortune","catharsis","last_reflection"],"karma":1100,"rank":4,"cost":1,"icon":"sincrown:textures/skill/omniscient_mimicry.png","slot":4,"action":"omniscient_mimicry","cooldown":1200}
+  ]
+}

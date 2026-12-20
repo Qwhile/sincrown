@@ -1,0 +1,38 @@
+{
+  "name": "Through the Gate",
+  "category": "sincrown:rift",
+  "icon": "sincrown:mirror_rift_key",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Two Batches",
+      "text": "Make Mirror Stone twice. Build an upright 4 × 5 frame, leaving 2 × 3 air inside. Corners are optional.$(br2)Use the reusable key on the rim and stand inside. Bring a pick, blocks, torches and food. Avoid Peaceful."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:mirror_stone",
+      "recipe2": "sincrown:mirror_rift_key"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_stone_bricks",
+      "title": "The Return Gate",
+      "text": "Mark the platform and leave a torch trail. Each traveller returns to their own gate after a 3s cooldown. Keep two plates for a mask; use spares for bridges."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_mirror_plate"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Above the Lake",
+      "text": "Look for green lights around a tall spire. Bridge in one direction to explore fresh islands.$(br2)Stack bricks to make pillars. Mine crystal clusters for light. Leave the four thick Sanctum pillars intact."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:mirror_stone_bricks",
+      "recipe2": "sincrown:mirror_pillar"
+    }
+  ]
+}

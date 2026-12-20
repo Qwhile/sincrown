@@ -1,0 +1,6 @@
+{
+  "size": 1,
+  "order": 210,
+  "icon": "sincrown:slot/sin_relic",
+  "validators": ["curios:tag"]
+}

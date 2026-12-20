@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:shardblade_of_envy"
+    },
+    "title": {
+      "translate": "advancement.sincrown.shardblade.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.shardblade.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:enter_rift",
+  "criteria": {
+    "shardblade_of_envy": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:shardblade_of_envy"
+      }
+    },
+    "forge_shardblade": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:forge_shardblade"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "shardblade_of_envy",
+      "forge_shardblade"
+    ]
+  ]
+}

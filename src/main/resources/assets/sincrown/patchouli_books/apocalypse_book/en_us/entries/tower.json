@@ -1,0 +1,20 @@
+{
+  "name": "Three Towers",
+  "category": "sincrown:rift",
+  "icon": "sincrown:shattered_mirror_core",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:shattered_mirror_core",
+      "title": "Watchtowers",
+      "text": "Enter under the broken spires. Climb two turns of the dark stairs. The roof chest holds one core. Find three unlooted towers."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mirror_summon_altar",
+      "title": "The Sanctum",
+      "text": "Stack all three cores together. Look for a circular arena with broken arches. One offering starts the fight for everyone. Read the $(l:sincrown:duel)battle plan$() first."
+    }
+  ]
+}
