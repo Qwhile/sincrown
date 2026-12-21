@@ -12,6 +12,7 @@ from PIL import Image
 from art_pipeline.common import ASSETS, ROOT, read_json
 from art_pipeline.geo_builder import box_faces
 from audio_pipeline.sfx_builder import RATE, check_ogg
+from audio_pipeline import sfx_coverage
 
 
 def require(ok, message):
@@ -283,7 +284,6 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         check(sound, sound_check, sound)
     for sound in set(assets.rglob("*.ogg")) - files:
         errors.append(f"unregistered audio: {sound}")
-
     def check_png(path):
         with Image.open(path) as image:
             require(image.format == "PNG", "expected PNG")
@@ -1033,6 +1033,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
 
     project = (code_root/"registry/GuideBook.java").exists() or (assets/"patchouli_books").exists()
     if project:
+        errors.extend(sfx_coverage.audit(events, assets / "sounds", ROOT / "tools/audio_pipeline/sfx_builder.py"))
         check("registry", check_registry)
         check("opening resources", check_opening)
         check("skill trees", check_skills)

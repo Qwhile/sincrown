@@ -20,7 +20,7 @@ from audio_pipeline import sfx_themes
 
 def mirror_cast():
     t = timeline(.92)
-    glass = additive(t, 740, [(1, .52, .22), (1.503, .37, .30), (2.71, .19, .13), (4.17, .11, .08)])
+    glass = additive(t, 740, sfx_themes.ENVY["cast_glass_partials"])
     flash = filtered_noise(t, 2000, 13000, 13) * envelope(t, .0008, .032)
     lift = np.sin(2 * np.pi * (180 * t + 490 * t**2)) * envelope(t, .038, .088)
     return reverb(glass + .5 * lift + .46 * flash, 19)
@@ -28,7 +28,7 @@ def mirror_cast():
 
 def resonance():
     t = timeline(1.48)
-    ring = additive(t, 246.94, [(1, .44, .41), (2, .34, .49), (3.01, .29, .38), (4.5, .16, .24)])
+    ring = additive(t, 246.94, sfx_themes.RESONANCE["ring_partials"])
     heart = np.sin(2 * np.pi * (56 * t + 3 * (1 - np.exp(-25 * t)))) * envelope(t, .009, .16)
     echo = np.pad(heart, (round(.213 * RATE), 0))[:len(t)]
     air = filtered_noise(t, 400, 2800, 37) * envelope(t, .07, .26)
@@ -37,19 +37,18 @@ def resonance():
 
 def altar_awaken():
     t = timeline(4.1)
-    bronze = additive(t, 110, [(1, .56, 1.16), (1.998, .42, 1.38), (2.401, .31, .89),
-                                (3.011, .26, .74), (4.126, .16, .6), (5.44, .11, .25)])
+    bronze = additive(t, 110, sfx_themes.ALTAR["awaken_bronze_partials"])
     depths = np.sin(2*np.pi*(55*t + 2.5*(1 - np.exp(-14*t)))) * envelope(t, .025, .87)
     depths *= .7 + .3*np.cos(2*np.pi*3.4*t)
     strike = filtered_noise(t, 440, 4300, 90) * envelope(t, .001, .036)
-    crystal = additive(np.maximum(t-.18, 0), 880, [(1, .18, .92), (1.503, .13, .87), (2.003, .09, .61)])
+    crystal = additive(np.maximum(t-.18, 0), 880, sfx_themes.ALTAR["awaken_crystal_partials"])
     return reverb(bronze + .87*depths + .74*strike + crystal, 51, 1.35)
 
 
 def altar_pedestal_place():
     t = timeline(.47)
     chip = filtered_noise(t, 2700, 11900, 55)*envelope(t, .0005, .009)
-    glass = additive(t, 1244.5, [(1, .52, .102), (1.514, .32, .072), (2.744, .2, .043)])
+    glass = additive(t, 1244.5, sfx_themes.ALTAR["pedestal_glass_partials"])
     knock = np.sin(2*np.pi*(180*t - 1.35*np.exp(-85*t)))*envelope(t, .001, .026)
     return reverb(.53*chip + glass + .8*knock, 57, .31)
 
@@ -105,14 +104,14 @@ def envy_cues():
     yield "overload_burst", reverb(boom+blast+.3*glass(t,739),94,.74), "妒火迸裂", "Envy erupts"
 
     t = timeline(2.8)
-    wave = additive(t,61.735,[(1,.78,.72),(2.008,.42,.86),(3.001,.35,.63),(6,.16,.72),(9.1,.15,.58)])
+    wave = additive(t,61.735, sfx_themes.ENVY["ultimate_partials"])
     wave *= .75 + .25*np.sin(2*np.pi*(2*t+3*t*t))
     wave += filtered_noise(t,70,4200,203)*envelope(t,.012,.32)
     wave += sum(.35*glass(np.maximum(t-i*.057,0),hz) for i,hz in enumerate((493.88,740,987.77,1480)))
     yield "ultimate", reverb(wave,229,1.34), "万象窃影展开", "Omniscient Mimicry unfolds"
 
     t = timeline(1.56)
-    chord = sum(additive(np.maximum(t-i*.105,0),hz,[(1,.58,.46),(2,.21,.31),(3.01,.13,.28)])
+    chord = sum(additive(np.maximum(t-i*.105,0),hz, sfx_themes.ENVY["resonance_partials"])
                 for i,hz in enumerate((587.33,880)))
     yield "resonance", reverb(chord+.22*glass(np.maximum(t-.23,0),1760),214,.76), "竞逐共鸣和弦", "Rivals resonate"
 
@@ -223,7 +222,7 @@ def rift_cues():
     t=timeline(3.45)
     rise=np.sin(tau*(52*t+59*t*t))*envelope(t,.38,.54)
     tone=metal(t,164.81)+.67*metal(np.maximum(t-.24,0),261.63)
-    bloom=additive(np.maximum(t-.46,0),82.41,[(1,.9,.7),(2.01,.59,.83),(6,.27,.78)])
+    bloom=additive(np.maximum(t-.46,0),82.41, sfx_themes.RIFT["bloom_partials"])
     yield "portal_open",reverb(tone+rise+bloom+rush(t,.36,280,195,5300,.08,.26),281,1.4),"倒影裂隙开启","Mirror gate opens"
     t=timeline(1.58)
     fall=np.sin(tau*(65*t-24*np.exp(-10*t)))*envelope(t,.048,.36)
@@ -363,7 +362,7 @@ def sovereign_cues():
     pulse = beat * (np.sin(tau*64*t)+.4*np.sin(tau*91*t))
     gears = filtered_noise(t,640,5400,613)*envelope(tick,.003,.047)
     choir = sum(np.sin(tau*(f*t + 1.2*t**3) + .28*np.sin(30*t)) for f in (147,221,293))
-    heart = (.64+u)*pulse+.35*gears+.14*choir*u**1.6+additive(t,369,[(1,.51,.7),(1.51,.23,.9)])
+    heart = (.64+u)*pulse+.35*gears+.14*choir*u**1.6+additive(t,369, sfx_themes.SOVEREIGN["heart_partials"])
     yield 'heart_open', reverb(heart,614,.78)[:len(t)], '玛门：心脏加速，合闸将至', 'Mammon’s heart races toward lockup'
 
     for i,(key,zh,en,notes,weight) in enumerate((
@@ -462,7 +461,7 @@ def moloch_cues():
             dry *= np.exp(-.9*t)
         else:
             dry = (throat+.17*crack)*envelope(t,.08,span*.39)+.25*metal+.31*impact
-            if name=='death': dry += .33*additive(u,84,[(1,1,1.3),(2.3,.5,.72)])
+            if name=='death': dry += .33*additive(u,84, sfx_themes.MOLOCH["death_partials"])
         yield name,reverb(dry,1190+i,.52),'摩洛克：'+zh,'Moloch: '+en
 
 
@@ -506,82 +505,29 @@ def cross_cues():
     t = timeline(2.85)
     boom = np.maximum(0, t-.28)
     chord = sum(glint(np.maximum(0, t-i*.09), hz) for i, hz in enumerate((523, 659, 784)))
-    toll = additive(boom, 130.81, [(1, .64, .75), (2.01, .37, .82), (3, .31, .68), (4.49, .15, .5)])
+    toll = additive(boom, 130.81, sfx_themes.CROSS["toll_partials"])
     blast = filtered_noise(t, 60, 1700, 1207)*envelope(boom, .004, .36)
     yield 'eclipse_trinity', reverb(chord+toll+1.4*impact(boom, 49)+1.55*blast, 1208, 1.16), \
         '三罪蚀天：蚀天裂爆', 'Eclipse Trinity erupts'
 
 
-def ambient_bed(seconds, seed, foundation, air, texture, modes, decay):
-    """Shared bass, drifting room modes and two independent banks of diffuse air."""
-    t = timeline(seconds)
-    orbit = tau * t / seconds
-    core = .68 * periodic_noise(seconds, *foundation, seed)
-    for i, (hz, strength) in enumerate(modes):
-        # Only integer turns in the carrier, vibrato and breath. No timed attacks.
-        drift = .43 * np.sin(2 * orbit + i) + .21 * np.cos(3 * orbit - i)
-        breath = .74 + .17 * np.sin(orbit + 2 * i) + .09 * np.cos(3 * orbit + i)
-        core += strength * breath * np.sin(tau * snap_freq(hz, seconds) * t + drift + i)
-
-    def bank(offset):
-        breeze = periodic_noise(seconds, *air, seed + offset)
-        breeze *= .84 + .09 * np.cos(2 * orbit + offset) + .07 * np.sin(5 * orbit - offset)
-        # The high air has a free-running envelope. Fold just this layer, never
-        # the periodic bass: overlapping coherent low modes would cause a swell.
-        spray = periodic_noise(seconds + 3, *texture[:2], seed + offset + 1)
-        u = timeline(seconds + 3)
-        spray *= .72 + .18 * np.sin(.71 * u + offset) + .10 * np.cos(.31 * u)
-        return core + breeze + texture[2] * loop_crossfade(spray)
-
-    stereo = stereo_ambient(bank(1), bank(5))
-    return circular_reverb(stereo, seed + 9, decay, .31)
-
-
 def ambient_cues():
-    yield "mirror_ambient", ambient_bed(
+    yield "mirror_ambient", sfx_themes.ambient_bed(
         32, 1600, (68, 265), (185, 750), (580, 2400, .30),
         [(82.41, .38), (164.82, .22), (247.23, .19), (493.9, .115), (741.1, .055)], 3.8
     ), "倒影裂隙：晶谷风鸣", "Wind hums through the crystal valley", .55, .078
-    yield "treasury_ambient", ambient_bed(
+    yield "treasury_ambient", sfx_themes.ambient_bed(
         34, 1700, (40, 126), (74, 272), (280, 880, .18),
         [(54.99, .53), (73.42, .34), (110.05, .17), (223.6, .085), (397.3, .042)], 4.6
     ), "沉没黄金圣库：穹顶下暗流回荡", "Currents echo beneath the vault", .54, .080
-    yield "fissure_ambient", ambient_bed(
+    yield "fissure_ambient", sfx_themes.ambient_bed(
         32, 1800, (31, 107), (82, 345), (320, 1960, .43),
         [(43.65, .53), (65.41, .28), (87.31, .23), (131.6, .13)], 2.7
     ), "烬裂熔渊：地脉低鸣", "Deep magma rumbles", .56, .082
 
 
 def ambient_additions():
-    """One-shots have their own reverb tails; biome RNG determines the spacing."""
-    t = timeline(3.6)
-    glass = sum(additive(np.maximum(t - at, 0), hz, [(1, .56, .65), (1.507, .19, .39), (2.71, .09, .23)])
-                for at, hz in ((0, 988), (.173, 1480)))
-    crystal = np.sin(tau * 659.25 * t + .17 * np.sin(29 * t)) * envelope(t, .14, .71)
-    crystal += .4 * np.sin(tau * 1320.7 * t) * envelope(t, .26, .52)
-    yield "mirror_ambient_addition", [reverb(glass, 1611, 1.6), reverb(crystal, 1612, 1.8)], \
-        "远处碎镜与冷晶轻鸣", "Distant mirror shards and crystals chime"
-
-    t = timeline(4.8)
-    bell = additive(t, 146.83, [(1, .72, 1.08), (2.013, .32, .89), (2.41, .19, .65), (4.13, .08, .49)])
-    slide = filtered_noise(t, 430, 3100, 1710) * envelope(t, .074, .18)
-    for at, hz, gain in ((.12, 1175, .33), (.31, 880, .21), (.365, 1319, .14)):
-        slide += gain * additive(np.maximum(t - at, 0), hz, [(1, 1, .16), (2.43, .31, .08)])
-    yield "treasury_ambient_addition", [reverb(bell, 1711, 2.1), reverb(slide[:2 * RATE], 1712, 1.5)], \
-        "库底传来钟声与金币轻响", "Vault bells and loose coins echo"
-
-    t = timeline(2.9)
-    bubbles = np.zeros_like(t)
-    for at, hz in ((0, 91), (.39, 149), (.51, 108)):
-        u = np.maximum(0, t - at)
-        bubbles += np.sin(tau * hz * u * (1 + 3.8 * u)) * envelope(u, .005, .055)
-        bubbles += filtered_noise(t, 250, 1750, hz) * envelope(u, .012, .077)
-    vent = filtered_noise(t, 46, 460, 1810) + .16 * filtered_noise(t, 330, 1950, 1811)
-    vent *= envelope(t, .18, .49)
-    vent += .082 * np.sin(tau * (84 * t - 6 * t**2)) * envelope(t, .09, .37)
-    yield "fissure_ambient_addition", [reverb(bubbles[:2 * RATE], 1812, .94), reverb(vent, 1813, 1.5)], \
-        "岩浆泡迸裂，熔隙泄压", "Magma bubbles burst and vents growl"
-
+    yield from sfx_themes.ambient_additions()
 
 def check_loop(frames):
     """Measure decoded PCM, using equal half-second windows at both ends and center."""

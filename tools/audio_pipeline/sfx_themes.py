@@ -10,12 +10,19 @@ from math import tau
 
 import numpy as np
 
-from audio_pipeline.sfx_dsp import RATE, additive, envelope, filtered_noise
+from audio_pipeline.sfx_dsp import (
+    RATE, additive, circular_reverb, envelope, filtered_noise, loop_crossfade,
+    periodic_noise, reverb, snap_freq, stereo_ambient, timeline,
+)
 
 
 # ---------------------------------------------------------------- 嫉妒 · 碎镜
 ENVY = {
     "glass_partials": ((1, .5, .23), (1.507, .26, .18), (2.67, .13, .092), (3.96, .075, .06)),
+    "cast_glass_partials": ((1, .52, .22), (1.503, .37, .30), (2.71, .19, .13), (4.17, .11, .08)),
+    "ultimate_partials": ((1, .78, .72), (2.008, .42, .86), (3.001, .35, .63),
+                          (6, .16, .72), (9.1, .15, .58)),
+    "resonance_partials": ((1, .58, .46), (2, .21, .31), (3.01, .13, .28)),
 }
 
 
@@ -25,6 +32,21 @@ def envy_glass(t, hz):
 
 def envy_sweep(t, start, rate, attack, decay):
     return np.sin(2 * np.pi * (start * t + rate * t * t / 2)) * envelope(t, attack, decay)
+
+
+# ---------------------------------------------------------------- 原罪共鸣 · 双音环
+RESONANCE = {
+    "ring_partials": ((1, .44, .41), (2, .34, .49), (3.01, .29, .38), (4.5, .16, .24)),
+}
+
+
+# ---------------------------------------------------------------- 祭坛 · 青铜与基座晶石
+ALTAR = {
+    "awaken_bronze_partials": ((1, .56, 1.16), (1.998, .42, 1.38), (2.401, .31, .89),
+                               (3.011, .26, .74), (4.126, .16, .6), (5.44, .11, .25)),
+    "awaken_crystal_partials": ((1, .18, .92), (1.503, .13, .87), (2.003, .09, .61)),
+    "pedestal_glass_partials": ((1, .52, .102), (1.514, .32, .072), (2.744, .2, .043)),
+}
 
 
 # ---------------------------------------------------------------- 贪婪 · 金币与金库
@@ -70,6 +92,7 @@ def wrath_slag(t, seed, span):
 # ---------------------------------------------------------------- 倒影裂隙 · 门与潜行者
 RIFT = {
     "metal_partials": ((1, .6, .32), (1.459, .34, .21), (2.712, .25, .16), (5.106, .12, .083)),
+    "bloom_partials": ((1, .9, .7), (2.01, .59, .83), (6, .27, .78)),
 }
 
 
@@ -120,6 +143,7 @@ TREASURY = {
 # ---------------------------------------------------------------- 玛门 · 金心与钟
 SOVEREIGN = {
     "tone_partials": ((1, .74, .42), (1.49, .35, .28), (3.17, .16, .38), (5.43, .12, .12)),
+    "heart_partials": ((1, .51, .7), (1.51, .23, .9)),
 }
 
 
@@ -149,6 +173,7 @@ def fissure_gurgle(t, seed, n):
 # ---------------------------------------------------------------- 摩洛克 · 血炉金属
 MOLOCH = {
     "metal_partials": ((1, .43, .28), (1.72, .22, .46), (4.16, .19, .3), (6.33, .12, .19)),
+    "death_partials": ((1, 1, 1.3), (2.3, .5, .72)),
 }
 
 
@@ -177,6 +202,7 @@ def guidance_chime(t, hz, decay):
 # ---------------------------------------------------------------- 交叉反应 · 碎金与坠击
 CROSS = {
     "glint_partials": ((1, .52, .23), (1.51, .25, .16), (2.76, .15, .09)),
+    "toll_partials": ((1, .64, .75), (2.01, .37, .82), (3, .31, .68), (4.49, .15, .5)),
 }
 
 
@@ -198,4 +224,88 @@ SKILL_UI = {
     "click_body_partials": ((1, .42, .019), (2.29, .27, .012), (5.61, .15, .01)),
     # 财力加点：金秤落定的两枚音粒（延迟、音高、衰减）。
     "allocate_notes": ((987.77, 0, .08), (1479.98, .058, .094)),
+}
+
+
+# ---------------------------------------------------------------- 环境声 · 三条循环与三组变体
+AMBIENT = {
+    "mirror_addition_glass_partials": ((1, .56, .65), (1.507, .19, .39), (2.71, .09, .23)),
+    "treasury_addition_bell_partials": ((1, .72, 1.08), (2.013, .32, .89),
+                                        (2.41, .19, .65), (4.13, .08, .49)),
+    "treasury_addition_slide_partials": ((1, 1, .16), (2.43, .31, .08)),
+}
+
+
+def ambient_bed(seconds, seed, foundation, air, texture, modes, decay):
+    """Shared bass, drifting room modes and two independent banks of diffuse air."""
+    t = timeline(seconds)
+    orbit = tau * t / seconds
+    core = .68 * periodic_noise(seconds, *foundation, seed)
+    for i, (hz, strength) in enumerate(modes):
+        # Only integer turns in the carrier, vibrato and breath. No timed attacks.
+        drift = .43 * np.sin(2 * orbit + i) + .21 * np.cos(3 * orbit - i)
+        breath = .74 + .17 * np.sin(orbit + 2 * i) + .09 * np.cos(3 * orbit + i)
+        core += strength * breath * np.sin(tau * snap_freq(hz, seconds) * t + drift + i)
+
+    def bank(offset):
+        breeze = periodic_noise(seconds, *air, seed + offset)
+        breeze *= .84 + .09 * np.cos(2 * orbit + offset) + .07 * np.sin(5 * orbit - offset)
+        # The high air has a free-running envelope. Fold just this layer, never
+        # the periodic bass: overlapping coherent low modes would cause a swell.
+        spray = periodic_noise(seconds + 3, *texture[:2], seed + offset + 1)
+        u = timeline(seconds + 3)
+        spray *= .72 + .18 * np.sin(.71 * u + offset) + .10 * np.cos(.31 * u)
+        return core + breeze + texture[2] * loop_crossfade(spray)
+
+    stereo = stereo_ambient(bank(1), bank(5))
+    return circular_reverb(stereo, seed + 9, decay, .31)
+
+
+def ambient_additions():
+    """One-shots have their own reverb tails; biome RNG determines the spacing."""
+    t = timeline(3.6)
+    glass = sum(additive(np.maximum(t - at, 0), hz, AMBIENT["mirror_addition_glass_partials"])
+                for at, hz in ((0, 988), (.173, 1480)))
+    crystal = np.sin(tau * 659.25 * t + .17 * np.sin(29 * t)) * envelope(t, .14, .71)
+    crystal += .4 * np.sin(tau * 1320.7 * t) * envelope(t, .26, .52)
+    yield "mirror_ambient_addition", [reverb(glass, 1611, 1.6), reverb(crystal, 1612, 1.8)], \
+        "远处碎镜与冷晶轻鸣", "Distant mirror shards and crystals chime"
+
+    t = timeline(4.8)
+    bell = additive(t, 146.83, AMBIENT["treasury_addition_bell_partials"])
+    slide = filtered_noise(t, 430, 3100, 1710) * envelope(t, .074, .18)
+    for at, hz, gain in ((.12, 1175, .33), (.31, 880, .21), (.365, 1319, .14)):
+        slide += gain * additive(np.maximum(t - at, 0), hz, AMBIENT["treasury_addition_slide_partials"])
+    yield "treasury_ambient_addition", [reverb(bell, 1711, 2.1), reverb(slide[:2 * RATE], 1712, 1.5)], \
+        "库底传来钟声与金币轻响", "Vault bells and loose coins echo"
+
+    t = timeline(2.9)
+    bubbles = np.zeros_like(t)
+    for at, hz in ((0, 91), (.39, 149), (.51, 108)):
+        u = np.maximum(0, t - at)
+        bubbles += np.sin(tau * hz * u * (1 + 3.8 * u)) * envelope(u, .005, .055)
+        bubbles += filtered_noise(t, 250, 1750, hz) * envelope(u, .012, .077)
+    vent = filtered_noise(t, 46, 460, 1810) + .16 * filtered_noise(t, 330, 1950, 1811)
+    vent *= envelope(t, .18, .49)
+    vent += .082 * np.sin(tau * (84 * t - 6 * t**2)) * envelope(t, .09, .37)
+    yield "fissure_ambient_addition", [reverb(bubbles[:2 * RATE], 1812, .94), reverb(vent, 1813, 1.5)], \
+        "岩浆泡迸裂，熔隙泄压", "Magma bubbles burst and vents growl"
+
+
+THEMES = {
+    "ENVY": ENVY,
+    "RESONANCE": RESONANCE,
+    "ALTAR": ALTAR,
+    "GREED": GREED,
+    "WRATH": WRATH,
+    "RIFT": RIFT,
+    "BOSS": BOSS,
+    "TREASURY": TREASURY,
+    "SOVEREIGN": SOVEREIGN,
+    "FISSURE": FISSURE,
+    "MOLOCH": MOLOCH,
+    "GUIDANCE": GUIDANCE,
+    "CROSS": CROSS,
+    "SKILL_UI": SKILL_UI,
+    "AMBIENT": AMBIENT,
 }

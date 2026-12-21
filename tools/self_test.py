@@ -9,10 +9,10 @@ import numpy as np
 from PIL import Image
 
 from art_pipeline import anim_builder, pixel_art, preview_renderer
-from art_pipeline.common import PREVIEWS, ROOT, read_json, save_png, write_json
+from art_pipeline.common import ASSETS, PREVIEWS, ROOT, read_json, save_png, write_json
 from art_pipeline.geo_builder import pack_uv
 from art_pipeline.reference import mirror_knight
-from audio_pipeline import sfx_builder
+from audio_pipeline import sfx_builder, sfx_coverage
 from verify_assets import verify
 
 
@@ -85,6 +85,12 @@ def run(game_test=False):
         finally:
             themes.SKILL_UI["unlock_notes"] = unlock_notes
         assert np.array_equal(unlock, sfx_builder.ui_skill_unlock())
+        project_events = read_json(ASSETS / "sounds.json")
+        assert not sfx_coverage.audit(project_events, ASSETS / "sounds")
+        missing = dict(project_events)
+        missing.pop("ui_click")
+        assert any("catalog events missing from sounds.json" in error
+                   for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
         print("PASS fixtures:", verify(assets, java))
         if game_test:
             wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")

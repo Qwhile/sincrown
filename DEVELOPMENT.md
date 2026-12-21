@@ -38,22 +38,35 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 ### 音频家族母题（分支 `audio/family-motifs`）
 
-目标：把“改一类音效”的入口从分散的 cue 函数收拢到家族主题。`sfx_builder.py` 只保留编排（何时触发、用哪些音、叠加与响度），`sfx_themes.py` 保存每类声音的泛音配方、脉冲/噪声单元与技能界面主题；改一处主题即可让同类所有 cue 换音色或动机。本次同时把通用 DSP 抽到 `sfx_dsp.py`，并保持 `sfx_builder` 既可作模块导入，也可直接执行。
+目标：把“改一类音效”的入口从分散的 cue 函数收拢到家族主题。`sfx_builder.py` 只保留编排（何时触发、用哪些音、叠加与响度），`sfx_themes.py` 保存每类声音的泛音配方、脉冲/噪声单元与技能界面主题；改一处主题即可让同类所有 cue 换音色或动机。通用 DSP 抽到 `sfx_dsp.py`，并保持 `sfx_builder` 既可作模块导入，也可直接执行。
 
 - `sfx_dsp.py`：`RATE`、`timeline`、`envelope`、`additive`、`filtered_noise`、`rms`、`periodic_noise`、`circular_reverb`、`loop_crossfade`、`stereo_ambient`、`reverb`。
-- `sfx_themes.py`：`ENVY`（碎镜玻璃）、`GREED`（金币敲击）、`WRATH`（铁/心跳/炉渣）、`RIFT`（门、金属、气流）、`BOSS`（D–A–Eb 玻璃、合唱、裂纹、下沉）、`TREASURY`（黄铜/重铁泛音表）、`SOVEREIGN`（玛门钟声）、`FISSURE`（矿鸣/沸泡）、`MOLOCH`（血炉金属/冲击）、`GUIDANCE`（指引钟声）、`CROSS`（碎金/坠击）、`SKILL_UI`（技能解锁四音、石键主体、财力加点音粒）。各家族的 cue 在函数入口以别名接入，例如 `envy_cues` 的 `glass = sfx_themes.envy_glass`。
-- 技能加点的可调点集中在 `SKILL_UI`：`unlock_notes` 改解锁音阶与节奏，`unlock_partials` 改晶音泛音，`click_body_hz`/`click_body_partials` 改石键，`allocate_notes` 改财力加点两枚音粒；`greed_allocate` 的敲击音色仍由 `GREED["strike_partials"]` 决定。
-- 暂未迁移的顶层单发 cue（`mirror_cast`、`resonance`、`altar_awaken`、`altar_pedestal_place`、`ambient_additions`）仍保留内联泛音；后续需要改其风格时再按同一模式上提。
+- `sfx_themes.py`：15 个主题——`ENVY`（碎镜玻璃）、`RESONANCE`（原罪共鸣）、`ALTAR`（祭坛青铜与基座晶石）、`GREED`（金币敲击）、`WRATH`（铁/心跳/炉渣）、`RIFT`（门、金属、气流）、`BOSS`（D–A–Eb 玻璃、合唱、裂纹、下沉）、`TREASURY`（黄铜/重铁泛音表）、`SOVEREIGN`（玛门钟声）、`FISSURE`（矿鸣/沸泡）、`MOLOCH`（血炉金属/冲击）、`GUIDANCE`（指引钟声）、`CROSS`（碎金/坠击）、`SKILL_UI`（技能解锁四音、石键主体、财力加点音粒）、`AMBIENT`（三条环境循环与三组变体）。各家族的 cue 在函数入口以别名接入，例如 `envy_cues` 的 `glass = sfx_themes.envy_glass`。
+- `sfx_catalog.py`：事件到用途分组到主题的清单。8 个用途分组为 `altar`、`skill_ui`、`exploration`、`envy`、`greed`、`wrath`、`cross`、`ambient`；一个 cue 可绑定多个主题，例如 `greed_allocate` 使用 `SKILL_UI` 音粒与 `GREED` 敲击音色。
+- `sfx_coverage.py`：覆盖检查。校验 `sounds.json` 与清单事件一一对应、102 个 OGG 全部登记、每个事件的主题都存在于 `sfx_themes.THEMES`、每个主题都有事件使用，并扫描 `sfx_builder.py` 禁止 `additive()` 接收内联泛音表。`verify_assets.py` 在项目资源上调用它，`self_test.py` 另做缺事件的反例。
+- `sfx_showcase.py`：黑底深红字幕试听视频，支持 `--group`、`--family`、`--event` 过滤和 `--list` 查看分组；过滤后的视频保留原全局编号以对应全量视频。脚本依赖 `Pillow` 与 `imageio-ffmpeg`（已写入 `tools/requirements.txt`）。
+- 技能加点的可调点集中在 `SKILL_UI`：`unlock_notes` 改解锁音阶与节奏，`unlock_partials` 改晶音泛音，`click_body_hz`/`click_body_partials` 改石键，`allocate_notes` 改财力加点两枚音粒；`greed_allocate` 的敲击音色由 `GREED["strike_partials"]` 决定，`stat_rise`/`guide_milestone` 仍在 `GUIDANCE` 主题下。
+- 覆盖状态：99 个事件、102 个文件全部归入清单与主题；顶层单发、环境循环与变体、此前 6 处内联层（`envy_ultimate`、`envy_resonance`、`portal_open`、`greed_boss_heart_open`、`wrath_boss_death`、`eclipse_trinity`）均已上提到主题，`sfx_builder.py` 不再有内联泛音表。
+
+常用命令：
+
+```powershell
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_coverage.py
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --list
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --group skill_ui
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --family SKILL_UI
+```
 
 实施步骤与验收：
 
-1. 从 `main` 建分支 `audio/family-motifs`；改动只涉及音频工具与本文档。
-2. 改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
-3. 抽出 `sfx_dsp.py`，`sfx_builder` 仍导出原有 `RATE`、`timeline` 等名字，现有 `verify_assets` 与测试导入不变。
-4. 逐家族把闭包与内联泛音表移入 `sfx_themes.py`，在 cue 中用别名替换；保持公式、随机种子、混响、归一化参数不变。
-5. 重跑 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，逐文件对比基线哈希：102 个解码 PCM 全部一致，`sounds.json` 与字幕未变化。
-6. 回归：`.venv/Scripts/python.exe tools/self_test.py`、`.venv/Scripts/python.exe tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.0.jar`）。
-7. 后续若只改响度或均衡，优先在 `publish` 加类别母带预设；新增技能加点音效时先在 `SKILL_UI` 加动机，再在 `sfx_builder` 的对应 `ui_*` 或 cue 中组合，不要复制泛音表。
+1. 从 `main` 建分支 `audio/family-motifs`；第一阶段抽 DSP 与家族主题，第二阶段补目录、覆盖检查与试听过滤。
+2. 每次改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
+3. 第一阶段逐家族把闭包与内联泛音表移入 `sfx_themes.py`；第二阶段把顶层单发、环境声及 6 处内联层继续上提，并保持公式、随机种子、混响、归一化参数不变。
+4. 重跑 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，两次迁移后 102 个解码 PCM 均与基线一致，`sounds.json` 与字幕未变化。
+5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.0.jar`）。
+6. 后续工作流：先用 `--list` 找分组，用 `--group`/`--family` 导出该类短视频试听；选定事件后按“改主题 / 改单事件 / 加主题变体”修改；每次改完先跑覆盖检查，再跑全量回归。响度或均衡需求优先在 `publish` 加类别母带预设。
+
 
 ### v0.4.0 阶段二
 
