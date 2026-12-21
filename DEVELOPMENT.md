@@ -36,6 +36,25 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。当前阶段报告在 `build/reports/v0.4-phase2/`，执行 `clean` 前先将验收日志暂存到 `out/`。
 
+### 音频家族母题（分支 `audio/family-motifs`）
+
+目标：把“改一类音效”的入口从分散的 cue 函数收拢到家族主题。`sfx_builder.py` 只保留编排（何时触发、用哪些音、叠加与响度），`sfx_themes.py` 保存每类声音的泛音配方、脉冲/噪声单元与技能界面主题；改一处主题即可让同类所有 cue 换音色或动机。本次同时把通用 DSP 抽到 `sfx_dsp.py`，并保持 `sfx_builder` 既可作模块导入，也可直接执行。
+
+- `sfx_dsp.py`：`RATE`、`timeline`、`envelope`、`additive`、`filtered_noise`、`rms`、`periodic_noise`、`circular_reverb`、`loop_crossfade`、`stereo_ambient`、`reverb`。
+- `sfx_themes.py`：`ENVY`（碎镜玻璃）、`GREED`（金币敲击）、`WRATH`（铁/心跳/炉渣）、`RIFT`（门、金属、气流）、`BOSS`（D–A–Eb 玻璃、合唱、裂纹、下沉）、`TREASURY`（黄铜/重铁泛音表）、`SOVEREIGN`（玛门钟声）、`FISSURE`（矿鸣/沸泡）、`MOLOCH`（血炉金属/冲击）、`GUIDANCE`（指引钟声）、`CROSS`（碎金/坠击）、`SKILL_UI`（技能解锁四音、石键主体、财力加点音粒）。各家族的 cue 在函数入口以别名接入，例如 `envy_cues` 的 `glass = sfx_themes.envy_glass`。
+- 技能加点的可调点集中在 `SKILL_UI`：`unlock_notes` 改解锁音阶与节奏，`unlock_partials` 改晶音泛音，`click_body_hz`/`click_body_partials` 改石键，`allocate_notes` 改财力加点两枚音粒；`greed_allocate` 的敲击音色仍由 `GREED["strike_partials"]` 决定。
+- 暂未迁移的顶层单发 cue（`mirror_cast`、`resonance`、`altar_awaken`、`altar_pedestal_place`、`ambient_additions`）仍保留内联泛音；后续需要改其风格时再按同一模式上提。
+
+实施步骤与验收：
+
+1. 从 `main` 建分支 `audio/family-motifs`；改动只涉及音频工具与本文档。
+2. 改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
+3. 抽出 `sfx_dsp.py`，`sfx_builder` 仍导出原有 `RATE`、`timeline` 等名字，现有 `verify_assets` 与测试导入不变。
+4. 逐家族把闭包与内联泛音表移入 `sfx_themes.py`，在 cue 中用别名替换；保持公式、随机种子、混响、归一化参数不变。
+5. 重跑 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，逐文件对比基线哈希：102 个解码 PCM 全部一致，`sounds.json` 与字幕未变化。
+6. 回归：`.venv/Scripts/python.exe tools/self_test.py`、`.venv/Scripts/python.exe tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.0.jar`）。
+7. 后续若只改响度或均衡，优先在 `publish` 加类别母带预设；新增技能加点音效时先在 `SKILL_UI` 加动机，再在 `sfx_builder` 的对应 `ui_*` 或 cue 中组合，不要复制泛音表。
+
 ### v0.4.0 阶段二
 
 - 协议 6：`CombatHud` 按服务端实际属性构造首帧，受击/施法时标脏，常规每 5 刻比较，按位图只发送变化字段。`Field` 序号为线协议的一部分。`Guidance` 每 10 刻核对进度，持久化首次提示和建造成就。

@@ -75,6 +75,16 @@ def run(game_test=False):
         sfx_builder.publish(assets, "fixture", stereo, "镜鸣", "Mirror chimes")
         ogg = assets / "sounds/fixture.ogg"
         assert sfx_builder.check_ogg(ogg).shape == stereo.shape
+        # Family themes must actually drive the cue bodies, not just sit beside them.
+        themes = sfx_builder.sfx_themes
+        unlock = sfx_builder.ui_skill_unlock()
+        unlock_notes = themes.SKILL_UI["unlock_notes"]
+        try:
+            themes.SKILL_UI["unlock_notes"] = ((0, 493.88), (.1, 739.99))
+            assert not np.array_equal(unlock, sfx_builder.ui_skill_unlock())
+        finally:
+            themes.SKILL_UI["unlock_notes"] = unlock_notes
+        assert np.array_equal(unlock, sfx_builder.ui_skill_unlock())
         print("PASS fixtures:", verify(assets, java))
         if game_test:
             wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
