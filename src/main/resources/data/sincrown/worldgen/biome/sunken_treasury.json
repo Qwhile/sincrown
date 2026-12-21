@@ -10,8 +10,8 @@
     "water_fog_color": 267540,
     "ambient_sound": "sincrown:treasury_ambient",
     "additions_sound": {
-      "sound": "minecraft:block.amethyst_block.chime",
-      "tick_chance": 0.002
+      "sound": "sincrown:treasury_ambient_addition",
+      "tick_chance": 0.008
     },
     "particle": {
       "probability": 0.002,

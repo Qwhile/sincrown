@@ -3,6 +3,8 @@ package com.sincrown.greed;
 import com.mojang.serialization.Codec;
 import com.sincrown.data.SinData;
 import com.sincrown.registry.ModSounds;
+import com.sincrown.sin.SinEngine;
+import com.sincrown.sin.SinType;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -71,13 +74,13 @@ final class GreedMining {
         return () -> {
             var level = p.serverLevel();
             var tool = new ItemStack(Items.NETHERITE_PICKAXE);
-            tool.enchant(p.registryAccess().holderOrThrow(Enchantments.FORTUNE), 4);
+            tool.enchant(p.registryAccess().holderOrThrow(Enchantments.FORTUNE), Math.max(1, Math.round(4 * active(p, "midas_touch"))));
             int count = 0;
             for (var cursor : BlockPos.betweenClosed(center.offset(-1,-1,-1), center.offset(1,1,1))) {
                 var pos = cursor.immutable();
                 if (!eligible(p, pos)) continue;
                 var state = level.getBlockState(pos);
-                if (stone(state) && p.getRandom().nextFloat() >= (rich(p) ? .7f : .28f) && !pos.equals(center)) continue;
+                if (stone(state) && p.getRandom().nextFloat() >= (rich(p) ? .7f : .28f * active(p, "midas_touch")) && !pos.equals(center)) continue;
                 if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()
                         || level.getBlockState(pos) != state) continue;
                 var block = state.getBlock();
@@ -85,51 +88,69 @@ final class GreedMining {
                 if (!state.onDestroyedByPlayer(level, pos, p, true, level.getFluidState(pos))) continue;
                 block.destroy(level, pos, state);
                 if (stone(state)) {
-                    var gold = p.getRandom().nextFloat() < (rich(p) ? .6f : .16f) ? Items.RAW_GOLD : Items.GOLD_NUGGET;
-                    net.minecraft.world.level.block.Block.popResource(level, pos, new ItemStack(gold));
-                } else block.playerDestroy(level, p, pos, state, null, tool);
+                    if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) continue;
+                    var gold = p.getRandom().nextFloat() < (rich(p) ? .6f : .16f * active(p, "midas_touch")) ? Items.RAW_GOLD : Items.GOLD_NUGGET;
+                    var item = new ItemEntity(level, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, new ItemStack(gold));
+                    item.setDefaultPickUpDelay();
+                    GreedCombat.fresh(item);
+                    level.addFreshEntity(item);
+                } else {
+                    var s = of(p);
+                    s.waveTool = tool;
+                    try { block.playerDestroy(level, p, pos, state, null, tool); }
+                    finally { s.waveTool = null; }
+                }
                 count++;
                 level.sendParticles(GreedCombat.GOLD, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, 6, .4, .4, .4, .02);
             }
-            if (count > 0) reward(p, Math.min(count * 2, 24), 16);
+            if (count > 0) heat(p, 16);
             ModSounds.greed(p, ModSounds.MIDAS);
         };
     }
 
     private static void extra(BlockDropsEvent e, ItemStack stack) {
         var pos = e.getPos().getCenter();
-        e.getDrops().add(new ItemEntity(e.getLevel(), pos.x, pos.y, pos.z, stack));
+        var item = new ItemEntity(e.getLevel(), pos.x, pos.y, pos.z, stack);
+        GreedCombat.fresh(item);
+        e.getDrops().add(item);
     }
 
     private static void mined(BlockDropsEvent e) {
         var state = e.getState();
-        if (ore(state)) {
+        boolean natural = ore(state);
+        if (natural) {
             var chunk = e.getLevel().getChunkAt(e.getPos());
             if (chunk.hasData(PLACED) && chunk.getData(PLACED).remove(e.getPos().asLong())) {
                 chunk.setUnsaved(true);
                 return;
             }
+            e.getDrops().forEach(GreedCombat::fresh);
         }
         if (!(e.getBreaker() instanceof ServerPlayer p) || p.isCreative() || e.getDrops().isEmpty()) return;
         if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state)) {
             var loot = GreedEconomy.find(p);
             if (!loot.isEmpty()) extra(e, loot);
         }
-        if (ore(state)) {
+        if (natural) {
+            // Midas pays on collection. Appraise a manual break before any bonus copies.
+            if (awake(p) && of(p).waveTool != e.getTool()) {
+                long value = e.getDrops().stream().mapToLong(item -> GreedVault.value(item.getItem())).sum();
+                SinEngine.karma(p, SinType.GREED, Math.clamp(2 + value / 6, 2, 8), true);
+            }
             GreedEconomy.dividends(p, false);
             var base = e.getDrops().getFirst().getItem();
             if (!knows(p, "greedy_excavation") || base.is(state.getBlock().asItem()) || base.getMaxStackSize() < 2
-                    || of(p).nextOre > now(p) || p.getRandom().nextFloat() >= (rich(p) ? .8f : .32f)) return;
+                    || of(p).nextOre > now(p) || p.getRandom().nextFloat() >= (rich(p) ? .8f : .32f * passive(p, "greedy_excavation"))) return;
             of(p).nextOre = now(p) + 12;
-            extra(e, base.copyWithCount(1 + p.getRandom().nextInt(2)));
+            extra(e, base.copyWithCount(cross(p) ? 1 : 1 + p.getRandom().nextInt(2)));
             GreedEconomy.dividends(p, true);
-            reward(p, 14, 10);
+            heat(p, 10);
             ModSounds.greed(p, ModSounds.COIN);
         } else if ((stone(state) || state.is(Blocks.GRAVEL)) && knows(p, "greedy_excavation")
-                && p.getRandom().nextFloat() < (rich(p) ? .2f : .045f)) {
+                && p.getRandom().nextFloat() < (rich(p) ? .2f : .045f * passive(p, "greedy_excavation"))) {
             int roll = p.getRandom().nextInt(12);
             extra(e, new ItemStack(roll == 0 ? Items.EMERALD : roll < 7 ? Items.GOLD_NUGGET : Items.IRON_NUGGET));
-            reward(p, 3, 4);
+            heat(p, 4);
         }
     }
 

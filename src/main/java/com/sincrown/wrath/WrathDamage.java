@@ -1,11 +1,15 @@
 package com.sincrown.wrath;
 
+import com.sincrown.sin.SinDamage;
+import com.sincrown.sin.SinTargets;
 import com.mojang.serialization.Codec;
 import com.sincrown.SinCrown;
+import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinData;
 import com.sincrown.greed.GreedCombat;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinEngine;
+import com.sincrown.sin.CrossSkills;
 import com.sincrown.sin.SinType;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -44,8 +48,13 @@ final class WrathDamage {
     }
 
     static boolean strike(ServerPlayer p, LivingEntity e, float amount, boolean piercing) {
-        if (!e.isAlive()) return false;
-        var source = new DamageSource(p.registryAccess().holderOrThrow(piercing ? PIERCE : FLAME), p);
+        return strike(p, e, amount, piercing, false);
+    }
+
+    static boolean strike(ServerPlayer p, LivingEntity e, float amount, boolean piercing, boolean cleave) {
+        if (!SinDamage.positive(amount) || !e.isAlive()) return false;
+        var source = cleave ? new CrossSkills.Impact(p, FLAME, "blood_cleave")
+                : new DamageSource(p.registryAccess().holderOrThrow(piercing ? PIERCE : FLAME), p);
         return e instanceof EnderDragon d ? d.hurt(d.head, source, amount) : e.hurt(source, amount);
     }
 
@@ -61,41 +70,80 @@ final class WrathDamage {
         if (!(src.getEntity() instanceof ServerPlayer p) || p == e || !p.isAlive() || p.isSpectator()
                 || p.level() != e.level() || p.isAlliedTo(e)) return;
         float amount = event.getAmount();
-        if (src.is(DamageTypes.PLAYER_ATTACK) || src.is(FLAME) || src.is(PIERCE))
+        if (SinDamage.weapon(src) || src.is(FLAME) || src.is(PIERCE)
+                || incarnateUntil(p) > now(p) && (src.is(com.sincrown.envy.EnvyCombat.SHADOW) || src.is(DamageTypes.INDIRECT_MAGIC)))
             amount *= 1 + power(p).attack();
-        if (knows(p, "execution_verdict") && e.getHealth() < e.getMaxHealth() * .35f) amount *= 1.3f;
+        if (knows(p, "execution_verdict") && e.getHealth() < e.getMaxHealth() * .35f) amount *= 1 + branchValue(p, "execution_verdict", .25f, .11f);
         event.setAmount(amount);
         if (src.is(DamageTypeTags.BYPASSES_ARMOR) || !knows(p, "hemorrhage_edge")) return;
         var b = of(p).brands.get(e);
-        if (b == null || b.count(now(p)) == 0 && b.molten <= now(p)) return;
+        if (main(p) && (b == null || b.count(now(p)) == 0 && b.molten <= now(p))) return;
+        var toughness = e.getAttribute(Attributes.ARMOR_TOUGHNESS);
+        if (e.getAttribute(Attributes.ARMOR) == null || toughness == null) return;
+        float armorFactor = 1 - .20f * passive(p, "hemorrhage_edge");
         // Re-evaluate the armor curve at 80% armor without mutating anyone's attributes.
         event.addReductionModifier(DamageContainer.Reduction.ARMOR, (damage, reduction) -> {
             float raw = damage.getNewDamage();
-            return Math.min(reduction, raw - CombatRules.getDamageAfterAbsorb(e, raw, src, e.getArmorValue() * .8f,
-                    (float)e.getAttributeValue(Attributes.ARMOR_TOUGHNESS)));
+            float adjusted = raw - CombatRules.getDamageAfterAbsorb(e, raw, src, e.getArmorValue() * armorFactor,
+                    (float)toughness.getValue());
+            return Float.isFinite(adjusted) ? Math.clamp(adjusted, 0, Math.max(0, reduction)) : reduction;
         });
     }
 
     private static void block(LivingShieldBlockEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && event.getBlocked() && event.getBlockedDamage() > 0
                 && p.getUseItem().is(Items.SHIELD) && knows(p, "undying_ember")) {
-            of(p).grant(p, 1, false);
+            if (!main(p) && of(p).nextBlock > now(p)) return;
+            of(p).nextBlock = now(p) + 60;
+            of(p).grant(p, passive(p, "undying_ember"), false);
             sparks(p);
         }
     }
 
-    private static float share(ServerPlayer ally, float damage, long time) {
+    private static boolean duel(ServerPlayer attacker, ServerPlayer victim) {
+        return attacker != victim && attacker.level() == victim.level() && attacker.server.isPvpAllowed()
+                && !attacker.isSpectator() && !attacker.isCreative() && !victim.isSpectator() && !victim.isCreative()
+                && !attacker.isAlliedTo(victim) && !victim.isAlliedTo(attacker) && attacker.canHarmPlayer(victim);
+    }
+
+    private static boolean enemy(ServerPlayer p, LivingEntity attacker) {
+        return attacker instanceof ServerPlayer other ? duel(other, p)
+                : attacker.level() == p.level() && GreedCombat.hostile(p, attacker);
+    }
+
+    private static void wounded(ServerPlayer p, DamageSource source, float incoming, float damage, boolean shared) {
+        if (p.level().isClientSide || !p.server.isSameThread() || incoming < 1 || !knows(p, "wrath_awakening")
+                || !(source.getEntity() instanceof LivingEntity attacker)
+                || !enemy(p, attacker)) return;
+        float effective = Math.max(damage, incoming * .35f);
+        float missing = Math.clamp((p.getMaxHealth() - p.getHealth()) / p.getMaxHealth(), 0f, .8f);
+        float factor = 1 + .6f * missing / .8f;
+        int points = Math.clamp(Math.round(effective * 1.5f * factor), shared ? 3 : 2, shared ? 8 : 14);
+        boolean ordinary = !(attacker instanceof ServerPlayer) && !SinTargets.isElite(attacker);
+        int paid = ordinary ? attacker.getData(PAID).getOrDefault(p.getUUID(), 0) : 0;
+        int award = p.getData(WOUNDS).claim(now(p), points, 28 - paid);
+        if (award == 0) return;
+        if (ordinary) attacker.getData(PAID).put(p.getUUID(), paid + award);
+        SinEngine.karma(p, SinType.WRATH, award, true);
+    }
+
+    private static float share(ServerPlayer ally, DamageSource source, float damage, long time) {
         for (var p : ally.serverLevel().players()) {
             if (!teammate(ally, p, 12) || !knows(p, "blood_oath") || of(p).nextOath > time) continue;
             var s = of(p);
             s.nextOath = time + 60;
-            float taken = damage * .25f * (1 - power(p).guard());
+            float portion = damage * branchValue(p, "blood_oath", .25f, .12f);
+            float multiplier = 1 - power(p).guard();
+            float taken = portion * multiplier;
+            float carried = Math.min(portion, (p.getHealth() - 1) / multiplier);
+            wounded(p, source, carried, carried, true);
             p.setHealth(Math.max(1, p.getHealth() - taken));
             flashpoint(p);
-            s.grant(p, 3, false);
-            of(ally).grant(ally, 3, false);
+            float half = branchValue(p, "blood_oath", 3, 1.5f);
+            s.grant(p, half, false);
+            of(ally).grant(ally, half, false);
             sparks(ally);
-            return damage * .75f;
+            return damage - portion;
         }
         return damage;
     }
@@ -104,36 +152,39 @@ final class WrathDamage {
         if (!(event.getEntity() instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator() || event.getNewDamage() <= 0
                 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         long time = now(p);
-        float damage = event.getNewDamage() * (1 - power(p).guard())
-                * (1 - com.sincrown.envy.EnvyCombat.borrowedPower(p).guard());
-        if (!main(p) && !present(p)) {
-            event.setNewDamage(share(p, damage, time));
-            return;
+        wounded(p, event.getSource(), event.getOriginalDamage(), event.getNewDamage(), false);
+        float damage = event.getNewDamage() * incomingFactor(p);
+        if (!main(p) && knows(p, "relentless_fury") && event.getOriginalDamage() >= 6
+                && event.getSource().getEntity() instanceof LivingEntity attacker && enemy(p, attacker)
+                && time >= of(p).nextHeavy && !p.getData(com.sincrown.data.SinData.PLAYER).carries(SinType.WRATH)) {
+            of(p).nextHeavy = time + 120;
+            of(p).enrage(p);
         }
         var s = of(p);
         if (s.counter > time) {
-            damage *= .5f;
             if (!s.retaliated) {
                 s.retaliated = true;
-                counter(p);
+                counter(p, event.getSource().getEntity() instanceof LivingEntity attacker && enemy(p, attacker));
             }
         }
         damage = s.absorb(damage, time);
-        if (damage > 0) damage = share(p, damage, time);
+        if (damage > 0) damage = share(p, event.getSource(), damage, time);
         // Vanilla consumes absorption just after this event. Do not spend a save on yellow hearts.
         float loss = Math.max(0, damage - p.getAbsorptionAmount());
         if (loss > 0 && p.getHealth() - loss <= 1 && s.incarnate > time && !s.saved) {
             explode(p);
             damage = p.getAbsorptionAmount();
         } else if (loss >= p.getHealth() && s.undying <= time && knows(p, "undying_ember")) {
-            s.undying = time + 900;
+            s.undying = time + (main(p) ? 900 : 1800);
             s.anchored = time + 40;
             p.setHealth(2);
-            s.grant(p, 8, false);
+            s.grant(p, branchValue(p, "undying_ember", 8, 3.5f), false);
             s.refresh(p);
             damage = p.getAbsorptionAmount();
             sparks(p);
             ModSounds.wrath(p, ModSounds.EMBER);
+        } else if (loss >= p.getHealth() && com.sincrown.envy.EnvyCombat.reflect(p)) {
+            damage = 0;
         }
         event.setNewDamage(damage);
     }
@@ -156,8 +207,8 @@ final class WrathDamage {
     static void drain(ServerPlayer p, float dealt) {
         var s = of(p);
         if (s.nextDrain <= now(p) && p.getHealth() < p.getMaxHealth() * .5f && knows(p, "hemorrhage_edge")) {
-            s.nextDrain = now(p) + 20;
-            p.heal(Math.min(3, dealt * .1f));
+            s.nextDrain = now(p) + (main(p) ? 20 : 40);
+            leech(p, Math.min(main(p) ? 3 : 1.5f, dealt * .1f * passive(p, "hemorrhage_edge")));
         }
     }
 
@@ -167,28 +218,32 @@ final class WrathDamage {
             var path = d.paths().get(SinType.WRATH);
             for (var entry : path.cooldowns().entrySet()) {
                 long remaining = entry.getValue() - time;
-                if (remaining > 0) path = path.refund(time, Math.round(remaining * .3f), entry.getKey());
+                if (remaining > 0) path = path.refund(time, Math.round(remaining * branchValue(p, "execution_verdict", .3f, .13f)), entry.getKey());
             }
-            return d.update(SinType.WRATH, path.withKarma((long)path.karma() + 4));
+            return d.update(SinType.WRATH, main(p) ? path.withKarma(path.karma() + SinCrownConfig.karmaGain(2)) : path);
         });
-        p.heal((p.getMaxHealth() - p.getHealth()) * .15f);
+        p.heal((p.getMaxHealth() - p.getHealth()) * branchValue(p, "execution_verdict", .15f, .06f));
     }
 
     private static void defeat(LivingDeathEvent event) {
         var e = event.getEntity();
-        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !main(p) || p.isSpectator()
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || p.isSpectator()
                 || !GreedCombat.hostile(p, e)) return;
-        int reward = GreedCombat.elite(e) || boss(e) ? 12 : Math.clamp((int)(e.getMaxHealth() + e.getArmorValue()) / 10, 2, 6);
-        SinEngine.karma(p, SinType.WRATH, reward, true);
-        if (!boss(e) && knows(p, "execution_verdict")) verdict(p);
+        if (!SinTargets.isBoss(e) && knows(p, "execution_verdict")) verdict(p);
     }
 
     private static void hit(LivingDamageEvent.Post event) {
         var e = event.getEntity();
         float dealt = event.getNewDamage();
-        if (event.getSource() instanceof com.sincrown.sin.SinResonanceManager.ReactionDamage || dealt <= 0 || !(event.getSource().getEntity() instanceof ServerPlayer p) || e.level() != p.level()
-                || !p.isAlive() || p.isSpectator() || !GreedCombat.hostile(p, e)) return;
-        if (boss(e) && knows(p, "execution_verdict")) {
+        if (event.getSource() instanceof com.sincrown.sin.SinResonanceManager.ReactionDamage
+                || !(event.getSource().getEntity() instanceof ServerPlayer p)
+                || !p.isAlive() || p.isSpectator() || (e instanceof ServerPlayer other ? !duel(p, other) : !enemy(p, e))) return;
+        // Passive thorns must not defeat the inactivity check in an unattended mob pit.
+        if (!event.getSource().is(DamageTypes.THORNS) && knows(p, "wrath_awakening")
+                && (dealt > 0 || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0))
+            p.getData(WOUNDS).fight(now(p));
+        if (dealt <= 0 || e instanceof ServerPlayer) return;
+        if (SinTargets.isBoss(e) && knows(p, "execution_verdict")) {
             int band = Math.clamp((int)Math.floor(10 * (1 - e.getHealth() / e.getMaxHealth()) + .00001), 0, 10);
             int prior = Math.max(e.getData(VERDICT),
                     (int)Math.floor(10 * (1 - (e.getHealth() + dealt) / e.getMaxHealth()) + .00001));
@@ -197,19 +252,19 @@ final class WrathDamage {
                 for (int i = prior; i < band; i++) verdict(p);
             }
         }
-        if (!event.getSource().is(DamageTypes.PLAYER_ATTACK)) return;
+        if (!SinDamage.weapon(event.getSource())) return;
         var stack = p.getMainHandItem();
         if (stack.is(AXE.get())) stack.set(ENERGY.get(), Math.min(100, stack.getOrDefault(ENERGY.get(), 0) + 5));
-        if (!main(p)) return;
+        if (!main(p) && !knows(p, "hemorrhage_edge") && !knows(p, "relentless_fury")) return;
         var s = of(p);
         long time = now(p);
         drain(p, dealt);
         if (s.incarnate > time) {
-            p.heal(dealt * .12f);
+            leech(p, dealt * .12f);
             ring(p, 5, true);
             for (var other : nearby(p, 5, true)) strike(p, other, 4, false);
         }
-        int bonus = s.frenzy > time ? 2 * s.primed : 0;
+        float bonus = s.frenzy > time ? 2 * s.primed * (main(p) ? 1 : passive(p, "relentless_fury")) : 0;
         s.primed = 0;
         if (time >= s.nextHit && knows(p, "wrath_awakening")) {
             s.nextHit = time + 80;

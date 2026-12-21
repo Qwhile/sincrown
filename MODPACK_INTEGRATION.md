@@ -1,0 +1,187 @@
+# 罪冕：蚀天 v0.4.0 · 整合包接入指南
+
+Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21。双方只需罪冕及 Curios、GeckoLib、Patchouli。KubeJS、FTB Quests 与下文提到的内容模组均可缺省。建议先备份存档，在测试服用 `/reload` 验证数据包和日志，再推送整合包。
+
+## 配置
+
+NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（检查 `config/` 和存档 `serverconfig/` 的世界覆盖），服务端同步；各玩家使用本机 `config/sincrown-client.toml`。字段均在 TOML 顶层，改完重启相应端。`/reload` 用于数据包，不要把它当作 TOML 更新命令。
+
+|服务端字段|默认值|范围与用途|
+|---|---:|---|
+|`karmaMultiplier`|1.0|0–100，正向业力获取；不改消耗和绝对设值|
+|`bossHealthMultiplier`|1.0|0.1–100，人数、位阶缩放后应用|
+|`bossDamageMultiplier`|1.0|0–100，罪冕魔君攻击属性|
+|`bossHealthCap`|1024|整数 1–16384，罪冕魔君生命上限，不修改全局属性|
+|`envyEssenceScale`|1.0|0–10，精粹属性与吸收|
+|`greedWealthScale`|1.0|0–10，购买力；2 表示门槛减半，0 停止供点|
+|`wrathPowerScale`|1.0|0–10，薪血加成，减伤最高 90%|
+|`resonanceDamageScale`|1.0|0–10，共鸣基础伤害倍率|
+|`allowCrossModElites`|true|布尔，是否自动识别第三方强敌；不影响显式标签|
+|`chaoticKarmaPerPoint`|150|整数 10–10000，每点无序点所需无序之业，历史发放量不倒扣|
+|`crossPathPassiveScale`|0.45|0.10–1，跨途经被动基准倍率|
+|`crossPathActiveScale`|0.70|0.10–1，跨途经主动技基准倍率|
+
+|客户端字段|默认值|用途|
+|---|---|---|
+|`statPanelMode`|`"ALWAYS"`|常驻；另可选 `"COMBAT_ONLY"`、`"OFF"`，默认 O 切换|
+|`guidanceTrackerEnabled`|true|主线指引，默认 J 切换|
+|`vignetteIntensity`|0.65|0–1，边缘光晕强度，0 关闭|
+|`floatingFeedbackEnabled`|true|世界飘字和对应战斗特效|
+
+## 数据包
+
+把下列相对路径放进 `<世界>/datapacks/my_pack/`。根目录 `pack.mcmeta`：
+
+```json
+{"pack":{"pack_format":48,"description":"SinCrown pack rules"}}
+```
+
+**私库。** `data/sincrown/tags/item/greed/value_40.json`：
+
+```json
+{
+  "replace":false,
+  "values":[{"id":"#c:gems/ruby","required":false},{"id":"example:star_gem","required":false}],
+  "remove":[{"id":"example:cheap_gem","required":false}]
+}
+```
+
+按单件 2340、360、260、120、108、40、36、12、9、4、1 从高到低取首档，不叠加。标签名为 `value_数字`，不能只新建 `value_99`。降档时还需从高档移除原项，`replace:true` 会覆盖整个档。通用标签和可选专属物品的实际映射见 [默认估值](src/main/resources/data/sincrown/tags/item/greed)。未打通用标签、也未列名的物品不会按模组名猜价。
+
+`data/sincrown/tags/item/greed/blacklist.json` 优先于全部档位，适合禁用无限产物；它只让估值归零，不会删除物品或禁止掉落。
+
+```json
+{"replace":false,"values":[{"id":"example:free_ruby","required":false},{"id":"#example:replicas","required":false}]}
+```
+
+**实体。** 使用实体类型注册 ID，不能用铁砧改名来改变分类。`data/sincrown/tags/entity_type/bosses.json`：
+
+```json
+{"replace":false,"values":[{"id":"cataclysm:ignis","required":false},{"id":"#example:raid_bosses","required":false}]}
+```
+
+Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和三大魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
+
+```json
+{"replace":false,"values":[{"id":"twilightforest:minoshroom","required":false},"minecraft:vindicator"]}
+```
+
+`data/sincrown/tags/entity_type/resonance_immune.json` 排除共鸣标记、易伤、连携爆发与范围波及，保留独立技能伤害：
+
+```json
+{"replace":false,"values":[{"id":"example:ritual_dummy","required":false}]}
+```
+
+**武器。** 监听 NeoForge 实际伤害，原版 `player_attack` 不限装备类。第三方非投射直接持械攻击、`irons_spellbooks` 的玩家归属法术可触发武器被动；本模组自伤/追加伤害、荆棘及 `indirect_magic` 不作为武器连击。第三方自定义远程攻击可在 `data/sincrown/tags/damage_type/weapon_hits.json` 按伤害类型加入，必须能追溯到服务端玩家。避免加入持续光环、反伤或二次伤害。绕过 NeoForge 事件直接写生命值的武器不会自动触发。
+
+```json
+{"replace":false,"values":[{"id":"example:wand_bolt","required":false}]}
+```
+
+**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json` 或 `wrath.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
+
+```json
+{
+  "nodes": [
+    {"id":"wrath_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/wrath_awakening.png"},
+    {"id":"blood_furnace","branch":"trunk","x":0,"y":24,"prerequisites":["wrath_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/blood_furnace.png"},
+    {"id":"blood_cleave","branch":"cleave","x":-52,"y":48,"prerequisites":["blood_furnace"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/blood_cleave.png","slot":1,"action":"blood_cleave","cooldown":100},
+    {"id":"hemorrhage_edge","branch":"cleave","x":-52,"y":72,"prerequisites":["blood_cleave"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/hemorrhage_edge.png"},
+    {"id":"execution_verdict","branch":"cleave","x":-52,"y":96,"prerequisites":["hemorrhage_edge"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/execution_verdict.png"},
+    {"id":"fissure_leap","branch":"bone","x":0,"y":48,"prerequisites":["blood_furnace"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/fissure_leap.png","slot":2,"action":"fissure_leap","cooldown":160},
+    {"id":"scorch_trail","branch":"bone","x":0,"y":72,"prerequisites":["fissure_leap"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/scorch_trail.png"},
+    {"id":"relentless_fury","branch":"bone","x":0,"y":96,"prerequisites":["scorch_trail"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/relentless_fury.png"},
+    {"id":"crimson_roar","branch":"oath","x":52,"y":48,"prerequisites":["blood_furnace"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/crimson_roar.png","slot":3,"action":"crimson_roar","cooldown":200},
+    {"id":"undying_ember","branch":"oath","x":52,"y":72,"prerequisites":["crimson_roar"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/undying_ember.png"},
+    {"id":"blood_oath","branch":"oath","x":52,"y":96,"prerequisites":["undying_ember"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/blood_oath.png"},
+    {"id":"cataclysm_incarnate","branch":"trunk","x":0,"y":122,"prerequisites":["execution_verdict","relentless_fury","blood_oath"],"karma":1100,"rank":4,"cost":1,"icon":"sincrown:textures/skill/cataclysm_incarnate.png","slot":4,"action":"cataclysm_incarnate","cooldown":1200}
+  ]
+}
+```
+
+`rank` 为 1–4；`cost` 为点数；`karma` 为业力门槛。被动默认 `slot=0, action=passive`。主动槽 1–4 对应 R/V/Z/B，每槽唯一，`cooldown` 为 1–72000 刻。节点名限小写英文、数字和下划线，前置必须存在且无环。数据包可调整已有行为的参数；新增行为仍需 Java 实现。`/reload` 后用 K 检查新树。
+
+## 指令、记分板与 FTB Quests
+
+均需权限等级 2。命令方块、服务端函数和任务奖励执行时去掉开头的 `/`。无玩家上下文时为 `[player]` 指定一个在线玩家，或用 `execute as <玩家> run ...`。同一任务若会按队员重复发奖，请勿为每人执行一次世界位阶增量。
+
+|指令|服务器结果|
+|---|---|
+|`/sincrown tier get`|返回当前整数位阶，可 `execute store result`|
+|`/sincrown tier add <delta>`|接受正负整数，结果限制 1–6，返回新值|
+|`/sincrown tier set <1..6>`|覆盖当前位阶，返回新值；下一次新罪域世界首通后恢复自然位阶|
+|`/sincrown guidance reset [player]`|清除持久提醒与指引缓存，按真实进度重算；不清业力或技能|
+|`/sincrown stats [player]`|主途经与其业力、HUD 同源攻防、韧性、百分比免伤、总盾及个人通关|
+
+```mcfunction
+# 仅初始化一次
+scoreboard objectives add sc_world dummy
+# 在任务检查或更新函数中调用
+execute store result score #tier sc_world run sincrown tier get
+execute if score #tier sc_world matches 3.. run tag @a add pack_tier_3
+execute if score #tier sc_world matches ..2 run tag @a remove pack_tier_3
+```
+
+FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 ID。世界进度发给在线玩家，之后登录也会补发；原版进度获得后不会因降阶撤销。要做可逆门槛，使用上面的查询或下文的事件脚本。
+
+|ID|授予条件|
+|---|---|
+|`sincrown:two_crowns`|已通关至少两个不同罪域且位阶 ≥3；只改位阶无效|
+|`sincrown:three_crowns`|世界通关嫉妒、贪婪、暴怒，顺序不限|
+|`sincrown:tri_sin_resonance`|参与一次单人或多人三罪蚀天；旁观不计|
+
+个人魔君进度可选 `sincrown:faceless_mimic`、`sincrown:gilded_sovereign`、`sincrown:blood_furnace_behemoth`。任务是否跨队员共享由整合包决定。
+
+## NeoForge API
+
+均在逻辑服务端主线程通过 `NeoForge.EVENT_BUS` 同步派发，不可取消。类型位于 `com.sincrown.api.event`，`SinType.getSerializedName()` 返回小写 ID。集合是只读快照。不要在伤害回调中再次对目标调用 `hurt`，或在位阶回调里无条件改位阶。
+
+- `SinPathChangeEvent`：主途经提交后。`getPlayer()`、`getOldPath()`（首次为 null）、`getNewPath()`；重复选择不发。
+- `SinTierChangeEvent`：`getServer()`、`getOldTier()`、`getNewTier()`。世界首通或管理员修改导致实际数值变化时派发，同值不发。
+- `SinDimensionClearEvent`：世界首通或本次存在新个人首通时每场一次，发生在世界提交之后、个人战利品发放之前。`getServer()`、`getPath()`、`isWorldFirst()`、`getOldTier()`、`getNewTier()`；个人首通可能不变阶。`getPlayers()` 是在线参战者，`getContributorIds()` 是全部 UUID，`getFirstClearIds()` 只含本次个人首通 UUID。补领不重复触发；旧档无历史 UUID 表时以在线玩家已有通关记录辅助判定，无法还原离线历史。管理员模拟个人通关不等于世界首通。
+- `SinResonanceEvent`：双罪（含混搭）和三罪各派发一次 `PRE` 与一次 `POST`，不为每个溅射目标重复派发。`getPhase()`、`getTrigger()`、`getPlayers()`、`getPaths()`、`getTarget()`、`isTrinity()`。PRE 的 `getDamage()` 已包含配置倍率，尚未施加目标领域等倍率；只在此阶段可 `setDamage(float)`，忽略负数、非有限值和 POST 写入。0 只取消伤害，仍消耗冷却并结算奖励。POST 返回主目标实际生命损失，不含护盾消耗。
+
+## KubeJS 2101（NeoForge 1.21.1）示例：暮色森林入口
+
+保存为 `kubejs/startup_scripts/sincrown_gate.js` 后重启。此例要求世界已通关嫉妒且当前位阶至少 III。世界首通和管理员调阶都会刷新门禁，降阶重新锁定。服务器启动时从存档恢复条件，已有世界不必重打。没有安装暮色森林时不会引用它的 Java 类。请按自己的包修改目标维度 ID 和门槛。
+
+```js
+// kubejs/startup_scripts/sincrown_gate.js
+(() => {
+  const WorldData = Java.loadClass('com.sincrown.data.SinWorldData')
+  const Path = Java.loadClass('com.sincrown.sin.SinType')
+  const Player = Java.loadClass('net.minecraft.server.level.ServerPlayer')
+  const Text = Java.loadClass('net.minecraft.network.chat.Component')
+  const Started = Java.loadClass('net.neoforged.neoforge.event.server.ServerStartedEvent')
+  const Travel = Java.loadClass('net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent')
+  const Clear = Java.loadClass('com.sincrown.api.event.SinDimensionClearEvent')
+  const Tier = Java.loadClass('com.sincrown.api.event.SinTierChangeEvent')
+  const destination = 'twilightforest:twilight_forest'
+  let open = false
+
+  function update(server) {
+    const state = WorldData.get(server)
+    open = state.tier() >= 3 && state.cleared().contains(Path.ENVY)
+  }
+
+  NativeEvents.onEvent(Started, event => update(event.getServer()))
+  NativeEvents.onEvent(Clear, event => {
+    if (event.isWorldFirst()) update(event.getServer())
+  })
+  NativeEvents.onEvent(Tier, event => {
+    update(event.getServer())
+    console.info('[SinCrown] ' + event.getOldTier() + ' -> ' + event.getNewTier() + ', gate=' + open)
+  })
+  NativeEvents.onEvent(Travel, event => {
+    const player = event.getEntity()
+    if (!(player instanceof Player) || open) return
+    if (String(event.getDimension().location()) !== destination) return
+    event.setCanceled(true)
+    player.displayClientMessage(Text.literal('先通关倒影裂隙，并将世界堕落位阶提升到 III。'), true)
+  })
+})()
+```
+
+联调：在未通关的存档尝试进入，通关嫉妒和另一个罪域后重试，再用 `/sincrown tier set 2` 测回锁，重启复核。仅限制经过 `EntityTravelToDimensionEvent` 的入境，不会把已在维度中的玩家踢出。绕过该事件的自定义传送需要在来源模组另设条件。脚本依赖 KubeJS 允许加载上述类；如使用类白名单，应只开放实际需要的类。
+
+接口依据：[KubeJS 2101 的 NativeEvents 注册](https://github.com/KubeJS-Mods/KubeJS/blob/2101/src/main/java/dev/latvian/mods/kubejs/plugin/builtin/BuiltinKubeJSPlugin.java)、[原生事件包装](https://github.com/KubeJS-Mods/KubeJS/blob/2101/src/main/java/dev/latvian/mods/kubejs/plugin/builtin/wrapper/NativeEventWrapper.java)。实际发布前请在目标包中验证 KubeJS 版本、越维事件与 FTB Quests 队伍共享设置。

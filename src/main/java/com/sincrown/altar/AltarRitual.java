@@ -51,6 +51,7 @@ public final class AltarRitual {
             altar.hint(player);
             return false;
         }
+        com.sincrown.sin.Guidance.altar(player);
         player.setData(VISIT, Optional.of(new Visit(GlobalPos.of(level.dimension(), pos.immutable()),
                 level.getGameTime() + 2400)));
         PacketDistributor.sendToPlayer(player, new OpenAltarS2CPayload(altar.offered()));

@@ -1,5 +1,7 @@
 package com.sincrown.client;
 
+import com.sincrown.data.SinData;
+import com.sincrown.network.EquipSkillC2SPayload;
 import static com.sincrown.client.GothicGui.*;
 
 import com.mojang.math.Axis;
@@ -18,8 +20,23 @@ import net.minecraft.util.Mth;
 public final class SkillTreeScreen extends Screen {
     private double zoom = 1, panX, panY, anchorX, anchorY, pressedX, pressedY;
     private boolean dragging, moved;
-    private static final int HEAD = 32, FOOT = 40, SIDE = 86;
+    private static final int HEAD = 46, FOOT = 40, SIDE = 86;
 
+    private static final List<SinType> TABS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH);
+    private SinType viewed;
+    private SkillNode pointed;
+    private SinData data() { return SinCrownClient.player().data(); }
+    private boolean visiting() { return path() != data().main().orElse(null); }
+    private java.util.Map<String, SkillNode> tree() {
+        return nodes().stream().collect(java.util.stream.Collectors.toMap(SkillNode::id, n -> n));
+    }
+    private int equipped(SkillNode n) {
+        for (int slot = 1; slot <= 4; slot++) {
+            var binding = data().binding(slot);
+            if (binding != null && path() == binding.source() && n.id().equals(binding.id())) return slot;
+        }
+        return 0;
+    }
     public SkillTreeScreen() { super(text("title")); }
     @Override public boolean isPauseScreen() { return false; }
 
@@ -27,9 +44,9 @@ public final class SkillTreeScreen extends Screen {
         return Component.translatable("tree.sincrown." + key, args);
     }
 
-    private SinType path() { return SinCrownClient.player().data().main().orElse(null); }
+    private SinType path() { return viewed == null ? data().main().orElse(null) : viewed; }
     private boolean ready(PathProgress p, SkillNode n) {
-        return SinCrownClient.player().data().eligible(path(), n) && p.canUnlock(n);
+        return visiting() ? data().canBuy(path(), n, tree()) : data().eligible(path(), n) && p.canUnlock(n);
     }
     private List<SkillNode> nodes() {
         return path() == null ? List.of() : SinCrownClient.world().trees().getOrDefault(path(), List.of());
@@ -75,7 +92,7 @@ public final class SkillTreeScreen extends Screen {
 
     private void node(GuiGraphics g, SkillNode n, PathProgress progress, boolean hover) {
         int cx = x(n), cy = y(n), side = size(n), icon = (int)Math.round(16 * zoom);
-        boolean known = progress.unlocked().containsKey(n.id());
+        boolean known = data().hasSkill(path(), n.id());
         boolean ready = ready(progress, n);
         if (n.rank() == 4) draw(g, "ultimate", cx - side/2, cy - side/2, side, side);
         int frame = (int)Math.round(34 * zoom);
@@ -85,10 +102,10 @@ public final class SkillTreeScreen extends Screen {
         image(g, n.icon(), cx - icon/2, cy - icon/2, icon, icon);
         g.setColor(1, 1, 1, 1);
         if (hover) draw(g, "focus", cx - side/2 - 3, cy - side/2 - 3, side + 6, side + 6);
-        if (known && n.slot() > 0) {
+        if (known && equipped(n) > 0) {
             int keyX = cx + side/2 + 11;
             draw(g, "keycap", keyX-11, cy-6, 22, 13);
-            centered(g, font, SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage(), keyX, cy-3, 17, GOLD);
+            centered(g, font, SinCrownClient.SLOTS.get(equipped(n)-1).getTranslatedKeyMessage(), keyX, cy-3, 17, GOLD);
         }
     }
 
@@ -98,19 +115,34 @@ public final class SkillTreeScreen extends Screen {
         var description = Component.translatable("skill.sincrown." + n.id() + ".description");
         font.getSplitter().splitLines(description, Math.min(width - 26, 210), description.getStyle())
                 .forEach(line -> lines.add(Component.literal(line.getString())));
-        boolean gift = p.hasGift(n.id());
-        boolean sanctum = PathProgress.INCARNATE.equals(n.id());
-        lines.add(gift ? text("gift") : sanctum ? text("wrath_gift") : text("cost", n.karma(), n.rank(), n.cost()));
-        if (n.slot() != 0) lines.add(text("cooldown", n.cooldown()/20.0,
-                SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage()));
-        if (!gift && !sanctum) for (var id : n.prerequisites()) {
-            lines.add(text("requires", name(id)).copy().withStyle(
-                    p.unlocked().containsKey(id) ? ChatFormatting.GREEN : ChatFormatting.RED));
+        boolean learned = data().hasSkill(path(), n.id());
+        boolean exclusive = !SinData.branch(n.id()) || n.branch().equals("trunk");
+        if (visiting()) {
+            var state = exclusive ? "exclusive" : !data().mastered() ? "sealed" : learned ? "restored"
+                    : ready(p,n) ? "buy" : "locked";
+            lines.add(text(state).copy().withStyle(learned ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+            if (!exclusive) {
+                lines.add(text("threshold", SinData.threshold(n, tree())));
+                lines.add(text("scale", Math.round(100 * (n.slot() == 0 ? com.sincrown.config.SinCrownConfig.CROSS_PASSIVE
+                        : com.sincrown.config.SinCrownConfig.CROSS_ACTIVE).get())));
+            }
+        } else {
+            lines.add(p.hasGift(n.id()) ? text("gift") : PathProgress.INCARNATE.equals(n.id()) ? text("wrath_gift")
+                    : text("cost", n.karma(), n.rank(), n.cost()));
+            if (n.rank() == 4) lines.add(boss().copy().withStyle(data().cleared(path()) ? ChatFormatting.GREEN : ChatFormatting.RED));
+            lines.add(text(learned ? "learned" : ready(p,n) ? "unlock" : "locked").copy().withStyle(ChatFormatting.GOLD));
         }
-        boolean learned = p.unlocked().containsKey(n.id());
-        if (n.rank() == 4)
-            lines.add(boss().copy().withStyle(SinCrownClient.player().data().cleared(path()) ? ChatFormatting.GREEN : ChatFormatting.RED));
-        lines.add(text(learned ? "learned" : ready(p,n) ? "unlock" : "locked").copy().withStyle(ChatFormatting.GOLD));
+        if (!p.hasGift(n.id()) && !PathProgress.INCARNATE.equals(n.id())) for (var id : n.prerequisites()) {
+            if (visiting() && (exclusive || !SinData.branch(id))) continue;
+            lines.add(text("requires", name(id)).copy().withStyle(data().hasSkill(path(), id) ? ChatFormatting.GREEN : ChatFormatting.RED));
+        }
+        int slot = equipped(n);
+        if (n.slot() > 0) lines.add(text("cooldown", n.cooldown()/20.0, slot == 0 ? "—" : SinCrownClient.SLOTS.get(slot-1).getTranslatedKeyMessage()));
+        if (learned && n.slot() > 0 && n.slot() < 4) lines.add(text("equip", SinCrownClient.SLOTS.get(0).getTranslatedKeyMessage(),
+                SinCrownClient.SLOTS.get(1).getTranslatedKeyMessage(), SinCrownClient.SLOTS.get(2).getTranslatedKeyMessage()).copy().withStyle(ChatFormatting.AQUA));
+        var live = visiting() && !learned ? null : LiveHud.tooltip(path(), n, p);
+        if (live != null) font.getSplitter().splitLines(live, Math.min(width - 26, 235), live.getStyle())
+                .forEach(line -> lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GREEN)));
         g.renderComponentTooltip(font, lines, mx, my);
     }
 
@@ -125,15 +157,28 @@ public final class SkillTreeScreen extends Screen {
         var hovered = hit(mx, my);
         for (var n : nodes()) for (var id : n.prerequisites()) {
             nodes().stream().filter(a -> a.id().equals(id)).findFirst().ifPresent(a ->
-                    connect(g, a, n, p.unlocked().containsKey(id) || n == hovered || a == hovered));
+                    connect(g, a, n, data.hasSkill(path(), id) || n == hovered || a == hovered));
         }
         for (var n : nodes()) node(g, n, p, hovered == n);
         if (path() == null) centered(g, font, text("empty"), cx(), cy() - 4, right()-20, PALE);
         g.disableScissor();
         draw(g, "tree_header", 0, 0, width, HEAD);
-        centered(g, font, path() == null ? title : text("path", Component.translatable(SinPath.get(path()).translationKey())),
-                cx(), 7, right()-30, GOLD);
-        centered(g, font, text("help"), cx(), 18, right()-26, MUTED);
+        pointed = hovered;
+        int tab = right()/3;
+        for (int i = 0; i < TABS.size(); i++) {
+            var type = TABS.get(i);
+            int x = i * tab;
+            draw(g, type == path() ? "confirm" : "inactive", x+2, 3, tab-4, 21);
+            var caption = Component.translatable(SinPath.get(type).translationKey());
+            if (type == data.main().orElse(null)) caption.append(" · ").append(Component.translatable("track.sincrown.main"));
+            centered(g, font, caption, x+tab/2, 10, tab-12, type == path() ? SinPath.get(type).highlight() : PALE);
+        }
+        var status = Component.translatable(data.isMastered(path()) ? "track.sincrown.mastered" : "track.sincrown.incomplete");
+        status.append("  ·  ").append(Component.translatable("track.sincrown.pool", data.chaoticKarma(), data.chaoticPoints()));
+        if (!data.mastered()) status.append(" · ").append(Component.translatable("track.sincrown.sealed"));
+        centered(g, font, status, cx(), 29, right()-16, GOLD);
+        draw(g, "greed_button", right()+8, 7, 70, 18);
+        centered(g, font, Component.translatable("live.sincrown.book"), right()+43, 12, 61, GOLD);
         draw(g, "marks", right(), HEAD, SIDE, bottom()-HEAD);
         centered(g, font, text("marks"), right()+43, HEAD+13, 67, GOLD);
         if (data.marks().isEmpty()) centered(g, font, text("none"), right()+43, HEAD+42, 68, MUTED);
@@ -179,6 +224,17 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0 && y >= 3 && y < 24 && x >= 0 && x < right()/3*3) {
+            viewed = TABS.get((int)x / (right()/3));
+            pointed = null;
+            init();
+            click();
+            return true;
+        }
+        if (button == 0 && x >= right()+8 && x < right()+78 && y >= 7 && y < 25) {
+            SinCrownClient.openGuide();
+            return true;
+        }
         if (button == 0 && SinCrownClient.canOpenVault() && vaultHit(x, y)) {
             SinCrownClient.openVault();
             return true;
@@ -213,6 +269,13 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int key, int scan, int mods) {
+        if (pointed != null && pointed.slot() > 0 && pointed.slot() < 4 && data().hasSkill(path(), pointed.id())) {
+            for (int i = 0; i < 3; i++) if (SinCrownClient.SLOTS.get(i).matches(key, scan)) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new EquipSkillC2SPayload(i+1, path(), pointed.id()));
+                click();
+                return true;
+            }
+        }
         if (SinCrownClient.VAULT.matches(key, scan) && SinCrownClient.canOpenVault()) {
             SinCrownClient.openVault();
             return true;

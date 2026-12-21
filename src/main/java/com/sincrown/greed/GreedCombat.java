@@ -1,7 +1,10 @@
 package com.sincrown.greed;
 
+import com.sincrown.sin.SinDamage;
+import com.sincrown.sin.SinTargets;
 import com.mojang.serialization.Codec;
 import com.sincrown.SinCrown;
+import com.sincrown.sin.CrossSkills;
 import com.sincrown.registry.EnvyItems;
 import com.sincrown.sin.SinResonanceManager;
 import com.sincrown.sin.SinType;
@@ -14,13 +17,10 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -45,16 +46,20 @@ import static com.sincrown.greed.GreedState.*;
 import static com.sincrown.registry.GreedItems.*;
 
 public final class GreedCombat {
-    private static final TagKey<EntityType<?>> ELITE = TagKey.create(Registries.ENTITY_TYPE, SinCrown.id("elites"));
-    static final TagKey<EntityType<?>> BOSS = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse("c:bosses"));
     static final DustParticleOptions GOLD = new DustParticleOptions(Vec3.fromRGB24(0xEDBF38).toVector3f(), 1.2f);
+    static final Supplier<AttachmentType<Boolean>> FRESH_LOOT = SinData.TYPES.register("fresh_loot",
+            () -> AttachmentType.builder(() -> false).build());
     private static final ResourceLocation STRIP = SinCrown.id("greed_fracture");
     // Monotonic per victim, including across chunk unloads and healing.
     private static final Supplier<AttachmentType<Integer>> LOOTED = SinData.TYPES.register("greed_looted",
             () -> AttachmentType.builder(() -> -1).serialize(Codec.INT).build());
     private static final Supplier<AttachmentType<Shell>> SHELL = SinData.TYPES.register("greed_shell",
             () -> AttachmentType.builder(Shell::new).build());
-    private static final class Shell { long until; boolean gold; }
+    private static final class Shell {
+        long until, breach;
+        boolean gold;
+        java.util.UUID caster, owner;
+    }
 
     public static void register() {
         GreedState.register();
@@ -82,7 +87,8 @@ public final class GreedCombat {
         });
     }
 
-    public static boolean elite(LivingEntity mob) { return mob.getType().is(ELITE) || mob.getType().is(BOSS); }
+    public static boolean elite(LivingEntity mob) { return SinTargets.isElite(mob); }
+
     public static boolean hostile(ServerPlayer p, LivingEntity e) {
         return e instanceof Mob m && !(m instanceof com.sincrown.envy.ShadowMirror)
                 && !p.isAlliedTo(m) && !m.isAlliedTo(p) && !(m instanceof TamableAnimal pet && pet.isTame())
@@ -114,12 +120,27 @@ public final class GreedCombat {
     }
 
     static boolean strike(ServerPlayer p, LivingEntity e, float amount) {
+        if (!SinDamage.positive(amount)) return false;
         var source = p.damageSources().indirectMagic(p, p);
         return e instanceof EnderDragon d ? d.hurt(d.head, source, amount) : e.hurt(source, amount);
     }
 
+    static void fresh(ItemEntity item) {
+        if (item.level() instanceof ServerLevel && item.getOwner() == null) item.setData(FRESH_LOOT, true);
+    }
+
+    public static boolean isFresh(ItemEntity item) {
+        return item.hasData(FRESH_LOOT) && item.getData(FRESH_LOOT);
+    }
+
+    public static void partialPickup(net.minecraft.world.entity.player.Player player, ItemEntity item, int taken) {
+        if (player instanceof ServerPlayer p && isFresh(item))
+            GreedEconomy.collected(p, item, item.getItem(), taken);
+    }
+
     public static void drop(ServerPlayer p, LivingEntity e, ItemStack item) {
         var loot = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.6), e.getZ(), item);
+        fresh(loot);
         loot.setTarget(p.getUUID());
         p.serverLevel().addFreshEntity(loot);
         p.serverLevel().sendParticles(ParticleTypes.GLOW, e.getX(), e.getY(.6), e.getZ(), 8, .25, .3, .25, .03);
@@ -131,14 +152,34 @@ public final class GreedCombat {
         return new ItemStack(roll < 55 ? Items.GOLD_NUGGET : roll < 75 ? Items.GOLD_INGOT : roll < 88 ? Items.EMERALD : COIN.get());
     }
 
-    private static void fracture(LivingEntity target, boolean gold) {
-        var shell = target.getData(SHELL);
-        shell.until = target.level().getGameTime() + 100;
-        shell.gold |= gold;
-        if (gold && target instanceof VaultWarden guard) guard.fracture();
-        if (elite(target) || !gold || !target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1))) {
+    public static void untrack(ServerPlayer p, LivingEntity target) {
+        if (!target.hasData(SHELL)) return;
+        var s = target.getData(SHELL);
+        if (p.getUUID().equals(s.caster)) s.gold = false;
+        if (p.getUUID().equals(s.owner)) {
             var armor = target.getAttribute(Attributes.ARMOR);
-            if (armor != null) armor.addOrUpdateTransientModifier(new AttributeModifier(STRIP, -6, AttributeModifier.Operation.ADD_VALUE));
+            if (armor != null) armor.removeModifier(STRIP);
+            s.breach = 0;
+            if (!s.gold) target.removeData(SHELL);
+        }
+    }
+
+    private static void fracture(ServerPlayer caster, LivingEntity target, boolean gold) {
+        var shell = target.getData(SHELL);
+        SinResonanceManager.track(caster, target);
+        shell.owner = caster.getUUID();
+        float scale = active(caster, gold ? "midas_touch" : "plunder_hand");
+        int duration = Math.round(100 * scale);
+        shell.until = target.level().getGameTime() + duration;
+        shell.gold |= gold;
+        if (gold) shell.caster = caster.getUUID();
+        if (gold && target instanceof VaultWarden guard) guard.fracture();
+        if (elite(target) || !gold || !target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 1))) {
+            var armor = target.getAttribute(Attributes.ARMOR);
+            if (armor != null) {
+                armor.addOrUpdateTransientModifier(new AttributeModifier(STRIP, -6 * scale, AttributeModifier.Operation.ADD_VALUE));
+                com.sincrown.sin.CombatHud.hit(caster, target, "strip", 6 * scale, 0xFFCA42);
+            }
         }
         ring(target, .7, 16);
     }
@@ -150,6 +191,7 @@ public final class GreedCombat {
     private static void incoming(LivingIncomingDamageEvent event) {
         var e = event.getEntity();
         if (!(e.level() instanceof ServerLevel level)) return;
+        if (e.hasData(SHELL) && e.getData(SHELL).breach > level.getGameTime()) event.setAmount(event.getAmount() * 1.12f);
         if (event.getSource() instanceof SinResonanceManager.ReactionDamage) return;
         float damage = event.getAmount();
         if (e instanceof ServerPlayer p && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
@@ -166,10 +208,10 @@ public final class GreedCombat {
             var s = of(p);
             if (equipped(p, MARK)) {
                 if (elite(e)) damage *= 1.12f;
-                if (s.edge > now(p)) damage *= 1.15f;
+                damage *= edgeFactor(p);
             }
             if (e.getUUID().equals(s.bounty) && s.bountyUntil > now(p)) {
-                damage *= 1.15f;
+                damage *= 1 + .15f * passive(p, "walking_vault");
                 if (envyBonus(p, e)) {
                     damage *= 1.15f;
                     s.bountyBonus = true;
@@ -180,20 +222,26 @@ public final class GreedCombat {
     }
     private static void hit(LivingDamageEvent.Post event) {
         var e = event.getEntity();
-        if (event.getSource() instanceof SinResonanceManager.ReactionDamage || event.getNewDamage() <= 0 || !(event.getSource().getEntity() instanceof ServerPlayer p)
+        boolean shieldHit = event.getSource() instanceof CrossSkills.Impact
+                && event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0;
+        if (event.getSource() instanceof SinResonanceManager.ReactionDamage || event.getNewDamage() <= 0 && !shieldHit
+                || !(event.getSource().getEntity() instanceof ServerPlayer p)
                 || !p.isAlive() || p.isSpectator() || p.level() != e.level() || !hostile(p, e)) return;
         if (e instanceof com.sincrown.treasury.GildedSovereign boss) boss.contribute(p);
         var s = of(p);
         long time = now(p);
         if (e.hasData(SHELL) && e.getData(SHELL).gold && e.getData(SHELL).until > time) {
             e.getData(SHELL).gold = false;
-            drop(p, e, new ItemStack(elite(e) || rich(p) ? Items.GOLD_INGOT : Items.GOLD_NUGGET, 2));
-            reward(p, 6, 8);
+            com.sincrown.sin.CombatHud.hit(p, e, "shell", event.getNewDamage(), 0xFFCA42);
+            if (!(event.getSource() instanceof CrossSkills.Impact impact
+                    && CrossSkills.shatter(p, e, impact, e.getData(SHELL).caster)))
+                drop(p, e, new ItemStack(elite(e) || rich(p) ? Items.GOLD_INGOT : Items.GOLD_NUGGET, 2));
+            heat(p, 8);
             ModSounds.greed(p, ModSounds.COIN);
         }
         if (!event.getSource().is(com.sincrown.envy.EnvyCombat.SHADOW) && equipped(p, MARK) && vault(p).authority <= time) {
             vault(p).authority = time + 360;
-            SinResonanceManager.proc(p, SinType.GREED);
+            SinResonanceManager.proc(p, e, SinType.GREED);
             s.edge = time + 100;
             shield(p, 4);
             drop(p, e, new ItemStack(Items.GOLD_NUGGET));
@@ -201,13 +249,13 @@ public final class GreedCombat {
         }
         if (e.getUUID().equals(s.bounty) && s.bountyUntil > time && elite(e)
                 && s.bountyHealth - e.getHealth() >= .2f * e.getMaxHealth()) claim(p, e);
-        if (!event.getSource().is(DamageTypes.PLAYER_ATTACK)) return;
+        if (!SinDamage.weapon(event.getSource())) return;
         var blade = p.getMainHandItem();
         if (blade.is(REAPER.get()) && time >= s.nextReaper) {
             s.nextReaper = time + 20;
             blade.set(ENERGY.get(), Math.min(100, blade.getOrDefault(ENERGY.get(), 0) + 4));
             drop(p, e, new ItemStack(Items.GOLD_NUGGET));
-            reward(p, 2, 5);
+            heat(p, 5);
         }
         boolean crowned = s.crown > time && knows(p, PathProgress.SOVEREIGNTY);
         if (!awake(p) && !crowned) return;
@@ -215,28 +263,43 @@ public final class GreedCombat {
             s.nextHit = time + (crowned ? 12 : 80);
             drop(p, e, new ItemStack(p.getRandom().nextFloat() < (rich(p) ? .65f : .18f) ? COIN.get() : Items.GOLD_NUGGET));
             shield(p, 2);
-            reward(p, 12, 12);
+            heat(p, 12);
             ModSounds.greed(p, ModSounds.COIN);
         }
         if (crowned) {
             ring(e, 2, 16);
+            SinResonanceManager.pierce(p, e, Math.min(6, budget(p) * .2f));
             for (var other : enemies(p, e, 4)) if (e.hasLineOfSight(other)) strike(p, other, 4 + budget(p) * .2f);
         }
     }
 
     private static void drops(LivingDropsEvent event) {
         var e = event.getEntity();
+        if (!(e.level() instanceof ServerLevel)) return;
+        if (e instanceof Enemy || e instanceof Mob mob && !(mob instanceof com.sincrown.envy.ShadowMirror)
+                && (elite(mob) || mob.getTarget() instanceof ServerPlayer target && hostile(target, mob))) {
+            event.getDrops().forEach(GreedCombat::fresh);
+        }
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !hostile(p, e) || p.isSpectator()) return;
         GreedEconomy.dividends(p, false);
-        if (!awake(p)) return;
         if (e.getUUID().equals(of(p).bounty) && of(p).bountyUntil > now(p)) claim(p, e);
         if (!knows(p, "bountiful_reap")) return;
+        if (cross(p)) {
+            if (p.getRandom().nextFloat() < .27f * passive(p, "bountiful_reap")) {
+                var item = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.5), e.getZ(), new ItemStack(Items.GOLD_NUGGET));
+                fresh(item);
+                item.setTarget(p.getUUID());
+                event.getDrops().add(item);
+            }
+            return;
+        }
         float chance = .27f + budget(p) * .01f + Math.min(.2f, e.getMaxHealth() / 300) + (rich(p) ? .45f : 0);
         if (elite(e) || p.getRandom().nextFloat() < chance) {
             var loot = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.5), e.getZ(), treasure(p, elite(e)));
+            fresh(loot);
             loot.setTarget(p.getUUID());
             event.getDrops().add(loot);
-            reward(p, elite(e) ? 36 : 14, 9);
+            heat(p, 9);
         }
     }
 
@@ -246,9 +309,14 @@ public final class GreedCombat {
         s.bountyBonus = false;
         s.bounty = null;
         s.bountyUntil = 0;
+        if (cross(p)) {
+            drop(p, e, new ItemStack(Items.GOLD_NUGGET, 3));
+            ModSounds.greed(p, ModSounds.COIN);
+            return;
+        }
         drop(p, e, new ItemStack(Items.GOLD_INGOT, 3));
         drop(p, e, new ItemStack(Items.EMERALD, 2));
-        reward(p, 80, 20);
+        heat(p, 20);
         ModSounds.greed(p, ModSounds.LEDGER);
     }
 
@@ -267,18 +335,21 @@ public final class GreedCombat {
         int band = band(e);
         return () -> {
             boolean bonus = envyBonus(p, e);
-            float damage = (8 + (echo ? 12 : budget(p)) * .55f) * (bonus ? 1.15f : 1);
+            float scale = echo ? 1 : active(p, "plunder_hand");
+            float damage = (8 + (echo ? 12 : actionBudget(p)) * .55f) * (bonus ? 1.15f : 1) * scale;
             if (echo) {
                 if (!com.sincrown.envy.EnvyCombat.shadow(p, e, damage)) return;
             } else if (!strike(p, e, damage)) return;
+            if (!echo && cross(p)) SinResonanceManager.skill(p, e, SinType.GREED);
             if (bonus) drop(p, e, new ItemStack(Items.GOLD_NUGGET));
             if (!(e instanceof ServerPlayer)) e.setData(LOOTED, band);
             if (elite(e) || echo) {
-                if (e.isAlive()) fracture(e, false);
-                shield(p, 4);
+                if (e.isAlive()) fracture(p, e, false);
+                if (elite(e)) e.getData(SHELL).breach = now(p) + Math.round(80 * scale);
+                shield(p, 4 * scale);
             }
-            drop(p, e, echo ? new ItemStack(Items.GOLD_NUGGET, 2) : treasure(p, elite(e)));
-            reward(p, elite(e) ? 32 : 18, 20);
+            drop(p, e, echo || cross(p) ? new ItemStack(Items.GOLD_NUGGET, 2) : treasure(p, elite(e)));
+            heat(p, 20);
             ModSounds.greed(p, ModSounds.LEDGER);
         };
     }
@@ -290,6 +361,7 @@ public final class GreedCombat {
                 var s = of(p);
                 s.crown = now(p) + 240;
                 s.nextHit = 0;
+                CrossSkills.crown(p, SinType.GREED, s.crown);
                 ring(p, 3, 32);
                 ModSounds.greed(p, ModSounds.SOVEREIGNTY);
             };
@@ -322,18 +394,20 @@ public final class GreedCombat {
                 if (target == null) yield GreedMining.wave(p);
                 if (!valid(p, target, echo)) yield null;
                 yield () -> {
-                    fracture(target, true);
+                    fracture(p, target, true);
+                    SinResonanceManager.skill(p, target, SinType.GREED);
                     if (target instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
                     if (target instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
                     if (target instanceof com.sincrown.fissure.BloodLink link) link.brittle(p);
-                    reward(p, 4, 14);
+                    heat(p, 14);
                     ModSounds.greed(p, ModSounds.MIDAS);
                 };
             }
             case "hoard_vortex" -> () -> {
-                of(p).vortex = now(p) + (echo ? 60 : 80);
+                of(p).vortex = now(p) + (echo ? 60 : Math.round(80 * active(p, key)));
                 of(p).windfall.clear();
-                reward(p, 4, 16);
+                CrossSkills.vortex(p);
+                heat(p, 16);
                 ModSounds.greed(p, ModSounds.VORTEX);
             };
             default -> null;
@@ -365,8 +439,8 @@ public final class GreedCombat {
             } else if (time % 10 == 0) ring(e, e.getBbWidth() * .7 + .35, 10);
         }
         if (time < s.nextBounty || !knows(p, "walking_vault")) return;
-        s.nextBounty = time + 500;
-        enemies(p, p, 18).stream().max(Comparator.comparingInt((LivingEntity m) -> m.getType().is(BOSS) ? 2 : elite(m) ? 1 : 0)
+        s.nextBounty = time + (cross(p) ? 800 : 500);
+        enemies(p, p, 18).stream().max(Comparator.comparingInt((LivingEntity m) -> SinTargets.isBoss(m) ? 2 : elite(m) ? 1 : 0)
                 .thenComparingDouble(m -> m.getMaxHealth() + m.getArmorValue() * 2)).ifPresent(e -> {
                     s.bountyBonus = false;
                     s.bounty = e.getUUID();
@@ -391,8 +465,10 @@ public final class GreedCombat {
             of(p).taxUntil = 0;
             refresh(p);
         }
-        if (of(p).vortex != 0 && !p.isSpectator() && p.getData(SinData.PLAYER).main().orElse(null) == SinType.ENVY)
-            GreedEconomy.magnet(p, of(p), time);
+        if (cross(p) && !p.isSpectator()) {
+            if (of(p).vortex != 0) GreedEconomy.magnet(p, of(p), time);
+            if (knows(p, "walking_vault")) track(p, of(p), time);
+        }
         if (p.isSpectator() || !awake(p) && !knows(p, PathProgress.SOVEREIGNTY)) {
             if (p.tickCount % 10 == 0) refresh(p);
             return;

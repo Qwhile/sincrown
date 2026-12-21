@@ -1,0 +1,28 @@
+{
+  "name": "Opening Roadmap",
+  "category": "sincrown:origin",
+  "icon": "minecraft:amethyst_shard",
+  "sortnum": -2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "01–02 · Awaken",
+      "text": "Project the $(l:sincrown:awakening)altar$(). Leave a gap between the core and each of four pedestals. Use the core to choose a path. Learn Awakening with $(k:key.sincrown.tree).$(br2)Toggle your tracker with $(k:key.sincrown.guidance)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "03–04 · First skills",
+      "text": "Envy steals and hunts. Greed gathers wealth and funds stats with $(k:key.sincrown.greed_vault). Wrath takes hostile hits and fights back.$(br2)At 100 karma learn the rank II trunk. Earn another point for an active skill. Forge a path weapon or relic. G opens Curios."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "05–07 · Expedition",
+      "text": "Light a portal with its key. Inside, sneak and use the key to trace a four-second beam to a tower. Pulse every five seconds. With three matching cores or seals the beam finds a sanctum. Use all three on the summoning altar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "08 · Beyond",
+      "text": "Press G to equip a mark. Switch paths or team up to clear other realms and raise the world tier. Read the $(l:sincrown:synergy_guide)synergy guide$()."
+    }
+  ]
+}

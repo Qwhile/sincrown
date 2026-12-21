@@ -76,11 +76,15 @@ public final class SinAltarScreen extends Screen {
                     sin == hovered ? GOLD : MUTED);
         }
         centered(g, font, title, 114, 126, 68, GOLD);
+        draw(g, "greed_button", 79, 207, 70, 18);
+        centered(g, font, Component.translatable("live.sincrown.book"), 114, 212, 61, GOLD);
         draw(g, "altar_panel", 230, 4, 166, 224);
         centered(g, font, Component.translatable(SinPath.get(selected).translationKey()), 313, 18, 119,
                 SinPath.get(selected).implemented() ? SinPath.get(selected).highlight() : GOLD);
         String[] sections = {"lore", "engine", "backlash"};
-        for (int i = 0; i < sections.length; i++) {
+        var data = SinCrownClient.player().data();
+        boolean transfer = data.main().isPresent() && data.main().get() != selected && SinPath.get(selected).implemented();
+        for (int i = 0; i < (transfer ? 2 : sections.length); i++) {
             int sy = 40 + i * 44;
             g.drawString(font, label(sections[i]), 245, sy, GOLD);
             var desc = label(selected.getSerializedName() + "." + sections[i]);
@@ -89,6 +93,19 @@ public final class SinAltarScreen extends Screen {
             g.pose().translate(245, sy + 12, 0);
             g.pose().scale(fit, fit, 1);
             g.drawWordWrap(font, desc, 0, 0, (int)(137 / fit), PALE);
+            g.pose().popPose();
+        }
+        if (transfer) {
+            var progress = data.paths().get(selected);
+            int total = SinCrownClient.world().trees().getOrDefault(selected, java.util.List.of()).size();
+            var kept = progress.karma() == 0 && progress.unlocked().isEmpty() ? label("fresh")
+                    : Component.translatable("altar.sincrown.kept", progress.karma(), progress.unlocked().size(), total);
+            centered(g, font, kept, 313, 127, 138, GOLD);
+            var note = data.isMastered(selected) ? label("restore") : label("seal");
+            g.pose().pushPose();
+            g.pose().translate(245, 140, 0);
+            g.pose().scale(.8f, .8f, 1);
+            g.drawWordWrap(font, note, 0, 0, 170, PALE);
             g.pose().popPose();
         }
         centered(g, font, label(SinCrownClient.player().data().main().isEmpty() ? "first" : "offer"), 313, 174, 142, MUTED);
@@ -107,6 +124,10 @@ public final class SinAltarScreen extends Screen {
     @Override public boolean mouseClicked(double mx, double my, int key) {
         if (key != 0) return false;
         double px = (mx - left) / scale, py = (my - top) / scale;
+        if (px >= 79 && px < 149 && py >= 207 && py < 225) {
+            SinCrownClient.openGuide();
+            return true;
+        }
         var hit = under(px, py);
         if (hit != null) {
             selected = hit;

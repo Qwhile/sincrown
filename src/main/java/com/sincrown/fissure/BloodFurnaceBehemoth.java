@@ -28,6 +28,9 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import com.sincrown.config.SinCrownConfig;
+import net.minecraft.core.Holder;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.monster.Enemy;
@@ -120,12 +123,17 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
         setHealth(getMaxHealth());
     }
 
+    @Override public double getAttributeValue(Holder<Attribute> attribute) {
+        double value = super.getAttributeValue(attribute);
+        return attribute.equals(Attributes.MAX_HEALTH) ? SinCrownConfig.bossHealth(this, value) : value;
+    }
+
     private void scale(int count) {
         float ratio = getHealth()/getMaxHealth();
         party = Math.clamp(count, 1, 4);
         double hp = 280 * (1 + .50*(party-1)) * (1 + .095*(tier-1));
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(1024, hp));
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((8+.45*(party-1))*(1+.08*(tier-1)));
+        SinCrownConfig.scaleBoss(this, hp,
+                (8+.45*(party-1))*(1+.08*(tier-1)));
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(phase()==3 ? .35 : .28);
         setHealth(ratio*getMaxHealth());
     }
@@ -215,7 +223,7 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
         moloch(this, MOLOCH_DEATH);
         if (contributors.isEmpty() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var server = level.getServer();
-        SinEngine.completeDimension(server, WRATH);
+        SinEngine.completeDimension(server, WRATH, contributors);
         var world = SinWorldData.get(server);
         for (var id : contributors) {
             world.reserveWrath(id);

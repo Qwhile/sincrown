@@ -55,9 +55,9 @@ final class EnvyState {
         final Map<UUID, Mark> marks = new HashMap<>();
         final Map<UUID, EnvyEssence> loans = new HashMap<>();
         float displaced;
-        UUID lastAttacker;
+        UUID lastAttacker, stripOwner;
         long lastHit, stripUntil;
-        int stripped;
+        float stripped;
     }
 
     UUID mirror, bounty, rival;
@@ -66,6 +66,12 @@ final class EnvyState {
     long stolenSkillUntil, recentPlunder, nextGold;
     double[] rivalryPoints = new double[com.sincrown.greed.GreedStat.values().length];
     long mirrorUntil, bountyUntil, nextRoll, shieldUntil, ultimate, copyUntil, edgeUntil;
+    static void reset(ServerPlayer p) {
+        p.removeData(PLAYER);
+        meter(p).danger = 0;
+        meter(p).heat = 0;
+    }
+    long nextExtend, nextReflection;
     long nextDrain, nextStrip, nextTransfer, nextCopy, nextEcho, evade;
     float shield;
     EnvyEssence essence;

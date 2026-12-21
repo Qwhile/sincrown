@@ -1,5 +1,7 @@
 package com.sincrown.envy;
 
+import com.sincrown.sin.SinDamage;
+import com.sincrown.sin.SinTargets;
 import static com.sincrown.envy.EnvyState.*;
 import static com.sincrown.envy.EnvyEssence.original;
 import static com.sincrown.registry.EnvyItems.*;
@@ -11,6 +13,8 @@ import com.sincrown.wrath.WrathState;
 import com.sincrown.wrath.WrathCombat;
 import com.sincrown.greed.GreedCombat;
 import com.sincrown.sin.SinResonanceManager;
+import com.sincrown.sin.CrossSkills;
+import com.sincrown.sin.SinType;
 import com.sincrown.data.SinData;
 import com.sincrown.network.EnvyHudPayload;
 import com.sincrown.registry.ModSounds;
@@ -22,7 +26,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,7 +42,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class EnvyCombat {
     public static final ResourceKey<DamageType> SHADOW = ResourceKey.create(Registries.DAMAGE_TYPE, SinCrown.id("reflection"));
-    private static final TagKey<EntityType<?>> ELITE = TagKey.create(Registries.ENTITY_TYPE, SinCrown.id("elites"));
 
     public static void register() {
         EnvyState.register();
@@ -76,7 +78,21 @@ public final class EnvyCombat {
 
     static boolean knows(ServerPlayer p, String id) {
         var d = p.getData(SinData.PLAYER);
-        return d.main().orElse(null) == ENVY && d.paths().get(ENVY).unlocked().containsKey(id);
+        return d.hasSkill(ENVY, id);
+    }
+    static boolean cross(ServerPlayer p) { return p.getData(SinData.PLAYER).main().orElse(null) != ENVY; }
+    static float passive(ServerPlayer p, String id) { return p.getData(SinData.PLAYER).passive(ENVY, id); }
+    static float active(ServerPlayer p, String id) { return p.getData(SinData.PLAYER).active(ENVY, id); }
+
+    public static boolean stronger(ServerPlayer p, LivingEntity victim) {
+        return original(victim, Attributes.MAX_HEALTH) > original(p, Attributes.MAX_HEALTH) || power(victim) > power(p);
+    }
+
+    public static float pressure(ServerPlayer p, LivingEntity victim) {
+        if (!knows(p, "envy_awakening") || !hostile(p, victim)) return 0;
+        double gap = Math.max(original(victim, Attributes.MAX_HEALTH) / Math.max(1, original(p, Attributes.MAX_HEALTH)),
+                power(victim) / Math.max(1, power(p))) - 1;
+        return (float)Math.clamp(gap * .20, SinTargets.isBoss(victim) ? .12 : 0, .20);
     }
 
     static boolean hostile(ServerPlayer p, LivingEntity e) {
@@ -85,7 +101,7 @@ public final class EnvyCombat {
                 && p.server.isPvpAllowed() && p.canHarmPlayer(other);
         return e instanceof Mob mob && e.level() == p.level() && e.isAlive() && !p.isAlliedTo(e)
                 && !e.isAlliedTo(p) && !(e instanceof ShadowMirror) && !(e instanceof TamableAnimal pet && pet.isTame())
-                && (e instanceof Enemy || mob.getTarget() == p || e.getType().is(ELITE) || e == p.getLastHurtMob());
+                && (e instanceof Enemy || mob.getTarget() == p || SinTargets.isElite(e) || e == p.getLastHurtMob());
     }
 
     private static List<LivingEntity> nearby(ServerPlayer p, LivingEntity center, double radius) {
@@ -103,15 +119,32 @@ public final class EnvyCombat {
         return hit == null ? null : (LivingEntity)hit.getEntity();
     }
 
+    public static long overloadUntil(ServerPlayer p) { return meter(p).danger; }
+    public static long ultimateUntil(ServerPlayer p) { return of(p).ultimate; }
+    public static long essenceUntil(ServerPlayer p) { return of(p).essence == null ? 0 : of(p).essence.until; }
+    public static float overloadFactor(ServerPlayer p) {
+        return meter(p).danger > now(p) && knows(p, "envy_awakening") ? equipped(p, MASK) ? 1.5f : 1.3f : 1;
+    }
+    public static float cap(ServerPlayer p, boolean ultimate) {
+        int bonus = com.sincrown.data.SinWorldData.get(p.server).tier() - 1;
+        return (float)(EnvyEssence.limit(bonus, equipped(p, MASK), ultimate)
+                * com.sincrown.config.SinCrownConfig.ENVY_ESSENCE.get());
+    }
+
     private static double power(LivingEntity e) {
         return original(e, Attributes.MAX_HEALTH) + 2 * original(e, Attributes.ARMOR)
                 + original(e, Attributes.ARMOR_TOUGHNESS) + 3 * original(e, Attributes.ATTACK_DAMAGE);
     }
 
     public static boolean shadow(ServerPlayer p, LivingEntity target, float amount) {
-        if (!hostile(p, target) || !p.isAlive() || p.isSpectator()) return false;
+        return shadow(p, target, amount, false);
+    }
+
+    private static boolean shadow(ServerPlayer p, LivingEntity target, float amount, boolean shatter) {
+        if (!SinDamage.positive(amount) || !hostile(p, target) || !p.isAlive() || p.isSpectator()) return false;
         float before = target.getHealth();
-        var source = new DamageSource(p.registryAccess().holderOrThrow(SHADOW), p);
+        var source = shatter ? new CrossSkills.Impact(p, SHADOW, "chain_shatter")
+                : new DamageSource(p.registryAccess().holderOrThrow(SHADOW), p);
         if (target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon)
             dragon.hurt(dragon.head, source, amount);
         else target.hurt(source, amount);
@@ -134,9 +167,9 @@ public final class EnvyCombat {
         if (!(victim instanceof Mob) && !hostile(p, victim) || p.isAlliedTo(victim) || victim instanceof ShadowMirror) return;
         long now = now(p);
         float damage = event.getAmount() * (1 + borrowedPower(p).attack());
-        if (victim.getType().is(ELITE) && equipped(p, MARK)) damage *= 1.12f;
-        if (meter(p).danger > now && knows(p, "envy_awakening")) damage *= equipped(p, MASK) ? 1.5f : 1.3f;
-        if (of(p).edgeUntil > now && event.getSource().is(DamageTypes.PLAYER_ATTACK) && p.getRandom().nextFloat() < .15f) {
+        if (SinTargets.isElite(victim) && equipped(p, MARK)) damage *= 1.12f;
+        damage *= overloadFactor(p) * (1 + pressure(p, victim));
+        if (of(p).edgeUntil > now && SinDamage.weapon(event.getSource()) && p.getRandom().nextFloat() < .15f) {
             damage *= 1.5f;
             p.crit(victim);
         }
@@ -161,6 +194,11 @@ public final class EnvyCombat {
         if (victim instanceof com.sincrown.treasury.GildedSovereign boss) boss.contribute(p);
         if (victim instanceof EnvyMirror glass && glass.master() != null) glass.master().contribute(p, 0);
         if (victim instanceof HostileEcho echo && echo.master() != null) echo.master().contribute(p, 0);
+        if (of(p).essence != null && of(p).essence.until > now(p) && now(p) >= of(p).nextExtend
+                && !(event.getSource() instanceof SinResonanceManager.ReactionDamage) && pressure(p, victim) > 0) {
+            of(p).essence.until += 40;
+            of(p).nextExtend = now(p) + 80;
+        }
         if (event.getSource().is(SHADOW) || event.getSource() instanceof SinResonanceManager.ReactionDamage
                 || !victim.isAlive() || victim instanceof TamableAnimal pet && pet.isTame()) return;
         var s = of(p);
@@ -176,18 +214,18 @@ public final class EnvyCombat {
             EnvyBenefits.rival(p, ally);
             EnvyBenefits.rival(ally, p);
         }
+        SinResonanceManager.track(p, victim);
         target.lastAttacker = p.getUUID();
         target.lastHit = time;
-        boolean melee = event.getSource().is(DamageTypes.PLAYER_ATTACK);
+        boolean melee = SinDamage.weapon(event.getSource());
         boolean blade = melee && p.getMainHandItem().is(BLADE.get());
         if (melee && (blade || knows(p, "hatred"))) mark(p, victim);
-        if (!knows(p, "envy_awakening")) return;
-        if (time >= s.nextDrain) {
+        if (knows(p, "envy_awakening") && time >= s.nextDrain) {
             s.nextDrain = time + 80;
             EnvyBenefits.drain(p, victim, false, true);
         }
         if (knows(p, "strip_armor") && time >= s.nextStrip) {
-            s.nextStrip = time + 20;
+            s.nextStrip = time + (cross(p) ? 40 : 20);
             EnvyBenefits.strip(p, victim);
         }
         if (melee && time >= s.nextEcho) {
@@ -200,7 +238,7 @@ public final class EnvyCombat {
                 s.echoes.add(new Echo(victim.getUUID(), time+5, damage, true));
             }
         }
-        if (s.bounty == null && time >= s.nextRoll) {
+        if (knows(p, "envy_awakening") && s.bounty == null && time >= s.nextRoll) {
             s.nextRoll = time + 40;
             if (p.getRandom().nextFloat() < .09f) nearby(p, p, 18).stream()
                     .filter(m -> original(m, Attributes.MAX_HEALTH) >= Math.max(24, p.getMaxHealth()))
@@ -224,15 +262,15 @@ public final class EnvyCombat {
         double maxHealth = original(victim, Attributes.MAX_HEALTH);
         int hp = Math.max(0, (int)(maxHealth - original(p, Attributes.MAX_HEALTH)));
         int armor = Math.max(0, (int)original(victim, Attributes.ARMOR) - (int)original(p, Attributes.ARMOR));
-        boolean elite = victim.getType().is(ELITE);
+        boolean elite = SinTargets.isElite(victim);
         if (!(victim instanceof Enemy) && !elite && hp + armor == 0) return;
-        int reward = 10 + Math.min(120, hp + armor * 3) + (elite ? 25 : 0);
+        int reward = 10 + Math.min(60, hp + armor * 2) + (elite ? 20 : 0);
         if (!elite && hp == 0 && maxHealth <= 24) {
             reward = meter(p).diminish(victim.getType().getDescriptionId(), reward, now(p));
         }
         var s = of(p);
         if (victim.getUUID().equals(s.bounty) && now(p) < s.bountyUntil) {
-            reward += 100;
+            reward += 50;
             s.bounty = null;
             s.bountyUntil = 0;
             ModSounds.envy(p, ModSounds.ULTIMATE);
@@ -242,14 +280,22 @@ public final class EnvyCombat {
     }
 
     private static void mark(ServerPlayer p, LivingEntity target) {
-        int layers = Math.min(5, stacks(p, target)+1);
+        SinResonanceManager.track(p, target);
+        int layers = Math.min(cross(p) && knows(p, "hatred") ? 3 : 5, stacks(p, target)+1);
         target.getData(TARGET).marks.put(p.getUUID(), new Mark(layers, now(p)+200));
         EnvyFx.ring(target, .43, target.getBbHeight()+.2, EnvyFx.JADE, layers*2);
     }
 
     static void splash(ServerPlayer p, LivingEntity center, double radius, float damage) {
+        splash(p, center, radius, damage, false);
+    }
+
+    private static void splash(ServerPlayer p, LivingEntity center, double radius, float damage, boolean shatter) {
         for (var target : nearby(p, center, radius)) {
-            if (shadow(p, target, damage) && target.isAlive()) mark(p, target);
+            if (shadow(p, target, damage, shatter) && target.isAlive()) {
+                mark(p, target);
+                if (shatter) SinResonanceManager.skill(p, target, ENVY);
+            }
             EnvyFx.arc(center, target);
         }
         EnvyFx.shatter(center);
@@ -271,20 +317,24 @@ public final class EnvyCombat {
         int count = stacks(p, center);
         center.getData(TARGET).marks.remove(p.getUUID());
         int energy = blade.getOrDefault(ENERGY.get(), 0);
-        float damage = 3 + count * 2 + (energy == 100 ? 8 : 0);
-        boolean hit = shadow(p, center, damage);
-        splash(p, center, 5, damage*.65f);
+        float damage = 3 + count * 2 + (energy == 100 ? 8 : 0) + (float)p.getAttributeValue(Attributes.ATTACK_DAMAGE) * .25f;
+        if (blade.isEmpty()) damage *= active(p, "chain_shatter");
+        com.sincrown.sin.CombatHud.hit(p, center, "beam", 0, 0x2AD69F);
+        boolean hit = shadow(p, center, damage, blade.isEmpty());
+        splash(p, center, 5, damage*.65f, blade.isEmpty());
         if (hit && !blade.isEmpty()) {
             blade.set(ENERGY.get(), Math.min(100, (energy == 100 ? 0 : energy) + count * 5));
             EnvyBenefits.shield(p, Math.min(4, count));
             EnvyBenefits.stolen(p, center, 14, true);
         }
         EnvyBenefits.gold(p, center, count == 5);
-        boolean full = count == 5 && knows(p, "catharsis");
-        EnvyBenefits.vent(p, full);
+        if (hit && blade.isEmpty()) SinResonanceManager.skill(p, center, ENVY);
+        boolean full = count >= (cross(p) ? 3 : 5) && knows(p, "catharsis");
+        if (!cross(p)) EnvyBenefits.vent(p, full);
         if (full) {
-            p.heal(5);
-            refund(p, 40, null);
+            float factor = passive(p, "catharsis");
+            p.heal(5 * factor);
+            refund(p, Math.round(40 * factor), null);
         }
     }
 
@@ -300,10 +350,21 @@ public final class EnvyCombat {
         return true;
     }
 
-    private static ShadowMirror mirror(ServerPlayer p) {
+    public static ShadowMirror mirror(ServerPlayer p) {
         var s = of(p);
         return s.mirror != null && now(p) < s.mirrorUntil && p.serverLevel().getEntity(s.mirror) instanceof ShadowMirror m
                 && m.isAlive() && m.owner() == p ? m : null;
+    }
+
+    public static boolean reflect(ServerPlayer p) {
+        var s = of(p);
+        if (!knows(p, "last_reflection") || s.nextReflection > now(p)) return false;
+        float scale = passive(p, "last_reflection");
+        s.nextReflection = now(p) + (cross(p) ? 1800 : 900);
+        s.evade = now(p) + Math.round(20 * scale);
+        if (s.mirror != null) s.mirrorUntil = now(p);
+        EnvyBenefits.shield(p, 6 * scale);
+        return true;
     }
 
     public static boolean hasMirror(ServerPlayer p) { return mirror(p) != null; }
@@ -316,9 +377,23 @@ public final class EnvyCombat {
         return true;
     }
 
+    public static void untrack(ServerPlayer p, LivingEntity e) {
+        if (!e.hasData(TARGET)) return;
+        var target = e.getData(TARGET);
+        target.marks.remove(p.getUUID());
+        if (p.getUUID().equals(target.lastAttacker)) target.lastAttacker = null;
+        if (p.getUUID().equals(target.stripOwner)) {
+            EnvyBenefits.attribute(e, Attributes.ARMOR, "envy_strip", 0);
+            target.stripped = target.stripUntil = 0;
+            target.stripOwner = null;
+        }
+    }
+
     public static void clearPath(ServerPlayer p) {
+        var mirror = mirror(p);
+        if (mirror != null) mirror.discard();
         EnvyBenefits.clear(p);
-        of(p).lastHud = null;
+        EnvyState.reset(p);
     }
 
     public static void jadeRing(LivingEntity target) {
@@ -372,16 +447,18 @@ public final class EnvyCombat {
                 : GreedCombat.echo(p, s.stolenSkill);
         if (effect == null) return false;
         if (s.stolenSkill.equals("plunder_hand")) s.recentPlunder = now(p) + 240;
+        com.sincrown.sin.CombatHud.cast(p, s.stolenSkill);
         s.stolenSkill = "";
         s.stolenSkillUntil = 0;
         boolean vent = meter(p).danger > now(p);
-        effect.run();
+        com.sincrown.sin.CrownEffects.cast(p, effect);
         EnvyBenefits.heat(p, 15);
         if (vent) EnvyBenefits.vent(p, false);
         return true;
     }
 
     public static Runnable prepare(ServerPlayer p, String action) {
+        if (!knows(p, action)) return null;
         var castTarget = aim(p, 12);
         var target = hostile(p, castTarget) ? castTarget : nearby(p, p, 8).stream()
                 .min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
@@ -392,7 +469,7 @@ public final class EnvyCombat {
             }
             case "envy_phantom" -> ShadowMirror.prepare(p);
             case "pilfer_boon" -> {
-                var borrow = EnvyBenefits.borrow(p, castTarget);
+                var borrow = cross(p) ? null : EnvyBenefits.borrow(p, castTarget);
                 yield target == null || borrow != null && castTarget instanceof ServerPlayer && p.isAlliedTo(castTarget)
                         ? borrow : () -> EnvyBenefits.pilfer(p, target);
             }
@@ -438,7 +515,7 @@ public final class EnvyCombat {
             if (level.getEntity(echo.victim()) instanceof LivingEntity target && (hostile(p, target)
                     || (echo.refract() && target.isDeadOrDying()))
                     && p.distanceToSqr(target) <= 256 && p.hasLineOfSight(target)) {
-                shadow(p, target, echo.damage());
+                if (shadow(p, target, echo.damage()) && cross(p)) SinResonanceManager.skill(p, target, ENVY);
                 EnvyFx.arc(p, target);
                 if (echo.refract()) splash(p, target, 5, echo.damage());
             }

@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:wrath_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.three_crowns.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.three_crowns.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:two_crowns",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

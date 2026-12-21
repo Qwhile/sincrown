@@ -1,10 +1,12 @@
 package com.sincrown.wrath;
 
+import com.sincrown.sin.SinTargets;
 import com.sincrown.SinCrown;
 import com.sincrown.data.PathProgress;
 import com.sincrown.greed.GreedCombat;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinEngine;
+import com.sincrown.sin.CrossSkills;
 import com.sincrown.sin.SinPath;
 import com.sincrown.sin.SinType;
 import java.util.HashSet;
@@ -14,15 +16,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +40,6 @@ import static com.sincrown.wrath.WrathState.*;
 
 public final class WrathCombat {
     public static final ResourceKey<DamageType> PIERCE = ResourceKey.create(Registries.DAMAGE_TYPE, SinCrown.id("wrath_pierce"));
-    private static final TagKey<EntityType<?>> BOSS = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse("c:bosses"));
     private static final DustParticleOptions RED = new DustParticleOptions(
             Vec3.fromRGB24(SinPath.get(SinType.WRATH).accent()).toVector3f(), 1.3f);
 
@@ -59,9 +57,6 @@ public final class WrathCombat {
         });
     }
 
-    static boolean boss(LivingEntity e) {
-        return e.getType().is(BOSS) || e.getType() == EntityType.WITHER || e.getType() == EntityType.ENDER_DRAGON;
-    }
 
     static boolean teammate(ServerPlayer p, ServerPlayer other, double radius) {
         return other != p && other.isAlive() && !other.isSpectator() && p.isAlliedTo(other)
@@ -98,8 +93,12 @@ public final class WrathCombat {
         return !p.level().isClientSide && p.server.isSameThread() && p.isAlive() && !p.isRemoved() && !p.isSpectator();
     }
 
+    public static float price(ServerPlayer p, float base) {
+        return equipped(p, VAMBRACE) ? base * .8f : base;
+    }
+
     private static float cost(ServerPlayer p, float base) {
-        float price = equipped(p, VAMBRACE) ? base * .8f : base;
+        float price = price(p, base);
         if (p.getHealth() >= price + 1) return price;
         p.displayClientMessage(Component.translatable("message.sincrown.vitality"), true);
         ModSounds.wrath(p, ModSounds.HOLLOW);
@@ -110,7 +109,7 @@ public final class WrathCombat {
         p.setHealth(Math.max(1, p.getHealth() - price));
         var s = of(p);
         if (knows(p, "blood_furnace")) s.boiling = now(p) + 100;
-        if (knows(p, "relentless_fury")) s.enrage(p);
+        if (knows(p, "relentless_fury") && (main(p) || p.getData(com.sincrown.data.SinData.PLAYER).carries(SinType.WRATH))) s.enrage(p);
         WrathDamage.flashpoint(p);
     }
 
@@ -124,13 +123,17 @@ public final class WrathCombat {
         return prepare(p, action, true);
     }
 
-    private static Runnable prepare(ServerPlayer p, String action, boolean echo) {
-        float base = p.getMaxHealth() * switch (action) {
+    public static float baseCost(ServerPlayer p, String action) {
+        return p.getMaxHealth() * switch (action) {
             case "blood_cleave", "fissure_leap" -> .15f;
             case "crimson_roar" -> .2f;
             case PathProgress.INCARNATE -> .3f;
             default -> 0;
         };
+    }
+
+    private static Runnable prepare(ServerPlayer p, String action, boolean echo) {
+        float base = baseCost(p, action);
         float price = cost(p, echo ? base / 2 : base);
         if (price == 0) return null;
         return () -> {
@@ -142,6 +145,7 @@ public final class WrathCombat {
                 case PathProgress.INCARNATE -> {
                     var s = of(p);
                     s.incarnate = now(p) + 240;
+                    s.drained = 0;
                     s.saved = false;
                     WrathDamage.flashpoint(p);
                     ring(p, 3, false);
@@ -174,10 +178,12 @@ public final class WrathCombat {
         for (var e : nearby(p, 5.5, true)) {
             var b = s.brands.get(e);
             int count = b == null ? 0 : b.count(time);
-            boolean immune = boss(e) || e.getAttribute(Attributes.ARMOR) == null;
-            float base = heavy ? 12 : 9;
+            boolean immune = SinTargets.isBoss(e) || e.getAttribute(Attributes.ARMOR) == null;
+            float scale = heavy ? active(p, "blood_cleave") : 1;
+            float base = heavy ? 10 * scale : 8;
             float before = e.getHealth();
-            if (!strike(p, e, base, false)) continue;
+            if (!strike(p, e, base, false, heavy)) continue;
+            if (heavy && !main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
             if (heavy && e.isAlive()) {
                 if (e instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
                 if (immune) strike(p, e, base * .25f, true);
@@ -186,17 +192,17 @@ public final class WrathCombat {
             if (count > 0) {
                 b.stacks = 0;
                 burst += count;
-                strike(p, e, 2 * count, true);
+                strike(p, e, 2.5f * count * scale, true);
                 sparks(e);
             }
             dealt += Math.max(0, before - e.getHealth());
         }
         if (heavy && dealt > 0) WrathDamage.drain(p, dealt);
         if (burst > 0) {
-            if (heavy) p.heal(Math.min(6, burst * 1.5f));
+            if (heavy) leech(p, Math.min(6, burst * 1.5f) * active(p, "blood_cleave"));
             if (main(p) && time >= s.nextBurst) {
                 s.nextBurst = time + 40;
-                SinEngine.karma(p, SinType.WRATH, 3, true);
+                SinEngine.karma(p, SinType.WRATH, 2, true);
             }
             ModSounds.wrath(p, ModSounds.DETONATE);
         }
@@ -206,7 +212,7 @@ public final class WrathCombat {
 
     private static void roar(ServerPlayer p, float base) {
         var s = of(p);
-        s.grant(p, base * 2, true);
+        s.grant(p, base * 2 * active(p, "crimson_roar"), true);
         var debuff = p.getActiveEffects().stream().map(MobEffectInstance::getEffect)
                 .filter(effect -> effect.value().getCategory() == MobEffectCategory.HARMFUL).findFirst();
         debuff.ifPresent(p::removeEffect);
@@ -216,15 +222,19 @@ public final class WrathCombat {
         ModSounds.wrath(p, ModSounds.ROAR);
     }
 
-    static void counter(ServerPlayer p) {
+    static void counter(ServerPlayer p, boolean hostileHit) {
         boolean hit = false;
         for (var e : nearby(p, 6, false)) {
             if (e instanceof com.sincrown.fissure.MawStalker maw) maw.lockJaw();
-            hit |= strike(p, e, 8, false);
+            if (strike(p, e, 8 * active(p, "crimson_roar"), false)) {
+                hit = true;
+                if (!main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
+            }
         }
-        if (main(p)) SinEngine.update(p, d -> d.update(SinType.WRATH,
+        if (knows(p, "crimson_roar")) SinEngine.update(p, d -> d.update(SinType.WRATH,
                 d.paths().get(SinType.WRATH).refund(now(p), 80, "crimson_roar")));
-        if (hit && main(p)) SinEngine.karma(p, SinType.WRATH, 4, true);
+        if (hit && hostileHit && main(p)) SinEngine.karma(p, SinType.WRATH, 4, true);
+        CrossSkills.counter(p);
         ring(p, 6, false);
         ModSounds.wrath(p, ModSounds.ANVIL);
     }
@@ -250,17 +260,20 @@ public final class WrathCombat {
     }
 
     private static void land(ServerPlayer p) {
+        com.sincrown.sin.CombatHud.cast(p, "landing");
         var s = of(p);
         s.launch = null;
         p.fallDistance = 0;
         s.surge = now(p) + 80;
         boolean elite = false;
         for (var e : nearby(p, 4.5, false)) {
-            if (!strike(p, e, 8, false)) continue;
+            if (!strike(p, e, 8 * active(p, "fissure_leap"), false)) continue;
+            if (!main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
             if (e.isAlive()) s.brand(p, e, 2);
-            elite |= GreedCombat.elite(e) || boss(e);
+            elite |= SinTargets.isElite(e);
         }
-        if (elite) s.grant(p, 4, false);
+        if (elite) s.grant(p, 4 * active(p, "fissure_leap"), false);
+        CrossSkills.ignite(p, p.position());
         if (knows(p, "scorch_trail")) trail(p, p.position());
         s.refresh(p);
         ring(p, 4.5, false);
@@ -316,6 +329,7 @@ public final class WrathCombat {
         var victims = new HashSet<LivingEntity>();
         for (var t : s.trails) {
             var v = t.feet();
+            if (time % 5 == 0) CrossSkills.ignite(p, v);
             var area = AABB.ofSize(v, 1.6, 1.2, 1.6);
             if (area.contains(p.position())) s.onTrail = true;
             if (time % 5 == 0) p.serverLevel().sendParticles(ParticleTypes.SMALL_FLAME, v.x, v.y + .1, v.z,
@@ -328,12 +342,12 @@ public final class WrathCombat {
         for (var e : victims) {
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 14));
             e.igniteForSeconds(2);
-            strike(p, e, 2, false);
+            strike(p, e, 2 * passive(p, "scorch_trail"), false);
         }
     }
 
     private static void tick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !present(p) && !main(p)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !present(p) && !main(p) && !hasBranch(p)) return;
         if (!ready(p)) {
             clear(p);
             return;
@@ -352,12 +366,13 @@ public final class WrathCombat {
         }
         if (s.incarnate != 0 && s.incarnate <= time) {
             s.incarnate = 0;
-            s.grant(p, Math.min(10, p.getMaxHealth() - p.getHealth()), false);
+            if (s.drained > 0) s.grant(p, Math.min(16, s.drained), false);
+            s.drained = 0;
             sparks(p);
         }
         travel(p, s, time);
         if (knows(p, "scorch_trail")) scorch(p, s, time);
-        if (!main(p) && s.launch == null && s.surge <= time && s.counter <= time && s.brands.isEmpty()
+        if (!main(p) && !hasBranch(p) && s.launch == null && s.surge <= time && s.counter <= time && s.brands.isEmpty()
                 && s.rally <= time && s.shield(time) == 0) clear(p);
         else s.refresh(p);
     }

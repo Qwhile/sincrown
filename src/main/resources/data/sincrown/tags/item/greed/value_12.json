@@ -15,6 +15,42 @@
     {
       "id": "#c:gems/emerald",
       "required": false
+    },
+    {
+      "id": "#c:ingots/silver",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/osmium",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/steel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/electrum",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/uranium",
+      "required": false
+    },
+    {
+      "id": "#c:gems/fluorite",
+      "required": false
+    },
+    {
+      "id": "create:rose_quartz",
+      "required": false
+    },
+    {
+      "id": "create:polished_rose_quartz",
+      "required": false
+    },
+    {
+      "id": "mekanism:ingot_refined_glowstone",
+      "required": false
     }
   ]
 }

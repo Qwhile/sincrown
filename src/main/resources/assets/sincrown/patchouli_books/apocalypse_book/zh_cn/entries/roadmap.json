@@ -1,0 +1,28 @@
+{
+  "name": "开荒路线图",
+  "category": "sincrown:origin",
+  "icon": "minecraft:amethyst_shard",
+  "sortnum": -2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "01–02 · 觉醒",
+      "text": "在$(l:sincrown:awakening)祭坛图样$()页开启投影。核心四方各隔一格放基座。右键核心选途，按 $(k:key.sincrown.tree) 学习觉醒。$(br2)按 $(k:key.sincrown.guidance) 开关主线指引。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "03–04 · 初战",
+      "text": "嫉妒窃取、狩猎；贪婪收集新财物，按 $(k:key.sincrown.greed_vault) 分配财力；暴怒迎击敌人、受创后还手。$(br2)100 业力学二阶主干，再攒一点学主动技。打造本途径武器或圣遗物，G 打开饰品栏。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "05–07 · 远征",
+      "text": "造门并用钥匙点火。进入罪域后潜行右键对应钥匙，沿 4 秒光束寻塔，每 5 秒可用一次。集齐 3 枚镜核、金印或火印后，脉冲改指圣殿。手持 3 枚右键召唤台。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "08 · 再启征程",
+      "text": "按 G 佩戴副罪印记，转途或与队友征服其余罪域，推进世界堕落位阶。翻看$(l:sincrown:synergy_guide)联动指南$()。"
+    }
+  ]
+}

@@ -14,8 +14,15 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, SinCrown.MODID);
+    public static final Supplier<SoundEvent> WAYFIND = register("wayfinding_echo");
+    public static final Supplier<SoundEvent> STAT_RISE = register("stat_rise");
+    public static final Supplier<SoundEvent> MILESTONE = register("guide_milestone");
     public static final Supplier<SoundEvent> CAST = register("mirror_cast");
     public static final Supplier<SoundEvent> RESONANCE = register("resonance");
+    public static final Supplier<SoundEvent> GOLD_SHATTER = register("gold_shatter");
+    public static final Supplier<SoundEvent> GOLD_VORTEX = register("gold_vortex");
+    public static final Supplier<SoundEvent> BLOOD_SHADOW = register("blood_shadow");
+    public static final Supplier<SoundEvent> ECLIPSE_TRINITY = register("eclipse_trinity");
     public static final Supplier<SoundEvent> AWAKEN = register("altar_awaken");
     public static final Supplier<SoundEvent> PLACE = register("altar_pedestal_place");
     public static final Supplier<SoundEvent> UNLOCK = register("ui_skill_unlock");
@@ -30,6 +37,7 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> OPEN = register("portal_open");
     public static final Supplier<SoundEvent> TRAVEL = register("portal_travel");
     public static final Supplier<SoundEvent> WIND = register("mirror_ambient");
+    public static final Supplier<SoundEvent> MIRROR_ADDITION = register("mirror_ambient_addition");
     public static final Supplier<SoundEvent> WHISPER = register("hollow_stalker_idle");
     public static final Supplier<SoundEvent> CLAW = register("hollow_stalker_attack");
     public static final Supplier<SoundEvent> HOLLOW_HURT = register("hollow_stalker_hurt");
@@ -58,6 +66,7 @@ public final class ModSounds {
 
     public static final Supplier<SoundEvent> GILDED = register("resonance_envy_greed");
     public static final Supplier<SoundEvent> TREASURY = register("treasury_ambient");
+    public static final Supplier<SoundEvent> TREASURY_ADDITION = register("treasury_ambient_addition");
     public static final Supplier<SoundEvent> TAX_IDLE = register("gilded_taxman_idle");
     public static final Supplier<SoundEvent> TAX_CAST = register("gilded_taxman_cast");
     public static final Supplier<SoundEvent> TAX_HURT = register("gilded_taxman_hurt");
@@ -89,6 +98,7 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> FIRE_MIRROR = register("resonance_wrath_envy");
     public static final Supplier<SoundEvent> TEMPER = register("resonance_wrath_greed");
     public static final Supplier<SoundEvent> FISSURE = register("fissure_ambient");
+    public static final Supplier<SoundEvent> FISSURE_ADDITION = register("fissure_ambient_addition");
     public static final Supplier<SoundEvent> LEECH_IDLE = register("blister_leech_idle");
     public static final Supplier<SoundEvent> LEECH_SPIT = register("blister_leech_spit");
     public static final Supplier<SoundEvent> LEECH_HURT = register("blister_leech_hurt");
@@ -179,7 +189,9 @@ public final class ModSounds {
     public static void envy(Entity source, Supplier<SoundEvent> cue) {
         if (!(source.level() instanceof ServerLevel level)) return;
         layer(level, source, cue.get(), cue == STEAL ? .46f : .88f, 1);
-        var accent = cue == SHATTER ? SoundEvents.GLASS_BREAK : cue == WARN ? SoundEvents.WARDEN_HEARTBEAT
+        var accent = cue == ECLIPSE_TRINITY ? SoundEvents.WARDEN_SONIC_BOOM
+                : cue == BLOOD_SHADOW ? SoundEvents.PLAYER_ATTACK_SWEEP : cue == GOLD_VORTEX ? SoundEvents.FIRECHARGE_USE
+                : cue == SHATTER || cue == GOLD_SHATTER ? SoundEvents.GLASS_BREAK : cue == WARN ? SoundEvents.WARDEN_HEARTBEAT
                 : cue == ULTIMATE ? SoundEvents.BEACON_ACTIVATE : cue == SWAP ? SoundEvents.ENDERMAN_TELEPORT
                 : cue == BURST ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.AMETHYST_BLOCK_CHIME;
         layer(level, source, accent, .32f, cue == RIVAL || cue == STEAL ? 1.46f : .74f);

@@ -52,7 +52,7 @@ public final class ShadowMirror extends MirrorMob {
                 if (!p.hasLineOfSight(m)) continue;
                 return () -> {
                     of(p).mirror = m.getUUID();
-                    of(p).mirrorUntil = now(p) + 160;
+                    of(p).mirrorUntil = now(p) + Math.round(160 * active(p, "envy_phantom"));
                     m.swapReady = now(p) + 5;
                     level.addFreshEntity(m);
                     EnvyFx.arc(p, m);
@@ -88,7 +88,7 @@ public final class ShadowMirror extends MirrorMob {
         var pull = position().subtract(target.position()).normalize().scale(.36);
         target.push(pull.x, .08, pull.z);
         if (target instanceof Mob mob) mob.setTarget(this);
-        of(p).echoes.add(new EnvyState.Echo(target.getUUID(), now(p)+1, 3, false));
+        of(p).echoes.add(new EnvyState.Echo(target.getUUID(), now(p)+1, 3 * active(p, "envy_phantom"), false));
     }
 
     @Override public boolean hurt(DamageSource source, float amount) {
@@ -112,8 +112,8 @@ public final class ShadowMirror extends MirrorMob {
             of(p).mirror = null;
             of(p).mirrorUntil = 0;
             if (knows(p, "last_reflection")) {
-                splash(p, this, 3, 5);
-                refund(p, 100, "envy_phantom");
+                splash(p, this, 3, 5 * passive(p, "last_reflection"));
+                refund(p, Math.round(100 * passive(p, "last_reflection")),  "envy_phantom");
             } else {
                 EnvyFx.shatter(this);
                 ModSounds.envy(this, ModSounds.SHATTER);

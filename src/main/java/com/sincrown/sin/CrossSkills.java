@@ -1,0 +1,284 @@
+package com.sincrown.sin;
+
+import com.sincrown.SinCrown;
+import com.sincrown.data.SinData;
+import com.sincrown.envy.EnvyCombat;
+import com.sincrown.envy.ShadowMirror;
+import com.sincrown.greed.GreedCombat;
+import com.sincrown.greed.GreedState;
+import com.sincrown.registry.GreedItems;
+import com.sincrown.registry.ModSounds;
+import com.sincrown.wrath.WrathState;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import static com.sincrown.sin.SinResonanceManager.*;
+import static com.sincrown.sin.SinType.*;
+
+/** Volatile cooldowns belong to the hit entity, mirror or vortex, never to a global timer. */
+public final class CrossSkills {
+    private static final Supplier<AttachmentType<Effects>> EFFECTS = SinData.TYPES.register("cross_skills",
+            () -> AttachmentType.builder(Effects::new).build());
+    private static final class Effects {
+        long shatter, fracture, ignition, slash, crown, dual, haste;
+        SinType path;
+    }
+
+    private static final AttributeModifier FRACTURE = new AttributeModifier(SinCrown.id("molten_shards"), -2,
+            AttributeModifier.Operation.ADD_VALUE);
+    private static final DustParticleOptions JADE = dust(0x2AD69F), GOLD = dust(0xFFCA42), RED = dust(0xFF4030);
+
+    private CrossSkills() {}
+
+    // Identify the direct R hit in LivingDamageEvent.Post, before Greed consumes the shell.
+    public static final class Impact extends DamageSource {
+        private final String skill;
+        public Impact(ServerPlayer p, ResourceKey<DamageType> type, String skill) {
+            super(p.registryAccess().holderOrThrow(type), p);
+            this.skill = skill;
+        }
+    }
+
+    static long dualUntil(ServerPlayer p) { return p.hasData(EFFECTS) ? p.getData(EFFECTS).dual : 0; }
+    static float damageFactor(ServerPlayer p) { return dualUntil(p) > p.level().getGameTime() ? 1.15f : 1; }
+
+    static void register() {
+        var bus = NeoForge.EVENT_BUS;
+        bus.addListener(CrossSkills::tick);
+        bus.addListener((LivingIncomingDamageEvent event) -> {
+            if (event.getSource().getEntity() instanceof ServerPlayer p && p != event.getEntity()
+                    && damageFactor(p) > 1)
+                event.setAmount(event.getAmount() * damageFactor(p));
+        });
+        bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer p) clear(p);
+        });
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer p) clear(p);
+        });
+    }
+
+    static void clear(ServerPlayer p) {
+        p.removeData(EFFECTS);
+    }
+
+    private static void tick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity e) || !(e.level() instanceof ServerLevel level) || !e.hasData(EFFECTS)) return;
+        long time = level.getGameTime();
+        var s = e.getData(EFFECTS);
+        if (s.fracture != 0 && s.fracture <= time) {
+            var armor = e.getAttribute(Attributes.ARMOR);
+            if (armor != null) armor.removeModifier(FRACTURE.id());
+            s.fracture = 0;
+        }
+        if (!(e instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator()) return;
+        if (s.crown > time && s.dual <= time && time % 4 == 0) matchCrown(p, s, time);
+        if (time > s.dual || time < s.haste || s.haste == 0) return;
+        s.haste = time + 5;
+        // One extra tick of recovery every five ticks, including cooldowns started during the buff.
+        SinEngine.update(p, data -> {
+            for (var type : TRIO) {
+                var path = data.paths().get(type);
+                if (!path.cooldowns().isEmpty()) data = data.update(type, path.refund(time, 1, null));
+            }
+            return data;
+        });
+    }
+
+    private static boolean friendly(ServerPlayer p, ServerPlayer other) {
+        return other.isAlive() && !other.isSpectator() && !other.isRemoved()
+                && (p == other || p.isAlliedTo(other) || p.getTeam() == null && other.getTeam() == null);
+    }
+
+    private static List<Mob> enemies(ServerPlayer p, LivingEntity center, double radius) {
+        return p.serverLevel().getEntitiesOfClass(Mob.class, center.getBoundingBox().inflate(radius),
+                e -> e.isAlive() && !SinTargets.resonanceImmune(e) && GreedCombat.hostile(p, e) && center.distanceToSqr(e) <= radius * radius);
+    }
+
+    public static boolean shatter(ServerPlayer p, LivingEntity center, Impact impact, UUID caster) {
+        long time = p.level().getGameTime();
+        if (SinTargets.resonanceImmune(center)) return false;
+        var state = center.getData(EFFECTS);
+        if (state.shatter > time) return false;
+        state.shatter = time + 80;
+        var partner = p.serverLevel().getPlayerByUUID(caster);
+        boolean solo = !(partner instanceof ServerPlayer ally) || partner == p || !friendly(p, ally);
+        float amount = damage(p, solo);
+        for (var e : enemies(p, center, 4.5)) {
+            if (e.getData(EFFECTS).fracture > time) continue;
+            e.getData(EFFECTS).fracture = time + 80;
+            var armor = e.getAttribute(Attributes.ARMOR);
+            if (armor != null) armor.addOrUpdateTransientModifier(FRACTURE);
+            float before = e.getHealth();
+            pierce(p, e, amount * CrownEffects.judgment(e));
+            CombatHud.hit(p, e, "shatter", Math.max(0, before - e.getHealth()), 0xFFCA42);
+        }
+        GreedCombat.drop(p, center, new ItemStack(GreedItems.COIN.get(), SinTargets.isElite(center) ? 2 : 1));
+        var main = p.getData(SinData.PLAYER).main().orElseThrow();
+        var source = impact.skill.equals("blood_cleave") ? SinType.WRATH : ENVY;
+        boolean stolen = main == ENVY && !p.getData(SinData.PLAYER).hasSkill(source, impact.skill);
+        var owner = stolen ? main : source;
+        String skill = stolen ? "pilfer_boon" : impact.skill;
+        SinEngine.update(p, data -> data.update(owner, data.paths().get(owner).refund(time, 40, skill)));
+        ring(center, 4.5, false, GOLD, JADE);
+        notify(p, "shatter");
+        if (!solo) notify((ServerPlayer)partner, "shatter");
+        ModSounds.envy(center, ModSounds.GOLD_SHATTER);
+        return true;
+    }
+
+    static void shield(ServerPlayer p, int points) {
+        GreedState.shield(p, points / 2f);
+        WrathState.ward(p, points / 2f);
+    }
+
+    public static void vortex(ServerPlayer p) {
+        if (wears(p, WRATH)) ignite(p, p.position());
+    }
+
+    public static void ignite(ServerPlayer caster, Vec3 point) {
+        long now = caster.level().getGameTime();
+        for (var center : caster.serverLevel().players()) {
+            if (!GreedState.vortexActive(center) || center.distanceToSqr(point) > 64 || !friendly(caster, center)) continue;
+            var s = center.getData(EFFECTS);
+            if (s.ignition > now) continue;
+            s.ignition = now + 80;
+            for (var e : enemies(center, center, 6)) {
+                if (SinTargets.isBoss(e) || !GreedCombat.hostile(caster, e)
+                        || e.getData(EFFECTS).ignition > now) continue;
+                e.getData(EFFECTS).ignition = now + 80;
+                var pull = center.position().subtract(e.position()).normalize().scale(1.05);
+                e.push(pull.x, .2 + pull.y * .4, pull.z);
+                WrathState.ignite(caster, e);
+                skill(center, e, GREED);
+                skill(caster, e, WRATH);
+            }
+            for (var ally : center.serverLevel().players()) {
+                if (friendly(center, ally) && center.distanceToSqr(ally) <= 36) shield(ally, 4);
+            }
+            ring(center, 6, false, GOLD, RED);
+            CombatHud.cast(center, "inferno");
+            notify(center, "vortex");
+            if (caster != center) notify(caster, "vortex");
+            ModSounds.envy(center, ModSounds.GOLD_VORTEX);
+        }
+    }
+
+    public static void counter(ServerPlayer p) {
+        slash(p, true);
+    }
+
+    static void resonated(ServerPlayer p, ServerPlayer partner) {
+        slash(p, partner == null);
+        if (partner != null) slash(partner, false);
+    }
+
+    private static void slash(ServerPlayer trigger, boolean self) {
+        long now = trigger.level().getGameTime();
+        for (var owner : trigger.serverLevel().players()) {
+            if (owner == trigger && !self || !friendly(trigger, owner) || owner.distanceToSqr(trigger) > 144) continue;
+            ShadowMirror mirror = EnvyCombat.mirror(owner);
+            if (mirror == null || mirror.getData(EFFECTS).slash > now) continue;
+            mirror.getData(EFFECTS).slash = now + 80;
+            mirror.triggerAnim("body", "slash");
+            float amount = damage(owner, trigger == owner);
+            for (var e : enemies(owner, mirror, 4)) {
+                if (!GreedCombat.hostile(trigger, e) || e.getData(EFFECTS).slash > now || !mirror.hasLineOfSight(e)) continue;
+                e.getData(EFFECTS).slash = now + 80;
+                float before = e.getHealth();
+                pierce(owner, e, amount * CrownEffects.judgment(e));
+                CombatHud.hit(owner, e, "slash", Math.max(0, before - e.getHealth()), 0x65FFBC);
+            }
+            ring(mirror, 4, true, JADE, RED);
+            owner.heal(2);
+            notify(owner, "slash");
+            if (trigger != owner) {
+                trigger.heal(2);
+                notify(trigger, "slash");
+            }
+            ModSounds.envy(mirror, ModSounds.BLOOD_SHADOW);
+        }
+    }
+
+    public static void crown(ServerPlayer p, SinType path, long until) {
+        if (p.getData(SinData.PLAYER).main().orElse(null) != path) return;
+        var state = p.getData(EFFECTS);
+        state.path = path;
+        state.crown = until;
+        matchCrown(p, state, p.level().getGameTime());
+    }
+
+    private static void matchCrown(ServerPlayer p, Effects s, long now) {
+        if (s.crown <= now || s.dual > now) return;
+        var other = s.path == ENVY ? GREED : ENVY;
+        for (var ally : p.serverLevel().players()) {
+            if (ally == p || !friendly(p, ally) || p.distanceToSqr(ally) > 144 || !ally.hasData(EFFECTS)) continue;
+            var candidate = ally.getData(EFFECTS);
+            if (candidate.path != other || candidate.crown <= now || candidate.dual > now) continue;
+            dual(ally, now);
+            dual(p, now);
+            return;
+        }
+        if (wears(p, other)) dual(p, now);
+    }
+
+    private static void dual(ServerPlayer p, long now) {
+        var s = p.getData(EFFECTS);
+        s.crown = 0; // Consume the pairing once per B, not the underlying skill.
+        s.dual = now + 160;
+        s.haste = now + 5;
+        CombatHud.cast(p, "dual");
+        notify(p, "dual");
+        ring(p, 2, false, JADE, GOLD);
+        ModSounds.envy(p, ModSounds.BLOOD_SHADOW);
+    }
+
+    static void eclipse(LivingEntity target, List<ServerPlayer> players) {
+        ring(target, 6, false, JADE, GOLD, RED);
+        ModSounds.envy(target, ModSounds.ECLIPSE_TRINITY);
+        for (var p : players) {
+            slash(p, players.size() == 1);
+            notify(p, "trinity");
+        }
+    }
+
+    private static void notify(ServerPlayer p, String id) {
+        p.displayClientMessage(Component.translatable("combo.sincrown." + id), true);
+    }
+
+    private static DustParticleOptions dust(int color) {
+        return new DustParticleOptions(Vec3.fromRGB24(color).toVector3f(), 1.4f);
+    }
+
+    private static void ring(LivingEntity center, double radius, boolean arc, DustParticleOptions... colors) {
+        var level = (ServerLevel)center.level();
+        int samples = colors.length == 3 ? 96 : 40;
+        for (int i = 0; i < samples; i++) {
+            double f = (double)i / samples;
+            double angle = arc ? Math.toRadians(center.getYRot()) + (f - .5) * Math.PI : f * 2 * Math.PI;
+            double r = colors.length == 3 ? radius * (.81 + .19 * Math.cos(6 * angle)) : radius;
+            double y = arc ? .25 + 1.25 * f : .65 + Math.sin(3 * angle) * .42;
+            level.sendParticles(colors[i % colors.length], center.getX() - Math.sin(angle) * r,
+                    center.getY() + y, center.getZ() + Math.cos(angle) * r, 2, .08, .08, .08, .01);
+        }
+    }
+}

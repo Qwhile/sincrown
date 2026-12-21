@@ -5,6 +5,22 @@
     {
       "id": "#c:storage_blocks/diamond",
       "required": false
+    },
+    {
+      "id": "#c:storage_blocks/platinum",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/ruby",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/sapphire",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/topaz",
+      "required": false
     }
   ]
 }

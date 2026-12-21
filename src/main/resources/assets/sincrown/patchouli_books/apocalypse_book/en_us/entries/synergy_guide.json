@@ -1,0 +1,23 @@
+{
+  "name": "Synergy and Live Stats",
+  "category": "sincrown:origin",
+  "icon": "minecraft:echo_shard",
+  "sortnum": -1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Read your gains",
+      "text": "Cycle always, combat and hidden with $(k:key.sincrown.live_stats). Green arrows show gains; red shows losses. Attack includes general melee multipliers. Wealth scales funded points only. Guard excludes hit-dependent armor mitigation."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cross your skills",
+      "text": "Shatter Midas shells with Chain Shatter or Blood Cleave. Leap into a Vortex. A roar counter triggers a phantom slash. Activate Mimicry and Sovereignty within 12 blocks for Twin Crowns."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eclipse Trinity",
+      "text": "Three different paths hit one foe within six seconds. Solo: clear two realms, equip both other marks and trigger all three paths with skills and marks. The target takes 20% more damage. Participants heal, gain shields and cut remaining cooldowns by 25%."
+    }
+  ]
+}

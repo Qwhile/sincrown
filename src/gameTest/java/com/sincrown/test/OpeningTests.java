@@ -86,7 +86,7 @@ public final class OpeningTests {
             var mob = EntityType.ZOMBIE.create(level);
             mob.setPos(pos.getCenter());
             mob.hurt(player.damageSources().playerAttack(player), 100);
-            test.assertTrue(player.getData(SinData.PLAYER).paths().get(SinType.ENVY).karma() == 16, "solo reward");
+            test.assertTrue(player.getData(SinData.PLAYER).paths().get(SinType.ENVY).karma() == 14, "solo reward");
             mob.discard();
         } finally {
             player.discard();

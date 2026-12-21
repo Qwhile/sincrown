@@ -25,6 +25,9 @@ public final class SinNetwork {
         void accept(EnvyHudPayload combat);
         void accept(GreedHudPayload greed);
         void accept(WrathHudPayload wrath);
+        void accept(PlayerStatsHudPayload msg);
+        void accept(SkillFeedbackS2CPayload msg);
+        void accept(GuidancePayload msg);
     }
 
     private static volatile Receiver receiver;
@@ -34,7 +37,10 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("5").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("7").executesOn(HandlerThread.MAIN);
+        registrar.playToClient(GuidancePayload.TYPE, GuidancePayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(SkillFeedbackS2CPayload.TYPE, SkillFeedbackS2CPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(PlayerStatsHudPayload.TYPE, PlayerStatsHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(WrathHudPayload.TYPE, WrathHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GreedHudPayload.TYPE, GreedHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToServer(OpenVaultC2SPayload.TYPE, OpenVaultC2SPayload.CODEC,
@@ -57,6 +63,10 @@ public final class SinNetwork {
             player.displayClientMessage(Component.translatable(unlocked
                     ? "message.sincrown.unlocked" : "message.sincrown.cannot_unlock"), true);
         });
+        registrar.playToServer(EquipSkillC2SPayload.TYPE, EquipSkillC2SPayload.CODEC, (msg, ctx) -> {
+            var player = (ServerPlayer)ctx.player();
+            if (SinEngine.equip(player, msg.slot(), msg.sourcePath(), msg.skillId())) ModSounds.unlock(player);
+        });
         registrar.playToServer(CastSkillC2SPayload.TYPE, CastSkillC2SPayload.CODEC, (msg, ctx) -> {
             var player = (ServerPlayer) ctx.player();
             SinEngine.castWithFeedback(player, msg.slot());
@@ -69,6 +79,7 @@ public final class SinNetwork {
     }
 
     public static void full(ServerPlayer player) {
+        com.sincrown.sin.CombatHud.reset(player);
         SinSlots.refresh(player);
         player(player);
         PacketDistributor.sendToPlayer(player, SyncSinWorldS2CPayload.from(SinWorldData.get(player.server)));
@@ -77,6 +88,7 @@ public final class SinNetwork {
     public static void worldChanged(MinecraftServer server) {
         var snapshot = SyncSinWorldS2CPayload.from(SinWorldData.get(server));
         for (var player : server.getPlayerList().getPlayers()) {
+            com.sincrown.registry.Milestones.world(player);
             SinSlots.refresh(player);
             PacketDistributor.sendToPlayer(player, snapshot);
         }

@@ -10,8 +10,8 @@
     "water_fog_color": 267540,
     "ambient_sound": "sincrown:fissure_ambient",
     "additions_sound": {
-      "sound": "minecraft:block.lava.pop",
-      "tick_chance": 0.008
+      "sound": "sincrown:fissure_ambient_addition",
+      "tick_chance": 0.011
     },
     "particle": {
       "probability": 0.007,

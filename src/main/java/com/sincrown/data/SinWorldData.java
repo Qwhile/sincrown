@@ -1,5 +1,13 @@
 package com.sincrown.data;
 
+import com.sincrown.api.event.SinTierChangeEvent;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.neoforged.neoforge.common.NeoForge;
 import com.sincrown.sin.SinType;
 import java.util.EnumSet;
 import java.util.List;
@@ -18,9 +26,24 @@ public final class SinWorldData extends SavedData {
     private final HashMap<UUID, Integer> pendingGreed = new HashMap<>();
     private final HashMap<UUID, Integer> pendingWrath = new HashMap<>();
     private int override;
+    private MinecraftServer server;
+    private final EnumMap<SinType, Set<UUID>> winners = new EnumMap<>(SinType.class);
+
+    public boolean recordWinner(SinType sin, UUID id) {
+        if (!winners.computeIfAbsent(sin, key -> new HashSet<>()).add(id)) return false;
+        setDirty();
+        return true;
+    }
+
+    private void tierChanged(int previous) {
+        if (server != null && previous != tier())
+            NeoForge.EVENT_BUS.post(new SinTierChangeEvent(server, previous, tier()));
+    }
 
     public static SinWorldData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "sincrown_world");
+        var data = server.overworld().getDataStorage().computeIfAbsent(FACTORY, "sincrown_world");
+        data.server = server;
+        return data;
     }
 
     public List<SinType> cleared() {
@@ -63,9 +86,12 @@ public final class SinWorldData extends SavedData {
     }
 
     public boolean complete(SinType sin) {
+        if (server != null && !server.isSameThread()) return false;
+        int previous = tier();
         if (sin == SinType.PRIDE || !cleared.add(sin)) return false;
         override = 0;
         setDirty();
+        tierChanged(previous);
         return true;
     }
 
@@ -74,9 +100,12 @@ public final class SinWorldData extends SavedData {
     }
 
     public void setTier(int tier) {
+        if (server != null && !server.isSameThread()) throw new IllegalStateException("Sin Tier requires the server thread");
         if (tier < 1 || tier > 6) throw new IllegalArgumentException("Sin Tier: " + tier);
+        int previous = tier();
         override = tier;
         setDirty();
+        tierChanged(previous);
     }
 
     public int prideStage() {
@@ -93,6 +122,11 @@ public final class SinWorldData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        winners.forEach((sin, ids) -> {
+            var list = new ListTag();
+            ids.forEach(id -> list.add(NbtUtils.createUUID(id)));
+            tag.put("winners_" + sin.getSerializedName(), list);
+        });
         tag.put("cleared", SinType.CODEC.listOf().encodeStart(NbtOps.INSTANCE, cleared()).getOrThrow());
         tag.putInt("tier_override", override);
         var pending = new CompoundTag();
@@ -109,6 +143,10 @@ public final class SinWorldData extends SavedData {
 
     public static SinWorldData load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new SinWorldData();
+        for (var sin : SinType.values()) {
+            for (var id : tag.getList("winners_" + sin.getSerializedName(), Tag.TAG_INT_ARRAY))
+                data.winners.computeIfAbsent(sin, key -> new HashSet<>()).add(NbtUtils.loadUUID(id));
+        }
         if (tag.contains("cleared")) {
             data.cleared.addAll(SinType.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("cleared")).getOrThrow());
             data.cleared.remove(SinType.PRIDE);

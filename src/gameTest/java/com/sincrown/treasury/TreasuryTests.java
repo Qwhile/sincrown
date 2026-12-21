@@ -169,6 +169,10 @@ public final class TreasuryTests {
             t.assertTrue(guard.getMaxHealth()>100 && guard.getHealth()==guard.getMaxHealth()/2 && tax.getMaxHealth()>46
                     && guard.getAttributeValue(Attributes.ATTACK_DAMAGE)>12 && tax.getAttributeValue(Attributes.ATTACK_DAMAGE)>7,"live scaling");
             p.setPos(origin.add(0,0,3));
+            // Nearby batches may have left nuggets. Require exactly two new ones from the first break only.
+            java.util.function.IntSupplier nuggets = () -> l.getEntitiesOfClass(ItemEntity.class,area).stream()
+                    .filter(e -> e.getItem().is(Items.GOLD_NUGGET)).mapToInt(e -> e.getItem().getCount()).sum();
+            int initial = nuggets.getAsInt();
             float start=guard.getHealth();
             guard.hurt(p.damageSources().playerAttack(p),12);
             float front=start-guard.getHealth();
@@ -177,9 +181,9 @@ public final class TreasuryTests {
             p.setPos(origin.add(0,0,-3));
             guard.hurt(p.damageSources().playerAttack(p),12);
             t.assertTrue(guard.broken() && start-guard.getHealth()>front*5,"flank did not break lock");
+            t.assertTrue(nuggets.getAsInt() == initial + 2,"first break must drop two nuggets");
             guard.fracture();
-            t.assertTrue(l.getEntitiesOfClass(ItemEntity.class,area).stream().filter(e->e.getItem().is(Items.GOLD_NUGGET))
-                    .mapToInt(e->e.getItem().getCount()).sum()==2,"lock dropped repeatedly");
+            t.assertTrue(nuggets.getAsInt() == initial + 2,"lock dropped repeatedly");
             for (var mob:List.of(guard,tax)) {
                 mob.invulnerableTime=0;
                 mob.hurt(p.damageSources().playerAttack(p),500);
@@ -265,7 +269,7 @@ public final class TreasuryTests {
         t.runAfterDelay(61,()->{
             try {
                 t.assertTrue(GreedState.effective(p)[0]==3 && GreedState.vault(p).getItem(0).getCount()==14,"tax did not expire");
-                GreedState.vault(p).setItem(0,new ItemStack(Items.GOLD_INGOT,10));
+                GreedState.vault(p).setItem(0,new ItemStack(Items.GOLD_INGOT,8));
                 t.assertTrue(GreedState.effective(p)[0]==2,"unrelated hold lost");
             } finally { level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED); channel.finishAndReleaseAll(); }
             t.succeed();

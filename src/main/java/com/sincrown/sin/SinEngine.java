@@ -1,6 +1,9 @@
 package com.sincrown.sin;
 
+import com.sincrown.api.event.SinDimensionClearEvent;
+import com.sincrown.api.event.SinPathChangeEvent;
 import com.sincrown.data.SinData;
+import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinSlots;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.envy.EnvyCombat;
@@ -11,6 +14,10 @@ import com.sincrown.skill.SkillActions;
 import com.sincrown.skill.SkillNode;
 import com.sincrown.skill.SkillTrees;
 import java.util.function.UnaryOperator;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.UUID;
+import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
@@ -26,16 +33,35 @@ public final class SinEngine {
     public static boolean update(ServerPlayer player, UnaryOperator<SinData> operation) {
         if (player.level().isClientSide || !player.server.isSameThread()) return false;
         var before = player.getData(SinData.PLAYER);
-        var after = operation.apply(before);
+        var after = operation.apply(before).reconcile(SinCrownConfig.CHAOTIC_KARMA_PER_POINT.get());
         if (before.equals(after)) return false;
-        if (before.main().isPresent() && !before.main().equals(after.main())) EnvyCombat.clearPath(player);
-        if (!before.main().equals(after.main()) || !after.paths().get(SinType.WRATH).unlocked().keySet()
+        boolean changed = !before.main().equals(after.main());
+        boolean sealed = before.mastered() && !after.mastered();
+        if (changed || sealed) {
+            EnvyCombat.clearPath(player);
+            GreedState.clearPath(player);
+            WrathState.clear(player);
+            CrossSkills.clear(player);
+            SinResonanceManager.clear(player);
+            CrownEffects.clear(player);
+            CombatHud.reset(player);
+        } else if (!after.paths().get(SinType.WRATH).unlocked().keySet()
                 .containsAll(before.paths().get(SinType.WRATH).unlocked().keySet())) WrathState.clear(player);
         player.setData(SinData.PLAYER, after);
-        if (!before.main().equals(after.main())) SinSlots.refresh(player);
-        if (!before.main().equals(after.main()) || !before.paths().get(SinType.GREED).unlocked()
+        if (changed) SinSlots.refresh(player);
+        if (changed || sealed || !before.paths().get(SinType.GREED).unlocked()
                 .equals(after.paths().get(SinType.GREED).unlocked())) GreedState.refresh(player);
+        if (!before.mastered() && after.mastered() && after.paths().entrySet().stream().anyMatch(e ->
+                e.getKey() != after.main().get() && (e.getValue().karma() > 0 || e.getValue().unlocked().keySet().stream().anyMatch(SinData::branch)))) {
+            player.sendSystemMessage(Component.translatable("track.sincrown.convergence", after.chaoticKarma(),
+                    after.chaoticEarned() - before.chaoticEarned()));
+            com.sincrown.registry.ModSounds.resonate(player.serverLevel(), player);
+            player.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
+                    player.getX(), player.getY(.6), player.getZ(), 42, .55, .7, .55, .12);
+        }
+        if (changed || sealed || before.mastered() != after.mastered()) CombatHud.refresh(player);
         SinNetwork.player(player);
+        if (changed) NeoForge.EVENT_BUS.post(new SinPathChangeEvent(player, before.main().orElse(null), after.main().orElse(null)));
         return true;
     }
 
@@ -46,7 +72,7 @@ public final class SinEngine {
     public static void karma(ServerPlayer player, SinType sin, int amount, boolean relative) {
         update(player, data -> {
             var path = data.paths().get(sin);
-            return data.update(sin, path.withKarma(relative ? (long) path.karma() + amount : amount));
+            return data.update(sin, path.withKarma(relative ? path.karma() + SinCrownConfig.karmaGain(amount) : amount));
         });
     }
 
@@ -54,8 +80,17 @@ public final class SinEngine {
         if (!ready(player) || !SinPath.get(sin).implemented()) return false;
         var node = SkillTrees.get(sin).get(id);
         if (node == null) return false;
-        return update(player, data -> data.main().orElse(null) == sin && data.eligible(sin, node)
+        if (player.getData(SinData.PLAYER).main().orElse(null) != sin)
+            return update(player, data -> data.unlockChaotic(sin, id, SkillTrees.get(sin)));
+        return update(player, data -> data.eligible(sin, node)
                 ? data.update(sin, data.paths().get(sin).unlock(node)) : data);
+    }
+
+    public static boolean equip(ServerPlayer player, int slot, SinType source, String skill) {
+        if (slot < 1 || slot > 3 || !ready(player) || !player.server.isSameThread() || !SinPath.get(source).implemented()) return false;
+        var node = SkillTrees.get(source).get(skill);
+        if (node == null || !node.id().equals(node.action())) return false;
+        return update(player, data -> data.equip(slot, source, node));
     }
 
     public static boolean cast(ServerPlayer player, int slot) {
@@ -72,34 +107,67 @@ public final class SinEngine {
     private static Cast attempt(ServerPlayer player, int slot) {
         if (!player.server.isSameThread() || !ready(player) || slot < 1 || slot > SkillNode.MAX_SLOTS) return Cast.NOT_READY;
         var data = player.getData(SinData.PLAYER);
-        var sin = data.main().orElse(null);
-        if (sin == null || !SinPath.get(sin).implemented()) return Cast.NOT_READY;
+        var binding = data.binding(slot);
+        if (binding == null) return Cast.NOT_READY;
+        var sin = binding.source();
+        var id = binding.id();
         var path = data.paths().get(sin);
-        var id = path.activeSlots().get(Integer.toString(slot));
-        if (id == null) return Cast.NOT_READY;
         var node = SkillTrees.get(sin).get(id);
         long now = player.server.overworld().getGameTime();
-        if (!data.eligible(sin, node)) return Cast.NOT_READY;
-        if (sin == SinType.ENVY && id.equals("envy_phantom") && EnvyCombat.hasMirror(player))
-            return path.canCast(node, slot, Long.MAX_VALUE) && EnvyCombat.swap(player) ? Cast.SUCCESS : Cast.NOT_READY;
-        if (sin == SinType.ENVY && slot == 3 && id.equals("pilfer_boon") && EnvyCombat.hasStolenSkill(player)) {
-            if (!path.canCast(node, slot, Long.MAX_VALUE)) return Cast.NOT_READY;
+        if (node == null || node.slot() < 1 || (node.slot() == 4) != (slot == 4)
+                || !id.equals(node.action()) || !SinPath.get(sin).implemented()) return Cast.NOT_READY;
+        if (data.skillMode(sin, id) == SinData.SkillMode.MAIN
+                && (!data.eligible(sin, node) || !path.canCast(node, node.slot(), Long.MAX_VALUE))) return Cast.NOT_READY;
+        if (sin == SinType.ENVY && id.equals("envy_phantom") && EnvyCombat.hasMirror(player)) {
+            if (!EnvyCombat.swap(player)) return Cast.NOT_READY;
+            CrownEffects.afterCast(player);
+            return feedback(player, id);
+        }
+        if (sin == SinType.ENVY && id.equals("pilfer_boon") && EnvyCombat.hasStolenSkill(player)) {
             if (EnvyCombat.castStolenSkill(player)) return Cast.SUCCESS;
             return com.sincrown.wrath.WrathEcho.SKILLS.stream().anyMatch(key -> EnvyCombat.ownsEcho(player, key))
                     ? Cast.REJECTED : Cast.NOT_READY;
         }
-        if (!path.canCast(node, slot, now)) return Cast.NOT_READY;
-        Runnable action = SkillActions.prepare(player, sin, node.action());
+        if (path.cooldowns().getOrDefault(id, 0L) > now) return Cast.NOT_READY;
+        Runnable action = SkillActions.prepare(player, binding);
         if (action == null) return sin == SinType.WRATH ? Cast.REJECTED : Cast.NOT_READY;
         // Commit before invoking effects so combat callbacks cannot bypass cooldown or lose rewards.
         if (!update(player, current -> current.update(sin, path.startCooldown(node, now)))) return Cast.NOT_READY;
-        action.run();
+        if (slot == 4) {
+            action.run();
+            CrownEffects.start(player, sin);
+        } else CrownEffects.cast(player, action);
+        return feedback(player, node.action());
+    }
+
+    private static Cast feedback(ServerPlayer player, String id) {
+        CombatHud.cast(player, id);
         return Cast.SUCCESS;
     }
 
     public static boolean completeDimension(MinecraftServer server, SinType sin) {
-        if (!server.isSameThread() || !SinWorldData.get(server).complete(sin)) return false;
-        SinNetwork.worldChanged(server);
-        return true;
+        return completeDimension(server, sin, Set.of());
+    }
+
+    /** Commit the victory before distributing loot; a deferred claim is not a second victory. */
+    public static boolean completeDimension(MinecraftServer server, SinType sin, Set<UUID> contributors) {
+        if (!server.isSameThread() || sin == SinType.PRIDE) return false;
+        var world = SinWorldData.get(server);
+        int old = world.tier();
+        var online = new HashSet<ServerPlayer>();
+        var first = new HashSet<UUID>();
+        for (var id : contributors) {
+            var player = server.getPlayerList().getPlayer(id);
+            if (player == null) for (var level : server.getAllLevels()) {
+                if (level.getPlayerByUUID(id) instanceof ServerPlayer local) { player = local; break; }
+            }
+            if (player != null) online.add(player);
+            if (world.recordWinner(sin, id) && (player == null || !player.getData(SinData.PLAYER).cleared(sin))) first.add(id);
+        }
+        boolean worldFirst = world.complete(sin);
+        if (worldFirst) SinNetwork.worldChanged(server);
+        if (worldFirst || !first.isEmpty()) NeoForge.EVENT_BUS.post(new SinDimensionClearEvent(
+                server, sin, old, world.tier(), worldFirst, online, contributors, first));
+        return worldFirst;
     }
 }

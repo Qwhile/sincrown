@@ -32,7 +32,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
         return Math.min(4, 1 + karma / 100);
     }
 
-    private static final String MIMICRY = "omniscient_mimicry";
+    public static final String MIMICRY = "omniscient_mimicry";
 
     public static final String SOVEREIGNTY = "golden_sovereignty";
 
@@ -80,7 +80,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
 
     public PathProgress refund(long now, int ticks, String only) {
         var timers = new HashMap<>(cooldowns);
-        timers.replaceAll((key, deadline) -> (only == null || only.equals(key)) && unlocked.containsKey(key)
+        timers.replaceAll((key, deadline) -> (only == null || only.equals(key))
                 ? Math.max(now, deadline - ticks) : deadline);
         timers.values().removeIf(deadline -> deadline <= now);
         return new PathProgress(karma, points, earned, unlocked, timers, activeSlots);
@@ -91,6 +91,14 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
         // Award each milestone only once, including after an OP lowers karma.
         int highWater = Math.max(earned, 1 + value / 100);
         return new PathProgress(value, points + (highWater - earned), highWater, unlocked, cooldowns, activeSlots);
+    }
+
+    public PathProgress shorten(long now, double fraction) {
+        if (cooldowns.isEmpty()) return this;
+        var timers = new HashMap<>(cooldowns);
+        timers.values().removeIf(until -> until <= now);
+        timers.replaceAll((id, until) -> until - Math.round((until - now) * fraction));
+        return new PathProgress(karma, points, earned, unlocked, timers, activeSlots);
     }
 
     public boolean canUnlock(SkillNode node) {

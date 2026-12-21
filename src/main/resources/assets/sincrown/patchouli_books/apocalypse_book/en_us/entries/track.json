@@ -1,0 +1,33 @@
+{
+  "name": "Tracks and Chaotic Karma",
+  "category": "sincrown:origin",
+  "icon": "minecraft:amethyst_shard",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Four pedestals",
+      "text": "First awakening is free. Place one amethyst shard on each pedestal before switching. Each path keeps its karma, points, skills, timers and bindings. Other branches and chaos are sealed until mastery."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Convergence",
+      "text": "Clear the realm, learn its ultimate and reach 1100 karma. All paths' karma minus 1100 yields one point per 150 by default. Only new highs pay. Return to a mastered path for instant restoration."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Branch binding",
+      "text": "Open K and select a tab. Branch tiers require 0/150/300 chaos and cost one point each, refunded on native learning. Passives apply automatically. Hover and press R/V/Z to bind. B and core stay exclusive."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Without a core",
+      "text": "Default: 45% passive, 70% active. No Envy loans. Greed uses budget 6 without Rush; H refines learned scrap. Wrath still spends HP without furnace or boiling. Mix hits for $(l:sincrown:synergy_guide)Trinity$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Crowned casts",
+      "text": "For 12s, Mimicry echoes casts; Sovereignty adds a wave and coin. Incarnate grants peak power and 35% faster recovery, bursts per 40 damage and returns up to 16 ward from lifesteal."
+    }
+  ]
+}

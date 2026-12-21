@@ -1,6 +1,7 @@
 package com.sincrown;
 
 import com.sincrown.command.SinCommands;
+import com.sincrown.config.SinCrownConfig;
 import com.sincrown.envy.EnvyCombat;
 import com.sincrown.envy.FacelessMimic;
 import com.sincrown.envy.MirrorMob;
@@ -27,6 +28,8 @@ import com.sincrown.skill.SkillTrees;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -37,7 +40,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public final class SinCrown {
     public static final String MODID = "sincrown";
 
-    public SinCrown(IEventBus modBus) {
+    public SinCrown(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, SinCrownConfig.SERVER, "sincrown-server.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, SinCrownConfig.CLIENT, "sincrown-client.toml");
+        com.sincrown.sin.SinDamage.register();
         SinResonanceManager.register();
         AltarRitual.registerVisit();
         EnvyCombat.register();
@@ -54,6 +60,9 @@ public final class SinCrown {
         com.sincrown.fissure.FissureMob.register(modBus);
         TreasuryMob.register(modBus);
         SunkenTreasury.register(modBus);
+        com.sincrown.sin.CombatHud.register();
+        com.sincrown.sin.CrownEffects.register();
+        com.sincrown.sin.Guidance.register();
         SinData.TYPES.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
@@ -64,6 +73,7 @@ public final class SinCrown {
         game.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 GuideBook.issue(player);
+                com.sincrown.sin.SinEngine.update(player, data -> data);
                 sync(event);
             }
         });

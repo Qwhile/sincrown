@@ -7,12 +7,22 @@
     {
       "type": "patchouli:text",
       "title": "First Payment",
-      "text": "Wake the scales at the altar. Learn Greed Awakening with $(k:key.sincrown.tree). Melee pays gold and karma every four seconds.$(br2)Press $(k:key.sincrown.greed_vault) for your vault. Your pack, offhand and vault count toward wealth. Contents of boxes do not. Appraisal spends nothing. Vault items survive death."
+      "text": "Choose the scales and learn Greed Awakening with $(k:key.sincrown.tree). Melee drops gold every 4s. Hits build Fever; collecting fresh treasure earns karma.$(br2)Open your vault with $(k:key.sincrown.greed_vault). Your pack, offhand and vault count. Boxes do not. Vault items survive death."
     },
     {
       "type": "patchouli:text",
       "title": "Buying Power",
-      "text": "Earn points at 16, 48, 110, 220 and 380, then up to 30. A gold ingot is 12, diamond or coin 40, gold block 108.$(br2)Lower wealth pauses bonuses from the bottom up. Each row shows active, assigned and cap. Restore wealth to recover points, or reset for free."
+      "text": "Earn points at 12, 36, 85, 175 and 310, then up to 30. A gold ingot is 12, diamond or coin 40, gold block 108.$(br2)Lower wealth pauses bonuses from the bottom up. Each row shows active, assigned and cap. Restore wealth to recover points, or reset for free."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "First Finds",
+      "text": "Each new budget point from available wealth pays 12 once. First opening a loot chest pays 10–30. Secret Stash adds 5 and a gift.$(br2)Natural ores and realm crystals pay 2–8. Placed ore pays nothing. Spend emeralds or receive valuables in a trade for 4 every 4s."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Collect Your Due",
+      "text": "Fresh valuables pay 1–12 by value. Gather enemy drops, catches, Midas gold and bonus ores. Dividends count too. Alchemy pays up to 10 per batch. Tossed items and broken chests do not pay.$(br2)Pickups and direct gifts share 60s: full to 35, then half, up to 50."
     },
     {
       "type": "patchouli:text",

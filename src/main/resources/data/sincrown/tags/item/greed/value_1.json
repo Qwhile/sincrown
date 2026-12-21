@@ -15,6 +15,26 @@
     {
       "id": "#c:nuggets/gold",
       "required": false
+    },
+    {
+      "id": "#c:nuggets/silver",
+      "required": false
+    },
+    {
+      "id": "#c:nuggets/steel",
+      "required": false
+    },
+    {
+      "id": "#c:nuggets/osmium",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/zinc",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/tin",
+      "required": false
     }
   ]
 }

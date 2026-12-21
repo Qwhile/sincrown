@@ -7,13 +7,18 @@
     {
       "type": "patchouli:text",
       "title": "Read Your Prey",
-      "text": "Peering Eye reads health, armour and boons at 12 blocks. Compare max health plus twice the armour.$(br2)A jade ring marks a bounty. Kill that foe within 20s for 100 extra karma."
+      "text": "Peering Eye reads health, armour and boons at 12 blocks. Compare max health plus twice the armour.$(br2)A jade ring marks a bounty. Kill that foe within 20s for 50 extra karma."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hunt Stronger Prey",
+      "text": "Kills start at 10 karma. Extra max health and twice the armour advantage add up to 60. Elites add 20. Repeated weak kills of one kind can fall to 10%. Change prey to recover.$(br2)Damaging thefts earn 4, or 6 with the mask."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sincrown:mask_of_hollow_envy",
       "title": "Before Five",
-      "text": "Theft fills the short bar. At full heat, deal 30% more damage for 5s (50% masked). Cast, swap or shatter in time or lose stolen power and take 3 damage."
+      "text": "Theft fills the short bar. At full heat, deal 30% more damage for 6s (50% masked). Cast, swap or shatter in time or take 3 damage. Stolen essence remains."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +27,7 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Eight Seconds",
+      "title": "Ten Seconds",
       "text": "Borrow 30% attack, 25% armour and toughness, and 10% max HP as absorption.$(br2)A tier I Sentinel has 7 attack, 12 armour, 4 toughness and 48 HP. Take 2.1 attack, 3 armour, 1 toughness and 5 absorption: two and a half gold hearts."
     },
     {

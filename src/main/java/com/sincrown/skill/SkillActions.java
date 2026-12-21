@@ -16,7 +16,10 @@ public final class SkillActions {
 
     public static boolean supports(String key) { return ACTIONS.contains(key) || GREED.contains(key) || WRATH.contains(key); }
 
-    public static Runnable prepare(ServerPlayer player, SinType path, String action) {
+    public static Runnable prepare(ServerPlayer player, com.sincrown.data.SinData.Binding binding) {
+        var path = binding.source();
+        var action = binding.id();
+        if (!player.getData(com.sincrown.data.SinData.PLAYER).hasSkill(path, action)) return null;
         if (path == SinType.WRATH && WRATH.contains(action)) return WrathCombat.prepare(player, action);
         if (path == SinType.GREED && GREED.contains(action)) return GreedCombat.prepare(player, action);
         return path == SinType.ENVY && ACTIONS.contains(action) ? EnvyCombat.prepare(player, action) : null;

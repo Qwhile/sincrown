@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:greed_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.two_crowns.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.two_crowns.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

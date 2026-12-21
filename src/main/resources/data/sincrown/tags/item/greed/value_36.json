@@ -17,6 +17,26 @@
       "required": false
     },
     "sincrown:taxman_ledger",
-    "sincrown:ember_slag"
+    "sincrown:ember_slag",
+    {
+      "id": "#c:storage_blocks/lead",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/nickel",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/aluminum",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/brass",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/bronze",
+      "required": false
+    }
   ]
 }

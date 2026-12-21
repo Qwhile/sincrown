@@ -2,6 +2,8 @@
 
 Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开发约束见 [AGENTS.md](AGENTS.md)，安装与游戏说明见 [README.md](README.md)。
 
+整合包作者请参阅 [整合包接入指南](MODPACK_INTEGRATION.md)：配置、估值与怪物标签、技能树、指令返回值、FTB Quests 进度和 KubeJS 事件示例。
+
 ## 构建与运行
 
 安装 JDK 21 和 Python 3.10～3.13。首次检出后在根目录执行（Windows PowerShell）：
@@ -32,7 +34,19 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 `generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先在临时目录测试导出、解码和错误检测，再更新发布资源与 `tools/previews/`。`--game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
 
-如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。当前阶段报告在 `build/reports/wrath-phase3/`，执行 `clean` 前先将验收日志暂存到 `out/`。
+如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。当前阶段报告在 `build/reports/v0.4-phase2/`，执行 `clean` 前先将验收日志暂存到 `out/`。
+
+### v0.4.0 阶段二
+
+- 协议 6：`CombatHud` 按服务端实际属性构造首帧，受击/施法时标脏，常规每 5 刻比较，按位图只发送变化字段。`Field` 序号为线协议的一部分。`Guidance` 每 10 刻核对进度，持久化首次提示和建造成就。
+- `Wayfinding` 读取当前世界 random_spread 放置规则，最多校验 12 个结构起点，仅请求 STRUCTURE_STARTS。三个塔的中心宝箱高度取自 `structure_builder.py`。模板或放置类型变更时同步调整寻路。
+- `LiveHud`、`CombatFx` 仅在客户端入口注册。新增界面图集见 [live_hud.png](tools/previews/live_hud.png)。
+
+### v0.4.0 阶段一
+
+- `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 1024，最高 16384）。三个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。召唤、阶段和人数变化时重新计算。
+- `envyEssenceScale` 缩放精粹的攻击、护甲、韧性和吸收，`greedWealthScale` 以购买力换算门槛（2 表示减半，0 停止供点），`wrathPowerScale` 缩放薪血（免伤上限 90%），`resonanceDamageScale` 缩放共鸣穿甲爆发。`allowCrossModElites` 默认将非和平难度下第三方最大生命 ≥80 的 `Enemy` 纳入精英判定，关闭不影响显式标签。客户端的 `statPanelMode`、`guidanceTrackerEnabled`、`vignetteIntensity`、`floatingFeedbackEnabled` 由客户端独立读取。
+- `SinResonanceManager` 将双罪接力与三罪印记分开；按目标记录主途径和副罪实际触发者，按当前角色的通关记录及 Curios 实装复核单人资格。双罪锁 60 刻，交叉技能锁 80 刻，三罪锁 160 刻。`CrossSkills.Impact` 区分主动命中和普通金壳掉落；`ReactionDamage` 隔离追加伤害。双冕每 5 刻额外恢复 1 刻剩余冷却。交叉回归见 `CrossPathTests`，音效生成见 `cross_cues()`。
 
 ### v0.3.0 暴怒终章
 
@@ -72,3 +86,10 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 [sanctum.py](tools/art_pipeline/sanctum.py) 生成魔君、立镜、真镜星环及各动作四视图。`verify_assets.py` 每秒采样 20 次检查六段魔君动画的地面净空及背镜与各身体立方体的包围盒，核对崩塌动作与预警声均为 3.5 秒。
 
 [rift_art.py](tools/art_pipeline/rift_art.py) 烘焙裂隙天穹、方块模型、材质及物品动画。[rift_mobs.py](tools/art_pipeline/rift_mobs.py) 使用 `model_space=True` 的骨骼坐标转换和 `compact=True` 的 Box UV 打包，保留细部像素，按动作输出四视图。[structure_builder.py](tools/art_pipeline/structure_builder.py) 生成压缩结构 NBT、刚性拼图池和结构集，并从落盘模板回读检查踏步、净空与掩体。`GameTestServer` 使用固定超平坦预设，测试会另行解析维度注册数据；自然世界生成与实际传送需用普通游戏世界验收。
+
+## 阶段 2.5 · 变轨与混搭
+
+- 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
+- `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。网络版本 7，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。

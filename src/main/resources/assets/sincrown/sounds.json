@@ -92,7 +92,11 @@
   "mirror_ambient": {
     "subtitle": "subtitles.sincrown.mirror_ambient",
     "sounds": [
-      "sincrown:mirror_ambient"
+      {
+        "name": "sincrown:mirror_ambient",
+        "stream": true,
+        "volume": 0.55
+      }
     ]
   },
   "hollow_stalker_idle": {
@@ -248,7 +252,11 @@
   "treasury_ambient": {
     "subtitle": "subtitles.sincrown.treasury_ambient",
     "sounds": [
-      "sincrown:treasury_ambient"
+      {
+        "name": "sincrown:treasury_ambient",
+        "stream": true,
+        "volume": 0.54
+      }
     ]
   },
   "gilded_taxman_idle": {
@@ -422,7 +430,11 @@
   "fissure_ambient": {
     "subtitle": "subtitles.sincrown.fissure_ambient",
     "sounds": [
-      "sincrown:fissure_ambient"
+      {
+        "name": "sincrown:fissure_ambient",
+        "stream": true,
+        "volume": 0.56
+      }
     ]
   },
   "blister_leech_idle": {
@@ -531,6 +543,87 @@
     "subtitle": "subtitles.sincrown.wrath_boss_death",
     "sounds": [
       "sincrown:wrath_boss_death"
+    ]
+  },
+  "gold_shatter": {
+    "subtitle": "subtitles.sincrown.gold_shatter",
+    "sounds": [
+      "sincrown:gold_shatter"
+    ]
+  },
+  "gold_vortex": {
+    "subtitle": "subtitles.sincrown.gold_vortex",
+    "sounds": [
+      "sincrown:gold_vortex"
+    ]
+  },
+  "blood_shadow": {
+    "subtitle": "subtitles.sincrown.blood_shadow",
+    "sounds": [
+      "sincrown:blood_shadow"
+    ]
+  },
+  "eclipse_trinity": {
+    "subtitle": "subtitles.sincrown.eclipse_trinity",
+    "sounds": [
+      "sincrown:eclipse_trinity"
+    ]
+  },
+  "wayfinding_echo": {
+    "subtitle": "subtitles.sincrown.wayfinding_echo",
+    "sounds": [
+      "sincrown:wayfinding_echo"
+    ]
+  },
+  "stat_rise": {
+    "subtitle": "subtitles.sincrown.stat_rise",
+    "sounds": [
+      "sincrown:stat_rise"
+    ]
+  },
+  "guide_milestone": {
+    "subtitle": "subtitles.sincrown.guide_milestone",
+    "sounds": [
+      "sincrown:guide_milestone"
+    ]
+  },
+  "mirror_ambient_addition": {
+    "subtitle": "subtitles.sincrown.mirror_ambient_addition",
+    "sounds": [
+      {
+        "name": "sincrown:mirror_ambient_addition_1",
+        "volume": 0.4
+      },
+      {
+        "name": "sincrown:mirror_ambient_addition_2",
+        "volume": 0.4
+      }
+    ]
+  },
+  "treasury_ambient_addition": {
+    "subtitle": "subtitles.sincrown.treasury_ambient_addition",
+    "sounds": [
+      {
+        "name": "sincrown:treasury_ambient_addition_1",
+        "volume": 0.4
+      },
+      {
+        "name": "sincrown:treasury_ambient_addition_2",
+        "volume": 0.4
+      }
+    ]
+  },
+  "fissure_ambient_addition": {
+    "subtitle": "subtitles.sincrown.fissure_ambient_addition",
+    "sounds": [
+      {
+        "name": "sincrown:fissure_ambient_addition_1",
+        "volume": 0.4
+      },
+      {
+        "name": "sincrown:fissure_ambient_addition_2",
+        "volume": 0.4
+      }
     ]
   }
 }

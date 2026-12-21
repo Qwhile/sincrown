@@ -45,7 +45,11 @@ public final class GreedVaultMenu extends AbstractContainerMenu {
     }
 
     public static void open(ServerPlayer p) {
-        if (!GreedState.awake(p) || p.containerMenu != p.inventoryMenu || !p.containerMenu.getCarried().isEmpty()) return;
+        if (!p.isAlive() || p.isSpectator() || p.containerMenu != p.inventoryMenu || !p.containerMenu.getCarried().isEmpty()) return;
+        if (!GreedState.awake(p)) {
+            if (GreedState.cross(p) && GreedState.knows(p, "scrap_alchemy")) GreedEconomy.refine(p);
+            return;
+        }
         GreedState.refresh(p);
         p.openMenu(new SimpleMenuProvider((id, inv, player) -> new GreedVaultMenu(id, inv),
                 Component.translatable("vault.sincrown.title")));

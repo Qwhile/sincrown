@@ -1,9 +1,13 @@
 package com.sincrown.wrath;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.sincrown.SinCrown;
+import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.network.WrathHudPayload;
+import com.sincrown.sin.KarmaWindow;
 import com.sincrown.sin.SinType;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,6 +37,50 @@ public final class WrathState {
             () -> AttachmentType.builder(WrathState::new).build());
     private static final Supplier<AttachmentType<Set<UUID>>> MELTERS = SinData.TYPES.register("wrath_melters",
             () -> AttachmentType.<Set<UUID>>builder(() -> new HashSet<>()).build());
+    // Keep anti-farming state independent of volatile shields, skills and dimension changes.
+    static final Supplier<AttachmentType<Wounds>> WOUNDS = SinData.TYPES.register("wrath_wounds",
+            () -> AttachmentType.builder(() -> new Wounds()).serialize(Wounds.CODEC).copyOnDeath().build());
+    // Store the lifetime limit on the mob, so dead attackers leave no history on the player.
+    static final Supplier<AttachmentType<Map<UUID, Integer>>> PAID = SinData.TYPES.register("wrath_paid",
+            () -> AttachmentType.<Map<UUID, Integer>>builder(() -> new HashMap<>())
+                    .serialize(Codec.unboundedMap(net.minecraft.core.UUIDUtil.STRING_CODEC, Codec.intRange(0, 28))
+                            .xmap(HashMap::new, Map::copyOf)).build());
+
+    static final class Wounds {
+        static final Codec<Wounds> CODEC = RecordCodecBuilder.create(i -> i.group(
+                KarmaWindow.CODEC.fieldOf("window").forGetter(w -> w.window),
+                Codec.LONG.fieldOf("last_combat").forGetter(w -> w.lastCombat),
+                Codec.LONG.fieldOf("next_hit").forGetter(w -> w.nextHit),
+                Codec.intRange(0, 2).fieldOf("idle").forGetter(w -> w.idle)
+        ).apply(i, Wounds::new));
+        final KarmaWindow window;
+        long lastCombat, nextHit;
+        int idle;
+
+        Wounds() { this(new KarmaWindow(), -1, 0, 0); }
+        Wounds(KarmaWindow window, long lastCombat, long nextHit, int idle) {
+            this.window = window;
+            this.lastCombat = lastCombat;
+            this.nextHit = nextHit;
+            this.idle = idle;
+        }
+
+        void fight(long time) {
+            lastCombat = time;
+            idle = 0;
+        }
+
+        int claim(long time, int points, int remaining) {
+            if (nextHit > time || remaining <= 0) return 0;
+            nextHit = time + 30;
+            if (lastCombat < 0) lastCombat = time;
+            if (time - lastCombat > 200) {
+                if (idle == 2) return 0;
+                points = Math.round(points * (++idle == 1 ? .5f : .25f));
+            }
+            return window.claim(time, Math.min(points, remaining));
+        }
+    }
     private static final ResourceLocation MOLTEN = SinCrown.id("molten_armor");
     private static final ResourceLocation FURNACE = SinCrown.id("furnace");
     static final class Brand {
@@ -48,7 +96,8 @@ public final class WrathState {
     final List<Trail> trails = new ArrayList<>();
     LivingEntity focus;
     long nextHit, nextBurst, nextDrain, nextOath, undying, anchored, surge, rally, counter, boiling;
-    long incarnate, frenzy, nextTrail, nextScorch;
+    long incarnate, frenzy, nextTrail, nextScorch, nextHeavy, nextBlock;
+    float drained;
     int fury, primed;
     boolean saved, onTrail, retaliated;
     Vec3 launch;
@@ -63,31 +112,77 @@ public final class WrathState {
     static long now(ServerPlayer p) { return p.server.overworld().getGameTime(); }
     static boolean main(ServerPlayer p) { return p.getData(SinData.PLAYER).main().orElse(null) == SinType.WRATH; }
     static boolean knows(ServerPlayer p, String id) {
-        return main(p) && p.getData(SinData.PLAYER).paths().get(SinType.WRATH).unlocked().containsKey(id);
+        return p.getData(SinData.PLAYER).hasSkill(SinType.WRATH, id);
+    }
+    static float passive(ServerPlayer p, String id) { return p.getData(SinData.PLAYER).passive(SinType.WRATH, id); }
+    // Preserve the tuned default breakpoints; a server scale of 1 restores the native amounts.
+    static float branchValue(ServerPlayer p, String id, float full, float reduced) {
+        if (main(p)) return full;
+        float scale = passive(p, id);
+        return scale <= .45f ? reduced * scale / .45f : reduced + (full - reduced) * (scale - .45f) / .55f;
+    }
+    static float active(ServerPlayer p, String id) { return p.getData(SinData.PLAYER).active(SinType.WRATH, id); }
+    static boolean hasBranch(ServerPlayer p) {
+        var d = p.getData(SinData.PLAYER);
+        return d.mastered() && (d.paths().get(SinType.WRATH).unlocked().keySet().stream().anyMatch(SinData::branch)
+                || d.chaoticUnlocked().stream().anyMatch(key -> key.startsWith("wrath:")));
+    }
+    static void leech(ServerPlayer p, float amount) {
+        float hp = p.getHealth();
+        p.heal(amount);
+        if (of(p).incarnate > now(p)) of(p).drained += Math.max(0, p.getHealth() - hp);
     }
 
     public static boolean boiling(ServerPlayer p) {
         return present(p) && of(p).boiling > now(p);
     }
 
-    static Power power(ServerPlayer p) {
+    public static long counterUntil(ServerPlayer p) { return present(p) ? of(p).counter : 0; }
+    public static long incarnateUntil(ServerPlayer p) { return present(p) ? of(p).incarnate : 0; }
+
+    public static float incomingFactor(ServerPlayer p) {
+        return (1 - power(p).guard()) * (1 - com.sincrown.envy.EnvyCombat.borrowedPower(p).guard())
+                * (counterUntil(p) > now(p) ? .5f : 1f);
+    }
+
+    public static Power power(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return NONE;
         float m = Math.clamp(1f - p.getHealth() / p.getMaxHealth(), 0f, .8f) / .8f;
         var path = p.getData(SinData.PLAYER).main().orElse(null);
         if (path != SinType.WRATH) {
             if (path == null || !equipped(p, MARK)) return NONE;
             m *= (float)SinWorldData.get(p.server).markMultiplier(path);
-            return new Power(.2f * m, .15f * m);
+            return scaled(m, .2f, .15f);
         }
         boolean peak = present(p) && of(p).incarnate > now(p);
         if (peak) m = 1;
         else if (!knows(p, "wrath_awakening")) return NONE;
-        if (equipped(p, VAMBRACE)) return new Power(.75f * m, .55f * m);
-        return peak || knows(p, "blood_furnace") ? new Power(.6f * m, .45f * m) : new Power(.4f * m, .35f * m);
+        if (equipped(p, VAMBRACE)) return scaled(m, .65f, .45f);
+        return peak || knows(p, "blood_furnace") ? scaled(m, .5f, .38f) : scaled(m, .35f, .28f);
+    }
+
+    private static Power scaled(float missing, float attack, float guard) {
+        float factor = missing * SinCrownConfig.WRATH_POWER.get().floatValue();
+        return new Power(attack * factor, Math.min(.9f, guard * factor));
     }
 
     public static float bloodShield(ServerPlayer p) { return present(p) ? of(p).shield(now(p)) : 0; }
     public static int fury(ServerPlayer p) { return present(p) && of(p).frenzy > now(p) ? of(p).fury : 0; }
+
+    public static void ward(ServerPlayer p, float amount) {
+        of(p).grant(p, amount, false);
+        of(p).refresh(p);
+    }
+
+    public static void ignite(ServerPlayer p, LivingEntity target) {
+        of(p).brand(p, target, 2);
+        target.igniteForSeconds(4);
+    }
+
+    public static int embers(ServerPlayer p, LivingEntity target) {
+        var brand = present(p) ? of(p).brands.get(target) : null;
+        return brand == null ? 0 : brand.count(now(p));
+    }
 
     public static void lend(ServerPlayer p) {
         of(p).grant(p, 6, false);
@@ -125,6 +220,7 @@ public final class WrathState {
         brands.computeIfAbsent(e, key -> new Brand()).molten = now(p) + 120;
         if (e.getData(MELTERS).add(p.getUUID())) {
             e.getAttribute(Attributes.ARMOR).addOrUpdateTransientModifier(new AttributeModifier(MOLTEN, -4, ADD_VALUE));
+            com.sincrown.sin.CombatHud.hit(p, e, "strip", 4, 0xFF423D);
         }
     }
 
@@ -196,8 +292,9 @@ public final class WrathState {
 
     void refresh(ServerPlayer p) {
         long time = now(p);
-        bonus(p, Attributes.MOVEMENT_SPEED, (surge > time ? .25 : 0) + (onTrail ? .15 : 0));
-        bonus(p, Attributes.ATTACK_SPEED, (surge > time ? .3 : 0) + (frenzy > time ? fury * .08 : 0));
+        bonus(p, Attributes.MOVEMENT_SPEED, (surge > time ? .25 * active(p, "fissure_leap") : 0) + (onTrail ? .15 * passive(p, "scorch_trail") : 0));
+        bonus(p, Attributes.ATTACK_SPEED, (surge > time ? .3 * active(p, "fissure_leap") : 0)
+                + (frenzy > time ? fury * branchValue(p, "relentless_fury", .08f, .035f) : 0));
         bonus(p, Attributes.KNOCKBACK_RESISTANCE, surge > time || anchored > time ? 1 : 0);
         bonus(p, Attributes.ATTACK_DAMAGE, rally > time ? .2 : 0);
         if (!main(p)) return;

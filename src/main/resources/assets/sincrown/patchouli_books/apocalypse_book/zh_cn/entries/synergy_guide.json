@@ -1,0 +1,23 @@
+{
+  "name": "三罪联动与实时数值",
+  "category": "sincrown:origin",
+  "icon": "minecraft:echo_shard",
+  "sortnum": -1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "读懂增量",
+      "text": "按 $(k:key.sincrown.live_stats) 切换常驻、战斗、隐藏。翠箭头代表提升，赤箭头代表下降。攻击已计入生效的常规近战乘区，财力仅放大已分配点数。免伤不含依赖来伤的护甲折算。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "借力与破壳",
+      "text": "点石成金后用碎镜或重劈破壳；猛跃点燃聚宝漩涡。妒影分身响应战吼反震。万象窃影和黄金王权相距 12 格内同开可触发双冕。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "三罪蚀天",
+      "text": "6 秒内三途径队友命中同一目标，或通关至少两域后佩戴另外两枚印记，以主动技和印记凑齐三罪。目标易伤 20%，参与者回血、获盾，剩余冷却缩短 25%。"
+    }
+  ]
+}

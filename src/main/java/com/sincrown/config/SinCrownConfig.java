@@ -1,0 +1,80 @@
+package com.sincrown.config;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+public final class SinCrownConfig {
+    public enum StatPanelMode { ALWAYS, COMBAT_ONLY, OFF }
+
+    private static final ModConfigSpec.Builder SERVER_BUILDER = new ModConfigSpec.Builder();
+    public static final ModConfigSpec.DoubleValue KARMA = SERVER_BUILDER
+            .comment("Scales positive karma gains. Absolute values and costs are unchanged.")
+            .defineInRange("karmaMultiplier", 1.0, 0, 100);
+    public static final ModConfigSpec.DoubleValue BOSS_HEALTH = SERVER_BUILDER
+            .defineInRange("bossHealthMultiplier", 1.0, .1, 100);
+    public static final ModConfigSpec.DoubleValue BOSS_DAMAGE = SERVER_BUILDER
+            .defineInRange("bossDamageMultiplier", 1.0, 0, 100);
+    public static final ModConfigSpec.IntValue BOSS_CAP = SERVER_BUILDER
+            .comment("Applied after party, tier and health multipliers to SinCrown bosses only.")
+            .defineInRange("bossHealthCap", 1024, 1, 16384);
+    public static final ModConfigSpec.DoubleValue ENVY_ESSENCE = SERVER_BUILDER
+            .defineInRange("envyEssenceScale", 1.0, 0, 10);
+    public static final ModConfigSpec.DoubleValue GREED_WEALTH = SERVER_BUILDER
+            .comment("Effective purchasing power: 2 halves wealth thresholds, 0 disables funding.")
+            .defineInRange("greedWealthScale", 1.0, 0, 10);
+    public static final ModConfigSpec.DoubleValue WRATH_POWER = SERVER_BUILDER
+            .comment("Scales furnace bonuses. Damage reduction is limited to 90%.")
+            .defineInRange("wrathPowerScale", 1.0, 0, 10);
+    public static final ModConfigSpec.DoubleValue RESONANCE_DAMAGE = SERVER_BUILDER
+            .defineInRange("resonanceDamageScale", 1.0, 0, 10);
+    public static final ModConfigSpec.BooleanValue CROSS_MOD_ELITES = SERVER_BUILDER
+            .define("allowCrossModElites", true);
+    public static final ModConfigSpec.IntValue CHAOTIC_KARMA_PER_POINT = SERVER_BUILDER
+            .defineInRange("chaoticKarmaPerPoint", 150, 10, 10000);
+    public static final ModConfigSpec.DoubleValue CROSS_PASSIVE = SERVER_BUILDER
+            .defineInRange("crossPathPassiveScale", .45, .10, 1);
+    public static final ModConfigSpec.DoubleValue CROSS_ACTIVE = SERVER_BUILDER
+            .defineInRange("crossPathActiveScale", .70, .10, 1);
+    public static final ModConfigSpec SERVER = SERVER_BUILDER.build();
+
+    private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();
+    public static final ModConfigSpec.EnumValue<StatPanelMode> STAT_PANEL_MODE = CLIENT_BUILDER
+            .defineEnum("statPanelMode", StatPanelMode.ALWAYS);
+    public static final ModConfigSpec.BooleanValue GUIDANCE_TRACKER = CLIENT_BUILDER
+            .define("guidanceTrackerEnabled", true);
+    public static final ModConfigSpec.DoubleValue VIGNETTE_INTENSITY = CLIENT_BUILDER
+            .defineInRange("vignetteIntensity", .65, 0, 1);
+    public static final ModConfigSpec.BooleanValue FLOATING_FEEDBACK = CLIENT_BUILDER
+            .define("floatingFeedbackEnabled", true);
+    public static final ModConfigSpec CLIENT = CLIENT_BUILDER.build();
+
+    private SinCrownConfig() {}
+
+    public static long karmaGain(int amount) {
+        return amount > 0 ? Math.round(amount * KARMA.get()) : amount;
+    }
+
+    public static void scaleBoss(LivingEntity boss, double health, double attack) {
+        boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(BOSS_CAP.get(), health * BOSS_HEALTH.get()));
+        boss.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attack * BOSS_DAMAGE.get());
+    }
+
+    // Vanilla syncs the full base value but clamps the computed attribute to 1024.
+    // Reconstruct only overflowing boss HP on both sides, without changing the global attribute.
+    public static double bossHealth(LivingEntity boss, double vanilla) {
+        if (vanilla < 1024) return vanilla;
+        var health = boss.getAttribute(Attributes.MAX_HEALTH);
+        double base = health.getBaseValue();
+        if (base <= 1024) return vanilla;
+        double added = 0, product = 1;
+        for (var modifier : health.getModifiers()) {
+            switch (modifier.operation()) {
+                case ADD_VALUE -> base += modifier.amount();
+                case ADD_MULTIPLIED_BASE -> added += modifier.amount();
+                case ADD_MULTIPLIED_TOTAL -> product *= 1 + modifier.amount();
+            }
+        }
+        return Math.min(16384, base * (1 + added) * product);
+    }
+}

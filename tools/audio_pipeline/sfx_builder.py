@@ -36,6 +36,67 @@ def filtered_noise(t, low, high, seed):
     return np.fft.irfft(np.fft.rfft(noise) * band, len(t))
 
 
+def rms(signal):
+    return float(np.sqrt(np.mean(np.square(signal, dtype=np.float64))))
+
+
+def snap_freq(hz, seconds):
+    return max(1, round(hz * seconds)) / seconds
+
+
+def periodic_noise(seconds, low_hz, high_hz, seed):
+    """Unit-RMS noise on the loop's own Fourier grid, with cosine shoulders."""
+    n = int(seconds * RATE)
+    if n < 2 or not 0 <= low_hz < high_hz <= RATE / 2:
+        raise ValueError("invalid noise duration or frequency band")
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    edge = np.minimum(f - low_hz, high_hz - f) / (.18 * (high_hz - low_hz))
+    spectrum = np.fft.rfft(np.random.default_rng(seed).standard_normal(n))
+    spectrum *= .5 - .5 * np.cos(pi * np.clip(edge, 0, 1))
+    noise = np.fft.irfft(spectrum, n)
+    level = rms(noise)
+    if not level:
+        raise ValueError("noise band contains no Fourier bins")
+    return noise / level
+
+
+def circular_reverb(dry, seed, decay_s=2.4, wet=.35):
+    """N-point convolution wraps the decaying room response across the seam."""
+    dry = np.asarray(dry, dtype=float)
+    n = len(dry)
+    if n < 2 or decay_s <= 0 or not 0 <= wet <= 1:
+        raise ValueError("invalid circular reverb parameters")
+    t = np.arange(min(n, max(2, round(decay_s * RATE)))) / RATE
+    impulse = filtered_noise(t, 32, 3400, seed) * envelope(t, .032, decay_s / 6)
+    response = np.fft.rfft(impulse, n)
+    if dry.ndim == 2:
+        response = response[:, None]
+    room = np.fft.irfft(np.fft.rfft(dry, axis=0) * response, n, axis=0)
+    room *= rms(dry) / max(rms(room), 1e-12)
+    return (1 - wet) * dry + wet * room
+
+
+def loop_crossfade(signal, fade_s=3.0):
+    """Fold the extra tail over the head, leaving exactly N - fade frames."""
+    signal = np.asarray(signal, dtype=float)
+    fade = round(fade_s * RATE)
+    if signal.ndim not in (1, 2) or fade < 2 or 2 * fade > len(signal):
+        raise ValueError("invalid overlap for loop crossfade")
+    phase = np.linspace(0, pi / 2, fade)
+    if signal.ndim == 2:
+        phase = phase[:, None]
+    result = signal[:-fade].copy()
+    result[:fade] = signal[:fade] * np.sin(phase) + signal[-fade:] * np.cos(phase)
+    return result
+
+
+def stereo_ambient(left, right, width=.65):
+    """Narrow the side component while preserving the mono downmix."""
+    mid = (left + right) * .5
+    side = (left - right) * (.5 * width)
+    return np.column_stack((mid + side, mid - side))
+
+
 def reverb(dry, seed, tail=.64):
     t = timeline(tail)
     impulse = filtered_noise(t, 160, 6500, seed) * envelope(t, .022, tail / 5)
@@ -276,14 +337,6 @@ def rift_cues():
     fall=np.sin(tau*(65*t-24*np.exp(-10*t)))*envelope(t,.048,.36)
     slip=rush(t,0,290,90,4200,.11,.16)+rush(t,.21,291,80,1200,.01,.2)
     yield "portal_travel",reverb(fall+2*slip+.36*metal(np.maximum(t-.28,0),988),295,.82),"穿行镜界","Crossing the Rift"
-    t=timeline(14)
-    wind=sum(filtered_noise(t,lo,hi,302+i)*(.52+.35*np.cos(tau*(i+2)*t/14+i))
-             for i,(lo,hi) in enumerate(((50,210),(150,580),(500,1250))))
-    choir=sum(.025*np.sin(tau*(f*t+.12*np.cos(tau*t/7)))*(.54+.42*np.sin(tau*(i+1)*t/14))
-              for i,f in enumerate((55,82.5,110,165,247.5)))
-    for offset,hz in ((1.8,988),(4.3,739.99),(4.56,1480),(9.81,554),(11,880)):
-        choir+=.019*metal(np.maximum(t-offset,0),hz)
-    yield "mirror_ambient",(wind+choir)*np.minimum(1,3*np.minimum(t,14-t)),"裂隙：碎镜风鸣","Wind across broken mirrors"
     for i,(action,duration,zh,en) in enumerate((
         ("idle",2.17,"空壳潜行者：低语","Hollow Stalker whispers"),
         ("attack",.65,"空壳潜行者：裂爪","Hollow Stalker slashes"),
@@ -399,12 +452,6 @@ def treasury_cues():
     for n,hz in enumerate((784,988,1175,1568)):
         chord += .55*additive(np.maximum(0,t-.048*(n+1)),hz,brass)
     yield 'resonance_envy_greed',reverb(chord,262,1.1),'劫富映影：金镜齐鸣','Gilded Envy rings out'
-    t = timeline(8)
-    air = filtered_noise(t,72,510,162)*.4 + .036*filtered_noise(t,420,3200,271)
-    air += .084*np.sin(tau*73.4*t+.9*np.sin(1.3*t))+.04*np.sin(tau*110*t)
-    for n,delay in enumerate((.8,1.3,2.1,3.8,5.1,5.4,6.4)):
-        air += .12*additive(np.maximum(0,t-delay),(440,659,587)[n%3],brass)
-    yield 'treasury_ambient',air*(.75+.23*np.cos(.85*t))*np.sin(pi*t/8)**.7,'圣库：远钟与金雨','Distant bells and golden rain'
     for n,(name,zh,en,freq,notes,hiss) in enumerate((
         ('gilded_taxman_idle','镀金税吏：拨动算筹','Taxman counts debts',526,[(0,1),(.15,1.28),(.29,.85)],.17),
         ('gilded_taxman_cast','镀金税吏：征税','Taxman levies a toll',664,[(0,.75),(.17,1),(.35,1.5),(.49,2)],.54),
@@ -480,10 +527,6 @@ def fissure_cues():
     yield 'resonance_wrath_envy',reverb(mirror,902),'妒火焚镜：火焰折射','Jealous fire refracts'
     quench=filtered_noise(t,1400,8000,903)*envelope(t,.1,.38)
     yield 'resonance_wrath_greed',reverb(ring(t,245)+ring(np.maximum(t-.12,0),488)+quench,904),'熔金淬刃：金刃淬火','Molten edge hisses'
-    t=timeline(9)
-    ash=filtered_noise(t,42,235,906)*(1.3+.38*np.sin(1.8*t))+.17*filtered_noise(t,380,2300,907)
-    heat=.07*np.sin(2*pi*43*t+np.sin(2*t))+.045*np.sin(tau*67*t)
-    yield 'fissure_ambient',(ash+heat+.04*gurgle(t,908,43))*np.sin(pi*t/9)**.6,'烬裂熔渊：地火翻滚','Deep fires churn'
     for i,(name,span,hz,zh,en) in enumerate((
         ('idle',1.25,74,'沸血瘤蛭：背囊鼓动','Leech sac pulses'),
         ('spit',1.07,147,'沸血瘤蛭：喷吐脓血','Leech spits boiling blood'),
@@ -551,7 +594,148 @@ def moloch_cues():
         yield name,reverb(dry,1190+i,.52),'摩洛克：'+zh,'Moloch: '+en
 
 
-def check_ogg(source):
+def guidance_cues():
+    for seed, (name, zh, en, notes, delay, decay) in enumerate((
+        ("wayfinding_echo", "罪域寻路脉冲回响", "Wayfinding pulse echoes", (659, 988, 1318, 988), .138, .31),
+        ("stat_rise", "战斗增益提升", "Combat power rises", (740, 1109), .055, .09),
+        ("guide_milestone", "启示录：里程碑达成", "Apocalypse: milestone reached", (392, 494, 587, 784), .104, .23),
+    ), 1341):
+        t = timeline(delay * len(notes) + 3 * decay)
+        wave = sum(additive(np.maximum(t - i * delay, 0), hz,
+                            [(1, .54, decay), (2.01, .18, decay*.59), (3.47, .08, .052)])
+                   for i, hz in enumerate(notes))
+        wave += filtered_noise(t, 680, 4100, seed) * envelope(t, .012, decay) * .19
+        yield name, reverb(wave, seed, decay * 2), zh, en
+
+
+def cross_cues():
+    """A shared falling impact under four distinct spatial gestures."""
+    def impact(t, hz):
+        return np.sin(tau * (hz*t + 4*(1-np.exp(-34*t)))) * envelope(t, .003, .18)
+
+    def glint(t, hz):
+        return additive(t, hz, [(1, .52, .23), (1.51, .25, .16), (2.76, .15, .09)])
+
+    t = timeline(1.05)
+    shards = sum(glint(np.maximum(0, t-delay), hz) for delay, hz in
+                 [(0, 932), (.023, 1397), (.072, 1864), (.14, 1244), (.22, 2349)])
+    crack = filtered_noise(t, 2300, 14500, 1201) * envelope(t, .001, .052)
+    yield 'gold_shatter', reverb(.8*impact(t, 86)+.77*crack+shards, 1202), '碎金爆裂：金壳迸碎', 'Gilded shell shatters'
+
+    t = timeline(1.72)
+    swirl = (.64+.36*np.cos(tau*(3*t+1.6*t*t))) * filtered_noise(t, 140, 3200, 1203)
+    heat = np.sin(tau*(97*t+52*t*t)) * envelope(t, .13, .39)
+    vortex = 1.65*swirl*envelope(t, .044, .48)+.45*heat+.65*impact(t, 62)+.48*glint(t, 698)
+    yield 'gold_vortex', reverb(vortex, 1204), '烈金炎涡：熔火回旋', 'Molten vortex roars'
+
+    t = timeline(.96)
+    back = np.maximum(0, t-.112)
+    sweep = filtered_noise(t, 550, 9400, 1205) * (envelope(t, .04, .07)+envelope(back, .016, .065))
+    arc = np.sin(tau*(168*t+840*t*t))*envelope(t, .02, .071)
+    yield 'blood_shadow', reverb(sweep+.57*arc+.71*impact(back, 92)+glint(back, 1046), 1206), \
+        '血影共斩：双刃交鸣', 'Blood and shadow blades cross'
+
+    t = timeline(2.85)
+    boom = np.maximum(0, t-.28)
+    chord = sum(glint(np.maximum(0, t-i*.09), hz) for i, hz in enumerate((523, 659, 784)))
+    toll = additive(boom, 130.81, [(1, .64, .75), (2.01, .37, .82), (3, .31, .68), (4.49, .15, .5)])
+    blast = filtered_noise(t, 60, 1700, 1207)*envelope(boom, .004, .36)
+    yield 'eclipse_trinity', reverb(chord+toll+1.4*impact(boom, 49)+1.55*blast, 1208, 1.16), \
+        '三罪蚀天：蚀天裂爆', 'Eclipse Trinity erupts'
+
+
+def ambient_bed(seconds, seed, foundation, air, texture, modes, decay):
+    """Shared bass, drifting room modes and two independent banks of diffuse air."""
+    t = timeline(seconds)
+    orbit = tau * t / seconds
+    core = .68 * periodic_noise(seconds, *foundation, seed)
+    for i, (hz, strength) in enumerate(modes):
+        # Only integer turns in the carrier, vibrato and breath. No timed attacks.
+        drift = .43 * np.sin(2 * orbit + i) + .21 * np.cos(3 * orbit - i)
+        breath = .74 + .17 * np.sin(orbit + 2 * i) + .09 * np.cos(3 * orbit + i)
+        core += strength * breath * np.sin(tau * snap_freq(hz, seconds) * t + drift + i)
+
+    def bank(offset):
+        breeze = periodic_noise(seconds, *air, seed + offset)
+        breeze *= .84 + .09 * np.cos(2 * orbit + offset) + .07 * np.sin(5 * orbit - offset)
+        # The high air has a free-running envelope. Fold just this layer, never
+        # the periodic bass: overlapping coherent low modes would cause a swell.
+        spray = periodic_noise(seconds + 3, *texture[:2], seed + offset + 1)
+        u = timeline(seconds + 3)
+        spray *= .72 + .18 * np.sin(.71 * u + offset) + .10 * np.cos(.31 * u)
+        return core + breeze + texture[2] * loop_crossfade(spray)
+
+    stereo = stereo_ambient(bank(1), bank(5))
+    return circular_reverb(stereo, seed + 9, decay, .31)
+
+
+def ambient_cues():
+    yield "mirror_ambient", ambient_bed(
+        32, 1600, (68, 265), (185, 750), (580, 2400, .30),
+        [(82.41, .38), (164.82, .22), (247.23, .19), (493.9, .115), (741.1, .055)], 3.8
+    ), "倒影裂隙：晶谷风鸣", "Wind hums through the crystal valley", .55, .078
+    yield "treasury_ambient", ambient_bed(
+        34, 1700, (40, 126), (74, 272), (280, 880, .18),
+        [(54.99, .53), (73.42, .34), (110.05, .17), (223.6, .085), (397.3, .042)], 4.6
+    ), "沉没黄金圣库：穹顶下暗流回荡", "Currents echo beneath the vault", .54, .080
+    yield "fissure_ambient", ambient_bed(
+        32, 1800, (31, 107), (82, 345), (320, 1960, .43),
+        [(43.65, .53), (65.41, .28), (87.31, .23), (131.6, .13)], 2.7
+    ), "烬裂熔渊：地脉低鸣", "Deep magma rumbles", .56, .082
+
+
+def ambient_additions():
+    """One-shots have their own reverb tails; biome RNG determines the spacing."""
+    t = timeline(3.6)
+    glass = sum(additive(np.maximum(t - at, 0), hz, [(1, .56, .65), (1.507, .19, .39), (2.71, .09, .23)])
+                for at, hz in ((0, 988), (.173, 1480)))
+    crystal = np.sin(tau * 659.25 * t + .17 * np.sin(29 * t)) * envelope(t, .14, .71)
+    crystal += .4 * np.sin(tau * 1320.7 * t) * envelope(t, .26, .52)
+    yield "mirror_ambient_addition", [reverb(glass, 1611, 1.6), reverb(crystal, 1612, 1.8)], \
+        "远处碎镜与冷晶轻鸣", "Distant mirror shards and crystals chime"
+
+    t = timeline(4.8)
+    bell = additive(t, 146.83, [(1, .72, 1.08), (2.013, .32, .89), (2.41, .19, .65), (4.13, .08, .49)])
+    slide = filtered_noise(t, 430, 3100, 1710) * envelope(t, .074, .18)
+    for at, hz, gain in ((.12, 1175, .33), (.31, 880, .21), (.365, 1319, .14)):
+        slide += gain * additive(np.maximum(t - at, 0), hz, [(1, 1, .16), (2.43, .31, .08)])
+    yield "treasury_ambient_addition", [reverb(bell, 1711, 2.1), reverb(slide[:2 * RATE], 1712, 1.5)], \
+        "库底传来钟声与金币轻响", "Vault bells and loose coins echo"
+
+    t = timeline(2.9)
+    bubbles = np.zeros_like(t)
+    for at, hz in ((0, 91), (.39, 149), (.51, 108)):
+        u = np.maximum(0, t - at)
+        bubbles += np.sin(tau * hz * u * (1 + 3.8 * u)) * envelope(u, .005, .055)
+        bubbles += filtered_noise(t, 250, 1750, hz) * envelope(u, .012, .077)
+    vent = filtered_noise(t, 46, 460, 1810) + .16 * filtered_noise(t, 330, 1950, 1811)
+    vent *= envelope(t, .18, .49)
+    vent += .082 * np.sin(tau * (84 * t - 6 * t**2)) * envelope(t, .09, .37)
+    yield "fissure_ambient_addition", [reverb(bubbles[:2 * RATE], 1812, .94), reverb(vent, 1813, 1.5)], \
+        "岩浆泡迸裂，熔隙泄压", "Magma bubbles burst and vents growl"
+
+
+def check_loop(frames):
+    """Measure decoded PCM, using equal half-second windows at both ends and center."""
+    if len(frames) < 24 * RATE:
+        raise ValueError("ambient loop shorter than 24 seconds")
+    window = RATE // 2
+    start = (len(frames) - window) // 2
+    middle = rms(frames[start:start + window])
+    level = rms(frames)
+    if min(middle, level) < 1e-8:
+        raise ValueError("silent ambient loop or center")
+    head = rms(frames[:window]) / middle
+    tail = rms(frames[-window:]) / middle
+    jump = float(np.max(np.abs(frames[-1] - frames[0])))
+    end = rms(frames[-RATE // 50:]) / level
+    if not (.55 <= head <= 1.50 and .55 <= tail <= 1.50 and jump <= .03 and end >= .35):
+        raise ValueError(f"ambient seam: head/mid={head:.4f}, tail/mid={tail:.4f}, "
+                         f"jump={jump:.6f}, last20ms/full={end:.4f}")
+    return dict(rms=level, head_ratio=head, tail_ratio=tail, jump=jump, last20_ratio=end)
+
+
+def check_ogg(source, ambient=False):
     raw = source if isinstance(source, bytes) else Path(source).read_bytes()
     if not raw.startswith(b"OggS"):
         raise ValueError("missing OggS header")
@@ -563,19 +747,32 @@ def check_ogg(source):
         frames = stream.read(dtype="float32", always_2d=True)
         if len(frames) != stream.frames or not np.isfinite(frames).all() or np.abs(frames).max() < .0001:
             raise ValueError("truncated, invalid or silent sound")
+        if ambient or (not isinstance(source, bytes) and Path(source).stem.endswith("_ambient")):
+            check_loop(frames)
         return frames
 
 
-def encode(samples, path):
+def encode(samples, path, loop=False, peak=.8, target_rms=None):
     """Accept [frames] for positional audio or [frames,2] for non-positional stereo."""
     data = np.array(samples, dtype=float, copy=True)
     if data.ndim not in (1, 2) or (data.ndim == 2 and data.shape[1] not in (1, 2)):
         raise ValueError("expected mono or stereo frames")
     if not data.size or not np.isfinite(data).all() or np.abs(data).max() < 1e-8:
         raise ValueError("empty or silent sound")
-    fade = min(len(data), RATE // 50)
-    data[-fade:] *= np.linspace(1, 0, fade).reshape((-1,) + (1,) * (data.ndim - 1))
-    data *= .8 / np.abs(data).max()
+    if not 0 < peak <= 1 or target_rms is not None and not 0 < target_rms <= peak:
+        raise ValueError("invalid peak or target RMS")
+    if not loop:
+        fade = min(len(data), RATE // 50)
+        data[-fade:] *= np.linspace(1, 0, fade).reshape((-1,) + (1,) * (data.ndim - 1))
+    if target_rms is None:
+        data *= peak / np.abs(data).max()
+    else:
+        data *= target_rms / rms(data)
+        # Unity gain below the knee. Reserve headroom for lossy reconstruction.
+        knee = .72 * peak
+        hot = np.abs(data) > knee
+        excess = (np.abs(data[hot]) - knee) / (peak - knee)
+        data[hot] = np.sign(data[hot]) * (knee + (peak - knee) * np.tanh(excess))
     buffer = io.BytesIO()
     # Keep the Vorbis encoder's native stack bounded on Windows for long ambience.
     with sf.SoundFile(buffer, "w", RATE, 1 if data.ndim==1 else data.shape[1],
@@ -583,7 +780,7 @@ def encode(samples, path):
         for off in range(0,len(data),16384):
             stream.write(data[off:off+16384])
     raw = buffer.getvalue()
-    decoded = check_ogg(raw)
+    decoded = check_ogg(raw, ambient=path.stem.endswith("_ambient"))
     if path.exists():
         try:
             if np.array_equal(check_ogg(path), decoded):
@@ -594,14 +791,30 @@ def encode(samples, path):
     path.write_bytes(raw)
 
 
-def publish(assets, name, samples, zh, en):
+def publish(assets, name, samples, zh, en, stream=False, volume=None, loop=False, peak=.8, target_rms=None):
     if not re.fullmatch(r"[a-z0-9_]+", name):
         raise ValueError(f"invalid event name: {name}")
-    encode(samples, assets / "sounds" / f"{name}.ogg")
+    if name.endswith("_ambient") and not (loop and stream is True):
+        raise ValueError(f"{name} must be a streaming loop")
+    if volume is not None and not 0 < volume <= 1:
+        raise ValueError(f"invalid volume for {name}")
+    variants = samples if isinstance(samples, (list, tuple)) and all(isinstance(x, np.ndarray) for x in samples) else [samples]
+    if not variants:
+        raise ValueError(f"empty sound set for {name}")
+    sounds = []
+    for index, wave in enumerate(variants, 1):
+        key = name if len(variants) == 1 else f"{name}_{index}"
+        encode(wave, assets / "sounds" / f"{key}.ogg", loop=loop, peak=peak, target_rms=target_rms)
+        item = {"name": f"sincrown:{key}"}
+        if stream:
+            item["stream"] = True
+        if volume is not None:
+            item["volume"] = volume
+        sounds.append(item if len(item) > 1 else item["name"])
     registry = assets / "sounds.json"
     events = read_json(registry) if registry.exists() else {}
     subtitle = "subtitles.sincrown." + name
-    events[name] = {"subtitle": subtitle, "sounds": [f"sincrown:{name}"]}
+    events[name] = {"subtitle": subtitle, "sounds": sounds}
     write_json(registry, events)
     for locale, text in (("zh_cn", zh), ("en_us", en)):
         lang = assets / "lang" / f"{locale}.json"
@@ -611,6 +824,10 @@ def publish(assets, name, samples, zh, en):
 
 
 def build(assets=ASSETS):
+    for name, samples, zh, en, volume, level in ambient_cues():
+        publish(assets, name, samples, zh, en, stream=True, volume=volume, loop=True, peak=.36, target_rms=level)
+    for cue in ambient_additions():
+        publish(assets, *cue, volume=.40, peak=.32, target_rms=.044)
     publish(assets, "mirror_cast", mirror_cast(), "倒影裂开", "Reflection fractures")
     publish(assets, "resonance", resonance(), "原罪共鸣", "Sins resonate")
     publish(assets, "altar_awaken", altar_awaken(), "罪环鸣响，倒影苏醒", "Sin ring tolls and awakens")
@@ -629,6 +846,10 @@ def build(assets=ASSETS):
         publish(assets,name,samples,zh,en)
     for cue in fissure_cues():
         publish(assets,*cue)
+    for cue in guidance_cues():
+        publish(assets, *cue)
+    for cue in cross_cues():
+        publish(assets, *cue)
     for name, samples, zh, en in moloch_cues():
         publish(assets, "wrath_boss_"+name, samples, zh, en)
     for name, samples, zh, en in boss_cues():

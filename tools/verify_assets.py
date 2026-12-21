@@ -11,7 +11,7 @@ from PIL import Image
 
 from art_pipeline.common import ASSETS, ROOT, read_json
 from art_pipeline.geo_builder import box_faces
-from audio_pipeline.sfx_builder import check_ogg
+from audio_pipeline.sfx_builder import RATE, check_ogg
 
 
 def require(ok, message):
@@ -167,6 +167,9 @@ def check_jar(jar, resources):
         require(len(entries) == len(archive.namelist()) and archive.testzip() is None, "damaged or duplicate ZIP entries")
         meta = "META-INF/neoforge.mods.toml"
         require(meta in entries and b'${' not in archive.read(meta), "unexpanded mod metadata")
+        packaged = {n for n in entries if n.startswith("assets/sincrown/") and n.endswith(".ogg")}
+        expected = {p.relative_to(resources).as_posix() for p in (resources/"assets/sincrown").rglob("*.ogg")}
+        require(packaged == expected, f"JAR sound inventory mismatch: {packaged ^ expected}")
         for file in resources.rglob("*"):
             name = file.relative_to(resources).as_posix()
             if file.is_file() and name != meta:
@@ -238,22 +241,46 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     events = table("sounds.json")
     files = set()
 
-    def event_check(value):
+    def event_check(event, value):
         require(isinstance(value["sounds"], list) and value["sounds"], "expected nonempty sounds list")
-        for entry in value["sounds"]:
+        count = len(value["sounds"])
+        if event.endswith("_ambient_addition"):
+            require(2 <= count <= 3, "expected two or three ambient variants")
+        for index, entry in enumerate(value["sounds"], 1):
             item = {"name": entry} if isinstance(entry, str) else entry
             name = local(item["name"])
             require(name and item["name"].startswith(namespace+":") and item.get("type", "file") == "file",
                     f"expected a local Vorbis sample, got {item}")
-            files.add(assets / "sounds" / f"{name}.ogg")
+            require(name == (event if count == 1 else f"{event}_{index}"), f"mismatched sample {name}")
+            volume = item.get("volume", 1)
+            require(type(volume) in (float, int) and 0 < volume <= 1 and type(item.get("stream", False)) is bool,
+                    f"invalid volume or stream flag: {item}")
+            if event.endswith("_ambient"):
+                require(count == 1 and item.get("stream") is True, "ambient loop must use stream: true")
+                require(.52 <= volume <= .58, "ambient loop volume outside 0.52–0.58")
+            path = assets / "sounds" / f"{name}.ogg"
+            require(path not in files, f"duplicate sample: {name}")
+            files.add(path)
 
+    durations = {"mirror_ambient": 32, "treasury_ambient": 34, "fissure_ambient": 32}
+
+    def sound_check(path):
+        # check_ogg applies the builder's decoded seam checks to every *_ambient.ogg.
+        frames = check_ogg(path)
+        if path.stem in durations:
+            require(frames.shape == (durations[path.stem] * RATE, 2), "incorrect ambient duration or channels")
+
+    prefix = f"subtitles.{namespace}."
+    for key in en.keys() | zh.keys():
+        if key.startswith(prefix) and key.removeprefix(prefix) not in events:
+            errors.append(f"orphan sound subtitle {key}")
     for event, spec in events.items():
         subtitle = spec.get("subtitle") if isinstance(spec, dict) else None
         if subtitle != f"subtitles.{namespace}.{event}" or subtitle not in en or subtitle not in zh:
             errors.append(f"sounds.json/{event}: missing or untranslated subtitle {subtitle}")
-        check("sounds.json/" + event, event_check, spec)
+        check("sounds.json/" + event, event_check, event, spec)
     for sound in sorted(files):
-        check(sound, check_ogg, sound)
+        check(sound, sound_check, sound)
     for sound in set(assets.rglob("*.ogg")) - files:
         errors.append(f"unregistered audio: {sound}")
 
@@ -387,10 +414,18 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             rig = "shadow_mirror" if mob == "hostile_echo" else mob
             need(assets/"geo"/(rig+".geo.json"), mob)
         require('return "shadow_mirror"' in source("envy/HostileEcho"), "echo rig changed")
-        sounds = set(re.findall(r'\bregister\(\s*"([\w.-]+)"', source("registry/ModSounds")))
+        registered = re.findall(r'\bregister\(\s*"([\w.-]+)"', source("registry/ModSounds"))
+        sounds = set(registered)
+        require(len(registered) == len(sounds), "duplicate sound registration")
         require(sounds == set(events), f"sound registry mismatch: {sounds ^ set(events)}")
-        for name in sounds:
-            require(f"sincrown:{name}" in strings(events[name]["sounds"]), f"mismatched sample {name}")
+        for biome, loop, chance in (("mirror_rift", "mirror_ambient", .009),
+                                    ("sunken_treasury", "treasury_ambient", .008),
+                                    ("cinder_fissure", "fissure_ambient", .011)):
+            effects = parsed[data/f"worldgen/biome/{biome}.json"]["effects"]
+            addition = loop + "_addition"
+            require(loop in sounds and addition in sounds and effects["ambient_sound"] == f"sincrown:{loop}"
+                    and effects["additions_sound"]["sound"] == f"sincrown:{addition}"
+                    and effects["additions_sound"]["tick_chance"] == chance, f"ambient events mismatch: {biome}")
 
     def check_opening():
         book_id = "apocalypse_book"
@@ -407,7 +442,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             entries = catalog(root/"entries")
             used, layout = set(), {}
             require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury", "fissure"} and len(entries) >= 17
-                    and {"treasury_ritual","sovereign_duel","wrath","fissure_gate","fissure_hunt","wrath_echo",
+                    and {"roadmap", "synergy_guide", "treasury_ritual","sovereign_duel","wrath","fissure_gate","fissure_hunt","wrath_echo",
                          "blood_ritual","behemoth_duel"} <= entries.keys()
                     and {local(e["category"]) for e in entries.values()} == set(categories),
                     f"{locale}: missing chapter, entry or category")
@@ -479,9 +514,23 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             with Image.open(path) as image:
                 require(image.size == (16, 16) or path.with_suffix(".png.mcmeta").exists(), f"bad tile {path}")
 
+    def check_modpack_tags():
+        for name in ("entity_type/bosses", "entity_type/elites", "entity_type/resonance_immune",
+                     "item/greed/blacklist", "damage_type/weapon_hits"):
+            require(isinstance(parsed[data/"tags"/(name+".json")]["values"], list), name)
+        for tag in (data/"tags/item/greed").glob("value_*.json"):
+            for value in parsed[tag]["values"]:
+                if isinstance(value, str):
+                    require(value.startswith(("sincrown:", "minecraft:")), f"mandatory external item in {tag}")
+                else:
+                    require(value["required"] is False, f"mandatory external reference {value} in {tag}")
+
     def check_advancements():
         milestones = catalog(data/"advancement")
         branches = {
+            "two_crowns": ("root","greed_core","impossible"),
+            "three_crowns": ("two_crowns","wrath_core","impossible"),
+            "tri_sin_resonance": ("root","mark_of_envy","impossible"),
             "awaken_greed": ("root","greed_coin","impossible"),
             "enter_treasury": ("awaken_greed","treasury_key","changed_dimension"),
             "three_seals": ("enter_treasury","vault_seal","inventory_changed"),
@@ -987,6 +1036,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         check("registry", check_registry)
         check("opening resources", check_opening)
         check("skill trees", check_skills)
+        check("modpack tags", check_modpack_tags)
         check("advancements", check_advancements)
         check("survival", check_survival)
         check("Envy assets", check_envy)
@@ -1015,7 +1065,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             for options in re.findall(r'\bdraw\(g,\s*([^,\n]+),', code):
                 for ref in re.findall(r'"([a-z0-9_]+)"', options):
                     texture("gui/" + ref, file)
-            screen = "vault" if file.stem == "GreedVaultScreen" else "tree"
+            screen = "live" if file.stem == "LiveHud" else "vault" if file.stem == "GreedVaultScreen" else "tree"
             for prefix, call in (("altar", "label"), (screen, "text")):
                 for key in re.findall(r'\b'+call+r'\("([a-z0-9_]+)"\s*[,)]', code):
                     if f"{prefix}.{namespace}.{key}" not in en:

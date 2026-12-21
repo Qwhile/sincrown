@@ -9,6 +9,34 @@
       "required": false
     },
     "sincrown:warden_ingot",
-    "sincrown:ashen_ingot"
+    "sincrown:ashen_ingot",
+    {
+      "id": "#c:ingots/platinum",
+      "required": false
+    },
+    {
+      "id": "#c:gems/ruby",
+      "required": false
+    },
+    {
+      "id": "#c:gems/sapphire",
+      "required": false
+    },
+    {
+      "id": "#c:gems/topaz",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:arcane_ingot",
+      "required": false
+    },
+    {
+      "id": "mekanism:ingot_refined_obsidian",
+      "required": false
+    },
+    {
+      "id": "apotheosis:gem",
+      "required": false
+    }
   ]
 }

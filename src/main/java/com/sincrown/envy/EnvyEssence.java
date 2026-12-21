@@ -1,11 +1,14 @@
 package com.sincrown.envy;
 
+import com.sincrown.sin.SinTargets;
 import static com.sincrown.envy.EnvyBenefits.attribute;
 import static com.sincrown.envy.EnvyState.*;
 import static com.sincrown.registry.EnvyItems.*;
 import static net.minecraft.world.entity.ai.attributes.Attributes.*;
 
 import com.sincrown.SinCrown;
+import com.sincrown.config.SinCrownConfig;
+import com.sincrown.data.SinWorldData;
 import com.sincrown.wrath.WrathEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
@@ -18,7 +21,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.neoforged.neoforge.common.Tags;
 
 /** One short-lived stat transfer per player. No changes to base values or saved modifiers. */
 final class EnvyEssence {
@@ -31,10 +33,14 @@ final class EnvyEssence {
     private final WeakReference<ServerPlayer> borrower;
     final double[] greed = new double[GreedStat.values().length];
     final WrathState.Power wrath;
-    final long until;
+    long until;
     final double attack, toughness;
     final int armor, life;
     float remaining;
+
+    static double limit(int bonus, boolean masked, boolean ultimate) {
+        return (ultimate ? ULTIMATE : masked ? MASKED : NORMAL).maxAttack + bonus * (ultimate ? 2 : masked ? 1.5 : 1);
+    }
 
     private EnvyEssence(ServerPlayer p, LivingEntity victim, long until, boolean masked, boolean ultimate, boolean borrow) {
         this.source = new WeakReference<>(victim);
@@ -45,10 +51,14 @@ final class EnvyEssence {
         double power = original(victim, ATTACK_DAMAGE);
         // Ranged mobs and ritual mirrors may have no attack attribute at all.
         double hit = power > 0 ? power * share.attack : masked ? 3 : 2;
-        attack = Math.clamp(tenths(hit), ultimate ? 3 : 0.1, share.maxAttack);
-        armor = Math.clamp(Math.round(original(victim, ARMOR) * share.defense), ultimate ? 4 : 0, share.maxArmor);
-        toughness = Math.min(tenths(original(victim, ARMOR_TOUGHNESS) * share.defense), share.maxToughness);
-        life = Math.clamp(Math.round(original(victim, MAX_HEALTH) * share.hp), 1, share.maxGuard);
+        int bonus = SinWorldData.get(p.server).tier() - 1;
+        double scale = SinCrownConfig.ENVY_ESSENCE.get();
+        double cap = limit(bonus, masked, ultimate);
+        attack = Math.clamp(tenths(hit), ultimate ? 3 : 0.1, cap) * scale;
+        armor = (int)Math.round(scale * Math.clamp(Math.round(original(victim, ARMOR) * share.defense),
+                ultimate ? 4 : 0, share.maxArmor + bonus));
+        toughness = scale * Math.min(tenths(original(victim, ARMOR_TOUGHNESS) * share.defense), share.maxToughness + bonus * .5);
+        life = (int)Math.round(scale * Math.clamp(Math.round(original(victim, MAX_HEALTH) * share.hp), 1, share.maxGuard + bonus));
         remaining = life;
         if (!EnvyCombat.knows(p, "envy_awakening")) return;
         if (victim instanceof ServerPlayer rival) {
@@ -67,7 +77,7 @@ final class EnvyEssence {
         if (stat == null) return 0;
         var key = SinCrown.id(drainKey(entity));
         var strip = SinCrown.id("envy_strip");
-        if (!(entity instanceof ServerPlayer) && !stat.hasModifier(key) && !stat.hasModifier(strip)) return stat.getValue();
+        if (!(entity instanceof ServerPlayer) && !stat.hasModifier(key) && !stat.hasModifier(strip)) return Double.isFinite(stat.getValue()) ? stat.getValue() : 0;
         var copy = new AttributeInstance(type, ignored -> {});
         copy.replaceFrom(stat);
         copy.removeModifier(key);
@@ -80,7 +90,7 @@ final class EnvyEssence {
                 copy.removeModifier(SinCrown.id("rival_greed_stat_" + bonus.key()));
             }
         }
-        return copy.getValue();
+        return Double.isFinite(copy.getValue()) ? copy.getValue() : 0;
     }
 
     private static String drainKey(LivingEntity victim) {
@@ -103,9 +113,10 @@ final class EnvyEssence {
         }
         // Replacing a loan on the same victim is one change of ceiling, not a heal followed by a drain.
         release(p, victim);
-        var loan = new EnvyEssence(p, victim, time + (ultimate ? 240 : 160), masked, ultimate,
+        var loan = new EnvyEssence(p, victim, time + (ultimate ? 240 : 200), masked, ultimate,
                 trigger != Trigger.PASSIVE && EnvyCombat.knows(p, "envy_awakening"));
         s.essence = loan;
+        com.sincrown.sin.CombatHud.hit(p, victim, "steal", (float)loan.attack, 0x2AD69F);
         for (var stat : GreedStat.values()) stat.mirror(p, loan.greed[stat.ordinal()], false);
         markBonus(p);
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
@@ -114,7 +125,7 @@ final class EnvyEssence {
         attribute(p, ARMOR, KEY, loan.armor);
         attribute(p, ARMOR_TOUGHNESS, KEY, loan.toughness);
         EnvyBenefits.grantEssenceGuard(p, loan.life);
-        if (!victim.getType().is(Tags.EntityTypes.BOSSES) && !(victim instanceof ServerPlayer && WrathEcho.source(victim))) {
+        if (!SinTargets.isBoss(victim) && !(victim instanceof ServerPlayer && WrathEcho.source(victim))) {
             var t = victim.getData(TARGET);
             t.loans.put(p.getUUID(), loan);
             weaken(victim, t);

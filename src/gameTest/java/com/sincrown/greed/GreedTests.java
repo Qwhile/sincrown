@@ -36,6 +36,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -45,6 +47,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
+import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -200,6 +206,121 @@ public final class GreedTests {
         SinEngine.update(p, d -> d.update(GREED, d.paths().get(GREED).refund(now(p), 2000, null)));
     }
 
+    private static int karma(ServerPlayer p) { return p.getData(SinData.PLAYER).paths().get(GREED).karma(); }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed")
+    public static void peakBudget(GameTestHelper t) {
+        var p = player(t, false);
+        try {
+            var v = vault(p);
+            setSeizedWealth(p, 12);
+            v.setItem(0, new ItemStack(Items.GOLD_INGOT));
+            t.assertTrue(budget(p) == 0 && karma(p) == 0, "seized funds counted");
+            setSeizedWealth(p, 0);
+            t.assertTrue(karma(p) == 12 && v.peakBudget == 1, "first funded point");
+            var gold = v.removeItem(0, 1);
+            refresh(p);
+            p.getInventory().add(gold);
+            t.assertTrue(budget(p) == 1 && karma(p) == 12, "withdrawing paid twice");
+            v.setItem(1, new ItemStack(Items.GOLD_BLOCK));
+            t.assertTrue(budget(p) == 3 && karma(p) == 36, "multi-point jump");
+            var ops = p.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+            var encoded = GreedVault.CODEC.encodeStart(ops, v).getOrThrow().getAsJsonObject();
+            t.assertTrue(GreedVault.CODEC.parse(ops, encoded).getOrThrow().peakBudget == 3, "lost peak");
+            encoded.remove("peak_budget");
+            t.assertTrue(GreedVault.CODEC.parse(ops, encoded).getOrThrow().peakBudget == 0, "legacy peak");
+        } finally { p.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed")
+    public static void provenance(GameTestHelper t) {
+        var p = player(t, false);
+        var level = t.getLevel();
+        var enemy = EntityType.HUSK.create(level);
+        var drop = new ItemEntity(level, 0, 0, 0, new ItemStack(Items.GOLD_NUGGET, 4));
+        try {
+            NeoForge.EVENT_BUS.post(new LivingDropsEvent(enemy, p.damageSources().playerAttack(p), List.of(drop), true));
+            t.assertTrue(GreedCombat.isFresh(drop), "hostile drops not marked");
+            var inv = p.getInventory();
+            for (int i = 0; i < inv.items.size(); i++) inv.setItem(i, new ItemStack(Items.DIRT, 64));
+            inv.setItem(0, new ItemStack(Items.GOLD_NUGGET, 63));
+            drop.playerTouch(p);
+            t.assertTrue(karma(p) == 1 && drop.getItem().getCount() == 3 && GreedCombat.isFresh(drop), "partial pickup");
+            inv.clearContent();
+            drop.playerTouch(p);
+            t.assertTrue(karma(p) == 3 && !GreedCombat.isFresh(drop), "remainder not paid once");
+            var tossed = p.drop(inv.removeItem(0, 3), false, true);
+            tossed.setNoPickUpDelay();
+            tossed.playerTouch(p);
+            var unmarked = new ItemEntity(level, 0, 0, 0, new ItemStack(Items.GOLD_NUGGET));
+            unmarked.playerTouch(p);
+            var owned = new ItemEntity(level, 0, 0, 0, new ItemStack(Items.GOLD_NUGGET));
+            GreedCombat.fresh(owned);
+            owned.setThrower(p);
+            owned.playerTouch(p);
+            t.assertTrue(karma(p) == 3 && tossed.isRemoved() && unmarked.isRemoved() && owned.isRemoved(), "recycled loot");
+        } finally { enemy.discard(); drop.discard(); p.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed")
+    public static void lootWindow(GameTestHelper t) {
+        var p = player(t, false);
+        try {
+            for (int i = 0; i < 35; i++) loot(p, 1, 12);
+            t.assertTrue(karma(p) == 35, "early reduction");
+            loot(p, 1, 12);
+            loot(p, 1, 12);
+            t.assertTrue(karma(p) == 36, "half points rounded per pickup");
+            for (int i = 0; i < 8; i++) {
+                var drop = new ItemEntity(t.getLevel(), 0, 0, 0, new ItemStack(Items.GOLD_BLOCK));
+                GreedCombat.fresh(drop);
+                drop.playerTouch(p);
+            }
+            t.assertTrue(karma(p) == 50, "pickup flood exceeded cap");
+            SinEngine.select(p, ENVY);
+            SinEngine.select(p, GREED);
+            int after = karma(p);
+            loot(p, 108, 12);
+            t.assertTrue(after == 50 + 12 * budget(p) && karma(p) == after, "path switch or milestone exemption");
+            var window = p.getData(LOOT);
+            t.assertTrue(window.claim(now(p)+1199, 12) == 0 && window.claim(now(p)+1200, 12) == 12, "window expiry");
+        } finally { p.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_fishing")
+    public static void fishingAndTrade(GameTestHelper t) {
+        var p = player(t, false);
+        var level = t.getLevel();
+        var hook = new net.minecraft.world.entity.projectile.FishingHook(p, level, 0, 0);
+        var villager = EntityType.VILLAGER.create(level);
+        try {
+            var fish = new ItemStack(Items.EMERALD);
+            NeoForge.EVENT_BUS.post(new ItemFishedEvent(List.of(fish), 1, hook));
+            for (var stack : List.of(fish.copy(), fish)) {
+                var item = new ItemEntity(level, p.getX(), p.getY(), p.getZ(), stack);
+                level.addFreshEntity(item);
+                t.assertTrue(GreedCombat.isFresh(item) == (stack == fish), "unrelated item marked as fish");
+                item.playerTouch(p);
+            }
+            t.assertTrue(karma(p) == 5, "valuable catch");
+            var invalid = new MerchantOffer(new ItemCost(Items.DIRT), new ItemStack(Items.STONE), 1, 1, 0);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(p, invalid, villager));
+            t.assertTrue(karma(p) == 5, "barter without valuables");
+            var buy = new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.STONE), 1, 1, 0);
+            var sell = new MerchantOffer(new ItemCost(Items.DIRT), new ItemStack(Items.DIAMOND), 1, 1, 0);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(p, buy, villager));
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(p, sell, villager));
+            t.assertTrue(karma(p) == 9 && p.getData(NEXT_TRADE) == now(p)+80, "trade cooldown");
+            p.setData(NEXT_TRADE, now(p));
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(p, sell, villager));
+            t.assertTrue(karma(p) == 13, "valuable sale");
+        } finally { hook.discard(); villager.discard(); p.discard(); }
+        t.succeed();
+    }
+
     @GameTest(template = "bastion/mobs/empty", batch = "greed_plunder")
     public static void plunder(GameTestHelper t) {
         var p = player(t, true);
@@ -230,7 +351,57 @@ public final class GreedTests {
             GreedCombat.strike(p, elite, 10);
             t.assertTrue(before-elite.getHealth() >= 11.9f && level.getEntitiesOfClass(ItemEntity.class,
                     elite.getBoundingBox().inflate(2), e -> e.getItem().is(Items.GOLD_INGOT)).size() >= 1, "gold shell did not shatter");
+            t.assertTrue(karma(p) == 1100 && vault(p).fever == 82, "R/V or shell paid karma or lost fever");
         } finally { mob.discard(); elite.discard(); p.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void naturalOnly(GameTestHelper t) {
+        var p = player(t, false);
+        var level = t.getLevel();
+        var pos = p.blockPosition().east(2);
+        try {
+            p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+            for (boolean placed : new boolean[]{false, true}) {
+                var previous = BlockSnapshot.create(level.dimension(), level, pos);
+                level.setBlockAndUpdate(pos, Blocks.GOLD_ORE.defaultBlockState());
+                if (placed) NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(previous, Blocks.STONE.defaultBlockState(), p));
+                t.assertTrue(p.gameMode.destroyBlock(pos), "gold mining");
+                var drops = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(.5),
+                        item -> item.getItem().is(Items.RAW_GOLD));
+                t.assertTrue(drops.size() == 1 && GreedCombat.isFresh(drops.getFirst()) != placed, "ore provenance");
+                t.assertTrue(karma(p) == (placed ? 9 : 4), "natural gold valuation or placed break");
+                var item = drops.getFirst();
+                item.setNoPickUpDelay();
+                item.playerTouch(p);
+                t.assertTrue(karma(p) == 9, "placed pickup paid or natural loot missing");
+            }
+        } finally { level.removeBlock(pos,false); p.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_combat")
+    public static void combatNeedsCollection(GameTestHelper t) {
+        var p = player(t, true);
+        var enemy = EntityType.RAVAGER.create(t.getLevel());
+        try {
+            enemy.setPos(p.position().add(0,0,2));
+            p.getInventory().setItem(0, new ItemStack(REAPER.get()));
+            enemy.hurt(p.damageSources().playerAttack(p), 2);
+            t.assertTrue(karma(p) == 1100 && vault(p).fever == 17, "reaper or passive rewarded on hit");
+            t.assertTrue(SinEngine.cast(p, 3) && karma(p) == 1100 && vault(p).fever == 33, "vortex paid on cast");
+            of(p).bounty = enemy.getUUID();
+            of(p).bountyUntil = now(p)+100;
+            enemy.invulnerableTime = 0;
+            enemy.hurt(p.damageSources().playerAttack(p), 1000);
+            var loot = t.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(5),
+                    it -> p.getUUID().equals(it.getTarget()));
+            t.assertTrue(karma(p) == 1100 && loot.size() >= 5 && loot.stream().allMatch(GreedCombat::isFresh),
+                    "kill, bounty or extra loot settled before collection");
+            loot.forEach(item -> item.playerTouch(p));
+            t.assertTrue(karma(p) > 1100, "no karma on collection");
+        } finally { enemy.discard(); p.discard(); }
         t.succeed();
     }
 
@@ -251,8 +422,14 @@ public final class GreedTests {
             t.assertTrue(SinEngine.cast(p, 2) && level.getBlockState(pos).isAir() && level.getBlockState(pos.east()).is(Blocks.BEDROCK)
                     && level.getBlockState(pos.west()).is(Blocks.CHEST) && level.getBlockState(pos.above()).is(Blocks.GOLD_ORE),
                     "wave geometry or protected block");
-            t.assertTrue(!level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6),
-                    it -> it.getItem().is(Items.DIAMOND)).isEmpty(), "missing mined diamond");
+            int dividends = p.getInventory().countItem(Items.GOLD_NUGGET);
+            t.assertTrue(karma(p) == 1100 + dividends && dividends <= 1, "Midas paid beyond a direct dividend");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6),
+                    it -> it.getItem().is(Items.DIAMOND) && GreedCombat.isFresh(it));
+            t.assertTrue(!drops.isEmpty(), "Midas lost loot");
+            drops.getFirst().setNoPickUpDelay();
+            drops.getFirst().playerTouch(p);
+            t.assertTrue(karma(p) >= 1109 + dividends && karma(p) <= 1112 + dividends, "Midas collection value");
         } finally {
             NeoForge.EVENT_BUS.unregister(protect);
             level.removeBlock(pos.above(), false);
@@ -278,7 +455,7 @@ public final class GreedTests {
             t.getLevel().addFreshEntity(held);
             vault(p).setItem(0, new ItemStack(Items.DIAMOND_BLOCK, 2));
             allocate(p, 0, 5);
-            reward(p, 0, 100);
+            heat(p, 100);
             t.assertTrue(rich(p) && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-4.9)<.001, "rush multiplier");
             t.assertTrue(SinEngine.cast(p, 3) && !SinEngine.cast(p, 3) && !rich(p) && of(p).shield == 6, "vent or cooldown");
             var s = of(p);
@@ -286,7 +463,7 @@ public final class GreedTests {
             GreedEconomy.magnet(p, s, s.vortex);
             t.assertTrue(loot.isRemoved() && !held.isRemoved() && p.getInventory().countItem(Items.DIAMOND) >= 1, "storm range/pickup");
             t.assertTrue(SinEngine.cast(p, 4) && !SinEngine.cast(p, 4) && s.crown == now(p)+240
-                    && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 7, "crown double");
+                    && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 5.95) < .001, "crown scaling");
             GreedEconomy.magnet(p, s, s.crown);
             t.assertTrue(held.isRemoved() && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 4 && s.crown == 0, "crown cleanup or pull");
             t.assertTrue(privateLoot.distanceToSqr(p) == 25 && display.distanceToSqr(p) == 16
@@ -297,6 +474,17 @@ public final class GreedTests {
 
     @GameTest(template = "bastion/mobs/empty", batch = "greed_stash")
     public static void firstOpening(GameTestHelper t) {
+        openChest(t, true);
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_stash_base")
+    public static void awakeningChest(GameTestHelper t) {
+        openChest(t, false);
+        t.succeed();
+    }
+
+    private static void openChest(GameTestHelper t, boolean stash) {
         var level = t.getLevel();
         // FakePlayer.openMenu always returns empty. Only stub the network, so the real server
         // opening path must create the menu, roll the loot table and post PlayerContainerEvent.
@@ -315,7 +503,7 @@ public final class GreedTests {
             GreedVaultMenu.open(p);
             t.assertTrue(p.containerMenu == p.inventoryMenu, "unawakened vault opened");
             SinEngine.karma(p, GREED, 1100, false);
-            for (int i : new int[]{0, 1, 5, 6, 7}) t.assertTrue(SinEngine.unlock(p, GREED, TREE[i]), TREE[i]);
+            for (int i : stash ? new int[]{0, 1, 5, 6, 7} : new int[]{0}) t.assertTrue(SinEngine.unlock(p, GREED, TREE[i]), TREE[i]);
             GreedVaultMenu.open(p);
             t.assertTrue(p.containerMenu instanceof GreedVaultMenu, "server did not open the vault");
             p.closeContainer();
@@ -323,14 +511,21 @@ public final class GreedTests {
             var chest = (RandomizableContainer)level.getBlockEntity(pos);
             chest.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 12L);
             var hit = new BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false);
+            int expected = 0;
             for (int i = 0; i < 2; i++) {
                 p.gameMode.useItemOn(p, level, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
-                t.assertTrue(chest.getLootTable() == null && p.getData(SinData.PLAYER).paths().get(GREED).karma() == 1124,
+                if (i == 0) {
+                    long value = 0;
+                    for (int slot = 0; slot < chest.getContainerSize(); slot++) value += GreedVault.value(chest.getItem(slot));
+                    int gift = vault(p).total(p);
+                    t.assertTrue(stash == (gift > 0), "stash gift gate");
+                    expected = 1100 + Math.clamp(10 + value / 25, 10, 30) + (stash ? 5 + (int)Math.round(Math.sqrt(gift)*1.35) : 0);
+                }
+                t.assertTrue(chest.getLootTable() == null && karma(p) == expected,
                         "stash should pay exactly once for a successful opening");
                 p.closeContainer();
             }
         } finally { level.removeBlock(pos, false); p.discard(); channel.finishAndReleaseAll(); }
-        t.succeed();
     }
 
     @GameTest(template = "bastion/mobs/empty", batch = "greed_team")
@@ -386,14 +581,15 @@ public final class GreedTests {
                     && vault(p).auto && inv.countItem(Items.DIRT) == 64 && inv.countItem(Items.DIAMOND) == 1
                     && !favorite.isEmpty() && !named.isEmpty() && inv.countItem(COIN.get()) == 1 && inv.countItem(Items.GOLD_NUGGET) == 1,
                     "refining whitelist, reserve or toggle");
-            reward(p, 0, 100);
+            t.assertTrue(karma(p) == 1100 + 24 + 9, "alchemy output and two wealth milestones");
+            heat(p, 100);
             t.assertTrue(vault(p).rushUntil == now(p)+120, "rush deadline");
             vault(p).rushUntil = now(p);
             checkPressure(p);
             t.assertTrue(p.pressure == 3 && vault(p).fever == 0 && p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
                     && of(p).shield == 0, "pressure damage, shield or debuff");
             wear(p, "sin_relic", new ItemStack(MONOCLE.get()));
-            reward(p, 0, 100);
+            heat(p, 100);
             var reaper = new ItemStack(REAPER.get());
             t.assertTrue(vault(p).rushUntil == now(p)+160 && GreedCombat.reap(p, reaper) && !rich(p)
                     && reaper.get(ENERGY.get()) == 20 && !GreedCombat.reap(p, reaper), "monocle or arc discharge");

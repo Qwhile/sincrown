@@ -224,6 +224,10 @@ public final class FacelessMimicTests {
                 for (int h=0; h<6; h++) a.level.removeBlock(pillar.above(h), false);
             }
             a.until(CHARGE, 340);
+            com.sincrown.sin.SinEngine.select(a.p, com.sincrown.sin.SinType.ENVY);
+            com.sincrown.sin.SinEngine.karma(a.p, com.sincrown.sin.SinType.ENVY, 1100, false);
+            for (var id : List.of("envy_awakening", "peering_eye", "pilfer_boon", "strip_armor"))
+                com.sincrown.sin.SinEngine.unlock(a.p, com.sincrown.sin.SinType.ENVY, id);
             EnvyBenefits.strip(a.p, a.boss);
             t.assertTrue(a.boss.action()==STUN, "strip failed to interrupt");
             a.until(CHARGE, 400);

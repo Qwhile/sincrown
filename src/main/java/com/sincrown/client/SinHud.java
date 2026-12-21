@@ -29,22 +29,31 @@ final class SinHud {
         var snapshot = SinCrownClient.player();
         var world = SinCrownClient.world();
         if (mc.options.hideGui || mc.player == null || mc.level == null || mc.player.isSpectator()
-                || mc.screen != null || snapshot == null || world == null || snapshot.data().main().isEmpty()) return;
+                || mc.screen != null || snapshot == null || world == null) return;
+        LiveHud.render(g, mc, delta);
+        if (snapshot.data().main().isEmpty()) return;
         var sin = snapshot.data().main().get();
         var p = snapshot.data().paths().get(sin);
         long now = mc.level.getGameTime();
         boolean greed = sin == SinType.GREED;
         boolean wrath = sin == SinType.WRATH;
         var state = sin == SinType.ENVY ? SinCrownClient.combat : null;
-        for (SkillNode n : world.trees().getOrDefault(sin, List.of())) {
-            if (n.slot() == 0 || !n.id().equals(p.activeSlots().get(Integer.toString(n.slot())))) continue;
-            int x = 10 + 29 * (n.slot() - 1);
-            long ticks = p.cooldowns().getOrDefault(n.id(), 0L) - now;
-            if (state != null && state.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
-            boolean echo = state != null && n.slot() == 3 && state.stolenSkillUntil() > now;
+        for (int slot = 1; slot <= 4; slot++) {
+            var binding = snapshot.data().binding(slot);
+            if (binding == null) continue;
+            var source = binding.source();
+            var n = world.trees().getOrDefault(source, List.of()).stream().filter(node -> node.id().equals(binding.id())).findFirst().orElse(null);
+            if (n == null) continue;
+            int x = 10 + 29 * (slot - 1);
+            long ticks = snapshot.data().paths().get(source).cooldowns().getOrDefault(n.id(), 0L) - now;
+            var mirror = SinCrownClient.combat;
+            if (mirror != null && mirror.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
+            boolean echo = state != null && n.id().equals("pilfer_boon") && state.stolenSkillUntil() > now;
             if (echo) ticks = 0;
             boolean blood = echo && com.sincrown.wrath.WrathEcho.SKILLS.contains(state.stolenSkill());
-            draw(g, ticks > 0 ? "locked" : wrath || blood ? "wrath_learned" : greed || echo ? "greed_learned" : "learned", x, 30, 26, 26);
+            if (slot == 4) draw(g, "ultimate", x-3, 27, 32, 32);
+            draw(g, source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo
+                    ? "greed_learned" : "learned", x, 30, 26, 26);
             if (ticks > 0) g.setColor(.37f, .44f, .47f, 1);
             image(g, echo ? com.sincrown.SinCrown.id("textures/skill/" + state.stolenSkill() + ".png") : n.icon(), x+6, 36, 14, 14);
             g.setColor(1, 1, 1, 1);
@@ -52,7 +61,7 @@ final class SinHud {
                 centered(g, mc.font, Component.literal(Long.toString((ticks + 19) / 20)), x+13, 39, 20, 0xFFFFFF);
             }
             draw(g, "keycap", x+2, 53, 22, 13);
-            centered(g, mc.font, SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage(), x+13, 56, 17, GOLD);
+            centered(g, mc.font, SinCrownClient.SLOTS.get(slot-1).getTranslatedKeyMessage(), x+13, 56, 17, GOLD);
         }
         boolean overload = state != null && state.danger() > now;
         if (wrath) {
@@ -109,7 +118,7 @@ final class SinHud {
             int x = g.guiWidth()/2, y = g.guiHeight()/2 + 12;
             if (state.stacks() > 0) centered(g, mc.font, Component.translatable("hud.sincrown.stacks",
                     state.stacks()), x, y-34, 100, JADE);
-            if (!p.unlocked().containsKey("peering_eye")) return;
+            if (LiveHud.bursting() || !p.unlocked().containsKey("peering_eye")) return;
             draw(g, "hud_title", x - 72, y, 144, 16);
             centered(g, mc.font, Component.translatable("hud.sincrown.vitals", (int)Math.ceil(target.getHealth()),
                     (int)target.getMaxHealth(), target.getArmorValue(), (difference > 0 ? "+" : "") + difference),
@@ -183,7 +192,7 @@ final class SinHud {
         line = timer(g, "vault_target", s.bounty()-now, line);
         if (s.shieldUntil() > now && s.shield() > 0)
             centered(g, mc.font, Component.translatable("hud.sincrown.gold_shield", amount(s.shield())), 66, line, 110, GOLD);
-        if (!mc.options.getCameraType().isMirrored() && p.unlocked().containsKey("treasure_sense")
+        if (!LiveHud.bursting() && !mc.options.getCameraType().isMirrored() && p.unlocked().containsKey("treasure_sense")
                 && mc.level.getEntity(s.target()) instanceof LivingEntity target && target.isAlive() && !target.isInvisibleTo(mc.player)) {
             int x = g.guiWidth()/2, y = g.guiHeight()/2+12;
             draw(g, "greed_title", x-72, y, 144, 16);

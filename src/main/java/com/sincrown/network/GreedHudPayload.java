@@ -35,5 +35,7 @@ public record GreedHudPayload(int total, int seized, boolean monocle, List<Integ
     public int budget() { return GreedVault.budget(effective(), monocle); }
     public int used() { return GreedVault.used(plan); }
     public double multiplier(long now) { return multiplier(rush, crown, now); }
-    public static double multiplier(long rush, long crown, long now) { return (rush > now ? 1.3 : 1) * (crown > now ? 2 : 1); }
+    public static double multiplier(long rush, long crown, long now) {
+        return Math.min(2, (rush > now ? 1.3 : 1) * (crown > now ? 1.65 : 1));
+    }
 }

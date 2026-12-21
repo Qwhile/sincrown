@@ -25,6 +25,9 @@ import net.minecraft.world.*;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
+import com.sincrown.config.SinCrownConfig;
+import net.minecraft.core.Holder;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -110,12 +113,16 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
         setHealth(getMaxHealth());
     }
 
+    @Override public double getAttributeValue(Holder<Attribute> attribute) {
+        double value = super.getAttributeValue(attribute);
+        return attribute.equals(Attributes.MAX_HEALTH) ? SinCrownConfig.bossHealth(this, value) : value;
+    }
+
     private void scale(int players) {
         float ratio = getHealth() / getMaxHealth();
         party = Math.clamp(players, 1, 4);
-        // Even four challengers at tier VI stay under vanilla's 1024 health limit.
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(260 * (1 + .525*(party-1)) * (1 + .105*(tier-1)));
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((7 + .4*(party-1)) * (1 + .085*(tier-1)) * (phase()==3 ? 1.28 : 1));
+        SinCrownConfig.scaleBoss(this, 260 * (1 + .525*(party-1)) * (1 + .105*(tier-1)),
+                (7 + .4*(party-1)) * (1 + .085*(tier-1)) * (phase()==3 ? 1.28 : 1));
         getAttribute(Attributes.ARMOR).setBaseValue(phase() == 3 ? 14 : 8);
         setHealth(ratio * getMaxHealth());
     }
@@ -544,7 +551,7 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
         ModSounds.boss(this, ModSounds.DEATH);
         if (contributors.isEmpty() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var server = level.getServer();
-        SinEngine.completeDimension(server, SinType.ENVY);
+        SinEngine.completeDimension(server, SinType.ENVY, contributors);
         var world = SinWorldData.get(server);
         for (var id : contributors) {
             world.reserveEnvy(id);

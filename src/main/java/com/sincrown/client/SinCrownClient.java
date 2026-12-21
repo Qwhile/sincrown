@@ -1,6 +1,10 @@
 package com.sincrown.client;
 
 import com.sincrown.SinCrown;
+import com.sincrown.network.GuidancePayload;
+import com.sincrown.network.PlayerStatsHudPayload;
+import com.sincrown.network.SkillFeedbackS2CPayload;
+import com.sincrown.config.SinCrownConfig;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.treasury.TreasuryMob;
 import com.sincrown.fissure.FissureMob;
@@ -40,6 +44,8 @@ import org.lwjgl.glfw.GLFW;
 
 @Mod(value = SinCrown.MODID, dist = Dist.CLIENT)
 public final class SinCrownClient implements SinNetwork.Receiver {
+    static final KeyMapping STATS = key("live_stats", GLFW.GLFW_KEY_O);
+    static final KeyMapping GUIDE = key("guidance", GLFW.GLFW_KEY_J);
     static final KeyMapping TREE = key("tree", GLFW.GLFW_KEY_K);
     static final KeyMapping VAULT = key("greed_vault", GLFW.GLFW_KEY_H);
     static final List<KeyMapping> SLOTS = List.of(key("slot_1", GLFW.GLFW_KEY_R),
@@ -61,6 +67,8 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             e.register(SinCrown.id("sunken_treasury"),new TreasurySky());
         });
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
+            event.register(STATS);
+            event.register(GUIDE);
             event.register(TREE);
             event.register(VAULT);
             SLOTS.forEach(event::register);
@@ -90,7 +98,11 @@ public final class SinCrownClient implements SinNetwork.Receiver {
                 event.registerAboveAll(SinCrown.id("karma"), SinHud::render));
         NeoForge.EVENT_BUS.addListener(SinCrownClient::input);
         NeoForge.EVENT_BUS.addListener(SanctumFx::tick);
+        NeoForge.EVENT_BUS.addListener(CombatFx::tick);
+        NeoForge.EVENT_BUS.addListener(CombatFx::render);
+        NeoForge.EVENT_BUS.addListener(LiveHud::equipment);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            LiveHud.clear();
             player = null;
             world = null;
             combat = null;
@@ -106,8 +118,22 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     private static void input(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || mc.isPaused() || player == null || world == null) return;
+        while (STATS.consumeClick()) {
+            var modes = SinCrownConfig.StatPanelMode.values();
+            var option = SinCrownConfig.STAT_PANEL_MODE;
+            var next = modes[(option.get().ordinal() + 1) % modes.length];
+            option.set(next);
+            option.save();
+            mc.player.displayClientMessage(Component.translatable("live.sincrown." + next.name()), true);
+        }
+        while (GUIDE.consumeClick()) {
+            var option = SinCrownConfig.GUIDANCE_TRACKER;
+            option.set(!option.get());
+            option.save();
+            mc.player.displayClientMessage(Component.translatable("live.sincrown.tracker_" + option.get()), true);
+        }
         if (VAULT.consumeClick()) {
-            if (canOpenVault()) openVault();
+            if (canOpenVault() || player.data().hasSkill(SinType.GREED, "scrap_alchemy")) openVault();
             else mc.player.displayClientMessage(Component.translatable("vault.sincrown.locked"), true);
             return;
         }
@@ -127,7 +153,18 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         }
     }
 
+    @Override public void accept(PlayerStatsHudPayload msg) { LiveHud.update(msg); }
+    @Override public void accept(GuidancePayload msg) { LiveHud.guide(msg); }
+    @Override public void accept(SkillFeedbackS2CPayload msg) { CombatFx.receive(msg); }
+
+    static void openGuide() {
+        GothicGui.click();
+        vazkii.patchouli.api.PatchouliAPI.get().openBookEntry(SinCrown.id("apocalypse_book"), SinCrown.id("roadmap"), 0);
+    }
+
     @Override public void accept(SyncSinDataS2CPayload data) {
+        if (player != null && !player.data().main().equals(data.data().main())) combat = null;
+        if (data.data().main().orElse(null) != SinType.GREED) greed = null;
         if (data.data().main().orElse(null) != SinType.WRATH) wrath = null;
         player = data;
     }

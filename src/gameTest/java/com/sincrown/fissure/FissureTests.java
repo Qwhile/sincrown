@@ -181,16 +181,20 @@ public final class FissureTests {
 
     @GameTest(template="bastion/mobs/empty",batch="fissure_rupture")
     public static void rupture(GameTestHelper t) {
-        var leech=mob(t,FissureMob.LEECH.get(),0,0);
-        var near=mob(t,EntityType.RAVAGER,0,2);
-        var far=mob(t,EntityType.RAVAGER,2,0);
+        // The helper adds (1,1); anchor on the structure block, whose chunk GameTest forces.
+        var leech=mob(t,FissureMob.LEECH.get(),-1,-1);
+        int dx = (leech.getBlockX() & 15) < 8 ? 1 : -1;
+        int dz = (leech.getBlockZ() & 15) < 8 ? 1 : -1;
+        var near=mob(t,EntityType.RAVAGER,-1,2*dz-1);
+        var far=mob(t,EntityType.RAVAGER,2*dx-1,-1);
         leech.hurt(leech.damageSources().magic(),200);
         t.runAfterDelay(8,()->{
             t.assertTrue(near.getHealth()==100,"burst too early");
-            far.setPos(leech.position().add(4,0,0));
+            far.setPos(leech.position().add(4*dx,0,0));
         });
         t.runAfterDelay(14,()->{
-            try { t.assertTrue(near.getHealth()<100 && far.getHealth()==100,"rupture range or timing"); }
+            try { t.assertTrue(near.getHealth()<100 && far.getHealth()==100,"rupture range or timing: "
+                    +near.getHealth()+"/"+far.getHealth()+", death ticks "+leech.deathTime); }
             finally { leech.discard();near.discard();far.discard(); }
             t.succeed();
         });

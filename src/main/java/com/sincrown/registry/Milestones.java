@@ -1,5 +1,6 @@
 package com.sincrown.registry;
 
+import com.sincrown.data.SinWorldData;
 import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
 import com.sincrown.data.PathProgress;
@@ -14,6 +15,7 @@ public final class Milestones {
 
     public static void refresh(ServerPlayer player) {
         var data = player.getData(SinData.PLAYER);
+        world(player);
         if (data.guideIssued()) award(player, "root");
         if (data.main().orElse(null) == SinType.ENVY) award(player, "awaken");
         if (player.level().dimension() == MirrorRift.LEVEL) award(player, "enter_rift");
@@ -28,6 +30,15 @@ public final class Milestones {
         if (data.wrathCleared() && data.paths().get(SinType.WRATH).hasGift(PathProgress.INCARNATE))
             award(player, "blood_furnace_behemoth");
     }
+
+    public static void world(ServerPlayer player) {
+        var world = SinWorldData.get(player.server);
+        var cleared = world.cleared();
+        if (cleared.size() >= 2 && world.tier() >= 3) award(player, "two_crowns");
+        if (cleared.containsAll(java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH))) award(player, "three_crowns");
+    }
+
+    public static void trinity(ServerPlayer player) { award(player, "tri_sin_resonance"); }
 
     private static void award(ServerPlayer player, String name) {
         var milestone = player.server.getAdvancements().get(SinCrown.id(name));

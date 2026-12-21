@@ -50,15 +50,19 @@ final class EnvyBenefits {
 
     static void grantEssenceGuard(ServerPlayer p, int amount) {
         var s = of(p);
-        float overflow = Math.max(0, s.shield + amount - 12);
+        float overflow = Math.min(s.shield, Math.max(0, s.shield + amount - guardCap(p)));
         s.shield -= overflow;
         updateGuard(p, amount - overflow);
+    }
+
+    private static int guardCap(ServerPlayer p) {
+        return 12 + com.sincrown.data.SinWorldData.get(p.server).tier() - 1;
     }
 
     static void shield(ServerPlayer p, float amount) {
         var s = of(p);
         float reserve = s.essence == null ? 0 : s.essence.remaining;
-        float extra = Math.min(amount, 12 - reserve - s.shield);
+        float extra = Math.clamp(guardCap(p) - reserve - s.shield, 0, amount);
         s.shield += extra;
         updateGuard(p, extra);
         s.shieldUntil = now(p) + 160;
@@ -90,7 +94,8 @@ final class EnvyBenefits {
         var m = meter(p);
         m.heat = Math.min(100, m.heat + heat);
         if (m.heat == 100 && m.danger == 0) {
-            m.danger = now(p) + 100;
+            m.danger = now(p) + 120;
+            com.sincrown.sin.CombatHud.cast(p, "overload");
             ModSounds.envy(p, ModSounds.WARN);
             p.displayClientMessage(Component.translatable("envy.sincrown.warn"), true);
         }
@@ -111,7 +116,7 @@ final class EnvyBenefits {
         if (of(p).nextGold <= now(p)) {
             of(p).nextGold = now(p) + 80;
             GreedCombat.drop(p, victim, new ItemStack(Items.GOLD_NUGGET));
-            SinResonanceManager.proc(p, SinType.GREED);
+            SinResonanceManager.proc(p, victim, SinType.GREED);
         }
         if (full) GreedCombat.drop(p, victim, new ItemStack(GreedItems.COIN.get()));
     }
@@ -154,31 +159,39 @@ final class EnvyBenefits {
     }
 
     static void pilfer(ServerPlayer p, LivingEntity victim) {
-        EnvyEssence.take(p, victim, PILFER);
-        copy(p, victim);
+        if (!cross(p)) {
+            EnvyEssence.take(p, victim, PILFER);
+            copy(p, victim);
+        }
+        float scale = active(p, "pilfer_boon");
+        boolean taken = false;
         gold(p, victim, false);
-        if (!WrathEcho.source(victim)) for (var effect : List.copyOf(victim.getActiveEffects())) {
+        if (cross(p) || !WrathEcho.source(victim)) for (var effect : List.copyOf(victim.getActiveEffects())) {
             if (!effect.getEffect().value().isBeneficial() || p.hasEffect(effect.getEffect())) continue;
-            int cap = equipped(p, MASK) ? 320 : 240;
+            int cap = Math.round((equipped(p, MASK) ? 320 : 240) * scale);
             int duration = effect.isInfiniteDuration() ? cap : Math.min(cap, effect.getDuration());
             var copy = new MobEffectInstance(effect.getEffect(), duration, effect.getAmplifier());
             if (!net.neoforged.neoforge.common.CommonHooks.canMobEffectBeApplied(p, copy, p) || !victim.removeEffect(effect.getEffect())) continue;
             if (p.addEffect(copy, p)) {
                 of(p).borrowed.add(copy);
+                taken = true;
             } else victim.addEffect(effect);
             break;
         }
-        stolen(p, victim, 28, shadow(p, victim, equipped(p, MASK) ? 6 : 4));
+        if (!taken && cross(p)) shield(p, 3);
+        stolen(p, victim, 28, shadow(p, victim, (equipped(p, MASK) ? 6 : 4) * scale));
+        SinResonanceManager.skill(p, victim, SinType.ENVY);
     }
 
     static void drain(ServerPlayer p, LivingEntity victim, boolean authority, boolean dealtDamage) {
+        if (authority) SinResonanceManager.imprint(p, victim, SinType.ENVY);
         float taken = Math.min(victim.getAbsorptionAmount(), equipped(p, MASK) ? 4 : 2);
         if (taken > 0) {
             victim.setAbsorptionAmount(victim.getAbsorptionAmount() - taken);
             shield(p, taken);
             if (authority && GreedState.knows(p, "greed_awakening")) {
                 GreedState.shield(p, taken);
-                SinResonanceManager.proc(p, SinType.ENVY);
+                SinResonanceManager.proc(p, victim, SinType.ENVY);
             }
         } else EnvyEssence.take(p, victim, PASSIVE);
         stolen(p, victim, authority ? 20 : 14, dealtDamage);
@@ -188,14 +201,20 @@ final class EnvyBenefits {
         if (victim instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
         if (victim instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
         var t = victim.getData(TARGET);
-        if (t.stripped >= 5) return;
+        float scale = passive(p, "strip_armor");
+        if (t.stripped >= 5 * scale) return;
         if (victim.getArmorValue() > 0 && victim.getAttribute(Attributes.ARMOR) != null) {
-            attribute(victim, Attributes.ARMOR, "envy_strip", -++t.stripped);
-            shield(p, equipped(p, MASK) ? 3 : 2);
+            t.stripped = Math.min(5 * scale, t.stripped + scale);
+            attribute(victim, Attributes.ARMOR, "envy_strip", -t.stripped);
+            shield(p, (equipped(p, MASK) ? 3 : 2) * scale);
             t.stripUntil = now(p) + 160;
+            t.stripOwner = p.getUUID();
+            SinResonanceManager.track(p, victim);
+            com.sincrown.sin.CombatHud.hit(p, victim, "strip", scale, 0x2AD69F);
             if (victim instanceof com.sincrown.treasury.VaultWarden guard) guard.checkArmor();
             if (victim instanceof FacelessMimic boss) boss.stripped();
-        } else EnvyEssence.take(p, victim, PASSIVE);
+        } else if (cross(p)) shield(p, 2 * scale);
+        else EnvyEssence.take(p, victim, PASSIVE);
         stolen(p, victim, 18, true);
     }
 
@@ -205,9 +224,12 @@ final class EnvyBenefits {
         for (var effect : List.copyOf(p.getActiveEffects())) {
             if (effect.getEffect().value().getCategory() != MobEffectCategory.HARMFUL) continue;
             if (!p.removeEffect(effect.getEffect())) continue;
-            s.nextTransfer = now(p) + 80;
-            if (!victim.addEffect(new MobEffectInstance(effect), p)) {
-                EnvyEssence.take(p, victim, PASSIVE);
+            s.nextTransfer = now(p) + (cross(p) ? 160 : 80);
+            var moved = cross(p) ? new MobEffectInstance(effect.getEffect(), effect.isInfiniteDuration() ? 100
+                    : Math.max(1, effect.getDuration() / 2), effect.getAmplifier()) : new MobEffectInstance(effect);
+            if (!victim.addEffect(moved, p)) {
+                if (cross(p)) shield(p, 2 * passive(p, "misfortune"));
+                else EnvyEssence.take(p, victim, PASSIVE);
                 stolen(p, victim, 18, false);
             } else {
                 EnvyFx.arc(p, victim);
@@ -221,6 +243,8 @@ final class EnvyBenefits {
         EnvyEssence.take(p, victim, MIMICRY);
         copy(p, victim);
         stolen(p, victim, 36, shadow(p, victim, 6));
+        SinResonanceManager.skill(p, victim, SinType.ENVY);
+        com.sincrown.sin.CrossSkills.crown(p, SinType.ENVY, of(p).ultimate);
         EnvyFx.ring(p, 3.5, .2, EnvyFx.RAGE, 36);
         ModSounds.envy(p, ModSounds.ULTIMATE);
     }
@@ -229,6 +253,16 @@ final class EnvyBenefits {
         if (p == ally || !knows(p, "rivalry") || !ally.isAlive() || ally.isSpectator()
                 || p.level() != ally.level() || p.distanceToSqr(ally) > 256 || of(p).nextCopy > now(p)) return;
         var s = of(p);
+        if (cross(p)) {
+            if (!p.isAlliedTo(ally) || !ally.isAlliedTo(p)) return;
+            float factor = passive(p, "rivalry");
+            s.copyUntil = now(p) + 240;
+            s.nextCopy = now(p) + 360;
+            attribute(p, Attributes.ATTACK_DAMAGE, "rivalry", 2 * factor);
+            shield(p, 4 * factor);
+            EnvyFx.arc(ally, p);
+            return;
+        }
         s.copyUntil = of(ally).edgeUntil = now(p) + 240;
         s.nextCopy = now(p) + 360;
         if (p.isAlliedTo(ally) && WrathEcho.source(ally)) s.rival = ally.getUUID();
@@ -316,7 +350,7 @@ final class EnvyBenefits {
             attribute(p, Attributes.ATTACK_SPEED, "observed_edge", 0);
             s.edgeUntil = 0;
         }
-        cleanup(p, burn ? Long.MAX_VALUE : time, burn);
+        cleanup(p, time, false);
         if (!burn) return;
         m.danger = 0;
         m.heat = 0;

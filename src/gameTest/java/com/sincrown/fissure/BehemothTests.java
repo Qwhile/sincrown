@@ -307,7 +307,7 @@ public final class BehemothTests {
             t.assertTrue(EnvyCombat.borrowedPower(a.p).equals(power) && !EnvyCombat.suppressed(b)
                     && b.innatePower().guard()==.2f && b.phase()==2 && b.getMaxHealth()==280,"suppression or phase mutation");
             // Pilfer deals its ordinary four-point shadow hit after taking the snapshot.
-            t.assertTrue(near(hp-b.getHealth(),4*(1+power.attack())*.8),"unexpected theft damage "+(hp-b.getHealth()));
+            t.assertTrue(near(hp-b.getHealth(),4*(1+power.attack())*.8*1.2),"unexpected theft damage "+(hp-b.getHealth()));
         }
         try (var a=new Arena(t,1,1)) {
             a.learn(a.p,GREED,"greed_awakening treasure_sense midas_touch hoard_vortex");

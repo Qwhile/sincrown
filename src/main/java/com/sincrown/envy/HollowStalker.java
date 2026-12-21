@@ -1,12 +1,12 @@
 package com.sincrown.envy;
 
+import com.sincrown.sin.SinDamage;
 import com.sincrown.registry.ModSounds;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.*;
 import net.minecraft.world.item.*;
@@ -25,7 +25,7 @@ public final class HollowStalker extends RiftNative {
 
     static void listen() {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
-            if (e.getNewDamage()>0 && e.getSource().is(DamageTypes.PLAYER_ATTACK)
+            if (e.getNewDamage()>0 && SinDamage.weapon(e.getSource())
                     && e.getSource().getEntity() instanceof ServerPlayer p && p.isSprinting()) observe(p,false);
         });
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {

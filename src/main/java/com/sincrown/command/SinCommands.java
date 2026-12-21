@@ -1,5 +1,8 @@
 package com.sincrown.command;
 
+import com.sincrown.sin.Guidance;
+import com.sincrown.sin.CombatHud;
+import com.sincrown.network.PlayerStatsHudPayload.Field;
 import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
 import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
 import static net.minecraft.commands.Commands.argument;
@@ -47,6 +50,13 @@ public final class SinCommands {
             reset.then(literal(id).executes(c -> reset(c, type)));
         }
         event.getDispatcher().register(literal(SinCrown.MODID).requires(s -> s.hasPermission(2))
+                .then(literal("track").then(literal("info").executes(c -> track(c.getSource(), self(c)))
+                        .then(argument("player", EntityArgument.player())
+                                .executes(c -> track(c.getSource(), EntityArgument.getPlayer(c, "player"))))))
+                .then(literal("chaotic").then(literal("grant").then(argument("points", integer(1)).executes(c -> {
+                    SinEngine.update(self(c), d -> d.grantChaotic(getInteger(c, "points")));
+                    return track(c.getSource(), self(c));
+                }))))
                 .then(literal("path").then(path))
                 .then(literal("boss").then(literal("clear").then(literal("greed")
                         .executes(c -> clearGreed(c, false))
@@ -54,19 +64,61 @@ public final class SinCommands {
                         .then(literal("wrath").executes(c -> clearWrath(c, false))
                                 .then(literal("sanctum").executes(c -> clearWrath(c, true))))))
                 .then(literal("karma").then(karma("add", true)).then(karma("set", false)))
-                .then(literal("tier").then(literal("set").then(argument("tier", integer(1, 6)).executes(c -> {
-                    int tier = getInteger(c, "tier");
-                    var server = c.getSource().getServer();
-                    SinWorldData.get(server).setTier(tier);
-                    SinNetwork.worldChanged(server);
-                    c.getSource().sendSuccess(() -> Component.literal("Sin Tier " + tier), true);
-                    return tier;
-                }))))
+                .then(literal("tier")
+                        .then(literal("get").executes(c -> tier(c.getSource(), null, false)))
+                        .then(literal("add").then(argument("delta", integer()).executes(c ->
+                                tier(c.getSource(), getInteger(c, "delta"), true))))
+                        .then(literal("set").then(argument("tier", integer(1, 6)).executes(c ->
+                                tier(c.getSource(), getInteger(c, "tier"), false)))))
+                .then(literal("guidance").then(literal("reset").executes(c -> guidance(c.getSource(), self(c)))
+                        .then(argument("player", EntityArgument.player()).executes(c ->
+                                guidance(c.getSource(), EntityArgument.getPlayer(c, "player"))))))
+                .then(literal("stats").executes(c -> stats(c.getSource(), self(c)))
+                        .then(argument("player", EntityArgument.player()).executes(c ->
+                                stats(c.getSource(), EntityArgument.getPlayer(c, "player")))))
                 .then(literal("mark").then(mark))
                 .then(literal("skill").then(reset))
                 .then(literal("info").executes(c -> info(c.getSource(), self(c)))
                         .then(argument("player", EntityArgument.player())
                                 .executes(c -> info(c.getSource(), EntityArgument.getPlayer(c, "player"))))));
+    }
+
+    private static int tier(CommandSourceStack source, Integer value, boolean add) {
+        var server = source.getServer();
+        var world = SinWorldData.get(server);
+        if (value != null) {
+            int next = add ? Math.clamp((long)world.tier() + value, 1, 6) : value;
+            if (!add || next != world.tier()) {
+                world.setTier(next);
+                SinNetwork.worldChanged(server);
+            }
+        }
+        int result = world.tier();
+        source.sendSuccess(() -> Component.literal("Sin Tier " + result), value != null);
+        return result;
+    }
+
+    private static int guidance(CommandSourceStack source, ServerPlayer player) {
+        Guidance.restart(player);
+        source.sendSuccess(() -> Component.translatable("command.sincrown.guidance_reset", player.getDisplayName()), true);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int stats(CommandSourceStack source, ServerPlayer player) {
+        var data = player.getData(SinData.PLAYER);
+        var stats = CombatHud.snapshot(player);
+        var cleared = Component.empty();
+        for (var sin : SinType.values()) if (data.cleared(sin)) {
+            if (!cleared.getSiblings().isEmpty()) cleared.append(" / ");
+            cleared.append(Component.translatable(SinPath.get(sin).translationKey()));
+        }
+        if (cleared.getSiblings().isEmpty()) cleared.append("—");
+        var path = data.main().map(s -> Component.translatable(SinPath.get(s).translationKey())).orElse(Component.literal("—"));
+        int karma = data.main().map(s -> data.paths().get(s).karma()).orElse(0);
+        source.sendSuccess(() -> Component.translatable("command.sincrown.stats", player.getDisplayName(), path, karma,
+                stats.get(Field.ATTACK), stats.get(Field.ARMOR), stats.get(Field.TOUGHNESS), stats.get(Field.GUARD),
+                stats.get(Field.SHIELD), cleared), false);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int clearWrath(CommandContext<CommandSourceStack> c, boolean sanctum) throws CommandSyntaxException {
@@ -123,6 +175,21 @@ public final class SinCommands {
     private static int reset(CommandContext<CommandSourceStack> c, SinType sin) throws CommandSyntaxException {
         SinEngine.update(self(c), d -> d.update(sin, d.paths().get(sin).reset()));
         return info(c.getSource(), self(c));
+    }
+
+    private static int track(CommandSourceStack source, ServerPlayer player) {
+        var d = player.getData(SinData.PLAYER);
+        var msg = Component.literal(player.getScoreboardName() + " · ")
+                .append(Component.translatable("track.sincrown.pool", d.chaoticKarma(), d.chaoticPoints()));
+        for (var type : SinType.values()) if (SinPath.get(type).implemented()) {
+            String state = type == d.main().orElse(null) ? "main" : d.mastered() ? "restored" : "sealed";
+            msg.append("\n").append(Component.translatable(SinPath.get(type).translationKey()))
+                    .append(" · " + d.paths().get(type).karma() + " · ")
+                    .append(Component.translatable(d.isMastered(type) ? "track.sincrown.mastered" : "track.sincrown.incomplete"))
+                    .append(" · ").append(Component.translatable("track.sincrown." + state));
+        }
+        source.sendSuccess(() -> msg, false);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int info(CommandSourceStack source, ServerPlayer player) {

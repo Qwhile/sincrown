@@ -263,7 +263,7 @@ def build():
             board.alpha_composite(glyph(n['id']).resize((14,14),Image.Resampling.NEAREST),(x+6,36))
             label(x+13,60,'RVZB'[n['slot']-1],WHITE)
     label(66,11,'Karma 810   III')
-    label(79,78,'+60%  /  -45%',WHITE)
+    label(79,78,'+50%  /  -38%',WHITE)
     label(79,89,'Ward 8   Fury 2')
     label(66,106,'Blood Boil   4s')
     label(66,117,'Anvil   1s')

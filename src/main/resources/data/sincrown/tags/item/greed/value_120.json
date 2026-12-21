@@ -8,6 +8,14 @@
       "required": false
     },
     "sincrown:vault_seal",
-    "sincrown:blood_seal"
+    "sincrown:blood_seal",
+    {
+      "id": "irons_spellbooks:upgrade_orb",
+      "required": false
+    },
+    {
+      "id": "apotheosis:mythic_material",
+      "required": false
+    }
   ]
 }

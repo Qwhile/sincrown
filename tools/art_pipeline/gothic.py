@@ -244,6 +244,61 @@ def plaque(w, h):
     return im
 
 
+def live_hud():
+    def panel(w, h):
+        im = stone(w, h)
+        mask = Image.new("L", im.size)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, w-1, h-1), 6, fill=203)
+        im.putalpha(mask)
+        d = ImageDraw.Draw(im)
+        for i, color in enumerate((INK, GILT, PATINA)):
+            d.rounded_rectangle((i, i, w-1-i, h-1-i), 6-i, outline=color)
+        for x, sign in ((4, 1), (w-5, -1)):
+            for y, dy in ((4, 1), (h-5, -1)):
+                d.line((x, y+dy*6, x, y, x+sign*11, y), GOLD)
+                d.line((x+sign*10, y, x+sign*13, y-dy*3), SUN if dy > 0 else BRONZE)
+                gem(d, x, y, 3, GREEN)
+        d.line((15, 1, w//2, 1), SUN)
+        return im
+
+    def arrow(down):
+        im = Image.new("RGBA", (16, 16))
+        d = ImageDraw.Draw(im)
+        low, mid, hi = ("#822035", "#FA6553", "#FFD4BE") if down else GREEN
+        d.polygon([(1, 9), (7, 1), (8, 1), (14, 9), (10, 9), (10, 14), (5, 14), (5, 9)], mid, INK)
+        d.line((6, 13, 6, 8, 3, 8, 7, 3), hi)
+        d.line((9, 13, 9, 8, 12, 8, 8, 3), low)
+        if down:
+            im = im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+            d = ImageDraw.Draw(im)
+            d.line((6, 2, 9, 2), hi)
+            d.line((7, 12, 8, 12), low)
+        return im
+
+    stats = panel(144, 140)
+    d = ImageDraw.Draw(stats)
+    d.line((9, 18, 134, 18), PATINA)
+    d.line((9, 119, 134, 119), PATINA)
+    result = {"live_stats": stats, "guidance": panel(222, 36), "stat_up": arrow(False), "stat_down": arrow(True)}
+    preview = Image.new("RGBA", (396, 160), "#304148")
+    for name, pos in zip(result, [(10, 10), (164, 10), (167, 58), (193, 58)]):
+        preview.alpha_composite(result[name], pos)
+    d = ImageDraw.Draw(preview)
+    d.text((21, 14), "Combat   /   O", SUN)
+    for i, label in enumerate(("Attack", "Rate", "Armor", "Tough.", "Guard", "Shield", "Move", "Damage", "Wealth")):
+        y = 30+i*11
+        d.text((21, y), label, MINT if i in (0, 5) else "#DCE4EA")
+        d.text((75, y), ("16.4", "1.6", "22", "6", "45%", "18", "+12%", "+50%", "x1.65")[i], SUN)
+        if i in (0, 5):
+            d.text((106, y), "+6.4" if not i else "+12", MINT)
+            preview.alpha_composite(result["stat_up"].resize((8, 8), Image.Resampling.NEAREST), (135, y+3))
+    d.text((21, 132), "Twin Crown    8s", JADE)
+    d.text((176, 15), "06 / 08    Locate the watchtower", SUN)
+    d.text((176, 27), "Sneak + use a key   |   2 / 3", MINT)
+    save_png(preview.resize((1188, 480), Image.Resampling.NEAREST), PREVIEWS / "live_hud.png")
+    return result
+
+
 def build():
     textures = {"altar_ring": disc(), "altar_panel": panel(), "tracery": disc(True),
                 "slate": stone(64, 64, True), "tree_header": frame(320, 32),
@@ -255,6 +310,7 @@ def build():
                 "link": link(False), "link_lit": link(True)}
     for name in ("available", "learned", "ultimate", "locked", "focus"):
         textures[name] = bezel(name)
+    textures.update(live_hud())
     files = {}
     for name, im in textures.items():
         files[name] = ASSETS / "textures/gui" / f"{name}.png"

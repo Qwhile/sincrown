@@ -6,11 +6,21 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Choose the red flame at the altar. Press $(k:key.sincrown.tree) to awaken. Melee drops a cinder every 4s. Kills pay 2–6 karma, elites 12.$(br2)Power peaks at 20% HP. Costs use red hearts only. Keep half a heart. Read attack and guard above ward and Fury."
+      "text": "Choose the red flame and awaken with $(k:key.sincrown.tree). Melee drops a cinder every 4s. Hostile hits earn karma. Kills alone, hazards and blood costs do not.$(br2)Power and wound karma peak at 20% HP (×1.6 karma). Costs use red hearts only. Leave half a heart."
     },
     {
       "type": "patchouli:text",
-      "text": "Learn Blood Furnace. For 5s after casting, hunger healing falls to a quarter. Potions and golden apples still work. You resist burning, not lava.$(br2)Leap with $(k:key.sincrown.slot_2) to brand twice. Cleave with $(k:key.sincrown.slot_1) to heal. Each costs 15% HP. Detonation pays 3 karma once per 2s."
+      "title": "Wound Karma",
+      "text": "Hostile hits pay 2–14 every 1.5s, before guard and wards. At least 35% of raw damage counts. Blood Oath shares the cooldown and pays 3–8.$(br2)Each ordinary foe pays up to 28. Wounds and shares pay in full to 35 in the last 60s, then half, up to 50."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fight Back",
+      "text": "After 10s without fighting back, the next wounds pay half, a quarter, then nothing. Hit an enemy to recover.$(br2)Execution Verdict grants 2 karma per execution or each new tenth of a boss’s health lost."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Learn Blood Furnace. For 5s after casting, hunger healing falls to a quarter. Potions and golden apples still work. You resist burning, not lava.$(br2)Leap with $(k:key.sincrown.slot_2) to brand twice. Cleave with $(k:key.sincrown.slot_1) to heal. Each costs 15% HP. Detonation pays 2 karma once per 2s."
     },
     {
       "type": "patchouli:text",
@@ -24,7 +34,7 @@
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:cinder_vambrace",
-      "text": "Equip as a relic. Save 20% on blood without losing ward. Stack five embers. Peak: +75% damage, 55% guard."
+      "text": "Equip as a relic. Save 20% on blood without losing ward. Stack five embers. Peak: +65% damage, 45% guard."
     },
     {
       "type": "patchouli:crafting",
