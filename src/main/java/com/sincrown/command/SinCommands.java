@@ -11,12 +11,14 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.sincrown.SinCrown;
+import com.sincrown.data.PathProgress;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.network.SinNetwork;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinPath;
 import com.sincrown.sin.SinType;
+import com.sincrown.skill.SkillTrees;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
@@ -44,6 +46,9 @@ public final class SinCommands {
         }
         event.getDispatcher().register(literal(SinCrown.MODID).requires(s -> s.hasPermission(2))
                 .then(literal("path").then(path))
+                .then(literal("boss").then(literal("clear").then(literal("greed")
+                        .executes(c -> clearGreed(c, false))
+                        .then(literal("sanctum").executes(c -> clearGreed(c, true))))))
                 .then(literal("karma").then(karma("add", true)).then(karma("set", false)))
                 .then(literal("tier").then(literal("set").then(argument("tier", integer(1, 6)).executes(c -> {
                     int tier = getInteger(c, "tier");
@@ -58,6 +63,18 @@ public final class SinCommands {
                 .then(literal("info").executes(c -> info(c.getSource(), self(c)))
                         .then(argument("player", EntityArgument.player())
                                 .executes(c -> info(c.getSource(), EntityArgument.getPlayer(c, "player"))))));
+    }
+
+    private static int clearGreed(CommandContext<CommandSourceStack> c, boolean sanctum) throws CommandSyntaxException {
+        var player = self(c);
+        SinEngine.update(player, data -> {
+            var cleared = data.defeatGreed();
+            if (!sanctum) return cleared;
+            var node = SkillTrees.get(SinType.GREED).get(PathProgress.SOVEREIGNTY);
+            return node == null ? cleared : cleared.update(SinType.GREED,
+                    cleared.paths().get(SinType.GREED).grantCapstone(node.id(), node.slot()));
+        });
+        return info(c.getSource(), player);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> karma(String verb, boolean add) {

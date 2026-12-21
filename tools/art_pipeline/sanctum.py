@@ -299,7 +299,7 @@ def secondary(clip):
             15+65*cos(phase+tau*t*turns) if not down else 40*sin(i*4)+15*t), 32)
 
 
-def check_motion(geometry, clips):
+def check_motion(geometry, clips, halo_names=("shard_",)):
     """Conservative cuboid bounds sampled at 20 Hz. Reject floor cuts and halo/body intersections."""
     corners = {}
     for bone in geometry["bones"]:
@@ -323,7 +323,7 @@ def check_motion(geometry, clips):
                 pts = corners[n] @ m[:3, :3].T + m[:3, 3]
                 if pts[...,1].min() < -.05:
                     raise ValueError(f"{name} tick {tick}: {n} below floor {pts[...,1].min():.2f}")
-                (halo if n.startswith("shard_") else body).append(pts)
+                (halo if n.startswith(halo_names) else body).append(pts)
             a, b = np.concatenate(halo), np.concatenate(body)
             gap = np.maximum(a.min(1)[:,None]-b.max(1), b.min(1)-a.max(1)[:,None])
             if np.any(gap.max(2) < 0):

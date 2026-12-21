@@ -31,7 +31,7 @@ public final class ShadowMirror extends MirrorMob {
         var level = actor.level();
         var pos = BlockPos.containing(dest);
         var box = actor.getBoundingBox().move(dest.subtract(actor.position()));
-        return level.hasChunkAt(pos) && level.getWorldBorder().isWithinBounds(box)
+        return level.isLoaded(pos) && level.getWorldBorder().isWithinBounds(box)
                 && level.noCollision(actor, box) && !level.containsAnyLiquid(box)
                 && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
                 && !level.getBlockState(pos).is(net.minecraft.tags.BlockTags.FIRE);

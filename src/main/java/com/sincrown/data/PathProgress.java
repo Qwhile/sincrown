@@ -28,24 +28,39 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     }
 
     public int rank() {
-        if (hasMimicryGift()) return 4;
+        if (hasMimicryGift() || hasGift(SOVEREIGNTY)) return 4;
         return Math.min(4, 1 + karma / 100);
     }
 
     private static final String MIMICRY = "omniscient_mimicry";
 
+    public static final String SOVEREIGNTY = "golden_sovereignty";
+
+    public static boolean isCapstone(String id) {
+        return MIMICRY.equals(id) || SOVEREIGNTY.equals(id);
+    }
+
+    public boolean hasGift(String id) {
+        return isCapstone(id) && unlocked.getOrDefault(id, -1) == 0;
+    }
+
     /** The sanctum grants the capstone directly. Its zero purchase price survives respecs. */
     public PathProgress grantMimicry(int slot) {
+        return grantCapstone(MIMICRY, slot);
+    }
+
+    public PathProgress grantCapstone(String id, int slot) {
+        if (!isCapstone(id) || slot < 1 || slot > SkillNode.MAX_SLOTS) throw new IllegalArgumentException(id);
         var skills = new HashMap<>(unlocked);
         var slots = new HashMap<>(activeSlots);
-        int refund = skills.getOrDefault(MIMICRY, 0);
-        skills.put(MIMICRY, 0);
-        slots.put(Integer.toString(slot), MIMICRY);
+        int refund = skills.getOrDefault(id, 0);
+        skills.put(id, 0);
+        slots.put(Integer.toString(slot), id);
         return new PathProgress(karma, Math.min(points + refund, earned), earned, skills, cooldowns, slots);
     }
 
     public boolean hasMimicryGift() {
-        return unlocked.getOrDefault(MIMICRY, -1) == 0;
+        return hasGift(MIMICRY);
     }
 
     /** Retire the four opening-demo skills once. Preserve purchases added by data packs. */
@@ -93,7 +108,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     public boolean canCast(SkillNode node, int slot, long now) {
         return node != null && slot >= 1 && node.slot() == slot && unlocked.containsKey(node.id())
                 && node.id().equals(activeSlots.get(Integer.toString(slot)))
-                && ((MIMICRY.equals(node.id()) && hasMimicryGift()) ||
+                && (hasGift(node.id()) ||
                     (karma >= node.karma() && rank() >= node.rank() && unlocked.keySet().containsAll(node.prerequisites())))
                 && cooldowns.getOrDefault(node.id(), 0L) <= now;
     }
@@ -105,10 +120,18 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
         return new PathProgress(karma, points, earned, unlocked, timers, activeSlots);
     }
 
+    public PathProgress delay(String skill, long until) {
+        if (!unlocked.containsKey(skill) || cooldowns.getOrDefault(skill, 0L) >= until) return this;
+        var timers = new HashMap<>(cooldowns);
+        timers.put(skill, until);
+        return new PathProgress(karma, points, earned, unlocked, timers, activeSlots);
+    }
+
     public PathProgress reset() {
         var reset = new PathProgress(karma, earned, earned, Map.of(), cooldowns, Map.of());
-        if (hasMimicryGift()) for (var slot : activeSlots.entrySet())
-            if (MIMICRY.equals(slot.getValue())) return reset.grantMimicry(Integer.parseInt(slot.getKey()));
+        for (var slot : activeSlots.entrySet()) {
+            if (hasGift(slot.getValue())) reset = reset.grantCapstone(slot.getValue(), Integer.parseInt(slot.getKey()));
+        }
         return reset;
     }
 }

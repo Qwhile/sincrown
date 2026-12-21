@@ -2,7 +2,8 @@
 import argparse
 
 from art_pipeline.common import ASSETS, PREVIEWS, save_png
-from art_pipeline import altar, gothic, seals, envy, reflections, rift_mobs, structure_builder, rift_art, sanctum
+from art_pipeline import treasury_mobs, treasury_art, altar, gothic, seals, envy, greed, reflections, rift_mobs, structure_builder, rift_art, sanctum
+from art_pipeline import treasury_boss
 from art_pipeline.pixel_art import icon
 from art_pipeline.preview_renderer import sheet
 from audio_pipeline import sfx_builder
@@ -20,11 +21,15 @@ def build():
     seals.build()
     gothic.build()
     envy.build()
+    greed.build()
     reflections.build()
     rift_mobs.build()
     sanctum.build()
     structure_builder.build()
     rift_art.build()
+    treasury_art.build()
+    treasury_mobs.build()
+    treasury_boss.build()
     sfx_builder.build()
     print("PASS release:", verify())
 

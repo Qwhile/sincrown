@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /** Seamless equirectangular dome; the horizon matches the biome fog. */
-final class RiftSky extends DimensionSpecialEffects {
-    private static final ResourceLocation SKY = SinCrown.id("textures/environment/rift_sky.png");
+class RiftSky extends DimensionSpecialEffects {
+    private final ResourceLocation sky;
     private static final int COLS=48, ROWS=24;
     private static final float[][][] DOME = new float[ROWS+1][COLS+1][3];
     static {
@@ -25,7 +25,11 @@ final class RiftSky extends DimensionSpecialEffects {
             DOME[j][i]=new float[]{(float)(r*Math.cos(a)),(float)(64*Math.cos(b)),(float)(r*Math.sin(a))};
         }
     }
-    RiftSky() { super(Float.NaN,false,SkyType.NONE,false,true); }
+    RiftSky() { this("rift_sky"); }
+    RiftSky(String texture) {
+        super(Float.NaN,false,SkyType.NONE,false,true);
+        sky = SinCrown.id("textures/environment/" + texture + ".png");
+    }
     @Override public Vec3 getBrightnessDependentFogColor(Vec3 fog,float light) { return fog; }
     @Override public float[] getSunriseColor(float t,float partial) { return null; }
     @Override public boolean isFoggyAt(int x,int z) { return false; }
@@ -44,7 +48,7 @@ final class RiftSky extends DimensionSpecialEffects {
         RenderSystem.disableCull();
         try {
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderTexture(0,SKY);
+            RenderSystem.setShaderTexture(0,sky);
             RenderSystem.setShaderColor(1,1,1,1);
             var buf=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
             for (int j=0;j<ROWS;j++) for (int i=0;i<COLS;i++) {

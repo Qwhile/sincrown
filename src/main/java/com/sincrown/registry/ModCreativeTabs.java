@@ -2,6 +2,7 @@ package com.sincrown.registry;
 
 import com.sincrown.SinCrown;
 import com.sincrown.rift.MirrorRift;
+import com.sincrown.treasury.SunkenTreasury;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,24 @@ public final class ModCreativeTabs {
                 out.accept(MirrorRift.ALTAR.get());
                 out.accept(EnvyItems.CORE.get());
                 out.accept(EnvyItems.MARK.get());
+                out.accept(GreedItems.COIN.get());
+                out.accept(GreedItems.CORE.get());
+                out.accept(GreedItems.REAPER.get());
+                out.accept(GreedItems.MONOCLE.get());
+                out.accept(GreedItems.MARK.get());
+
+                out.accept(SunkenTreasury.KEY.get());
+                out.accept(SunkenTreasury.FRAME.get());
+                out.accept(SunkenTreasury.BRICKS.get());
+                out.accept(SunkenTreasury.PILLAR.get());
+                out.accept(SunkenTreasury.CRYSTAL.get());
+                out.accept(SunkenTreasury.LEDGER.get());
+                out.accept(SunkenTreasury.INGOT.get());
+                out.accept(SunkenTreasury.SEAL.get());
+                out.accept(SunkenTreasury.ALTAR.get());
+                out.accept(SunkenTreasury.TAXMAN_EGG.get());
+                out.accept(SunkenTreasury.WARDEN_EGG.get());
+
                 out.accept(MirrorRift.STALKER_EGG.get());
                 out.accept(MirrorRift.SENTINEL_EGG.get());
             })

@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "sincrown:block/treasury_portal"
+    },
+    "axis=z": {
+      "model": "sincrown:block/treasury_portal",
+      "y": 90
+    }
+  }
+}

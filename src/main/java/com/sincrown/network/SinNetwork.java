@@ -1,6 +1,7 @@
 package com.sincrown.network;
 
 import com.sincrown.altar.AltarRitual;
+import com.sincrown.greed.GreedVaultMenu;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinSlots;
@@ -22,6 +23,7 @@ public final class SinNetwork {
         void accept(SyncSinWorldS2CPayload world);
         void accept(OpenAltarS2CPayload altar);
         void accept(EnvyHudPayload combat);
+        void accept(GreedHudPayload greed);
     }
 
     private static volatile Receiver receiver;
@@ -31,7 +33,10 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("3").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("4").executesOn(HandlerThread.MAIN);
+        registrar.playToClient(GreedHudPayload.TYPE, GreedHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToServer(OpenVaultC2SPayload.TYPE, OpenVaultC2SPayload.CODEC,
+                (msg, ctx) -> GreedVaultMenu.open((ServerPlayer)ctx.player()));
         registrar.playToClient(EnvyHudPayload.TYPE, EnvyHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(OpenAltarS2CPayload.TYPE, OpenAltarS2CPayload.CODEC,
                 (msg, ctx) -> receiver.accept(msg));

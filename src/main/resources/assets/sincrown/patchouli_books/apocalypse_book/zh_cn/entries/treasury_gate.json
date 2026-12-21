@@ -1,0 +1,18 @@
+{
+  "name": "开启圣库",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:treasury_key",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "text": "用十块框架围出 2×3 的竖直门洞，四角可省。门洞内不能有火、水或方块。",
+      "recipe": "sincrown:gilded_blackstone_frame"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "持秘钥右击门框。踏入流金，稍候片刻。带上搭桥方块，记下落脚平台！回程门记忆独立于倒影裂隙。",
+      "recipe": "sincrown:treasury_key"
+    }
+  ]
+}

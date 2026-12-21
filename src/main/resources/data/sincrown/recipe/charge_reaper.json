@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {"item":"sincrown:greed_core"},
+  "base": {"item":"sincrown:gilded_reaper"},
+  "addition": {"item":"sincrown:greed_coin"},
+  "result": {"id":"sincrown:gilded_reaper", "components":{"sincrown:greed_energy":100}}
+}

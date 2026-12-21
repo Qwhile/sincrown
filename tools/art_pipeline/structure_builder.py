@@ -22,6 +22,13 @@ INK = {STONE: "#304650", BRICK: "#62808b", COLUMN: "#aecdd1", CRYSTAL: "#2ad69f"
        ALTAR: "#dc98ff", BLACK: "#30264a", WALL: "#947a99", STAIR: "#edba65", CHEST: "#ffed94"}
 
 
+FRAME, GOLD, PIER, GEM, SCALE = ("sincrown:"+n for n in (
+    "gilded_blackstone_frame", "treasury_bricks", "treasury_pillar", "gilded_crystal_cluster", "treasury_summon_altar"))
+TREASURY_INK = {FRAME:"#58400A", GOLD:"#B57522", PIER:"#EDBF38", GEM:"#FFF6B0", SCALE:"#FF6A5A",
+                BLACK:"#30202A", WALL:"#9B1D2C", STAIR:"#FFF6B0", CHEST:"#FF6A5A"}
+COLUMNS = [(round(8*math.cos(i*math.pi/3)), round(8*math.sin(i*math.pi/3))) for i in range(6)]
+
+
 def spiral():
     """A square helix, with level corner landings rather than diagonal jumps."""
     x, z, y = 1, 2, DECK
@@ -38,9 +45,12 @@ def spiral():
 class Island:
     def __init__(self, name, radius):
         self.name, self.r, self.blocks = name, radius, {}
+        self.gold = name in ("sealed_vault_tower", "gilded_sanctum")
 
     def put(self, x, y, z, block, **props):
         assert max(abs(x),abs(z)) <= self.r and y>=0
+        if self.gold:
+            block = {STONE: GOLD, BRICK: FRAME}.get(block, block)
         self.blocks[x,y,z] = (block,tuple(sorted(props.items())))
 
     def plinth(self, radius):
@@ -71,7 +81,7 @@ class Island:
             index = palette.setdefault(state,len(palette))
             entry = nb.Compound(pos=ints((x+self.r,y,z+self.r)),state=nb.Int(index))
             if state[0]==CHEST:
-                entry["nbt"]=nb.Compound(id=nb.String(CHEST), LootTable=nb.String(LOOT))
+                entry["nbt"]=nb.Compound(id=nb.String(CHEST), LootTable=nb.String("sincrown:chests/"+self.name))
             entries.append(entry)
         states=[]
         for name, props in palette:
@@ -89,7 +99,7 @@ class Island:
         tag.write(buf)
         dest.write_bytes(gzip.compress(buf.getvalue(),mtime=0))
         cells=validate(dest)
-        floor_plans(cells,self.r,layers,INK,PREVIEWS/(self.name+".png"))
+        floor_plans(cells,self.r,layers,TREASURY_INK if self.gold else INK,PREVIEWS/(self.name+".png"))
         self.worldgen()
 
     def worldgen(self):
@@ -100,14 +110,15 @@ class Island:
             "element_type":"minecraft:single_pool_element","location":n,"processors":{"processors":[]},
             "projection":"rigid"}}]})
         write_json(root/"structure"/(self.name+".json"),{"type":"minecraft:jigsaw",
-            "biomes":"sincrown:mirror_rift","step":"surface_structures","spawn_overrides":{},
+            "biomes":"sincrown:sunken_treasury" if self.gold else "sincrown:mirror_rift","step":"surface_structures","spawn_overrides":{},
             "terrain_adaptation":"none","start_pool":n,"size":1,"start_height":{"absolute":64},
             "max_distance_from_center":48,"use_expansion_hack":False})
-        tower=self.name=="mirror_watchtower"
+        tower=self.name in ("mirror_watchtower", "sealed_vault_tower")
         placement={"type":"minecraft:random_spread","spacing":7 if tower else 13,"separation":4 if tower else 8,
                    "salt":6245117 if tower else 882751}
+        if self.gold: placement["salt"] += 30179
         if tower:
-            placement["exclusion_zone"]={"other_set":"sincrown:mirror_sanctum","chunk_count":3}
+            placement["exclusion_zone"]={"other_set":"sincrown:gilded_sanctum" if self.gold else "sincrown:mirror_sanctum","chunk_count":3}
         write_json(root/"structure_set"/(self.name+".json"),{
             "structures":[{"structure":n,"weight":1}],"placement":placement})
 
@@ -216,6 +227,90 @@ def sanctum():
     s.export([(0,3),(4,4),(5,5),(6,9),(10,13),(14,19)])
 
 
+def sealed_tower():
+    t = Island("sealed_vault_tower", 9)
+    t.plinth(9)
+    put = t.put
+    for y in range(5, 29):
+        put(0,y,0,PIER)
+        h = (y-5)%6
+        for x,z in product(range(-6,7), repeat=2):
+            r = max(abs(x),abs(z))
+            if h == 5 and 3 <= r <= 6:
+                put(x,y,z,FRAME if r == 6 else GOLD)
+            if r != 6: continue
+            # Three high arches per face. Vault keystones carry a bright crystal.
+            a = min(abs(x),abs(z))
+            if a in (2,6): put(x,y,z,FRAME if h in (0,5) else PIER)
+            elif h == 4 and a in (1,3,5): put(x,y,z,FRAME)
+            elif h == 0 and (y > 5 or a > 1): put(x,y,z,GOLD)
+        if h == 5:
+            for dx,dz in ((1,0),(-1,0),(0,1),(0,-1)):
+                for u in range(-7,8):
+                    put(7*dx+u*dz,y,7*dz+u*dx,FRAME if u%2 else GOLD)
+                    if u in (-6,0,6): put(7*dx+u*dz,y+1,7*dz+u*dx,GEM)
+    for x,y,z,face in spiral():
+        if face:
+            put(x,y,z,STAIR,facing=face,half="bottom",shape="straight",waterlogged="false")
+            put(x,y-1,z,FRAME)
+        else: put(x,y,z,GOLD)
+    gap = {(x,z) for x,y,z,_ in spiral() if y>=25}
+    for x,z in product(range(-2,3),repeat=2):
+        if (x,z) not in gap: put(x,28,z,GOLD)
+    put(0,29,0,CHEST,facing="south",type="single",waterlogged="false")
+    # Open rooftop pavilion, with stepped eaves and a gilded crown.
+    for x,z in product(range(-6,7),repeat=2):
+        r = max(abs(x),abs(z))
+        if r == 6: put(x,29,z,WALL)
+        if abs(x)==abs(z)==4:
+            for y in range(29,35): put(x,y,z,PIER)
+        y = 34 + (6-r)//2
+        put(x,y,z,FRAME if r%2 == 0 else GOLD)
+        if r == 6 and abs(x)==abs(z): put(x,y+1,z,GEM)
+    for y in (38,39): put(0,y,0,PIER)
+    put(0,40,0,GEM)
+    t.export([(0,3),(4,4),(5,9),(10,15),(16,21),(22,24),(25,28),(29,33),(34,40)])
+
+
+def scales():
+    s = Island("gilded_sanctum", 15)
+    s.plinth(15)
+    put = s.put
+    put(0,5,0,SCALE)
+    for x,z in COLUMNS:
+        for dx,dz in product((-1,0,1), repeat=2):
+            if dx*dz: continue
+            put(x+dx,5,z+dz,FRAME)
+            put(x+dx,6,z+dz,GOLD)
+            put(x+dx,13,z+dz,GOLD)
+            if dx or dz: put(x+dx,14,z+dz,GEM)
+        for y in range(5,17): put(x,y,z,FRAME if y in (7,12,15) else PIER)
+        put(x,17,z,GEM)
+    # The gallery overhangs the running lane; two mirrored, two-wide flights reach it.
+    for x,z in product(range(-15,16), repeat=2):
+        d = math.hypot(x,z)
+        if 11.5 <= d <= 15.42:
+            put(x,10,z,FRAME if d < 12.5 or d > 14.4 else GOLD)
+            if d > 14.4 and min(abs(x),abs(z)) > 1:
+                put(x,11,z,WALL)
+                if abs(x)+abs(z)==21: put(x,12,z,GEM)
+    for sign in (-1,1):
+        for a in (12,13):
+            for k in range(6):
+                x,z,y = sign*a, sign*(k-5), 5+k
+                for air in range(1,4): s.blocks.pop((x,y+air,z),None)
+                put(x,y,z,STAIR,facing="south" if sign>0 else "north",half="bottom",shape="straight",waterlogged="false")
+                if k: put(x,y-1,z,FRAME)
+    for sx,sz in product((-1,1), repeat=2):
+        for a,b in ((6,12),(12,6)):
+            for y in range(5,10):
+                put(a*sx,y,b*sz,FRAME if y in (5,9) else PIER)
+            for d in (-1,1):
+                put((a+d)*sx,9,b*sz,GOLD)
+                put(a*sx,9,(b+d)*sz,GOLD)
+    s.export([(0,3),(4,4),(5,6),(7,8),(9,9),(10,10),(11,12),(13,14),(15,17)])
+
+
 def validate(path, registered=None):
     """Reject malformed templates before checking the traversable rooms."""
     def check(ok,why):
@@ -253,22 +348,35 @@ def validate(path, registered=None):
         check(0<=x<size[0] and 0<=y<size[1] and 0<=z<size[2],"bounds")
         state=tag["palette"][int(b["state"])]
         name=str(state["Name"])
-        if name==CHEST and path.stem=="mirror_watchtower": check(b["nbt"]["LootTable"]==LOOT,"wrong tower chest")
+        if name==CHEST: check(b["nbt"]["LootTable"]=="sincrown:chests/"+path.stem,"wrong tower chest")
         check((x,y,z) not in seen,"overlapping blocks")
         seen.add((x,y,z))
         if name!=AIR: cells[x-r,y,z-r]=name
-    if path.stem=="mirror_watchtower":
-        check(size==(19,43,19),"tower dimensions")
+    if path.stem in ("mirror_watchtower", "sealed_vault_tower"):
+        gold = path.stem == "sealed_vault_tower"
+        check(list(cells.values()).count(CHEST)==1, "chest count")
+        check(size==(19,41 if gold else 43,19),"tower dimensions")
         check(cells.get((0,29,0))==CHEST and (0,30,0) not in cells,"chest blocked")
         previous=(2,4,2)
         for x,y,z,face in spiral():
-            check(cells.get((x,y,z))==(STAIR if face else BRICK),f"stair missing {x,y,z}")
+            check(cells.get((x,y,z))==(STAIR if face else GOLD if gold else BRICK),f"stair missing {x,y,z}")
             check(all((x,y+i,z) not in cells for i in (1,2,3)),f"low ceiling {x,y,z}")
             px,py,pz=previous
             check(abs(px-x)+abs(pz-z)==1 and y-py==int(face is not None),"broken helix")
             previous=x,y,z
         check(all((1,y,z) not in cells for z in range(3,8) for y in (5,6)),"entrance blocked")
         check(all((x,28,2) in cells and (x,29,2) not in cells for x in range(3)),"top landing")
+    elif path.stem=="gilded_sanctum":
+        check(size==(31,26,31) and cells.get((0,5,0))==SCALE and list(cells.values()).count(SCALE)==1,"arena focus")
+        for x,z in COLUMNS:
+            check(cells[x,10,z]==PIER and all((x+i,6,z+j) in cells for i,j in ((1,0),(-1,0),(0,1),(0,-1))),"cover")
+        for sign in (-1,1):
+            for k in range(6):
+                x,z,y = sign*12,sign*(k-5),5+k
+                check(cells.get((x,y,z))==STAIR and all((x,y+i,z) not in cells for i in (1,2,3)),"gallery stairs")
+        floor={(x,z) for x,y,z in cells if y==4 and all((x,h,z) not in cells for h in (5,6,7))}
+        check(all((x,z) in floor for x,z in product(range(-11,12),repeat=2) if 9.5<=math.hypot(x,z)<=11.5),"blocked circuit")
+        connected(floor,check)
     elif path.stem=="mirror_sanctum":
         check(size==(35,26,35),"arena dimensions")
         check(cells.get((0,5,0))==ALTAR,"missing summoning focus")
@@ -276,16 +384,23 @@ def validate(path, registered=None):
             check(all((x+i,y,z+j) in cells for i,j,y in product(range(-1,2),range(-1,2),range(5,11))),"thin cover")
         floor={(x,z) for x,y,z in cells if y==4 and all((x,h,z) not in cells for h in (5,6,7))}
         check(all((0,i) in floor and (i,0) in floor for i in range(-17,18) if i),"blocked approach")
-        todo=[(0,1)]
-        while todo:
-            x,z=todo.pop()
-            if (x,z) in floor:
-                floor.remove((x,z))
-                todo.extend(((x+1,z),(x-1,z),(x,z+1),(x,z-1)))
-        check(not floor,"isolated arena floor")
+        connected(floor,check)
     return cells
+
+
+def connected(floor,check):
+    todo=[(0,1)]
+    while todo:
+        x,z=todo.pop()
+        if (x,z) in floor:
+            floor.remove((x,z))
+            todo.extend(((x+1,z),(x-1,z),(x,z+1),(x,z-1)))
+    check(not floor,"isolated arena floor")
+
 
 
 def build():
     tower()
     sanctum()
+    sealed_tower()
+    scales()

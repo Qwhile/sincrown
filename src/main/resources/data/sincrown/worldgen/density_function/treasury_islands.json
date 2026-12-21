@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:add",
+  "argument1": {
+    "type": "minecraft:noise",
+    "noise": "sincrown:treasury_vaults",
+    "xz_scale": 0.98,
+    "y_scale": 1.48
+  },
+  "argument2": {
+    "type": "minecraft:min",
+    "argument1": {
+      "type": "minecraft:y_clamped_gradient",
+      "from_y": 32,
+      "to_y": 56,
+      "from_value": -1.9,
+      "to_value": 0.12
+    },
+    "argument2": {
+      "type": "minecraft:y_clamped_gradient",
+      "from_y": 56,
+      "to_y": 66,
+      "from_value": 0.12,
+      "to_value": -0.96
+    }
+  }
+}

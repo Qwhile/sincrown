@@ -1,0 +1,11 @@
+{
+  "type": "sincrown:sunken_treasury",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "sincrown:sunken_treasury",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "sincrown:sunken_treasury"
+    }
+  }
+}

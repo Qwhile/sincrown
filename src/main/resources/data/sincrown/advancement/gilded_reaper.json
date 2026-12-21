@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:gilded_reaper"
+    },
+    "title": {
+      "translate": "advancement.sincrown.gilded_reaper.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.gilded_reaper.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_greed",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:gilded_reaper"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Gilded Envy",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:greed_coin",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Envy borrows 30% of funded Greed stats, 40% masked or 50% with Mimicry, capped at 6 each. No items change hands. Rivalry copies 30% from a teammate for 12s, capped at 5 each. They lose nothing and gain 4 gold shield and 6 Fever."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Pilfer or mimic a Greed skill. Foes stall for 2s. Recast slot 3 within 12s for 15 Heat, even on cooldown. With Rivalry and no foes, aim at an ally within 12 blocks. Taxmen give Plunder, then Vortex if masked. Wardens give Midas Touch."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Hit the same foe within 6s: 6 damage, 2 nuggets and an elite coin. Both gain 4 shield and 8 karma. Envy cools by 15; Greed gains 10 Fever. Hit again within 6s of a mark theft for a solo burst: 4 damage, 1 nugget, 2 shield and 4 karma. Cooldown: 3s per foe."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Greed mark: +1 Luck and 10% speed during Essence. Pilfer or shatter for a nugget every 4s and a coin at five stacks. Envy mark: stolen absorption also feeds gold shield. Plunder and bounties deal 15% extra damage and pay a nugget against healthier foes."
+    }
+  ]
+}

@@ -78,7 +78,7 @@ public final class SinAltarScreen extends Screen {
         centered(g, font, title, 114, 126, 68, GOLD);
         draw(g, "altar_panel", 230, 4, 166, 224);
         centered(g, font, Component.translatable(SinPath.get(selected).translationKey()), 313, 18, 119,
-                SinPath.get(selected).implemented() ? JADE : GOLD);
+                SinPath.get(selected).implemented() ? SinPath.get(selected).highlight() : GOLD);
         String[] sections = {"lore", "engine", "backlash"};
         for (int i = 0; i < sections.length; i++) {
             int sy = 40 + i * 44;

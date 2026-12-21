@@ -1,0 +1,43 @@
+{
+  "name": "The Golden Ledger",
+  "category": "sincrown:origin",
+  "icon": "sincrown:greed_coin",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "First Payment",
+      "text": "Wake the scales at the altar. Learn Greed Awakening with $(k:key.sincrown.tree). Melee pays gold and karma every four seconds.$(br2)Press $(k:key.sincrown.greed_vault) for your vault. Your pack, offhand and vault count toward wealth. Contents of boxes do not. Appraisal spends nothing. Vault items survive death."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Buying Power",
+      "text": "Earn points at 16, 48, 110, 220 and 380, then up to 30. A gold ingot is 12, diamond or coin 40, gold block 108.$(br2)Lower wealth pauses bonuses from the bottom up. Each row shows active, assigned and cap. Restore wealth to recover points, or reset for free."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Before the Bell",
+      "text": "Full Fever starts a six-second Gold Rush. Wealth bonuses rise 30% and more treasure drops. Cast a skill or use the reaper arc for a shield. Wait too long and lose your shield, take 3 piercing damage and slow for 3s.$(br2)Scrap Alchemy consumes junk. Auto starts off."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:gilded_reaper",
+      "text": "Melee charges the reaper. Use 20 charge to cut a golden arc."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:gilded_monocle",
+      "text": "Equip as a relic for 54 slots, 36 points and an eight-second rush. Remove it and the lower rows become withdrawal only."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_reaper",
+      "text": "Win a core in the $(l:sincrown:sovereign_duel)duel with Mammon$(). Smith it with a coin to restore 100 charge."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_greed",
+      "text": "Equip in a mark slot on any path for Fortune, Looting and bonus damage against elites. Every 18s, a hit grants gold, shield and five seconds of extra damage."
+    }
+  ]
+}

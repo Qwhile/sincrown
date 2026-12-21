@@ -1,0 +1,34 @@
+{
+  "name": "黄金魔君 · 玛门",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:greed_core",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "一 · 护食扣押$(br2)玛门举盾时，贪婪暂失四成估值，其他途径受黄金枷锁。不会丢财物。正面只吃三成常规伤害，绕背敲红锁！剥甲或点石成金每次击碎一半锁芯。锁破返还，击破者得盾，前三次还会掉金。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "二 · 贪刀六秒$(br2)生命降至 65% 时，他会回到场心。胸甲敞开 6 秒，伤害翻倍。集火打断，全队恢复生命并得盾，玛门倒地 5 秒，承伤再加五成。若打不破，合闸前务必退到 6 格外，否则会被击飞并给他补盾。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "三 · 狂暴清算$(br2)剩三成生命时，心脏只开 4.5 秒。三连锤收尾会垂头露怯 2 秒，此时承伤 1.6 倍。全队近身合计只偷一两刀，立即撤到 4.5 格外。第三刀或时间到仍有人在圈内，都会触发横斩。远程站在圈外继续输出。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "嫉妒可按 $(k:key.sincrown.slot_3) 复制五维贪婪点数和轮换技影，再按一次施放。掠夺之手、点石成金与聚宝漩涡各有用处，漩涡能截停算筹。没有漩涡就躲在六根柱子后面。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_greed",
+      "text": "有效参战者各得万金权柄和贪婪核心，死亡或掉线可补领。永久获赠四阶黄金王权，洗点保留；主修贪婪时按 $(k:key.sincrown.slot_4) 施放。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_reaper",
+      "text": "用贪婪核心与罪金币将衡金贪镰充至 100 金能。"
+    }
+  ]
+}

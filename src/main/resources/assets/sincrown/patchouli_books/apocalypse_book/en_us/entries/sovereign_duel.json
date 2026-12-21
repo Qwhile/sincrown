@@ -1,0 +1,34 @@
+{
+  "name": "Mammon’s Last Bargain",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:greed_core",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "I · Seizure$(br2)Greed loses 40% of appraised wealth temporarily. Others are shackled. No items are taken. Only 30% of normal damage gets through the front. Hit the red lock from behind. Armor Strip or Midas Touch breaks half the lock. Break it for a shield and up to three payouts."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "II · Six seconds$(br2)At 65% he returns to the center. Deal double damage for 6s. Break the heart to heal and shield the party, then deal 1.5× damage for 5s. Otherwise retreat beyond six blocks before the slam. Anyone caught gives him a shield."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "III · Reckoning$(br2)At 30%, the heart opens for 4.5s. He feigns weakness for 2s after a triple swing. Deal 1.6× damage, but share just one or two close hits. A third hit or anyone within 4.5 blocks at timeout triggers a sweep. Ranged attacks from outside are safe."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Envy: press $(k:key.sincrown.slot_3) to mirror all five attributes and take a skill. Press again to cast. Plunder Hand, Midas Touch and Hoard Vortex rotate. Stop a volley with Vortex or hide behind one of the six pillars."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_greed",
+      "text": "Each contributor earns a Mark of Greed and a Greed Core, even after death or logout. Rank IV and Golden Sovereignty survive a reset. On Greed, use $(k:key.sincrown.slot_4)."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_reaper",
+      "text": "Restore the Gilded Reaper to 100 charge with a Greed Core and a coin."
+    }
+  ]
+}

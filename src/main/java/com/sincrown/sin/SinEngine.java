@@ -4,6 +4,7 @@ import com.sincrown.data.SinData;
 import com.sincrown.data.SinSlots;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.envy.EnvyCombat;
+import com.sincrown.greed.GreedState;
 import com.sincrown.network.SinNetwork;
 import com.sincrown.skill.SkillActions;
 import com.sincrown.skill.SkillNode;
@@ -25,8 +26,11 @@ public final class SinEngine {
         var before = player.getData(SinData.PLAYER);
         var after = operation.apply(before);
         if (before.equals(after)) return false;
+        if (before.main().isPresent() && !before.main().equals(after.main())) EnvyCombat.clearPath(player);
         player.setData(SinData.PLAYER, after);
         if (!before.main().equals(after.main())) SinSlots.refresh(player);
+        if (!before.main().equals(after.main()) || !before.paths().get(SinType.GREED).unlocked()
+                .equals(after.paths().get(SinType.GREED).unlocked())) GreedState.refresh(player);
         SinNetwork.player(player);
         return true;
     }
@@ -51,7 +55,7 @@ public final class SinEngine {
     }
 
     public static boolean cast(ServerPlayer player, int slot) {
-        if (!ready(player) || slot < 1 || slot > SkillNode.MAX_SLOTS) return false;
+        if (!player.server.isSameThread() || !ready(player) || slot < 1 || slot > SkillNode.MAX_SLOTS) return false;
         var data = player.getData(SinData.PLAYER);
         var sin = data.main().orElse(null);
         if (sin == null || !SinPath.get(sin).implemented()) return false;
@@ -63,8 +67,10 @@ public final class SinEngine {
         if (!data.eligible(sin, node)) return false;
         if (sin == SinType.ENVY && id.equals("envy_phantom") && EnvyCombat.hasMirror(player))
             return path.canCast(node, slot, Long.MAX_VALUE) && EnvyCombat.swap(player);
+        if (sin == SinType.ENVY && slot == 3 && id.equals("pilfer_boon") && EnvyCombat.hasStolenGreed(player))
+            return path.canCast(node, slot, Long.MAX_VALUE) && EnvyCombat.castStolenGreed(player);
         if (!path.canCast(node, slot, now)) return false;
-        Runnable action = SkillActions.prepare(player, node.action());
+        Runnable action = SkillActions.prepare(player, sin, node.action());
         if (action == null) return false;
         // Commit before invoking effects so combat callbacks cannot bypass cooldown or lose rewards.
         if (!update(player, current -> current.update(sin, path.startCooldown(node, now)))) return false;

@@ -1,0 +1,54 @@
+{
+  "carvers": {},
+  "has_precipitation": false,
+  "temperature": 0.5,
+  "downfall": 0,
+  "effects": {
+    "fog_color": 3153962,
+    "sky_color": 3153962,
+    "water_color": 467995,
+    "water_fog_color": 267540,
+    "ambient_sound": "sincrown:treasury_ambient",
+    "additions_sound": {
+      "sound": "minecraft:block.amethyst_block.chime",
+      "tick_chance": 0.002
+    },
+    "particle": {
+      "probability": 0.002,
+      "options": {
+        "type": "minecraft:glow"
+      }
+    }
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "sincrown:gilded_crystals"
+    ]
+  ],
+  "spawn_costs": {},
+  "spawners": {
+    "monster": [
+      {
+        "type": "sincrown:gilded_taxman",
+        "minCount": 1,
+        "maxCount": 3,
+        "weight": 75
+      },
+      {
+        "type": "sincrown:vault_warden",
+        "minCount": 1,
+        "maxCount": 2,
+        "weight": 25
+      }
+    ]
+  }
+}

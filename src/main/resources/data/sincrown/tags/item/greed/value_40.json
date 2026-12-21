@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:diamond",
+    "minecraft:golden_apple",
+    "sincrown:greed_coin",
+    {
+      "id": "#c:gems/diamond",
+      "required": false
+    },
+    "sincrown:warden_ingot"
+  ]
+}

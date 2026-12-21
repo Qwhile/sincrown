@@ -1,0 +1,1302 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "gilded_blackstone_frame": "sincrown:block/gilded_blackstone_frame",
+    "gilded_crystal_cluster": "sincrown:block/gilded_crystal_cluster",
+    "particle": "sincrown:block/gilded_crystal_cluster"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        0,
+        2.5
+      ],
+      "to": [
+        14.0,
+        2,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_blackstone_frame",
+          "uv": [
+            1,
+            1,
+            13,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_blackstone_frame",
+          "uv": [
+            1,
+            1,
+            13,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_blackstone_frame",
+          "uv": [
+            1,
+            1,
+            12,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_blackstone_frame",
+          "uv": [
+            1,
+            1,
+            12,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_blackstone_frame",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#gilded_blackstone_frame",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        1,
+        5.5
+      ],
+      "to": [
+        10.5,
+        13,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            6,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            6,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            6,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            6,
+            13
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            6,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            6,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.0,
+        13,
+        6.0
+      ],
+      "to": [
+        10.0,
+        14,
+        10.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            5,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            5,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            5,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            5,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        14,
+        7.5
+      ],
+      "to": [
+        8.5,
+        16,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        1,
+        4.5
+      ],
+      "to": [
+        5.5,
+        7,
+        7.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.0,
+        7,
+        5.0
+      ],
+      "to": [
+        5.0,
+        8,
+        7.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        8,
+        5.5
+      ],
+      "to": [
+        4.5,
+        10,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        1,
+        8.5
+      ],
+      "to": [
+        13.5,
+        8,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11.0,
+        8,
+        9.0
+      ],
+      "to": [
+        13.0,
+        9,
+        11.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11.5,
+        9,
+        9.5
+      ],
+      "to": [
+        12.5,
+        11,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        1,
+        10.5
+      ],
+      "to": [
+        8.5,
+        5,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.0,
+        5,
+        11.0
+      ],
+      "to": [
+        8.0,
+        6,
+        13.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        6,
+        11.5
+      ],
+      "to": [
+        7.5,
+        8,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        8.5,
+        1,
+        2.5
+      ],
+      "to": [
+        11.5,
+        4,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.0,
+        4,
+        3.0
+      ],
+      "to": [
+        11.0,
+        5,
+        5.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.5,
+        5,
+        3.5
+      ],
+      "to": [
+        10.5,
+        7,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.0,
+        1,
+        9.0
+      ],
+      "to": [
+        5.0,
+        3,
+        11.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        3,
+        9.5
+      ],
+      "to": [
+        4.5,
+        4,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        4,
+        9.5
+      ],
+      "to": [
+        4.5,
+        6,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#gilded_crystal_cluster",
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    }
+  ]
+}

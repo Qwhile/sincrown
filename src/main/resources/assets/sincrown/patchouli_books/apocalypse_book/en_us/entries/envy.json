@@ -18,7 +18,17 @@
     {
       "type": "patchouli:text",
       "title": "Pilfer Boon",
-      "text": "Use $(k:key.sincrown.slot_3) to take a boon or forge attack and absorption. Strip Armour trades one armour for two absorption each second, up to five layers.$(br2)Misfortune passes a curse on hit or cast. Immunity yields essence instead."
+      "text": "Hits steal guard or essence every 4s. Press $(k:key.sincrown.slot_3) to take a foe's essence and one available boon.$(br2)Strip Armour trades 1 armour for 2 guard per second, up to five times. No armour or immunity to Misfortune grants essence."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eight Seconds",
+      "text": "Borrow 30% attack, 25% armour and toughness, and 10% max HP as absorption.$(br2)A tier I Sentinel has 7 attack, 12 armour, 4 toughness and 48 HP. Take 2.1 attack, 3 armour, 1 toughness and 5 absorption: two and a half gold hearts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One Reflection",
+      "text": "The HUD shows time, stats and remaining absorption. Gold hearts go first. Passive steals add guard while essence is active.$(br2)Foes lose only the largest share of each stat, even in co-op. Copy boss stats without weakening them."
     },
     {
       "type": "patchouli:text",

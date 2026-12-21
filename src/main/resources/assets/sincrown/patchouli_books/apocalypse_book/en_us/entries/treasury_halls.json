@@ -1,0 +1,18 @@
+{
+  "name": "Towers and Scales",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:vault_seal",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "text": "Look for crystal eaves and enter a ground arch. Climb the central spiral. Every Sealed Vault Tower holds exactly one Vault Seal worth 120 in its rooftop chest. Find three towers.",
+      "item": "sincrown:vault_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Six pillars and a double gallery surround the Gilded Sanctum. Circle behind the pillars to hide from volleys. Read the $(l:sincrown:treasury_ritual)offering rite$() before presenting the seals.",
+      "item": "sincrown:treasury_summon_altar"
+    }
+  ]
+}

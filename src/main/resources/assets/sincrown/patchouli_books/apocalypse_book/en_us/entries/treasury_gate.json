@@ -1,0 +1,18 @@
+{
+  "name": "The Golden Gate",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:treasury_key",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "text": "Frame a vertical opening two wide by three high. Ten blocks suffice without corners. Keep the opening free of fire, water and blocks.",
+      "recipe": "sincrown:gilded_blackstone_frame"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "Use the key on the frame and stand in the gold for a moment. Bring blocks to bridge the gaps. Note the landing platform: this return gate remembers its own origin separately from the Rift.",
+      "recipe": "sincrown:treasury_key"
+    }
+  ]
+}

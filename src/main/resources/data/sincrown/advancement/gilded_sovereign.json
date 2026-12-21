@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:greed_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.gilded_sovereign.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.gilded_sovereign.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "sincrown:three_seals",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

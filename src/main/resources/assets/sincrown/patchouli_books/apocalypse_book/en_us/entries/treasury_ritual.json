@@ -1,0 +1,18 @@
+{
+  "name": "The Three Seals",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:vault_seal",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Collect one seal from each of three $(l:sincrown:treasury_halls)Sealed Vault Towers$(). Give all three to one player. In the Sunken Treasury, clear the space above the Gilded Sanctum altar. Leave Peaceful difficulty. No other Mammon may be alive within 48 blocks."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:gilded_sovereign",
+      "scale": 0.62,
+      "text": "Hold at least three seals in one stack in either hand. Use the altar. A successful summon costs three seals outside Creative. Read the $(l:sincrown:sovereign_duel)duel guide$()."
+    }
+  ]
+}

@@ -1,1 +1,13 @@
-{"replace":false,"values":["#c:bosses","sincrown:mirror_sentinel","minecraft:warden","minecraft:elder_guardian","minecraft:ravager","minecraft:evoker","minecraft:piglin_brute"]}
+{
+  "replace": false,
+  "values": [
+    "#c:bosses",
+    "sincrown:mirror_sentinel",
+    "minecraft:warden",
+    "minecraft:elder_guardian",
+    "minecraft:ravager",
+    "minecraft:evoker",
+    "minecraft:piglin_brute",
+    "sincrown:vault_warden"
+  ]
+}

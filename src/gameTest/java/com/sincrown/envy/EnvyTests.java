@@ -9,8 +9,10 @@ import com.mojang.serialization.JsonOps;
 import com.sincrown.SinCrown;
 import com.sincrown.data.PathProgress;
 import com.sincrown.data.SinData;
+import com.sincrown.network.EnvyHudPayload;
 import com.sincrown.registry.ModBlocks;
 import com.sincrown.sin.SinEngine;
+import io.netty.buffer.Unpooled;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,6 +44,10 @@ public final class EnvyTests {
     private static final class Traveler extends FakePlayer {
         float burn;
         Traveler(GameTestHelper t, String name) { super(t.getLevel(), new GameProfile(UUID.randomUUID(), name)); }
+        @Override public boolean isInvulnerableTo(DamageSource source) {
+            // FakePlayer never ticks down the server's spawn protection. Allow one armour-bypassing probe.
+            return !source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD);
+        }
         @Override public boolean hurt(DamageSource src,float amount) {
             if (src.is(EnvyCombat.SHADOW) && src.getEntity()==null) burn += amount;
             return super.hurt(src,amount);
@@ -59,9 +65,138 @@ public final class EnvyTests {
         return p;
     }
 
+    @GameTest(template = "bastion/mobs/empty", batch = "envy_essence", timeoutTicks = 200)
+    public static void absorptionAndExpiry(GameTestHelper t) {
+        var level = t.getLevel();
+        var p = pilgrim(t, "SinEssence", "pilfer_boon");
+        var target = EntityType.HUSK.create(level);
+        target.setPos(p.position().add(0,0,2));
+        target.setNoAi(true);
+        target.setNoGravity(true);
+        target.setPersistenceRequired();
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);
+        target.setHealth(40);
+        target.getAttribute(Attributes.ARMOR).setBaseValue(12);
+        target.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(8);
+        target.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(10);
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300));
+        level.addNewPlayer(p);
+        level.addFreshEntity(target);
+        p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600));
+        t.assertTrue(SinEngine.cast(p,3) && !SinEngine.cast(p,3) && p.hasEffect(MobEffects.MOVEMENT_SPEED)
+                && p.getAbsorptionAmount()==8 && target.getMaxHealth()==36, "Z must steal stats alongside a boon");
+        p.hurt(p.damageSources().fellOutOfWorld(),2);
+        t.assertTrue(p.getHealth()==20 && p.getAbsorptionAmount()==6, "expected 20 red, 6 absorption; found "
+                +p.getHealth()+", "+p.getAbsorptionAmount()+", immunity="+p.invulnerableTime);
+        t.runAfterDelay(8, () -> {
+            var packet = of(p).lastHud;
+            var bytes = Unpooled.buffer();
+            try {
+                EnvyHudPayload.CODEC.encode(bytes,packet);
+                var synced = EnvyHudPayload.CODEC.decode(bytes).essence();
+                t.assertTrue(synced.attack()==3 && synced.armor()==3 && synced.toughness()==2 && synced.absorption()==2
+                        && synced.until()>EnvyCombat.now(p), "HUD does not show the actual remaining essence");
+            } finally { bytes.release(); }
+        });
+        t.runAfterDelay(164, () -> {
+            try {
+                t.assertTrue(p.getHealth()==20 && p.getMaxHealth()==20 && p.getAbsorptionAmount()==4
+                        && p.getArmorValue()==0 && p.getAttributeValue(Attributes.ATTACK_DAMAGE)==1
+                        && p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==0 && of(p).essence==null,
+                        "expiration removed unrelated absorption or left stats behind");
+                t.assertTrue(target.getMaxHealth()==40 && target.getArmorValue()==12 && target.getHealth()==36
+                        && target.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==8, "victim did not recover after 8s");
+            } finally {
+                level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
+                target.discard();
+            }
+            t.succeed();
+        });
+    }
+
     private static void strike(FakePlayer p, LivingEntity target, int amount) {
         target.invulnerableTime = 0;
         target.hurt(p.damageSources().playerAttack(p), amount);
+    }
+
+    @GameTest(template = "bastion/mobs/empty")
+    public static void sharedEssence(GameTestHelper t) {
+        var first = pilgrim(t, "FirstThief");
+        var second = pilgrim(t, "NextThief");
+        var guard = MirrorMob.SENTINEL.get().create(t.getLevel());
+        guard.setPos(first.position().add(2,0,0));
+        try {
+            CuriosApi.getCuriosInventory(second).orElseThrow().setEquippedCurio("sin_relic",0,new ItemStack(MASK.get()));
+            EnvyBenefits.drain(first,guard,false,true);
+            t.assertTrue(first.getArmorValue()==3 && first.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==1
+                    && Math.abs(first.getAttributeValue(Attributes.ATTACK_DAMAGE)-3.1)<.001
+                    && first.getAbsorptionAmount()==5 && first.getMaxHealth()==20, "wrong passive stat transfer");
+            t.assertTrue(guard.getArmorValue()==9 && guard.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==3
+                    && Math.abs(guard.getAttributeValue(Attributes.ATTACK_DAMAGE)-4.9)<.001
+                    && guard.getMaxHealth()==43 && guard.getHealth()==43, "mob did not lose the borrowed stats");
+            EnvyBenefits.pilfer(second,guard);
+            t.assertTrue(second.getArmorValue()==4 && second.getAbsorptionAmount()==7
+                    && Math.abs(second.getAttributeValue(Attributes.ATTACK_DAMAGE)-3.8)<.001
+                    && Math.abs(second.getAttributeValue(Attributes.ARMOR_TOUGHNESS)-1.4)<.001,
+                    "masked ally borrowed already-drained stats");
+            t.assertTrue(guard.getArmorValue()==8 && guard.getMaxHealth()==41 && first.getArmorValue()==3,
+                    "co-op drain stacked or erased the first thief's buff");
+            guard.setHealth(guard.getHealth()-6);
+            float after = guard.getHealth();
+            EnvyEssence.take(second,guard,EnvyEssence.Trigger.PILFER);
+            t.assertTrue(guard.getHealth()==after && second.getAbsorptionAmount()==7,
+                    "refreshing the same target healed it or stacked gold hearts");
+            EnvyBenefits.clear(second);
+            t.assertTrue(guard.getArmorValue()==9 && guard.getMaxHealth()==43 && guard.getHealth()==after+2,
+                    "stronger thief leaving did not restore the weaker drain");
+            EnvyBenefits.clear(first);
+            t.assertTrue(guard.getMaxHealth()==48 && guard.getArmorValue()==12
+                    && guard.getAttributeValue(Attributes.ATTACK_DAMAGE)==7
+                    && guard.getHealth()==after+7, "drain restored actual combat damage");
+        } finally { first.discard(); second.discard(); guard.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty")
+    public static void essenceRewards(GameTestHelper t) {
+        var p = pilgrim(t,"SinKarma","pilfer_boon","strip_armor");
+        var guard = MirrorMob.SENTINEL.get().create(t.getLevel());
+        guard.setPos(p.position().add(0,0,2));
+        try {
+            strike(p,guard,2);
+            t.assertTrue(guard.getArmorValue()==8 && p.getArmorValue()==3 && guard.getMaxHealth()==43,
+                    "passive strike did not combine essence and armour strip");
+            int before = p.getData(SinData.PLAYER).paths().get(ENVY).karma();
+            strike(p,guard,1000);
+            int reward = p.getData(SinData.PLAYER).paths().get(ENVY).karma() - before;
+            t.assertTrue(reward==99, "theft reduced the tier I Sentinel's full karma reward: "+reward);
+        } finally { p.discard(); guard.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty")
+    public static void bossEssence(GameTestHelper t) {
+        var p = pilgrim(t,"SinGuard","pilfer_boon");
+        var boss = MirrorMob.FACELESS.get().create(t.getLevel());
+        var mob = MirrorMob.SENTINEL.get().create(t.getLevel());
+        try {
+            boss.setPos(p.position().add(0,0,2));
+            mob.setPos(p.position().add(0,0,3));
+            EnvyBenefits.pilfer(p,mob);
+            EnvyBenefits.mimic(p,boss);
+            EnvyBenefits.pilfer(p,mob);
+            t.assertTrue(mob.getMaxHealth()==48 && mob.getArmorValue()==12 && boss.getMaxHealth()==260
+                    && boss.getArmorValue()==8 && boss.getAttributeValue(Attributes.ATTACK_DAMAGE)==7
+                    && boss.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==4, "boss debuff or stale mob drain");
+            t.assertTrue(of(p).ultimate==EnvyCombat.now(p)+240 && p.getArmorValue()==5
+                    && p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==2.4 && p.getAbsorptionAmount()==12
+                    && p.getMaxHealth()==20, "capped Mimicry was overwritten by an ordinary cast");
+            meter(p).danger = EnvyCombat.now(p);
+            EnvyBenefits.expire(p);
+            t.assertTrue(p.getAbsorptionAmount()==0 && p.getArmorValue()==0 && of(p).ultimate==0
+                    && of(p).essence==null && ((Traveler)p).burn==3, "backlash left borrowed boss stats");
+        } finally { p.discard(); boss.discard(); mob.discard(); }
+        t.succeed();
     }
 
     @GameTest(template = "bastion/mobs/empty")

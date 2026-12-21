@@ -1,10 +1,16 @@
 package com.sincrown.envy;
 
 import static com.sincrown.envy.EnvyCombat.*;
+import static com.sincrown.envy.EnvyEssence.Trigger.*;
 import static com.sincrown.envy.EnvyState.*;
 import static com.sincrown.registry.EnvyItems.*;
 
 import com.sincrown.SinCrown;
+import com.sincrown.greed.*;
+import com.sincrown.registry.GreedItems;
+import com.sincrown.sin.SinResonanceManager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinType;
@@ -14,53 +20,78 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 final class EnvyBenefits {
     // Use separate transient modifiers so expiration cannot erase a potion or another mod's modifiers.
-    private static void attribute(LivingEntity entity, Holder<Attribute> attr, String key, double amount) {
+    static void attribute(LivingEntity entity, Holder<Attribute> attr, String key, double amount) {
         var instance = entity.getAttribute(attr);
         if (instance == null) return;
         var id = SinCrown.id(key);
         if (amount == 0) instance.removeModifier(id);
-        else instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, attr == Attributes.ATTACK_SPEED
+        else if (instance.getModifier(id) == null || instance.getModifier(id).amount() != amount)
+            instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, attr == Attributes.ATTACK_SPEED || attr == Attributes.MOVEMENT_SPEED
                 ? AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL : AttributeModifier.Operation.ADD_VALUE));
+    }
+
+    static void updateGuard(ServerPlayer p, float delta) {
+        var s = of(p);
+        float total = s.shield + (s.essence == null ? 0 : s.essence.remaining);
+        float value = p.getAbsorptionAmount() + delta;
+        attribute(p, Attributes.MAX_ABSORPTION, "borrowed_guard", total);
+        p.setAbsorptionAmount(value);
+    }
+
+    static void grantEssenceGuard(ServerPlayer p, int amount) {
+        var s = of(p);
+        float overflow = Math.max(0, s.shield + amount - 12);
+        s.shield -= overflow;
+        updateGuard(p, amount - overflow);
     }
 
     static void shield(ServerPlayer p, float amount) {
         var s = of(p);
-        float previous = p.getAbsorptionAmount();
-        float extra = Math.min(amount, 12 - s.shield);
+        float reserve = s.essence == null ? 0 : s.essence.remaining;
+        float extra = Math.min(amount, 12 - reserve - s.shield);
         s.shield += extra;
-        attribute(p, Attributes.MAX_ABSORPTION, "borrowed_guard", s.shield);
-        p.setAbsorptionAmount(previous + extra);
+        updateGuard(p, extra);
         s.shieldUntil = now(p) + 160;
     }
 
-    static void forge(ServerPlayer p) {
-        of(p).essenceUntil = now(p) + 160;
-        boolean mask = equipped(p, MASK);
-        attribute(p, Attributes.ATTACK_DAMAGE, "forged_essence", mask ? 3 : 2);
-        shield(p, mask ? 4 : 3);
+    // Vanilla has already subtracted the absorbed damage. Attribute only our share to the two timers.
+    static void absorbed(ServerPlayer p, float spent) {
+        if (spent <= 0) return;
+        var s = of(p);
+        if (s.essence != null) {
+            float used = Math.min(s.essence.remaining, spent);
+            s.essence.remaining -= used;
+            spent -= used;
+        } else if (s.shield == 0) return;
+        s.shield = Math.max(0, s.shield - spent);
+        updateGuard(p, 0);
     }
 
     static void stolen(ServerPlayer p, LivingEntity victim, int heat, boolean dealtDamage) {
         if (knows(p, "envy_awakening")) {
             if (dealtDamage) SinEngine.karma(p, SinType.ENVY, equipped(p, MASK) ? 6 : 4, true);
-            var m = meter(p);
-            m.heat = Math.min(100, m.heat + heat);
-            if (m.heat == 100 && m.danger == 0) {
-                m.danger = now(p) + 100;
-                ModSounds.envy(p, ModSounds.WARN);
-                p.displayClientMessage(Component.translatable("envy.sincrown.warn"), true);
-            }
+            heat(p, heat);
         }
         EnvyFx.arc(victim, p);
         ModSounds.envy(p, ModSounds.STEAL);
+    }
+
+    static void heat(ServerPlayer p, int heat) {
+        var m = meter(p);
+        m.heat = Math.min(100, m.heat + heat);
+        if (m.heat == 100 && m.danger == 0) {
+            m.danger = now(p) + 100;
+            ModSounds.envy(p, ModSounds.WARN);
+            p.displayClientMessage(Component.translatable("envy.sincrown.warn"), true);
+        }
     }
 
     static void vent(ServerPlayer p, boolean full) {
@@ -73,21 +104,64 @@ final class EnvyBenefits {
         ModSounds.envy(p, ModSounds.BURST);
     }
 
+    static void gold(ServerPlayer p, LivingEntity victim, boolean full) {
+        if (!knows(p, "envy_awakening") || !GreedItems.equipped(p, GreedItems.MARK)) return;
+        if (of(p).nextGold <= now(p)) {
+            of(p).nextGold = now(p) + 80;
+            GreedCombat.drop(p, victim, new ItemStack(Items.GOLD_NUGGET));
+            SinResonanceManager.proc(p, SinType.GREED);
+        }
+        if (full) GreedCombat.drop(p, victim, new ItemStack(GreedItems.COIN.get()));
+    }
+
+    private static String skill(ServerPlayer p, LivingEntity source) {
+        if (source instanceof GreedEcho echo) return echo.echoSkill(equipped(p, MASK) && of(p).recentPlunder > now(p));
+        if (source instanceof ServerPlayer other) {
+            for (String id : List.of("plunder_hand", "midas_touch", "hoard_vortex"))
+                if (GreedState.knows(other, id)) return id;
+        }
+        return "";
+    }
+
+    private static void copy(ServerPlayer p, LivingEntity source) {
+        String id = skill(p, source);
+        if (id.isEmpty()) return;
+        of(p).stolenSkill = id;
+        of(p).stolenSkillUntil = now(p) + 240;
+        if (source instanceof ServerPlayer other && hostile(p, other)) {
+            SinEngine.update(other, d -> d.update(SinType.GREED, d.paths().get(SinType.GREED).delay(id, now(p) + 40)));
+        }
+    }
+
+    static Runnable borrow(ServerPlayer p, LivingEntity aim) {
+        if (!knows(p, "rivalry")) return null;
+        var s = of(p);
+        var source = aim instanceof ServerPlayer ally && p.isAlliedTo(ally) ? ally
+                : s.rival != null && s.copyUntil > now(p) ? p.serverLevel().getPlayerByUUID(s.rival) : null;
+        if (!(source instanceof ServerPlayer ally) || ally == p || !ally.isAlive() || ally.isSpectator()
+                || !p.isAlliedTo(ally) || p.distanceToSqr(ally) > 144 || skill(p, ally).isEmpty()) return null;
+        return () -> {
+            copy(p, ally);
+            EnvyFx.arc(ally, p);
+            ModSounds.envy(p, ModSounds.RIVAL);
+        };
+    }
+
     static void pilfer(ServerPlayer p, LivingEntity victim) {
-        boolean success = false;
+        EnvyEssence.take(p, victim, PILFER);
+        copy(p, victim);
+        gold(p, victim, false);
         for (var effect : List.copyOf(victim.getActiveEffects())) {
             if (!effect.getEffect().value().isBeneficial() || p.hasEffect(effect.getEffect())) continue;
             int cap = equipped(p, MASK) ? 320 : 240;
             int duration = effect.isInfiniteDuration() ? cap : Math.min(cap, effect.getDuration());
             var copy = new MobEffectInstance(effect.getEffect(), duration, effect.getAmplifier());
-            if (!p.canBeAffected(copy) || !victim.removeEffect(effect.getEffect())) continue;
+            if (!net.neoforged.neoforge.common.CommonHooks.canMobEffectBeApplied(p, copy, p) || !victim.removeEffect(effect.getEffect())) continue;
             if (p.addEffect(copy, p)) {
                 of(p).borrowed.add(copy);
-                success = true;
             } else victim.addEffect(effect);
             break;
         }
-        if (!success) forge(p);
         stolen(p, victim, 28, shadow(p, victim, equipped(p, MASK) ? 6 : 4));
     }
 
@@ -96,20 +170,25 @@ final class EnvyBenefits {
         if (taken > 0) {
             victim.setAbsorptionAmount(victim.getAbsorptionAmount() - taken);
             shield(p, taken);
-        } else if (authority) forge(p);
-        else shield(p, equipped(p, MASK) ? 2 : 1);
+            if (authority && GreedState.knows(p, "greed_awakening")) {
+                GreedState.shield(p, taken);
+                SinResonanceManager.proc(p, SinType.ENVY);
+            }
+        } else EnvyEssence.take(p, victim, PASSIVE);
         stolen(p, victim, authority ? 20 : 14, dealtDamage);
     }
 
     static void strip(ServerPlayer p, LivingEntity victim) {
+        if (victim instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
         var t = victim.getData(TARGET);
         if (t.stripped >= 5) return;
         if (victim.getArmorValue() > 0 && victim.getAttribute(Attributes.ARMOR) != null) {
             attribute(victim, Attributes.ARMOR, "envy_strip", -++t.stripped);
             shield(p, equipped(p, MASK) ? 3 : 2);
             t.stripUntil = now(p) + 160;
+            if (victim instanceof com.sincrown.treasury.VaultWarden guard) guard.checkArmor();
             if (victim instanceof FacelessMimic boss) boss.stripped();
-        } else forge(p);
+        } else EnvyEssence.take(p, victim, PASSIVE);
         stolen(p, victim, 18, true);
     }
 
@@ -121,7 +200,7 @@ final class EnvyBenefits {
             if (!p.removeEffect(effect.getEffect())) continue;
             s.nextTransfer = now(p) + 80;
             if (!victim.addEffect(new MobEffectInstance(effect), p)) {
-                forge(p);
+                EnvyEssence.take(p, victim, PASSIVE);
                 stolen(p, victim, 18, false);
             } else {
                 EnvyFx.arc(p, victim);
@@ -132,10 +211,8 @@ final class EnvyBenefits {
     }
 
     static void mimic(ServerPlayer p, LivingEntity victim) {
-        double attack = victim.getAttribute(Attributes.ATTACK_DAMAGE) == null ? 0 : victim.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        attribute(p, Attributes.ATTACK_DAMAGE, "mimic_attack", Math.clamp(attack * .45, 3, 12));
-        attribute(p, Attributes.ARMOR, "mimic_defense", Math.clamp(victim.getArmorValue() * .6, 4, 15));
-        of(p).ultimate = now(p) + 240;
+        EnvyEssence.take(p, victim, MIMICRY);
+        copy(p, victim);
         stolen(p, victim, 36, shadow(p, victim, 6));
         EnvyFx.ring(p, 3.5, .2, EnvyFx.RAGE, 36);
         ModSounds.envy(p, ModSounds.ULTIMATE);
@@ -147,11 +224,21 @@ final class EnvyBenefits {
         var s = of(p);
         s.copyUntil = of(ally).edgeUntil = now(p) + 240;
         s.nextCopy = now(p) + 360;
+        if (p.isAlliedTo(ally) && GreedState.knows(ally, "greed_awakening")) {
+            s.rival = ally.getUUID();
+            var points = GreedState.effective(ally);
+            for (var stat : GreedStat.values()) {
+                int i = stat.ordinal();
+                s.rivalryPoints[i] = Math.min(5, points[i] * .3);
+                stat.mirror(p, s.rivalryPoints[i], true);
+            }
+            GreedState.bolster(ally, 4, 6);
+        }
         var weapon = ally.getMainHandItem();
         double attack = weapon.getAttributeModifiers().modifiers().stream()
                 .filter(entry -> entry.attribute().equals(Attributes.ATTACK_DAMAGE) && entry.slot().test(EquipmentSlot.MAINHAND))
                 .mapToDouble(entry -> entry.modifier().amount()).sum();
-        int enchantments = weapon.getEnchantments().entrySet().stream()
+        int enchantments = weapon.getTagEnchantments().entrySet().stream()
                 .mapToInt(entry -> entry.getIntValue()).sum();
         attribute(p, Attributes.ATTACK_DAMAGE, "rivalry", Math.clamp(.35 * attack + .25 * enchantments, 1, 8));
         attribute(ally, Attributes.ATTACK_SPEED, "observed_edge", .15);
@@ -163,6 +250,7 @@ final class EnvyBenefits {
 
     static void targetTick(LivingEntity victim, long now) {
         var t = victim.getData(TARGET);
+        EnvyEssence.expire(victim, t, now);
         if (t.stripUntil != 0 && now >= t.stripUntil) {
             attribute(victim, Attributes.ARMOR, "envy_strip", 0);
             t.stripped = 0;
@@ -170,39 +258,42 @@ final class EnvyBenefits {
         }
         if (victim.tickCount % 20 == 0) {
             t.marks.values().removeIf(m -> now >= m.expires());
-            if (t.marks.isEmpty() && t.stripped == 0 && now - t.lastHit > 120) victim.removeData(TARGET);
+            if (t.marks.isEmpty() && t.loans.isEmpty() && t.stripped == 0 && now - t.lastHit > 120) victim.removeData(TARGET);
         }
     }
 
     private static void cleanup(ServerPlayer p, long time, boolean purge) {
         var s = of(p);
         if (s.shieldUntil != 0 && s.shieldUntil <= time) {
-            p.setAbsorptionAmount(Math.max(0, p.getAbsorptionAmount() - s.shield));
-            attribute(p, Attributes.MAX_ABSORPTION, "borrowed_guard", 0);
+            float remaining = s.shield;
             s.shield = s.shieldUntil = 0;
+            updateGuard(p, -remaining);
         }
-        if (s.essenceUntil != 0 && s.essenceUntil <= time) {
-            attribute(p, Attributes.ATTACK_DAMAGE, "forged_essence", 0);
-            s.essenceUntil = 0;
+        if (s.essence != null && s.essence.until <= time) EnvyEssence.release(p);
+        if (s.stolenSkillUntil <= time) {
+            s.stolenSkill = "";
+            s.stolenSkillUntil = 0;
         }
-        if (s.ultimate != 0 && s.ultimate <= time) {
-            attribute(p, Attributes.ATTACK_DAMAGE, "mimic_attack", 0);
-            attribute(p, Attributes.ARMOR, "mimic_defense", 0);
-            s.ultimate = 0;
-            s.echoes.clear();
-        }
+        if (s.essence != null && p.tickCount % 4 == 0) EnvyEssence.markBonus(p);
         if (s.copyUntil != 0 && s.copyUntil <= time) {
             attribute(p, Attributes.ATTACK_DAMAGE, "rivalry", 0);
             s.copyUntil = 0;
+            s.rival = null;
+            java.util.Arrays.fill(s.rivalryPoints, 0);
+            for (var stat : GreedStat.values()) stat.mirror(p, 0, true);
+            if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
         }
         s.borrowed.removeIf(effect -> p.getEffect(effect.getEffect()) != effect);
         if (purge) {
             for (var effect : s.borrowed) p.removeEffect(effect.getEffect());
             s.borrowed.clear();
+            s.recentPlunder = 0;
+            GreedCombat.cancelEcho(p);
         }
     }
 
     static void clear(ServerPlayer p) {
+        EnvyEssence.detach(p);
         cleanup(p, Long.MAX_VALUE, true);
         attribute(p, Attributes.ATTACK_SPEED, "observed_edge", 0);
         of(p).edgeUntil = 0;

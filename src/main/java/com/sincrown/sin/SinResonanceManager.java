@@ -3,6 +3,16 @@ package com.sincrown.sin;
 import com.sincrown.data.SinData;
 import com.sincrown.registry.ModSounds;
 import java.util.Optional;
+import java.util.Map;
+import com.sincrown.envy.EnvyCombat;
+import com.sincrown.greed.GreedCombat;
+import com.sincrown.greed.GreedState;
+import com.sincrown.registry.EnvyItems;
+import com.sincrown.registry.GreedItems;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,6 +34,49 @@ public final class SinResonanceManager {
     private static final Supplier<AttachmentType<Optional<Mark>>> MARK =
             SinData.TYPES.register("resonance", () -> AttachmentType.<Optional<Mark>>builder(Optional::empty).build());
 
+    private record Pair(SinType first, SinType second) {
+        static Pair of(SinType a, SinType b) { return a.compareTo(b) < 0 ? new Pair(a,b) : new Pair(b,a); }
+    }
+    @FunctionalInterface private interface Reaction {
+        void apply(ServerPlayer attacker, ServerPlayer partner, LivingEntity target);
+    }
+    private static final Map<Pair, Reaction> REACTIONS = Map.of(Pair.of(SinType.ENVY, SinType.GREED), SinResonanceManager::gilded);
+    private static final Supplier<AttachmentType<Long>> LOCK = SinData.TYPES.register("resonance_lock",
+            () -> AttachmentType.builder(() -> 0L).build());
+    private static final Supplier<AttachmentType<Optional<Mark>>> PROC = SinData.TYPES.register("resonance_proc",
+            () -> AttachmentType.<Optional<Mark>>builder(Optional::empty).build());
+
+    public static void proc(ServerPlayer p, SinType mark) {
+        p.setData(PROC, Optional.of(new Mark(p.getUUID(), mark, p.level().getGameTime() + WINDOW)));
+    }
+
+    // Reuse reflection's armor and immunity-frame bypass, but don't recursively trigger combat rewards.
+    public static final class GildedDamage extends DamageSource {
+        private GildedDamage(ServerPlayer p) { super(p.registryAccess().holderOrThrow(EnvyCombat.SHADOW), p); }
+    }
+
+    private static void gilded(ServerPlayer p, ServerPlayer partner, LivingEntity target) {
+        boolean solo = partner == null;
+        float damage = solo ? 4 : 6;
+        var source = new GildedDamage(p);
+        if (target instanceof EnderDragon dragon) dragon.hurt(dragon.head, source, damage);
+        else target.hurt(source, damage);
+        GreedCombat.drop(p, target, new ItemStack(Items.GOLD_NUGGET, solo ? 1 : 2));
+        if (!solo && GreedCombat.elite(target)) GreedCombat.drop(p, target, new ItemStack(GreedItems.COIN.get()));
+        grant(p, solo);
+        if (!solo) grant(partner, false);
+        GreedCombat.ring(target, 1.3, 22);
+        EnvyCombat.jadeRing(target);
+        ModSounds.envy(target, ModSounds.GILDED);
+    }
+
+    private static void grant(ServerPlayer p, boolean solo) {
+        var path = p.getData(SinData.PLAYER).main().orElseThrow();
+        SinEngine.karma(p, path, solo ? 4 : 8, true);
+        if (path == SinType.ENVY) EnvyCombat.resonate(p, solo);
+        else GreedState.bolster(p, solo ? 2 : 4, solo ? 5 : 10);
+    }
+
     private SinResonanceManager() {}
 
     public static void register() {
@@ -34,7 +87,7 @@ public final class SinResonanceManager {
     private static void onDefeat(LivingDeathEvent event) {
         if (event.getEntity() instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer player
                 && !player.isSpectator() && !player.isAlliedTo(event.getEntity())) {
-            player.getData(SinData.PLAYER).main().filter(sin -> sin != SinType.ENVY && SinPath.get(sin).implemented())
+            player.getData(SinData.PLAYER).main().filter(sin -> sin != SinType.ENVY && sin != SinType.GREED && SinPath.get(sin).implemented())
                     .ifPresent(sin -> SinEngine.karma(player, sin, 1, true));
         }
     }
@@ -54,8 +107,27 @@ public final class SinResonanceManager {
         if (sin == null || !SinPath.get(sin).implemented()) return false;
         var mark = target.getData(MARK).orElse(null);
         long now = level.getGameTime();
-        if (mark == null || now >= mark.expires() || !(level.getPlayerByUUID(mark.owner()) instanceof ServerPlayer owner)
-                || !owner.isAlive() || owner.isSpectator() || owner.distanceToSqr(target) > 64 * 64) {
+        ServerPlayer owner = mark != null && now <= mark.expires() && level.getPlayerByUUID(mark.owner()) instanceof ServerPlayer other
+                && other.isAlive() && !other.isSpectator() && other.distanceToSqr(target) <= 64 * 64
+                && other.getData(SinData.PLAYER).main().orElse(null) == mark.path() ? other : null;
+        if (GreedCombat.hostile(player, target) && target.isAlive()) {
+            Reaction reaction = owner == null || owner == player || owner.isAlliedTo(target) ? null : REACTIONS.get(Pair.of(sin, mark.path()));
+            ServerPlayer partner = owner;
+            if (reaction == null) {
+                var solo = player.getData(PROC).orElse(null);
+                if (solo != null && now <= solo.expires() && (solo.path() == SinType.GREED ? GreedItems.equipped(player, GreedItems.MARK)
+                        : EnvyItems.equipped(player, EnvyItems.MARK))) reaction = REACTIONS.get(Pair.of(sin, solo.path()));
+                partner = null;
+            }
+            if (reaction != null) {
+                if (target.getData(LOCK) > now) return false;
+                target.setData(LOCK, now + 60);
+                target.removeData(MARK);
+                reaction.apply(player, partner, target);
+                return true;
+            }
+        }
+        if (owner == null || owner == player) {
             target.setData(MARK, Optional.of(new Mark(player.getUUID(), sin, now + WINDOW)));
             return false;
         }

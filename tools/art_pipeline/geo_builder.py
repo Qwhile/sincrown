@@ -19,6 +19,11 @@ MATERIALS = {
     "lacquer": ("#06080F", "#090D15", "#0E1622", "#172233", "#29394A", "#51657A"),
     "jadeglass": ("#06181D", "#082832", "#0B453C", "#0F5C42", "#149A72", "#2AD69F"),
     "rime": ("#0F5C42", "#128865", "#22AC84", "#2AD69F", "#76F9C9", "#B8FFF0"),
+    "blackgold": ("#0E0B0A", "#191117", "#30202A", "#433038", "#58400A", "#B57522"),
+    "brass": ("#30202A", "#58400A", "#B57522", "#EDBF38", "#FFE17C", "#FFF6B0"),
+    "sunfire": ("#58400A", "#B57522", "#EDBF38", "#FFDF74", "#FFF6B0", "#FFF6B0"),
+    "wax": ("#0E0B0A", "#30202A", "#711B26", "#9B1D2C", "#D23932", "#FF6A5A"),
+    "ruby": ("#30202A", "#9B1D2C", "#C73437", "#FF6A5A", "#FF9781", "#FFF6B0"),
 }
 LIGHT = {"up": 1, "north": 0, "east": 0, "south": -1, "west": -1, "down": -2}
 
@@ -97,7 +102,7 @@ def _paint(atlas, glow, material, side, region, rng):
                 shade += (x * h + y * w < w * h) + ((2*x+y) % 5 == 0)
             elif material == "mirror":
                 shade += (2 if (x+y) % 7 in (1, 2) else 0) - (x == w//2 + y//3)
-            elif material == "cloth":
+            elif material in ("cloth", "wax"):
                 shade += (0, -1, -1, 0, 1)[x % 5] - (y > .6*h)
             else:
                 shade -= 1
@@ -107,7 +112,7 @@ def _paint(atlas, glow, material, side, region, rng):
                     shade += 1  # worn bevel
             index = max(0, min(5, shade))
             atlas.putpixel((u+x, v+y), colors[index])
-            if (material == "emerald" and index >= 4) or material == "rime" or (material == "amethyst" and index >= 4):
+            if (material in ("emerald", "amethyst") and index >= 4) or material in ("rime", "sunfire", "ruby"):
                 glow.putpixel((u+x, v+y), colors[index])
 
 
@@ -145,7 +150,7 @@ class GeoBuilder:
                                self.angles(_vector(rotation)), _vector(center if pivot is None else pivot)))
         return self
 
-    def export(self, assets: Path, seed=73, compact=False):
+    def export(self, assets: Path, seed=73, compact=False, shell_limit=2):
         if not self.cubes:
             raise ValueError("empty model")
         n = self.resolution
@@ -154,7 +159,7 @@ class GeoBuilder:
         bones = {k: dict(v) for k, v in self.bones.items()}
         # Bedrock inflate restores the exact exterior, centred on the same pivot.
         # Spend fewer atlas texels on deep, broad volumes, never on thin trim.
-        shells = [min(2, min(c.size)-1) if compact and max(c.size)>=4 else 0 for c in self.cubes]
+        shells = [min(shell_limit, min(c.size)-1) if compact and max(c.size)>=4 else 0 for c in self.cubes]
         sizes = [tuple(d-k for d in c.size) for c,k in zip(self.cubes,shells)]
         offsets = pack_uv(sizes, n, n)
         rng = random.Random(seed)

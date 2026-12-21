@@ -62,15 +62,23 @@ def badge(name):
         d.polygon([(10, 24), (15, 20), (21, 24)], MED)
         d.line((15, 15, 15, 19), FLASH)
     elif name == "greed":
-        d.line((15, 6, 15, 25), MED, 3)
-        d.line((14, 8, 14, 25), EDGE)
-        d.polygon([(6, 27), (15, 22), (25, 27)], MED, EDGE)
-        d.line([(4, 10), (15, 7), (27, 10)], EDGE, 2)
-        gem(d, 15, 6, 4, (LOW, EDGE, FLASH))
+        bronze, gold, hi = "#58400A", "#EDBF38", "#FFF6B0"
+        d.line((15, 6, 15, 25), bronze, 4)
+        d.line((14, 8, 14, 25), hi)
+        d.polygon([(6, 27), (15, 22), (25, 27)], bronze, gold)
+        d.line([(4, 10), (15, 7), (27, 10)], gold, 3)
+        d.line([(4, 9), (15, 6), (27, 9)], hi)
+        gem(d, 15, 6, 5, (bronze, gold, hi))
+        gem(d, 15, 6, 3, ("#591223", "#9B1D2C", "#FF7755"))
+        gem(d, 15, 24, 3, (bronze, gold, hi))
         for x in (6, 25):
-            d.line([(x-4, 18), (x, 10), (x+4, 18)], EDGE)
-            d.pieslice((x-5, 14, x+5, 22), 0, 180, MED)
-            d.line((x-5, 18, x+5, 18), FLASH)
+            d.line([(x-4, 18), (x, 10), (x+4, 18)], gold)
+            d.pieslice((x-5, 14, x+5, 22), 0, 180, bronze, gold)
+            d.line((x-5, 18, x+5, 18), hi)
+        glow = Image.new("RGBA", im.size, gold)
+        glow.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(2.2)).point(lambda a: a*.82))
+        glow.alpha_composite(outline(im))
+        return glow
     elif name == "lust":
         d.line([(16, 15), (14, 24), (16, 29)], MED, 2)
         for x, s in ((4, 1), (27, -1)):

@@ -1,0 +1,43 @@
+{
+  "name": "金秤的账簿",
+  "category": "sincrown:origin",
+  "icon": "sincrown:greed_coin",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "第一枚罪金币",
+      "text": "在祭坛选择金秤，按 $(k:key.sincrown.tree) 学习贪婪觉醒。每四秒近战震落金粒或罪金币，积攒业力。$(br2)按 $(k:key.sincrown.greed_vault) 打开黄金私库。随身背包、副手与私库一并计价，不消耗财物，不计算箱中物。私库物品死亡保留。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "财力加点",
+      "text": "身价达到 16、48、110、220、380 时依次获得前五点。金锭值 12，钻石与罪金币值 40，金块值 108。常规上限 30 点。$(br2)身价降低时，从最后一项开始暂停加成。数字依次为生效、已配和单项上限。补足财物会自动恢复，洗点免费。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "趁钟声未歇",
+      "text": "贪欲满槽后，暴富狂潮让财力加成提高三成，财物更易掉落。六秒内施放主动技或贪镰弧斩，平账换取金盾。超时则金盾碎裂，受 3 点穿甲伤害并缓慢三秒。$(br2)学会化废为金后可提炼背包杂物。提炼会消耗物品，自动模式默认关闭。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:gilded_reaper",
+      "text": "近战命中积蓄金能。右键以 20 金能扫出一道黄金弧斩。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:gilded_monocle",
+      "text": "戴入圣遗物槽，扩至 54 格、36 点，狂潮延长至八秒。摘下后下三排只取不存。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_reaper",
+      "text": "在$(l:sincrown:sovereign_duel)玛门之战$()中获得核心，与罪金币一起把贪镰充至 100 金能。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_greed",
+      "text": "放入副罪槽，任意途径均能获得时运、掠夺和对精英的额外伤害。每 18 秒命中可震出金屑，获得金盾与五秒增伤。"
+    }
+  ]
+}

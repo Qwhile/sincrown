@@ -24,7 +24,10 @@ final class MirrorRenderer<T extends MirrorMob> extends GeoEntityRenderer<T> {
     MirrorRenderer(EntityRendererProvider.Context context) {
         super(context, new GeoModel<T>() {
             private String id(T entity) { return entity.rigName(); }
+            // GeckoLib 4.9.6 still declares both single-argument methods abstract.
+            @SuppressWarnings("deprecation")
             @Override public ResourceLocation getModelResource(T e) { return SinCrown.id("geo/"+id(e)+".geo.json"); }
+            @SuppressWarnings("deprecation")
             @Override public ResourceLocation getTextureResource(T e) { return SinCrown.id("textures/entity/"+id(e)+".png"); }
             @Override public ResourceLocation getAnimationResource(T e) { return SinCrown.id("animations/"+id(e)+".animation.json"); }
         });

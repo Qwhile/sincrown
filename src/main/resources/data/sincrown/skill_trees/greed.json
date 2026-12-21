@@ -1,1 +1,16 @@
-{"nodes": []}
+{
+  "nodes": [
+    {"id":"greed_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/greed_awakening.png"},
+    {"id":"treasure_sense","branch":"trunk","x":0,"y":24,"prerequisites":["greed_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/treasure_sense.png"},
+    {"id":"plunder_hand","branch":"combat","x":-52,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/plunder_hand.png","slot":1,"action":"plunder_hand","cooldown":160},
+    {"id":"bountiful_reap","branch":"combat","x":-52,"y":72,"prerequisites":["plunder_hand"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/bountiful_reap.png"},
+    {"id":"walking_vault","branch":"combat","x":-52,"y":96,"prerequisites":["bountiful_reap"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/walking_vault.png"},
+    {"id":"midas_touch","branch":"explore","x":0,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/midas_touch.png","slot":2,"action":"midas_touch","cooldown":200},
+    {"id":"greedy_excavation","branch":"explore","x":0,"y":72,"prerequisites":["midas_touch"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/greedy_excavation.png"},
+    {"id":"secret_stash","branch":"explore","x":0,"y":96,"prerequisites":["greedy_excavation"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/secret_stash.png"},
+    {"id":"hoard_vortex","branch":"trade","x":52,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/hoard_vortex.png","slot":3,"action":"hoard_vortex","cooldown":240},
+    {"id":"scrap_alchemy","branch":"trade","x":52,"y":72,"prerequisites":["hoard_vortex"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/scrap_alchemy.png"},
+    {"id":"merchant_tycoon","branch":"trade","x":52,"y":96,"prerequisites":["scrap_alchemy"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/merchant_tycoon.png"},
+    {"id":"golden_sovereignty","branch":"trunk","x":0,"y":122,"prerequisites":["walking_vault","secret_stash","merchant_tycoon"],"karma":1100,"rank":4,"cost":1,"icon":"sincrown:textures/skill/golden_sovereignty.png","slot":4,"action":"golden_sovereignty","cooldown":1200}
+  ]
+}

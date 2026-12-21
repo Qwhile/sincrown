@@ -2,6 +2,7 @@ package com.sincrown.registry;
 
 import com.mojang.serialization.Codec;
 import com.sincrown.SinCrown;
+import com.sincrown.data.SinSlots;
 import com.sincrown.envy.EnvyCombat;
 import java.util.List;
 import java.util.function.Supplier;
@@ -17,7 +18,6 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 public final class EnvyItems {
@@ -38,7 +38,7 @@ public final class EnvyItems {
     }
 
     public static boolean equipped(ServerPlayer player, Supplier<Item> item) {
-        return CuriosApi.getCuriosInventory(player).map(inv -> inv.isEquipped(item.get())).orElse(false);
+        return SinSlots.equipped(player, item == MASK ? SinSlots.RELIC : SinSlots.MARK, item.get());
     }
 
     private static final class Relic extends Item implements ICurioItem {

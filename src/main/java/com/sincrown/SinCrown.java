@@ -5,6 +5,9 @@ import com.sincrown.envy.EnvyCombat;
 import com.sincrown.envy.FacelessMimic;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.registry.EnvyItems;
+import com.sincrown.registry.GreedItems;
+import com.sincrown.greed.GreedCombat;
+import com.sincrown.greed.GreedVaultMenu;
 import com.sincrown.altar.AltarRitual;
 import com.sincrown.registry.ModBlocks;
 import com.sincrown.registry.GuideBook;
@@ -14,6 +17,9 @@ import com.sincrown.network.SinNetwork;
 import com.sincrown.registry.ModCreativeTabs;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.rift.MirrorRift;
+import com.sincrown.treasury.SunkenTreasury;
+import com.sincrown.treasury.GildedSovereign;
+import com.sincrown.treasury.TreasuryMob;
 import com.sincrown.sin.SinResonanceManager;
 import com.sincrown.skill.SkillTrees;
 import net.minecraft.resources.ResourceLocation;
@@ -34,9 +40,14 @@ public final class SinCrown {
         AltarRitual.registerVisit();
         EnvyCombat.register();
         EnvyItems.register(modBus);
+        GreedItems.register(modBus);
+        GreedVaultMenu.MENUS.register(modBus);
+        GreedCombat.register();
         MirrorMob.register(modBus);
         ModBlocks.register(modBus);
         MirrorRift.register(modBus);
+        TreasuryMob.register(modBus);
+        SunkenTreasury.register(modBus);
         SinData.TYPES.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
@@ -47,7 +58,6 @@ public final class SinCrown {
         game.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 GuideBook.issue(player);
-                Milestones.refresh(player);
                 sync(event);
             }
         });
@@ -61,6 +71,8 @@ public final class SinCrown {
     private static void sync(PlayerEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             FacelessMimic.claim(player);
+            GildedSovereign.claim(player);
+            Milestones.refresh(player);
             SinNetwork.full(player);
         }
     }

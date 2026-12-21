@@ -1,6 +1,6 @@
 """Render spatial Vorbis cues and merge their event/subtitle registrations."""
 import io
-from math import tau
+from math import pi, tau
 import re
 import sys
 from pathlib import Path
@@ -149,6 +149,55 @@ def envy_cues():
     yield "resonance", reverb(chord+.22*glass(np.maximum(t-.23,0),1760),214,.76), "竞逐共鸣和弦", "Rivals resonate"
 
 
+def greed_cues():
+    """A stamped coin and a low vault bell recur through all eight cues."""
+    def strike(t, hz, start=0, decay=.18):
+        x = np.maximum(0, t-start)
+        return additive(x, hz, [(1, 1, decay), (2.43, .46, decay*.54), (3.9, .22, decay*.32),
+                                (5.21, .12, decay*.25)])
+
+    t = timeline(.54)
+    coins = sum(g*strike(t,f,at,.1) for at,f,g in [(0,1470,1),(.048,1980,.75),(.133,1648,.54),(.19,2100,.32)])
+    yield "coin", reverb(coins,401,.21), "罪金币叮当作响", "Sin coins clink"
+
+    t = timeline(.9)
+    paper = filtered_noise(t,1300,7900,402) * envelope(t,.027,.064) * (1+.55*np.sin(138*t))
+    blow = np.maximum(t-.14,0)
+    hammer = np.sin(tau*(68*blow-1.6*np.exp(-blow*90))) * envelope(blow,.002,.15)
+    yield "ledger", reverb(.8*paper + hammer + .57*strike(t,253,.14,.27),403,.46), \
+        "账簿翻动，金锤落下", "Ledger rustles, hammer falls"
+
+    t = timeline(1.05)
+    crack = filtered_noise(t,410,4600,404)*envelope(t,.002,.08)
+    shimmer = sum(strike(t,hz,.045*i,.19) for i,hz in enumerate((370,554,740,1109,1480,2218)))
+    yield "midas", reverb(crack+.42*shimmer,405), "点金震波穿过岩层", "Gilding ripples through stone"
+
+    t = timeline(3.75)
+    phase = tau*(1.4*t+.64*t*t)
+    wind = filtered_noise(t,160,2500,406) * (.65+.29*np.cos(phase))
+    storm = wind + .13*np.sin(tau*(100*t+18*t*t)+3*np.sin(phase))
+    storm += .16*sum(strike(t,740+80*i,.31*i,.23) for i in range(12))
+    yield "vortex", reverb(storm*np.sin(np.pi*t/3.75)**.55,407,.33), "聚宝漩涡呼啸", "Hoard vortex whistles"
+
+    t = timeline(1.38)
+    alarm = sum(strike(t,554 if i%2 else 415,at,.17) for i,at in enumerate((0,.29,.53,.73,.89)))
+    yield "fever", reverb(alarm,408,.4), "暴富狂潮：金钟急鸣", "Gold rush: bells quicken"
+
+    t = timeline(1.35)
+    chain = filtered_noise(t,520,7200,409)*envelope(t,.001,.12)
+    crash = np.sin(tau*(48*t-4*np.exp(-21*t))) * envelope(t,.004,.38)
+    yield "pressure", reverb(chain+crash+.54*strike(t,142,0,.31),410,.7), "黄金重压：金库崩落", "Crushing gold: vault buckles"
+
+    t = timeline(2.4)
+    chord = sum(strike(t,hz,.083*i,.67) for i,hz in enumerate((92.5,138.6,185,277.2,370,466.2,740)))
+    halo = np.sin(tau*554.36*t+.7*np.sin(t*21))*envelope(t,.39,.78)
+    yield "sovereignty", reverb(chord+.8*halo,411,1.08), "黄金王权展开", "Golden Sovereignty unfurls"
+
+    t = timeline(.48)
+    yield "allocate", reverb(strike(t,987.77,0,.08)+strike(t,1479.98,.058,.094),412,.19), \
+        "金秤落定，财力分配", "Scales settle, wealth assigned"
+
+
 def rift_cues():
     """A minor-sixth gate, particulate wind, breath formants and damped plate modes."""
     def metal(t,hz):
@@ -280,6 +329,78 @@ def boss_cues():
     yield "death", reverb(.52*lament+shards+vapor+crack(t,562,.85),563,2), "无面窃影：妒火熄灭", "Envy fades into silence"
 
 
+def treasury_cues():
+    # Different striking weights and modal ratios for the brass scale and the vault door.
+    brass = [(1,.62,.32),(2.12,.32,.19),(3.61,.16,.12),(5.22,.07,.08)]
+    iron = [(1,.73,.41),(1.48,.38,.29),(3.35,.26,.19),(7.13,.12,.12)]
+    t = timeline(1.6)
+    chord = additive(t,392,iron) + .35*filtered_noise(t,800,4800,235)*envelope(t,.005,.17)
+    for n,hz in enumerate((784,988,1175,1568)):
+        chord += .55*additive(np.maximum(0,t-.048*(n+1)),hz,brass)
+    yield 'resonance_envy_greed',reverb(chord,262,1.1),'劫富映影：金镜齐鸣','Gilded Envy rings out'
+    t = timeline(8)
+    air = filtered_noise(t,72,510,162)*.4 + .036*filtered_noise(t,420,3200,271)
+    air += .084*np.sin(tau*73.4*t+.9*np.sin(1.3*t))+.04*np.sin(tau*110*t)
+    for n,delay in enumerate((.8,1.3,2.1,3.8,5.1,5.4,6.4)):
+        air += .12*additive(np.maximum(0,t-delay),(440,659,587)[n%3],brass)
+    yield 'treasury_ambient',air*(.75+.23*np.cos(.85*t))*np.sin(pi*t/8)**.7,'圣库：远钟与金雨','Distant bells and golden rain'
+    for n,(name,zh,en,freq,notes,hiss) in enumerate((
+        ('gilded_taxman_idle','镀金税吏：拨动算筹','Taxman counts debts',526,[(0,1),(.15,1.28),(.29,.85)],.17),
+        ('gilded_taxman_cast','镀金税吏：征税','Taxman levies a toll',664,[(0,.75),(.17,1),(.35,1.5),(.49,2)],.54),
+        ('gilded_taxman_hurt','镀金税吏：受伤','Taxman rattles',354,[(0,1),(.054,.78)],.71),
+        ('gilded_taxman_death','镀金税吏：倒下','Taxman falls',413,[(0,1.4),(.13,1),(.36,.72),(.63,.42)],.41),
+        ('vault_warden_idle','金库重卫：锁链晃动','Vault Warden shifts chains',143,[(0,.85),(.36,1.22)],.27),
+        ('vault_warden_slam','金库重卫：重锤震库','Vault Warden slams its maul',74,[(0,1.52),(.34,1),(.43,.7)],1.23),
+        ('vault_warden_lock','金库重卫：锁芯震响','Vault Warden lock cracks',428,[(0,.52),(.06,1.23),(.14,2.7)],.8),
+        ('vault_warden_hurt','金库重卫：受伤','Vault Warden clangs',182,[(0,1),(.06,1.35)],.53),
+        ('vault_warden_death','金库重卫：沉重倒地','Vault Warden crumbles',116,[(0,1),(.18,1.45),(.41,.82),(.65,.53),(.82,.6)],1.03))):
+        t = timeline(notes[-1][0]+.92)
+        heavy = n>=4
+        noise = filtered_noise(t,120 if heavy else 800,3400 if heavy else 7900,389+n)
+        cue = np.zeros_like(t)
+        for delay,ratio in notes:
+            u = np.maximum(0,t-delay)
+            cue += additive(u,freq*ratio,iron if heavy else brass) + hiss*noise*envelope(u,.002,.079)
+            if heavy: cue += .63*np.sin(tau*(49+ratio*46*np.exp(-u*19))*u)*envelope(u,.003,.21)
+        yield name,reverb(cue,351+n,.88 if heavy else .52),zh,en
+
+
+def sovereign_cues():
+    # A double heartbeat under a rising, increasingly urgent escapement. Keep the final
+    # reverb inside six seconds so the slam and the interruption can both cut it cleanly.
+    t = timeline(6)
+    u = t/6
+    tick = (t*1.1 + .16*t*t) % 1
+    beat = envelope(tick, .016, .115) + .61*envelope(np.maximum(0,tick-.28), .02, .08)
+    pulse = beat * (np.sin(tau*64*t)+.4*np.sin(tau*91*t))
+    gears = filtered_noise(t,640,5400,613)*envelope(tick,.003,.047)
+    choir = sum(np.sin(tau*(f*t + 1.2*t**3) + .28*np.sin(30*t)) for f in (147,221,293))
+    heart = (.64+u)*pulse+.35*gears+.14*choir*u**1.6+additive(t,369,[(1,.51,.7),(1.51,.23,.9)])
+    yield 'heart_open', reverb(heart,614,.78)[:len(t)], '玛门：心脏加速，合闸将至', 'Mammon’s heart races toward lockup'
+
+    for i,(key,zh,en,notes,weight) in enumerate((
+        ('summon','金秤鸣响','takes the scales',[(0,73),(.25,110),(.55,147),(.86,220)],.9),
+        ('seize','锁链收紧','seizes wealth',[(0,318),(.1,245),(.21,183),(.3,92)],.45),
+        ('lock_break','锁芯崩裂','loses the lock',[(0,275),(.032,774),(.09,1371),(.22,1650)],.3),
+        ('snap_shut','胸甲合闸','snaps shut',[(0,76),(.053,112),(.107,52)],1.7),
+        ('counter','反手横斩','counters',[(0,215),(.08,176),(.14,110)],.72),
+        ('stagger','金心碎裂','staggers',[(0,781),(.13,562),(.25,371),(.51,82)],1),
+        ('death','黄金王座崩塌','falls',[(0,184),(.35,147),(.72,110),(1.17,73),(1.8,55)],1.35))):
+        t = timeline(notes[-1][0]+1.5)
+        noise = filtered_noise(t, 225, 6200, 741+i)
+        signal = np.zeros_like(t)
+        for delay,hz in notes:
+            x = np.maximum(0,t-delay)
+            signal += additive(x,hz,[(1,.74,.42),(1.49,.35,.28),(3.17,.16,.38),(5.43,.12,.12)])
+            signal += weight*np.sin(tau*(51*x-2*np.exp(-x*31)))*envelope(x,.004,.19)
+            signal += noise*envelope(x,.002,.061)*(.84 if i in (2,3) else .36)
+        if key == 'counter':
+            signal += filtered_noise(t,90,1650,759)*np.exp(-((t-.12)/.09)**2)*1.6
+        if key in ('summon','death'):
+            signal += .37*np.sin(tau*54*t+3*np.sin(14*t))*envelope(t,.18,1.1)
+        yield key,reverb(signal,761+i,1.4 if key=='death' else .73),'玛门：'+zh,'Mammon '+en
+
+
 def check_ogg(source):
     raw = source if isinstance(source, bytes) else Path(source).read_bytes()
     if not raw.startswith(b"OggS"):
@@ -348,10 +469,16 @@ def build(assets=ASSETS):
     publish(assets, "ui_click", ui_click(), "石键轻响", "Stone key clicks")
     for name, samples, zh, en in envy_cues():
         publish(assets, "envy_"+name, samples, zh, en)
+    for name, samples, zh, en in greed_cues():
+        publish(assets, "greed_"+name, samples, zh, en)
     for name, samples, zh, en in rift_cues():
+        publish(assets,name,samples,zh,en)
+    for name, samples, zh, en in treasury_cues():
         publish(assets,name,samples,zh,en)
     for name, samples, zh, en in boss_cues():
         publish(assets, "boss_"+name, samples, zh, en)
+    for name, samples, zh, en in sovereign_cues():
+        publish(assets, "greed_boss_"+name, samples, zh, en)
 
 
 if __name__ == "__main__":

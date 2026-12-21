@@ -1,0 +1,28 @@
+{
+  "name": "Taxes and Locks",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:warden_ingot",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "text": "Dodge half a second after the lantern rises. A hit grants 6 absorption and 3s of speed. Greed loses 80 appraisal for 3s, never items.",
+      "entity": "sincrown:gilded_taxman"
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "Frontal hits deal a quarter damage. Flank, strip armor below 10 or use Midas Touch to break the lock, drop two nuggets and deal 25% more damage for 3s.",
+      "entity": "sincrown:vault_warden"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "A ledger fragment is worth 36. Bind it to deepslate to build a bridge.",
+      "recipe": "sincrown:treasury_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "Warden ingots are worth 40 and reinforce Treasury bricks.",
+      "recipe": "sincrown:treasury_pillar"
+    }
+  ]
+}

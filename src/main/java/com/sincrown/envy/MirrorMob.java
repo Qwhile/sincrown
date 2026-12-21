@@ -1,5 +1,6 @@
 package com.sincrown.envy;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.sincrown.SinCrown;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -57,7 +58,7 @@ public abstract class MirrorMob extends PathfinderMob implements GeoEntity {
             event.put(STALKER.get(), RiftNative.attributes(false));
             event.put(SENTINEL.get(), RiftNative.attributes(true));
             event.put(FACELESS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 260)
-                    .add(Attributes.ARMOR, 8).add(Attributes.MAX_ABSORPTION, 64)
+                    .add(Attributes.ARMOR, 8).add(Attributes.ARMOR_TOUGHNESS, 4).add(Attributes.MAX_ABSORPTION, 64)
                     .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_DAMAGE, 7)
                     .add(Attributes.MOVEMENT_SPEED, .31).add(Attributes.FOLLOW_RANGE, 48).build());
             event.put(GLASS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 14)
@@ -70,6 +71,7 @@ public abstract class MirrorMob extends PathfinderMob implements GeoEntity {
             event.put(WISP.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 28).add(Attributes.ARMOR, 4)
                     .add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.MOVEMENT_SPEED, .29).build());
             event.put(BOSS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 160).add(Attributes.ARMOR, 10)
+                    .add(Attributes.ARMOR_TOUGHNESS, 4)
                     .add(Attributes.KNOCKBACK_RESISTANCE, .65).add(Attributes.ATTACK_DAMAGE, 8)
                     .add(Attributes.MOVEMENT_SPEED, .26).add(Attributes.FOLLOW_RANGE, 40).build());
         });
@@ -86,6 +88,6 @@ public abstract class MirrorMob extends PathfinderMob implements GeoEntity {
                 .triggerableAnim("slash", slash));
     }
     public String rigName() {
-        return getType().builtInRegistryHolder().key().location().getPath();
+        return BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath();
     }
 }

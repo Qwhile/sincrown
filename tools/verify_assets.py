@@ -136,7 +136,7 @@ def check_tree(path, tree, actions):
         parents = node["prerequisites"]
         require(isinstance(parents, list) and len(set(parents)) == len(parents), f"{key}: bad prerequisites")
         graph[key] = parents
-        if path.stem == "envy":
+        if path.stem in ("envy", "greed"):
             require(node["icon"] == f"sincrown:textures/skill/{key}.png", f"{key}: wrong icon")
     visited = set()
 
@@ -150,9 +150,15 @@ def check_tree(path, tree, actions):
     for key in graph:
         visit(key, set())
     if path.stem == "envy":
-        require(set(graph) == actions | {"envy_awakening", "peering_eye", "strip_armor", "misfortune",
-                                        "hatred", "catharsis", "rivalry", "last_reflection"},
+        # The action registry also contains other paths. Only Envy's four casts belong in this tree.
+        casts = {"chain_shatter": 1, "envy_phantom": 2, "pilfer_boon": 3, "omniscient_mimicry": 4}
+        require(set(graph) == set(casts) | {"envy_awakening", "peering_eye", "strip_armor", "misfortune",
+                                           "hatred", "catharsis", "rivalry", "last_reflection"},
                 "missing Envy implementation or mismatched skill ID")
+        for node in nodes:
+            key = node["id"]
+            require(node.get("slot", 0) == casts.get(key, 0) and (key not in casts or node.get("action") == key),
+                    f"{key}: wrong Envy action or slot")
 
 
 def check_jar(jar, resources):
@@ -336,14 +342,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     blocks, items, mobs = set(), set(), set()
     recipes = catalog(data/"recipe")
     def check_registry():
-        registration = "\n".join(source(f) for f in ("registry/ModBlocks", "registry/EnvyItems", "rift/MirrorRift"))
+        registration = "\n".join(source(f) for f in ("registry/ModBlocks", "registry/EnvyItems", "registry/GreedItems", "rift/MirrorRift", "treasury/SunkenTreasury"))
         blocks.update(re.findall(r'BLOCKS\.register(?:SimpleBlock)?\(\s*"(\w+)"', registration))
         items.update(re.findall(r'ITEMS\.register(?:SimpleItem)?\(\s*"(\w+)"', registration))
-        block_items = blocks - {"mirror_portal"}
+        block_items = blocks - {"mirror_portal", "treasury_portal"}
         items.update(block_items)
-        types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob")))
+        types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob") + source("treasury/TreasuryMob")))
         mobs.update(types.values())
-        require(len(blocks) == 8 and len(items) == 18 and len(mobs) == 8, "v0.1 registry coverage changed")
+        require(len(blocks) == 14 and len(items) == 34 and len(mobs) == 11, "v0.2 registry coverage changed")
         require(set(catalog(assets/"blockstates")) == set(catalog(assets/"models/block")) == blocks,
                 "blockstates or block models differ from registered blocks")
         require(set(catalog(assets/"models/item")) == items | {"apocalypse_book"},
@@ -351,7 +357,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         for block in sorted(blocks):
             require(f"block.sincrown.{block}" in en, f"untranslated block {block}")
             variants = parsed[assets/"blockstates"/(block+".json")]["variants"]
-            axes = {"mirror_pillar": "xyz", "mirror_portal": "xz"}.get(block)
+            axes = {"mirror_pillar": "xyz", "mirror_portal": "xz", "treasury_pillar":"xyz", "treasury_portal":"xz"}.get(block)
             require(set(variants) == ({f"axis={x}" for x in axes} if axes else {""}) and
                     all(v["model"] == "sincrown:block/"+block for v in variants.values()), f"{block}: invalid variants")
             model = parsed[assets/"models/block"/(block+".json")]
@@ -373,7 +379,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         client = source("client/SinCrownClient")
         for field, mob in types.items():
             require(f"entity.sincrown.{mob}" in en, f"untranslated entity {mob}")
-            require(f"registerEntityRenderer(MirrorMob.{field}.get()," in client, f"missing renderer {mob}")
+            owner = "TreasuryMob" if mob in ("gilded_taxman", "vault_warden", "gilded_sovereign") else "MirrorMob"
+            require(f"registerEntityRenderer({owner}.{field}.get()," in client, f"missing renderer {mob}")
             rig = "shadow_mirror" if mob == "hostile_echo" else mob
             need(assets/"geo"/(rig+".geo.json"), mob)
         require('return "shadow_mirror"' in source("envy/HostileEcho"), "echo rig changed")
@@ -396,7 +403,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             categories = catalog(root/"categories")
             entries = catalog(root/"entries")
             used, layout = set(), {}
-            require(set(categories) == {"origin", "overload", "rift", "sanctum"} and len(entries) >= 10
+            require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury"} and len(entries) >= 17
+                    and {"treasury_ritual","sovereign_duel"} <= entries.keys()
                     and {local(e["category"]) for e in entries.values()} == set(categories),
                     f"{locale}: missing chapter, entry or category")
             for path, record in catalog(root).items():
@@ -441,7 +449,9 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                             require(key in recipes and recipes[key]["type"].startswith(
                                 "minecraft:"+kind.split(":")[1]+"_"), f"{entry}: wrong or missing recipe {page[tag]}")
                             used.add(key)
-                    chapter["pages"].append({k:v for k,v in page.items() if k not in ("name", "title", "text")})
+                    layout_page = {k:v for k,v in page.items() if k not in ("name", "title", "text")}
+                    layout_page["references"] = sorted(re.findall(r"\$\(([lk]:[^)]+)\)", page.get("text","")))
+                    chapter["pages"].append(layout_page)
             require(used == set(recipes), f"{locale}: missing recipes {set(recipes) - used}")
             require(original is None or original == layout, f"{locale}: book layouts or IDs differ")
             original = layout
@@ -449,6 +459,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         require(set(catalog(data/"skill_trees")) == {"gluttony", "sloth", "greed", "lust", "envy", "wrath", "pride"},
                 "missing or unexpected skill path")
         actions = set(re.findall(r'"(\w+)"', source("skill/SkillActions")))
+        require(actions == {n["action"] for tree in catalog(data/"skill_trees").values()
+                            for n in tree["nodes"] if n.get("slot")}, "registered actions differ from skill trees")
         for path in (data/"skill_trees").glob("*.json"):
             check(path, check_tree, path, parsed[path], actions)
             seal = assets/"textures/gui/seal"/f"{path.stem}.png"
@@ -465,8 +477,16 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
 
     def check_advancements():
         milestones = catalog(data/"advancement")
+        greed = {
+            "awaken_greed": ("root","greed_coin","impossible"),
+            "enter_treasury": ("awaken_greed","treasury_key","changed_dimension"),
+            "three_seals": ("enter_treasury","vault_seal","inventory_changed"),
+            "gilded_reaper": ("awaken_greed","gilded_reaper","recipe_crafted"),
+            "gilded_monocle": ("awaken_greed","gilded_monocle","recipe_crafted"),
+            "gilded_sovereign": ("three_seals","greed_core","impossible"),
+        }
         require(set(milestones) == {"root", "awaken", "enter_rift", "three_cores", "shardblade", "mask",
-                                    "faceless_mimic"}, "missing or unknown milestone")
+                                    "faceless_mimic"} | set(greed), "missing or unknown milestone")
         for key, record in milestones.items():
             current, seen = key, set()
             while current != "root":
@@ -478,6 +498,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             for field in ("title", "description"):
                 require(ui[field]["translate"] in en, f"{key}: missing {field} translation")
             criteria = record["criteria"]
+            if key in greed:
+                parent, icon, trigger = greed[key]
+                require(record["parent"]=="sincrown:"+parent and ui["icon"]["id"]=="sincrown:"+icon
+                        and set(criteria)=={"achieved"} and criteria["achieved"]["trigger"]=="minecraft:"+trigger,
+                        key+": incorrect parent, icon or trigger")
+                for field in ("title", "description"):
+                    text = f"advancement.sincrown.{key}.{field}"
+                    require(ui[field]["translate"]==text and text in en and text in zh, key+": missing bilingual text")
             require(criteria and ("requirements" not in record or
                     {v for group in record["requirements"] for v in group} == set(criteria)), f"{key}: invalid criteria")
             for name, criterion in criteria.items():
@@ -486,10 +514,12 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                     recipe = recipes[local(criterion["conditions"]["recipe_id"])]
                     require(recipe["result"]["id"] == ui["icon"]["id"], f"{key}: mismatched craft target")
                 elif trigger == "minecraft:changed_dimension":
-                    require(criterion["conditions"]["to"] == "sincrown:mirror_rift", "wrong destination")
+                    target = {"enter_rift":"mirror_rift", "enter_treasury":"sunken_treasury"}[key]
+                    require(criterion["conditions"]["to"] == "sincrown:"+target, "wrong destination")
                 elif trigger == "minecraft:inventory_changed":
                     item, = criterion["conditions"]["items"]
-                    require((key == "three_cores" and item["items"] == "sincrown:shattered_mirror_core"
+                    require((key == "three_seals" and item["items"] == "sincrown:vault_seal" and item["count"] == {"min":3})
+                             or (key == "three_cores" and item["items"] == "sincrown:shattered_mirror_core"
                              and item["count"] == {"min":3}) or (key == "root" and item["items"] == "patchouli:guide_book"
                              and item["components"] == {"patchouli:book":"sincrown:apocalypse_book"}), f"{key}: wrong item")
                 else:
@@ -499,7 +529,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 "invalid advancement root")
 
     def check_survival():
-        drops = blocks - {"mirror_portal", "mirror_summon_altar"}
+        drops = blocks - {"mirror_portal", "mirror_summon_altar", "treasury_portal", "treasury_summon_altar"}
         pickaxe = parsed[resources/"data/minecraft/tags/block/mineable/pickaxe.json"]["values"]
         for block in drops:
             loot = parsed[data/"loot_table/blocks"/(block+".json")]
@@ -515,7 +545,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         require(recipes["charge_shardblade"]["result"]["components"]["sincrown:mirror_energy"] == 100,
                 "broken blade recharge")
         materials = {"book", "charcoal", "cobbled_deepslate", "gold_ingot", "amethyst_shard",
-                     "iron_ingot", "iron_sword", "diamond_sword", "obsidian"}
+                     "iron_ingot", "iron_sword", "diamond_sword", "obsidian", "diamond", "gold_block"}
         accessible = {"minecraft:"+item for item in materials}
         inputs = {}
         for name, spec in recipes.items():
@@ -548,16 +578,70 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         # Neither the altar nor the gate can rely on anything behind the gate.
         reachable()
         require({"sincrown:sin_altar", "sincrown:ritual_pedestal", "patchouli:guide_book",
-                 "sincrown:mirror_stone", "sincrown:mirror_rift_key"} <= accessible, "circular opening progression")
-        for table in ("entities/hollow_stalker", "entities/mirror_sentinel", "chests/mirror_watchtower"):
+                 "sincrown:mirror_stone", "sincrown:mirror_rift_key",
+                 "sincrown:gilded_blackstone_frame", "sincrown:treasury_key"} <= accessible, "circular opening progression")
+        # Awakening pays coins before the player enters any dimension.
+        accessible.add("sincrown:greed_coin")
+        reachable()
+        require({"sincrown:gilded_reaper", "sincrown:gilded_monocle"} <= accessible,
+                "Greed crafting requires a boss or a circular ingredient")
+        charge = recipes["charge_reaper"]
+        require(charge["result"]["components"]["sincrown:greed_energy"] == 100
+                and charge["base"]["item"] == charge["result"]["id"] == "sincrown:gilded_reaper"
+                and charge["template"]["item"] == "sincrown:greed_core", "invalid reaper recharge")
+        for name in ("gilded_blackstone_frame", "treasury_key"):
+            require(all(group and all(item.startswith("minecraft:") for item in group) for group in inputs[name]),
+                    "gate must use only overworld materials: "+name)
+        accessible.add("sincrown:gilded_crystal_cluster")
+        for table in ("entities/hollow_stalker", "entities/mirror_sentinel", "chests/mirror_watchtower",
+                      "entities/gilded_taxman", "entities/vault_warden", "chests/sealed_vault_tower"):
             accessible.update(s for s in strings(parsed[data/"loot_table"/(table+".json")]) if s.startswith("sincrown:"))
         pending = reachable()
-        require(pending == {"charge_shardblade"}, f"unreachable pre-boss recipes: {pending}")
+        require(pending == {"charge_shardblade", "charge_reaper"}, f"unreachable pre-boss recipes: {pending}")
+        accessible.update(("sincrown:greed_core", "sincrown:mark_of_greed"))
         accessible.update(("sincrown:envy_core", "sincrown:mark_of_envy", "sincrown:rift_shard",
                            "sincrown:fractured_emerald_crystal"))
         require(not reachable(), "unreachable post-boss recipes")
-        required = {"sincrown:"+i for i in items if not i.endswith("_spawn_egg") and i != "mirror_summon_altar"}
+        required = {"sincrown:"+i for i in items if not i.endswith("_spawn_egg") and i not in ("mirror_summon_altar", "treasury_summon_altar")}
         require(required <= accessible, f"unobtainable items: {required-accessible}")
+
+    def check_greed():
+        nodes = parsed[data/"skill_trees/greed.json"]["nodes"]
+        keys = ("greed_awakening treasure_sense plunder_hand bountiful_reap walking_vault midas_touch "
+                "greedy_excavation secret_stash hoard_vortex scrap_alchemy merchant_tycoon golden_sovereignty").split()
+        require(len(nodes) == 12 and {n["id"] for n in nodes} == set(keys), "incorrect Greed roster")
+        for node in nodes:
+            if node.get("slot"):
+                require(node["id"] == node["action"], "Greed action/skill mismatch")
+        for key in "might life guard haste mining".split():
+            require(f"vault.sincrown.{key}" in en and f"vault.sincrown.{key}_value" in en, f"missing vault stat {key}")
+        for key in "rush crown vault_target limited spend".split():
+            require(f"hud.sincrown.{key}" in en, f"missing Greed HUD label {key}")
+        require({n["slot"]: (n["action"], n["cooldown"]) for n in nodes if n.get("slot")} ==
+                {1: (keys[2],160), 2: (keys[5],200), 3: (keys[8],240), 4: (keys[11],1200)}, "Greed active slots")
+        seen = set()
+        for key in [*keys, "greed_coin", "greed_core", "gilded_reaper", "gilded_monocle", "mark_of_greed"]:
+            size = 16 if key in keys or key in ("greed_coin", "greed_core") else 32
+            if size == 32:
+                require(f"item.sincrown.{key}.hint" in en, f"missing hint: {key}")
+            with Image.open(assets/"textures"/("skill" if key in keys else "item")/(key+".png")) as im:
+                require(im.mode == "RGBA" and im.size == (size, size), f"Greed sprite size/format: {key}")
+                a = np.array(im)
+                require(set(np.unique(a[:,:,3])) == {0,255} and not np.any(a[a[:,:,3]==0,:3]),
+                        f"bad Greed alpha: {key}")
+                require(a.tobytes() not in seen, f"duplicate Greed sprite: {key}")
+                seen.add(a.tobytes())
+        require(parsed[assets/"models/item/gilded_reaper.json"]["parent"] == "minecraft:item/handheld", "reaper pose")
+        for slot, item in (("sin_relic", "gilded_monocle"), ("sin_mark", "mark_of_greed")):
+            require("sincrown:"+item in parsed[resources/"data/curios/tags/item"/(slot+".json")]["values"],
+                    f"{item}: missing Curios tag")
+        for cue in "coin ledger midas vortex fever pressure sovereignty allocate".split():
+            require("greed_"+cue in events, f"missing Greed sound: {cue}")
+            need(assets/"sounds"/f"greed_{cue}.ogg", cue)
+        for key, size in {"vault":(320,228), "closed":(162,54), "fever":(100,4), "fever_frame":(116,10),
+                          "learned":(34,34), "title":(110,16), "karma":(120,14), "button":(70,18), "step":(20,16)}.items():
+            with Image.open(assets/"textures/gui"/f"greed_{key}.png") as im:
+                require(im.size == size and im.getbbox(), f"bad Greed panel: {key}")
 
     def check_envy():
         data = resources / "data" / namespace
@@ -656,6 +740,67 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             recipe=parsed[data/"recipe"/(n+".json")]
             require(all(i["item"].startswith("minecraft:") for i in recipe["key"].values()),"circular recipe "+n)
 
+    def check_treasury():
+        world = data/"worldgen"
+        key = "sincrown:sunken_treasury"
+        dimension = parsed[data/"dimension/sunken_treasury.json"]
+        generator = dimension["generator"]
+        require(key == dimension["type"] == generator["settings"] == generator["biome_source"]["biome"] ==
+                parsed[data/"dimension_type/sunken_treasury.json"]["effects"], "dimension wiring")
+        biome = parsed[world/"biome/sunken_treasury.json"]
+        require(biome["effects"]["ambient_sound"] == "sincrown:treasury_ambient", "ambient loop")
+        require("sincrown:gilded_crystals" in strings(biome["features"]) and
+                parsed[world/"placed_feature/gilded_crystals.json"]["feature"] == "sincrown:gilded_crystals" and
+                "sincrown:gilded_crystal_cluster" in strings(parsed[world/"configured_feature/gilded_crystals.json"]), "crystal placement")
+        settings = parsed[world/"noise_settings/sunken_treasury.json"]
+        require("sincrown:treasury_bricks" in strings(settings["surface_rule"]) and
+                "sincrown:treasury_islands" in strings(settings["noise_router"]["final_density"]) and
+                "sincrown:treasury_vaults" in strings(parsed[world/"density_function/treasury_islands.json"]), "island density")
+        need(world/"noise/treasury_vaults.json", key)
+        with Image.open(assets/"textures/environment/treasury_sky.png") as im:
+            sky = np.asarray(im)
+            require(im.size==(1024,512) and np.array_equal(sky[:,0],sky[:,-1]) and
+                    np.all(sky[256]==list(biome["effects"]["fog_color"].to_bytes(3,"big"))), "sky seam or horizon")
+        for name in ("sealed_vault_tower", "gilded_sanctum"):
+            need(data/"structure"/(name+".nbt"), name)
+            start = parsed[world/"structure"/(name+".json")]
+            spread = parsed[world/"structure_set"/(name+".json")]
+            element = parsed[world/"template_pool"/(name+".json")]["elements"][0]["element"]
+            require("sincrown:"+name == start["start_pool"] == element["location"] == spread["structures"][0]["structure"]
+                    and element["projection"]=="rigid" and start["biomes"]==key and start["size"]>0, "jigsaw: "+name)
+            if name == "sealed_vault_tower":
+                zone = spread["placement"]["exclusion_zone"]
+                require(zone["other_set"]=="sincrown:gilded_sanctum" and zone["chunk_count"]>0,"tower exclusion")
+        table = parsed[data/"loot_table/chests/sealed_vault_tower.json"]
+        require(not table.get("functions") and table["pools"][0]=={"rolls":1,"entries":[{"type":"minecraft:item","name":"sincrown:vault_seal"}]}
+                and "sincrown:vault_seal" not in strings(table["pools"][1:]) and
+                {"minecraft:gold_ingot","minecraft:emerald","sincrown:greed_coin"} <= set(strings(table["pools"][1])), "seal or supply pool")
+        require(parsed[assets/"models/block/treasury_portal.json"]["render_type"]=="minecraft:translucent", "opaque portal model")
+        for name,width in (("block/treasury_portal",16),("item/vault_seal",32),("item/treasury_key",32)):
+            path = assets/"textures"/(name+".png")
+            require(parsed[path.with_suffix(".png.mcmeta")]["animation"]["frametime"]>0, "strip timing")
+            with Image.open(path) as im:
+                require(im.size==(width,width*16) and im.mode=="RGBA", "strip size "+name)
+                frames = np.asarray(im).reshape(16,width,width,4)
+                require(len({f.tobytes() for f in frames})>=8,"static strip "+name)
+                if width==16: require(np.all((frames[...,3]>0)&(frames[...,3]<255)), "portal alpha")
+        for name,price in (("vault_seal",120),("taxman_ledger",36),("warden_ingot",40)):
+            require("sincrown:"+name in parsed[data/"tags/item/greed"/f"value_{price}.json"]["values"], "valuation "+name)
+            if price!=120:
+                with Image.open(assets/"textures/item"/(name+".png")) as im: require(im.size==(16,16),name)
+        require("AutoGlowingGeoLayer" in source("client/TreasuryRenderer"), "emissive renderer")
+        spawns={s["type"] for s in biome["spawners"]["monster"] if s["weight"]>0}
+        for mob,drop,attack,special in (("gilded_taxman","taxman_ledger","tax_cast","hook_swipe"),
+                                        ("vault_warden","warden_ingot","vault_slam","shield_lock")):
+            require("sincrown:"+mob in spawns and "sincrown:"+drop in strings(parsed[data/"loot_table/entities"/(mob+".json")]), mob)
+            for suffix in (".png","_glowmask.png"):
+                with Image.open(assets/"textures/entity"/(mob+suffix)) as im: require(im.size==(64,64) and im.getbbox(),mob)
+            clips = parsed[assets/"animations"/(mob+".animation.json")]["animations"]
+            for name in ("idle","walk",attack,special): require(f"animation.{mob}.{name}" in clips, "missing "+name)
+        for cue in ("resonance_envy_greed treasury_ambient gilded_taxman_idle gilded_taxman_cast gilded_taxman_hurt "
+                    "gilded_taxman_death vault_warden_idle vault_warden_slam vault_warden_lock vault_warden_hurt vault_warden_death").split():
+            require(cue in events, "missing cue "+cue)
+
     def check_sanctum():
         from art_pipeline.sanctum import check_motion
         boss = "faceless_mimic"
@@ -682,6 +827,35 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             need(assets/"sounds"/(key+".ogg"), key)
         require(check_ogg(assets/"sounds/boss_collapse_charge.ogg").shape==(154350,1), "charge must last 3.5 s")
 
+    def check_treasury_boss():
+        from art_pipeline.treasury_boss import check_motion
+        boss = "gilded_sovereign"
+        require("sincrown:"+boss in parsed[resources/"data/c/tags/entity_type/bosses.json"]["values"], "missing Mammon boss tag")
+        require("registerEntityRenderer(TreasuryMob.SOVEREIGN.get(), TreasuryRenderer::new)" in source("client/SinCrownClient")
+                and "AutoGlowingGeoLayer" in source("client/TreasuryRenderer"), "missing Mammon glow renderer")
+        geo = parsed[assets/"geo"/(boss+".geo.json")]["minecraft:geometry"][0]
+        for suffix in (".png","_glowmask.png"):
+            with Image.open(assets/"textures/entity"/(boss+suffix)) as image:
+                require(image.size==(128,128) and image.getbbox(), "invalid Mammon texture "+suffix)
+        bones = {bone["name"] for bone in geo["bones"] if bone.get("cubes")}
+        required = set("root thorax crown_head chest_door_left chest_door_right gold_heart back_lock maul_arm "
+                       "sovereign_maul shield_arm vault_buckler scale_halo leg_left leg_right".split())
+        required.update(f"coin_{i}" for i in range(6))
+        required.update(f"robe_hem_{i}" for i in range(4))
+        require(18<=len(geo["bones"])<=24 and required<=bones, f"Mammon rig: missing {required-bones}")
+        clips = parsed[assets/"animations"/(boss+".animation.json")]["animations"]
+        actions = "idle walk maul_combo seize_guard heart_open snap_shut bait_stagger counter_sweep staggered".split()
+        require(set(clips)=={"animation."+boss+"."+a for a in actions}, "incorrect Mammon animation set")
+        heart = clips["animation.gilded_sovereign.heart_open"]
+        require(heart["animation_length"]==6 and {"chest_door_left","chest_door_right","gold_heart"}<=heart["bones"].keys(),
+                "heart animation must open both doors and last 120 ticks")
+        check_motion(geo, clips)
+        for name in "summon seize lock_break heart_open snap_shut counter stagger death".split():
+            cue = "greed_boss_"+name
+            require(cue in events and "subtitles.sincrown."+cue in en, "missing cue "+cue)
+            need(assets/"sounds"/(cue+".ogg"),cue)
+        require(check_ogg(assets/"sounds/greed_boss_heart_open.ogg").shape==(264600,1), "heart must last 6 s")
+
     project = (code_root/"registry/GuideBook.java").exists() or (assets/"patchouli_books").exists()
     if project:
         check("registry", check_registry)
@@ -690,8 +864,11 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         check("advancements", check_advancements)
         check("survival", check_survival)
         check("Envy assets", check_envy)
+        check("Greed assets", check_greed)
         check("Mirror Rift",check_rift)
+        check("Sunken Treasury",check_treasury)
         check("Sanctum",check_sanctum)
+        check("Gilded Sovereign",check_treasury_boss)
 
     source_tree = java.parents[1] if java.parent.name == "main" and java.parents[1].name == "src" else java
     java_files = sorted(source_tree.rglob("*.java"))
@@ -709,7 +886,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             for options in re.findall(r'\bdraw\(g,\s*([^,\n]+),', code):
                 for ref in re.findall(r'"([a-z0-9_]+)"', options):
                     texture("gui/" + ref, file)
-            for prefix, call in (("altar", "label"), ("tree", "text")):
+            screen = "vault" if file.stem == "GreedVaultScreen" else "tree"
+            for prefix, call in (("altar", "label"), (screen, "text")):
                 for key in re.findall(r'\b'+call+r'\("([a-z0-9_]+)"\s*[,)]', code):
                     if f"{prefix}.{namespace}.{key}" not in en:
                         errors.append(f"{file}: missing {prefix} label {key}")
@@ -745,7 +923,9 @@ if __name__ == "__main__":
     try:
         print("PASS", verify(args.assets.resolve(), args.java.resolve()))
         if args.jar:
-            check_jar(args.jar, args.assets.resolve().parents[1])
-            print("PASS JAR", args.jar)
+            jars = sorted(args.jar.parent.glob(args.jar.name)) if "*" in args.jar.name else [args.jar]
+            require(len(jars) == 1, f"expected one release JAR, found {jars}")
+            check_jar(jars[0], args.assets.resolve().parents[1])
+            print("PASS JAR", jars[0])
     except (ValueError, OSError, zipfile.BadZipFile) as error:
         raise SystemExit(f"Asset verification failed:\n{error}")

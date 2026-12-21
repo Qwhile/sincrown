@@ -190,5 +190,167 @@
     "sounds": [
       "sincrown:boss_death"
     ]
+  },
+  "greed_coin": {
+    "subtitle": "subtitles.sincrown.greed_coin",
+    "sounds": [
+      "sincrown:greed_coin"
+    ]
+  },
+  "greed_ledger": {
+    "subtitle": "subtitles.sincrown.greed_ledger",
+    "sounds": [
+      "sincrown:greed_ledger"
+    ]
+  },
+  "greed_midas": {
+    "subtitle": "subtitles.sincrown.greed_midas",
+    "sounds": [
+      "sincrown:greed_midas"
+    ]
+  },
+  "greed_vortex": {
+    "subtitle": "subtitles.sincrown.greed_vortex",
+    "sounds": [
+      "sincrown:greed_vortex"
+    ]
+  },
+  "greed_fever": {
+    "subtitle": "subtitles.sincrown.greed_fever",
+    "sounds": [
+      "sincrown:greed_fever"
+    ]
+  },
+  "greed_pressure": {
+    "subtitle": "subtitles.sincrown.greed_pressure",
+    "sounds": [
+      "sincrown:greed_pressure"
+    ]
+  },
+  "greed_sovereignty": {
+    "subtitle": "subtitles.sincrown.greed_sovereignty",
+    "sounds": [
+      "sincrown:greed_sovereignty"
+    ]
+  },
+  "greed_allocate": {
+    "subtitle": "subtitles.sincrown.greed_allocate",
+    "sounds": [
+      "sincrown:greed_allocate"
+    ]
+  },
+  "resonance_envy_greed": {
+    "subtitle": "subtitles.sincrown.resonance_envy_greed",
+    "sounds": [
+      "sincrown:resonance_envy_greed"
+    ]
+  },
+  "treasury_ambient": {
+    "subtitle": "subtitles.sincrown.treasury_ambient",
+    "sounds": [
+      "sincrown:treasury_ambient"
+    ]
+  },
+  "gilded_taxman_idle": {
+    "subtitle": "subtitles.sincrown.gilded_taxman_idle",
+    "sounds": [
+      "sincrown:gilded_taxman_idle"
+    ]
+  },
+  "gilded_taxman_cast": {
+    "subtitle": "subtitles.sincrown.gilded_taxman_cast",
+    "sounds": [
+      "sincrown:gilded_taxman_cast"
+    ]
+  },
+  "gilded_taxman_hurt": {
+    "subtitle": "subtitles.sincrown.gilded_taxman_hurt",
+    "sounds": [
+      "sincrown:gilded_taxman_hurt"
+    ]
+  },
+  "gilded_taxman_death": {
+    "subtitle": "subtitles.sincrown.gilded_taxman_death",
+    "sounds": [
+      "sincrown:gilded_taxman_death"
+    ]
+  },
+  "vault_warden_idle": {
+    "subtitle": "subtitles.sincrown.vault_warden_idle",
+    "sounds": [
+      "sincrown:vault_warden_idle"
+    ]
+  },
+  "vault_warden_slam": {
+    "subtitle": "subtitles.sincrown.vault_warden_slam",
+    "sounds": [
+      "sincrown:vault_warden_slam"
+    ]
+  },
+  "vault_warden_lock": {
+    "subtitle": "subtitles.sincrown.vault_warden_lock",
+    "sounds": [
+      "sincrown:vault_warden_lock"
+    ]
+  },
+  "vault_warden_hurt": {
+    "subtitle": "subtitles.sincrown.vault_warden_hurt",
+    "sounds": [
+      "sincrown:vault_warden_hurt"
+    ]
+  },
+  "vault_warden_death": {
+    "subtitle": "subtitles.sincrown.vault_warden_death",
+    "sounds": [
+      "sincrown:vault_warden_death"
+    ]
+  },
+  "greed_boss_heart_open": {
+    "subtitle": "subtitles.sincrown.greed_boss_heart_open",
+    "sounds": [
+      "sincrown:greed_boss_heart_open"
+    ]
+  },
+  "greed_boss_summon": {
+    "subtitle": "subtitles.sincrown.greed_boss_summon",
+    "sounds": [
+      "sincrown:greed_boss_summon"
+    ]
+  },
+  "greed_boss_seize": {
+    "subtitle": "subtitles.sincrown.greed_boss_seize",
+    "sounds": [
+      "sincrown:greed_boss_seize"
+    ]
+  },
+  "greed_boss_lock_break": {
+    "subtitle": "subtitles.sincrown.greed_boss_lock_break",
+    "sounds": [
+      "sincrown:greed_boss_lock_break"
+    ]
+  },
+  "greed_boss_snap_shut": {
+    "subtitle": "subtitles.sincrown.greed_boss_snap_shut",
+    "sounds": [
+      "sincrown:greed_boss_snap_shut"
+    ]
+  },
+  "greed_boss_counter": {
+    "subtitle": "subtitles.sincrown.greed_boss_counter",
+    "sounds": [
+      "sincrown:greed_boss_counter"
+    ]
+  },
+  "greed_boss_stagger": {
+    "subtitle": "subtitles.sincrown.greed_boss_stagger",
+    "sounds": [
+      "sincrown:greed_boss_stagger"
+    ]
+  },
+  "greed_boss_death": {
+    "subtitle": "subtitles.sincrown.greed_boss_death",
+    "sounds": [
+      "sincrown:greed_boss_death"
+    ]
   }
 }

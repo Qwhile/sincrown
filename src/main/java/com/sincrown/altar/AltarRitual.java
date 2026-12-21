@@ -17,11 +17,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.joml.Vector3f;
 
 public final class AltarRitual {
     private record Visit(GlobalPos altar, long expires) {}
@@ -78,7 +78,7 @@ public final class AltarRitual {
         if (!SinEngine.select(player, sin)) return false;
         Milestones.refresh(player);
         if (previous.isPresent()) altar.pedestals().forEach(p -> p.replace(ItemStack.EMPTY));
-        awaken(level, pos);
+        awaken(level, pos, SinPath.get(sin));
         player.displayClientMessage(Component.translatable("altar.sincrown.awakened",
                 Component.translatable(SinPath.get(sin).translationKey())), true);
         return true;
@@ -89,15 +89,15 @@ public final class AltarRitual {
         return false;
     }
 
-    private static void awaken(ServerLevel level, BlockPos pos) {
+    private static void awaken(ServerLevel level, BlockPos pos, SinPath path) {
         ModSounds.awaken(level, pos);
-        var jade = new DustParticleOptions(new Vector3f(.16f, .84f, .62f), 1.35f);
-        var shadow = new DustParticleOptions(new Vector3f(.06f, .36f, .26f), 1.8f);
+        var accent = new DustParticleOptions(Vec3.fromRGB24(path.accent()).toVector3f(), 1.35f);
+        var shadow = new DustParticleOptions(Vec3.fromRGB24(path.shadow()).toVector3f(), 1.8f);
         double x = pos.getX() + .5, y = pos.getY() + 1, z = pos.getZ() + .5;
         for (int i = 0; i < 36; i++) {
             double arc = i * Math.PI / 9, radius = .86 - i * .018;
             for (int side : new int[]{1, -1}) {
-                level.sendParticles(side == 1 ? jade : shadow, x + side * radius * Math.cos(arc),
+                level.sendParticles(side == 1 ? accent : shadow, x + side * radius * Math.cos(arc),
                         y + i * .12, z + side * radius * Math.sin(arc), 4, .06, .09, .06, .01);
             }
         }

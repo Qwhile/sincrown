@@ -2,6 +2,8 @@ package com.sincrown.registry;
 
 import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
+import com.sincrown.data.PathProgress;
+import com.sincrown.treasury.SunkenTreasury;
 import com.sincrown.rift.MirrorRift;
 import com.sincrown.sin.SinType;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +19,10 @@ public final class Milestones {
         if (player.level().dimension() == MirrorRift.LEVEL) award(player, "enter_rift");
         // The overworld Sovereign also sets envyCleared, but never grants the free capstone.
         if (data.envyCleared() && data.paths().get(SinType.ENVY).hasMimicryGift()) award(player, "faceless_mimic");
+        if (data.main().orElse(null) == SinType.GREED) award(player, "awaken_greed");
+        if (player.level().dimension() == SunkenTreasury.LEVEL) award(player, "enter_treasury");
+        if (data.greedCleared() && data.paths().get(SinType.GREED).hasGift(PathProgress.SOVEREIGNTY))
+            award(player, "gilded_sovereign");
     }
 
     private static void award(ServerPlayer player, String name) {

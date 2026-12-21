@@ -1,0 +1,18 @@
+{
+  "name": "分库塔与天平圣殿",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:vault_seal",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "text": "看见金晶飞檐就寻找底层拱门。沿中央螺旋阶梯登顶，密封分库塔顶的宝箱必有一枚封库金印，估值 120。再找两座塔。",
+      "item": "sincrown:vault_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "六根大柱与双层环廊围成天平圣殿。沿外环绕背，退到柱后躲避算筹。备齐三印后，先读$(l:sincrown:treasury_ritual)献印仪式$()。",
+      "item": "sincrown:treasury_summon_altar"
+    }
+  ]
+}

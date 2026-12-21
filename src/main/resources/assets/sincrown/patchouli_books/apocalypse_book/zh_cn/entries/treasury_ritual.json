@@ -1,0 +1,18 @@
+{
+  "name": "三印启座",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:vault_seal",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "从三座$(l:sincrown:treasury_halls)密封分库塔$()分别取得一枚金印。全队交给一人，在非和平难度的沉没黄金圣库找到天平圣殿。清空中央召唤台上方，48 格内不能有另一位玛门。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:gilded_sovereign",
+      "scale": 0.62,
+      "text": "主手或副手拿起同一叠至少 3 枚金印，右击天平召唤台。成功才扣 3 枚，创造模式不扣。先看$(l:sincrown:sovereign_duel)玛门战法$()。"
+    }
+  ]
+}

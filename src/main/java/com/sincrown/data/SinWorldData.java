@@ -15,6 +15,7 @@ public final class SinWorldData extends SavedData {
     private static final Factory<SinWorldData> FACTORY = new Factory<>(SinWorldData::new, SinWorldData::load);
     private final EnumSet<SinType> cleared = EnumSet.noneOf(SinType.class);
     private final HashMap<UUID, Integer> pendingEnvy = new HashMap<>();
+    private final HashMap<UUID, Integer> pendingGreed = new HashMap<>();
     private int override;
 
     public static SinWorldData get(MinecraftServer server) {
@@ -32,7 +33,20 @@ public final class SinWorldData extends SavedData {
     }
 
     public int claimEnvy(UUID player) {
-        Integer count = pendingEnvy.remove(player);
+        return claim(pendingEnvy, player);
+    }
+
+    public void reserveGreed(UUID player) {
+        pendingGreed.merge(player, 1, Integer::sum);
+        setDirty();
+    }
+
+    public int claimGreed(UUID player) {
+        return claim(pendingGreed, player);
+    }
+
+    private int claim(HashMap<UUID, Integer> rewards, UUID player) {
+        Integer count = rewards.remove(player);
         if (count == null) return 0;
         setDirty();
         return count;
@@ -74,6 +88,9 @@ public final class SinWorldData extends SavedData {
         var pending = new CompoundTag();
         pendingEnvy.forEach((id, count) -> pending.putInt(id.toString(), count));
         tag.put("envy_rewards", pending);
+        var greed = new CompoundTag();
+        pendingGreed.forEach((id, count) -> greed.putInt(id.toString(), count));
+        tag.put("greed_rewards", greed);
         return tag;
     }
 
@@ -86,6 +103,8 @@ public final class SinWorldData extends SavedData {
         data.override = Math.clamp(tag.getInt("tier_override"), 0, 6);
         var pending = tag.getCompound("envy_rewards");
         for (String id : pending.getAllKeys()) data.pendingEnvy.put(UUID.fromString(id), pending.getInt(id));
+        var greed = tag.getCompound("greed_rewards");
+        for (String id : greed.getAllKeys()) data.pendingGreed.put(UUID.fromString(id), greed.getInt(id));
         return data;
     }
 }

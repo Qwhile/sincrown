@@ -1,0 +1,199 @@
+package com.sincrown.envy;
+
+import static com.sincrown.envy.EnvyBenefits.attribute;
+import static com.sincrown.envy.EnvyState.*;
+import static com.sincrown.registry.EnvyItems.*;
+import static net.minecraft.world.entity.ai.attributes.Attributes.*;
+
+import com.sincrown.SinCrown;
+import com.sincrown.greed.*;
+import com.sincrown.registry.GreedItems;
+import java.util.List;
+import java.util.Arrays;
+import java.lang.ref.WeakReference;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.neoforged.neoforge.common.Tags;
+
+/** One short-lived stat transfer per player. No changes to base values or saved modifiers. */
+final class EnvyEssence {
+    private static final String KEY = "envy_essence";
+    private record Share(double attack, double defense, double hp, int maxAttack, int maxArmor, int maxToughness, int maxGuard) {}
+    private static final Share NORMAL = new Share(.30, .25, .10, 6, 6, 4, 8);
+    private static final Share MASKED = new Share(.40, .35, .15, 8, 8, 6, 10);
+    private static final Share ULTIMATE = new Share(.45, .60, .20, 12, 15, 10, 12);
+    private final WeakReference<LivingEntity> source;
+    private final WeakReference<ServerPlayer> borrower;
+    final double[] greed = new double[GreedStat.values().length];
+    final long until;
+    final double attack, toughness;
+    final int armor, life;
+    float remaining;
+
+    private EnvyEssence(ServerPlayer p, LivingEntity victim, long until, boolean masked, boolean ultimate) {
+        this.source = new WeakReference<>(victim);
+        this.borrower = new WeakReference<>(p);
+        this.until = until;
+        var share = ultimate ? ULTIMATE : masked ? MASKED : NORMAL;
+        double power = original(victim, ATTACK_DAMAGE);
+        // Ranged mobs and ritual mirrors may have no attack attribute at all.
+        double hit = power > 0 ? power * share.attack : masked ? 3 : 2;
+        attack = Math.clamp(tenths(hit), ultimate ? 3 : 0.1, share.maxAttack);
+        armor = Math.clamp(Math.round(original(victim, ARMOR) * share.defense), ultimate ? 4 : 0, share.maxArmor);
+        toughness = Math.min(tenths(original(victim, ARMOR_TOUGHNESS) * share.defense), share.maxToughness);
+        life = Math.clamp(Math.round(original(victim, MAX_HEALTH) * share.hp), 1, share.maxGuard);
+        remaining = life;
+        if (!EnvyCombat.knows(p, "envy_awakening")) return;
+        if (victim instanceof ServerPlayer rival) {
+            double[] funded = GreedState.effective(rival);
+            for (int i = 0; i < greed.length; i++) greed[i] = Math.min(6, funded[i] * (ultimate ? .5 : masked ? .4 : .3));
+        } else if (victim instanceof GreedEcho echo) {
+            for (var stat : GreedStat.values()) greed[stat.ordinal()] = echo.points(stat, ultimate ? 4 : masked ? 3 : 2);
+        }
+    }
+
+    private static double tenths(double value) { return Math.round(value * 10) / 10.0; }
+
+    /** Sample the real gear, potion and tier modifiers before our own drain, even for the fourth thief. */
+    static double original(LivingEntity entity, Holder<Attribute> type) {
+        var stat = entity.getAttribute(type);
+        if (stat == null) return 0;
+        var key = SinCrown.id(drainKey(entity));
+        var strip = SinCrown.id("envy_strip");
+        if (!(entity instanceof ServerPlayer) && !stat.hasModifier(key) && !stat.hasModifier(strip)) return stat.getValue();
+        var copy = new AttributeInstance(type, ignored -> {});
+        copy.replaceFrom(stat);
+        copy.removeModifier(key);
+        copy.removeModifier(strip);
+        if (entity instanceof ServerPlayer) {
+            copy.removeModifier(SinCrown.id(KEY));
+            for (var bonus : GreedStat.values()) {
+                copy.removeModifier(SinCrown.id("envy_greed_drain_" + bonus.key()));
+                copy.removeModifier(SinCrown.id("envy_greed_stat_" + bonus.key()));
+                copy.removeModifier(SinCrown.id("rival_greed_stat_" + bonus.key()));
+            }
+        }
+        return copy.getValue();
+    }
+
+    private static String drainKey(LivingEntity victim) {
+        // A player may simultaneously hold a positive essence and be someone else's target.
+        return victim instanceof ServerPlayer ? "envy_essence_drain" : KEY;
+    }
+
+    enum Trigger { PASSIVE, PILFER, MIMICRY }
+
+    static void take(ServerPlayer p, LivingEntity victim, Trigger trigger) {
+        if (!p.server.isSameThread() || victim instanceof ServerPlayer && !EnvyCombat.hostile(p, victim)) return;
+        var s = of(p);
+        long time = EnvyCombat.now(p);
+        boolean ultimate = trigger == Trigger.MIMICRY;
+        boolean masked = equipped(p, MASK);
+        // A stray hit must not replace a selected target or refill its entire health share.
+        if (!ultimate && (s.ultimate > time || (trigger == Trigger.PASSIVE && s.essence != null && s.essence.until > time))) {
+            EnvyBenefits.shield(p, masked ? 2 : 1);
+            return;
+        }
+        // Replacing a loan on the same victim is one change of ceiling, not a heal followed by a drain.
+        release(p, victim);
+        var loan = new EnvyEssence(p, victim, time + (ultimate ? 240 : 160), masked, ultimate);
+        s.essence = loan;
+        for (var stat : GreedStat.values()) stat.mirror(p, loan.greed[stat.ordinal()], false);
+        markBonus(p);
+        if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+        if (ultimate) s.ultimate = loan.until;
+        attribute(p, ATTACK_DAMAGE, KEY, loan.attack);
+        attribute(p, ARMOR, KEY, loan.armor);
+        attribute(p, ARMOR_TOUGHNESS, KEY, loan.toughness);
+        EnvyBenefits.grantEssenceGuard(p, loan.life);
+        if (!victim.getType().is(Tags.EntityTypes.BOSSES)) {
+            var t = victim.getData(TARGET);
+            t.loans.put(p.getUUID(), loan);
+            weaken(victim, t);
+        }
+    }
+
+    static void markBonus(ServerPlayer p) {
+        boolean active = of(p).essence != null && GreedItems.equipped(p, GreedItems.MARK);
+        attribute(p, LUCK, "greed_boon", active ? 1 : 0);
+        attribute(p, MOVEMENT_SPEED, "greed_boon", active ? .1 : 0);
+    }
+
+    static List<Double> summary(EnvyState s) {
+        var totals = s.rivalryPoints.clone();
+        if (s.essence != null) for (int i = 0; i < totals.length; i++) totals[i] += s.essence.greed[i];
+        return Arrays.stream(totals).sum() == 0 ? List.of() : Arrays.stream(totals).boxed().toList();
+    }
+
+    static void detach(ServerPlayer victim) {
+        if (!victim.hasData(TARGET)) return;
+        var t = victim.getData(TARGET);
+        for (var loan : List.copyOf(t.loans.values())) {
+            var thief = loan.borrower.get();
+            if (thief != null && of(thief).essence == loan) release(thief);
+        }
+        t.loans.clear();
+        weaken(victim, t);
+        attribute(victim, ARMOR, "envy_strip", 0);
+        victim.removeData(TARGET);
+    }
+
+    static void release(ServerPlayer p) {
+        release(p, null);
+    }
+
+    private static void release(ServerPlayer p, LivingEntity replacement) {
+        var s = of(p);
+        var loan = s.essence;
+        if (loan == null) return;
+        s.essence = null;
+        for (var stat : GreedStat.values()) stat.mirror(p, 0, false);
+        markBonus(p);
+        if (replacement == null && p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+        s.ultimate = 0;
+        s.echoes.clear();
+        attribute(p, ATTACK_DAMAGE, KEY, 0);
+        attribute(p, ARMOR, KEY, 0);
+        attribute(p, ARMOR_TOUGHNESS, KEY, 0);
+        EnvyBenefits.updateGuard(p, -loan.remaining);
+        var victim = loan.source.get();
+        if (victim != null && victim != replacement && victim.isAlive() && victim.hasData(TARGET)) {
+            var t = victim.getData(TARGET);
+            if (t.loans.remove(p.getUUID(), loan)) weaken(victim, t);
+        }
+    }
+
+    static void expire(LivingEntity victim, Target t, long time) {
+        if (!t.loans.isEmpty() && t.loans.values().removeIf(loan -> loan.until <= time)) weaken(victim, t);
+    }
+
+    // Allies receive full independent bonuses, but only the strongest drain per stat affects the mob.
+    private static void weaken(LivingEntity victim, Target t) {
+        double attack = 0, toughness = 0;
+        int armor = 0, life = 0;
+        double[] drain = new double[GreedStat.values().length];
+        for (var loan : t.loans.values()) {
+            for (int i = 0; i < drain.length; i++) drain[i] = Math.max(drain[i], loan.greed[i]);
+            attack = Math.max(attack, loan.attack);
+            armor = Math.max(armor, loan.armor);
+            toughness = Math.max(toughness, loan.toughness);
+            life = Math.max(life, loan.life);
+        }
+        var key = drainKey(victim);
+        attribute(victim, ATTACK_DAMAGE, key, -Math.min(attack, original(victim, ATTACK_DAMAGE)));
+        attribute(victim, ARMOR, key, -Math.min(armor, original(victim, ARMOR)));
+        attribute(victim, ARMOR_TOUGHNESS, key, -toughness);
+        // Restore only HP actually displaced by the temporary ceiling, never damage taken in combat.
+        float previousMax = victim.getMaxHealth();
+        float previousHp = victim.getHealth();
+        if (victim instanceof ServerPlayer player) GreedState.suppress(player, drain);
+        attribute(victim, MAX_HEALTH, key, -Math.min(life, Math.max(0, original(victim, MAX_HEALTH) - drain[GreedStat.LIFE.ordinal()] * 2 - 1)));
+        if (!victim.isAlive()) return;
+        float returned = Math.min(t.displaced, Math.max(0, victim.getMaxHealth() - previousMax));
+        victim.setHealth(previousHp + returned);
+        t.displaced = t.loans.isEmpty() ? 0 : t.displaced - returned + Math.max(0, previousHp - victim.getMaxHealth());
+    }
+}

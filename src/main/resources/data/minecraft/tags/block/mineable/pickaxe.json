@@ -1,2 +1,15 @@
-{"replace": false, "values": ["sincrown:sin_altar", "sincrown:ritual_pedestal", "sincrown:mirror_stone",
-  "sincrown:mirror_stone_bricks", "sincrown:mirror_pillar", "sincrown:fractured_emerald_crystal"]}
+{
+  "replace": false,
+  "values": [
+    "sincrown:sin_altar",
+    "sincrown:ritual_pedestal",
+    "sincrown:mirror_stone",
+    "sincrown:mirror_stone_bricks",
+    "sincrown:mirror_pillar",
+    "sincrown:fractured_emerald_crystal",
+    "sincrown:treasury_bricks",
+    "sincrown:treasury_pillar",
+    "sincrown:gilded_blackstone_frame",
+    "sincrown:gilded_crystal_cluster"
+  ]
+}

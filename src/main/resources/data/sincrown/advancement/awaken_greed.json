@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:greed_coin"
+    },
+    "title": {
+      "translate": "advancement.sincrown.awaken_greed.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.awaken_greed.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

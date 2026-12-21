@@ -13,7 +13,7 @@
       "type": "patchouli:spotlight",
       "item": "sincrown:mark_of_envy",
       "title": "Authority",
-      "text": "Equip in a mark slot for 12% more damage to elites and bosses. Every 18s, hit to steal a shield or forge essence. Only the first world clear raises Sin Tier."
+      "text": "Equip in a mark slot for 12% more damage to elites and bosses. Every 18s, hit to steal a shield or drain $(l:sincrown:envy)essence$(). Only the first world clear raises Sin Tier."
     },
     {
       "type": "patchouli:text",

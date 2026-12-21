@@ -80,7 +80,7 @@ public final class MirrorRift {
         for (var block : List.of(STONE, BRICKS, PILLAR, CRYSTAL, ALTAR)) ITEMS.registerSimpleBlockItem(block);
         BLOCKS.register(bus);
         ITEMS.register(bus);
-        MirrorPortal.TRAVEL.register(bus);
+        MirrorPortal.register();
     }
 
 }

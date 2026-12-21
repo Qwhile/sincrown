@@ -1,5 +1,6 @@
 package com.sincrown.envy;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.rift.MirrorRift;
 import net.minecraft.core.BlockPos;
@@ -28,6 +29,7 @@ abstract class RiftNative extends MirrorMob implements Enemy {
     static AttributeSupplier attributes(boolean heavy) {
         return createMobAttributes().add(Attributes.MAX_HEALTH,heavy ? 48 : 24)
                 .add(Attributes.ARMOR,heavy ? 12 : 3).add(Attributes.ATTACK_DAMAGE,heavy ? 7 : 4)
+                .add(Attributes.ARMOR_TOUGHNESS, heavy ? 4 : 0)
                 .add(Attributes.MOVEMENT_SPEED,heavy ? .225 : .31).add(Attributes.FOLLOW_RANGE,32)
                 .add(Attributes.KNOCKBACK_RESISTANCE,heavy ? .65 : .05).build();
     }
@@ -67,7 +69,7 @@ abstract class RiftNative extends MirrorMob implements Enemy {
     }
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        String prefix = "animation."+getType().builtInRegistryHolder().key().location().getPath()+".";
+        String prefix = "animation."+BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath()+".";
         var idle = RawAnimation.begin().thenLoop(prefix+"idle");
         var walk = RawAnimation.begin().thenLoop(prefix+"walk");
         var body = new AnimationController<>(this,"body",2,state -> state.setAndContinue(state.isMoving()?walk:idle));

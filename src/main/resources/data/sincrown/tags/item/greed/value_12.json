@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:raw_gold",
+    "minecraft:gold_ingot",
+    "minecraft:emerald",
+    {
+      "id": "#c:raw_materials/gold",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/gold",
+      "required": false
+    },
+    {
+      "id": "#c:gems/emerald",
+      "required": false
+    }
+  ]
+}

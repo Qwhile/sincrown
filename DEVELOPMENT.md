@@ -27,7 +27,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 ./gradlew generateAssets
 .\.venv\Scripts\python.exe tools/self_test.py --game-test
 ./gradlew clean build
-.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.1.0.jar
+.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-*.jar
 ```
 
 `generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先在临时目录测试导出、解码和错误检测，再更新发布资源与 `tools/previews/`。`--game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
@@ -35,6 +35,14 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 方块几何与贴图由 [altar.py](tools/art_pipeline/altar.py) 生成，[seals.py](tools/art_pipeline/seals.py) 绘制七枚徽记与精装书封，[gothic.py](tools/art_pipeline/gothic.py) 绘制 UI。预览包括实际模型 JSON 的正面、斜视图，4× 贴图拼图与星环合成图。音效、元数据与字幕由 [sfx_builder.py](tools/audio_pipeline/sfx_builder.py) 维护；原版声音分层在 `ModSounds` 和 `GothicGui` 中播放。
 
 嫉妒装备和图标由 [envy.py](tools/art_pipeline/envy.py) 绘制；三种实体及其骨骼动画见 [reflections.py](tools/art_pipeline/reflections.py)。`GeoBuilder` 以模型像素为单位接收中心点、尺寸与旋转轴，自动排布 Box UV。`Animation` 曲线参数为归一化时间，采样结果为秒、角度和模型像素。`preview_renderer.py` 接受 `模型.geo.json 贴图.png 发光层.png --animation 动画.animation.json --clip 片段全名 --time 秒数`。交付前打开预览检查轮廓、关节、发光区域和材质对比度。
+
+贪婪装备、技能图标、私库与计量条由 [greed.py](tools/art_pipeline/greed.py) 生成，见 `tools/previews/greed_*.png`。估值通过 `data/sincrown/tags/item/greed/value_<分值>.json` 扩展，同一物品只取匹配的最高档。`GreedState.setSeizedWealth(player, amount)` 在服务端调整临时扣押，传 `0` 释放。`/sincrown boss clear greed [sanctum]` 测试个人通关与免费赐予，不模拟维度通关。
+
+圣库方块、物品和天穹由 [treasury_art.py](tools/art_pipeline/treasury_art.py) 生成；[treasury_mobs.py](tools/art_pipeline/treasury_mobs.py) 输出两种原生怪和各四组动作。`structure_builder.py` 回读两座建筑的 NBT，检查阶梯净空、回廊和环形通道。两个维度共用 `FramedPortal`，回程附件独立。
+
+`SunkenTreasury.summon` 检查交互手上的三枚金印，成功加入世界后才扣除。`GildedSovereign` 负责阶段、锁血、参战登记和奖励；`TreasurySeizure` 管理扣押和枷锁的生命周期，与税吏分开计时。未领取的战利品按 UUID 记入 `greed_rewards`。四人 Tier 6 按原公式为 1032.5，显式封顶 1024。
+
+[treasury_boss.py](tools/art_pipeline/treasury_boss.py) 生成玛门、24 骨骼和九段动作，复用 20 Hz 净空检查。`heart_open` 与音效 `greed_boss_heart_open` 均长 6 秒，狂暴时使用 4.5 秒窗口。客户端按同步的合闸时刻绘制收缩波纹与固定安全线。
 
 在 [build_assets.py](tools/build_assets.py) 接入正式资源。`sfx_builder.publish` 接受单声道数组或双列立体声数组，更新本模组的音效文件、事件及中英文字幕；另在 `ModSounds` 注册同名事件。核查脚本检查本模组静态路径、模型父级、贴图、语言键与 Vorbis 实际解码；运行时拼接的路径和其他命名空间由对应的游戏环境验证。
 

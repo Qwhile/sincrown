@@ -8,6 +8,7 @@ import com.sincrown.registry.GuideBook;
 import com.sincrown.registry.ModBlocks;
 import com.sincrown.registry.ModCreativeTabs;
 import com.sincrown.rift.MirrorRift;
+import com.sincrown.treasury.SunkenTreasury;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -87,7 +88,8 @@ public final class ReleaseTests {
                 && stacks.stream().skip(1).map(ItemStack::getItem).collect(Collectors.toSet()).equals(expected),
                 "Creative collection incomplete");
         for (var block : List.of(ModBlocks.ALTAR, ModBlocks.PEDESTAL, MirrorRift.STONE, MirrorRift.BRICKS,
-                MirrorRift.PILLAR, MirrorRift.CRYSTAL)) {
+                MirrorRift.PILLAR, MirrorRift.CRYSTAL, SunkenTreasury.FRAME, SunkenTreasury.BRICKS,
+                SunkenTreasury.PILLAR, SunkenTreasury.CRYSTAL)) {
             var state = block.get().defaultBlockState();
             var drops = Block.getDrops(state, level, t.absolutePos(BlockPos.ZERO), null);
             t.assertTrue(new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(state) && drops.size() == 1
@@ -109,7 +111,8 @@ public final class ReleaseTests {
                     t.assertTrue(!recipe.value().isIncomplete() && player.getRecipeBook().contains(recipe),
                             "missing recipe on returning save " + recipe.id());
             }
-            for (String id : List.of("root", "awaken", "enter_rift", "shardblade", "mask", "three_cores", "faceless_mimic")) {
+            for (String id : List.of("root", "awaken", "enter_rift", "shardblade", "mask", "three_cores", "faceless_mimic",
+                    "awaken_greed", "enter_treasury", "three_seals", "gilded_reaper", "gilded_monocle", "gilded_sovereign")) {
                 var holder = level.getServer().getAdvancements().get(SinCrown.id(id));
                 t.assertTrue(holder != null && holder.value().display().isPresent(), "missing advancement " + id);
             }

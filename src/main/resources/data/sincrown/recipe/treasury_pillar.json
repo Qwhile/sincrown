@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BB",
+    "II",
+    "BB"
+  ],
+  "key": {
+    "B": {
+      "item": "sincrown:treasury_bricks"
+    },
+    "I": {
+      "item": "sincrown:warden_ingot"
+    }
+  },
+  "result": {
+    "id": "sincrown:treasury_pillar",
+    "count": 8
+  }
+}

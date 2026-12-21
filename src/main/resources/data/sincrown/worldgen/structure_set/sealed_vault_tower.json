@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "sincrown:sealed_vault_tower",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 7,
+    "separation": 4,
+    "salt": 6275296,
+    "exclusion_zone": {
+      "other_set": "sincrown:gilded_sanctum",
+      "chunk_count": 3
+    }
+  }
+}

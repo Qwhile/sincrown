@@ -8,7 +8,7 @@
       "type": "patchouli:spotlight",
       "item": "sincrown:shardblade_of_envy",
       "title": "碎镜双刃",
-      "text": "双刃能自行叠印。右键引爆，每层储存 5 点精粹。充满 100 后，下次右键引爆消耗能量，追加 8 点伤害。$(br2)无需钻石，铁剑就能起步。"
+      "text": "双刃能自行叠印。右键引爆，每层储存 5 点武器能量。充满 100 后，下次右键引爆消耗能量，追加 8 点伤害。$(br2)无需钻石，铁剑就能起步。"
     },
     {
       "type": "patchouli:crafting",

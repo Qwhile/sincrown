@@ -97,7 +97,7 @@ public final class SkillTreeScreen extends Screen {
         var description = Component.translatable("skill.sincrown." + n.id() + ".description");
         font.getSplitter().splitLines(description, Math.min(width - 26, 210), description.getStyle())
                 .forEach(line -> lines.add(Component.literal(line.getString())));
-        boolean gift = n.id().equals("omniscient_mimicry") && p.hasMimicryGift();
+        boolean gift = p.hasGift(n.id());
         lines.add(gift ? text("gift") : text("cost", n.karma(), n.rank(), n.cost()));
         if (n.slot() != 0) lines.add(text("cooldown", n.cooldown()/20.0,
                 SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage()));
@@ -106,8 +106,8 @@ public final class SkillTreeScreen extends Screen {
                     p.unlocked().containsKey(id) ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
         boolean learned = p.unlocked().containsKey(n.id());
-        if (n.rank() == 4 && path() == SinType.ENVY)
-            lines.add(text("boss").copy().withStyle(SinCrownClient.player().data().envyCleared() ? ChatFormatting.GREEN : ChatFormatting.RED));
+        if (n.rank() == 4)
+            lines.add(boss().copy().withStyle(SinCrownClient.player().data().cleared(path()) ? ChatFormatting.GREEN : ChatFormatting.RED));
         lines.add(text(learned ? "learned" : ready(p,n) ? "unlock" : "locked").copy().withStyle(ChatFormatting.GOLD));
         g.renderComponentTooltip(font, lines, mx, my);
     }
@@ -135,7 +135,7 @@ public final class SkillTreeScreen extends Screen {
         draw(g, "marks", right(), HEAD, SIDE, bottom()-HEAD);
         centered(g, font, text("marks"), right()+43, HEAD+13, 67, GOLD);
         if (data.marks().isEmpty()) centered(g, font, text("none"), right()+43, HEAD+42, 68, MUTED);
-        int spacing = Math.min(35, (bottom() - HEAD - 40) / 4);
+        int spacing = Math.min(35, (bottom() - HEAD - (SinCrownClient.canOpenVault() ? 59 : 40)) / 4);
         SinType markHover = null;
         for (int i = 0; i < data.marks().size(); i++) {
             var mark = data.marks().get(i);
@@ -149,11 +149,21 @@ public final class SkillTreeScreen extends Screen {
             SinHud.bar(g, width/4 - 60, bottom()+20, p, false);
             int rank = data.rank(path());
             centered(g, font, text("rank", rank), width*3/4, bottom()+9, width/2-22, GOLD);
-            centered(g, font, rank < p.rank() ? text("boss") : rank < 4 ? text("next", rank*100) : text("max"),
+            centered(g, font, rank < p.rank() ? boss() : rank < 4 ? text("next", rank*100) : text("max"),
                     width*3/4, bottom()+22, width/2-22, MUTED);
         } else centered(g, font, text("guide"), width/2, bottom()+15, width-42, GOLD);
+        if (SinCrownClient.canOpenVault()) {
+            draw(g, "greed_button", right()+8, bottom()-25, 70, 18);
+            centered(g, font, text("vault", SinCrownClient.VAULT.getTranslatedKeyMessage()),
+                    right()+43, bottom()-20, 64, vaultHit(mx, my) ? 0xFFF6B0 : GOLD);
+        }
         if (hovered != null && !dragging) tooltip(g, hovered, p, mx, my);
         if (markHover != null) g.renderTooltip(font, Component.translatable(SinPath.get(markHover).translationKey()), mx, my);
+    }
+
+    private Component boss() { return text("boss", Component.translatable(SinPath.get(path()).translationKey())); }
+    private boolean vaultHit(double x, double y) {
+        return x >= right()+8 && x < right()+78 && y >= bottom()-25 && y < bottom()-7;
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
@@ -166,6 +176,10 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0 && SinCrownClient.canOpenVault() && vaultHit(x, y)) {
+            SinCrownClient.openVault();
+            return true;
+        }
         if (!canvas(x, y)) return false;
         if (button == 1) { init(); return true; }
         pressedX = x;
@@ -196,6 +210,10 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int key, int scan, int mods) {
+        if (SinCrownClient.VAULT.matches(key, scan) && SinCrownClient.canOpenVault()) {
+            SinCrownClient.openVault();
+            return true;
+        }
         if (!SinCrownClient.TREE.matches(key, scan)) return super.keyPressed(key, scan, mods);
         onClose();
         return true;

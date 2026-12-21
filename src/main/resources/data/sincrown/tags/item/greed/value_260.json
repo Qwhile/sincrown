@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:netherite_ingot",
+    "sincrown:greed_core",
+    {
+      "id": "#c:ingots/netherite",
+      "required": false
+    }
+  ]
+}

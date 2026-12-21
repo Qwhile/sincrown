@@ -1,0 +1,28 @@
+{
+  "name": "征税与破锁",
+  "category": "sincrown:treasury",
+  "icon": "sincrown:warden_ingot",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "text": "秤灯亮起半秒后，算筹射出。命中时税吏得 6 点护盾和 3 秒迅捷，贪婪主修的估值暂降 80，3 秒归还。",
+      "entity": "sincrown:gilded_taxman"
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "正面只受四分之一普通伤害。绕背、削甲至 10 以下或点石成金可破锁，震落两枚金粒，3 秒内增伤 25%。",
+      "entity": "sincrown:vault_warden"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "税册残页估值 36，配合深板岩可铺成一段新桥。",
+      "recipe": "sincrown:treasury_bricks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "重卫掉落的镇库黑金锭估值 40，能加固圣库金砖。",
+      "recipe": "sincrown:treasury_pillar"
+    }
+  ]
+}

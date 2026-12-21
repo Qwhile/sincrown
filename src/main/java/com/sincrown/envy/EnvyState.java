@@ -53,15 +53,21 @@ final class EnvyState {
     record Mark(int stacks, long expires) {}
     static final class Target {
         final Map<UUID, Mark> marks = new HashMap<>();
+        final Map<UUID, EnvyEssence> loans = new HashMap<>();
+        float displaced;
         UUID lastAttacker;
         long lastHit, stripUntil;
         int stripped;
     }
 
-    UUID mirror, bounty;
-    long mirrorUntil, bountyUntil, nextRoll, essenceUntil, shieldUntil, ultimate, copyUntil, edgeUntil;
+    UUID mirror, bounty, rival;
+    String stolenSkill = "";
+    long stolenSkillUntil, recentPlunder, nextGold;
+    double[] rivalryPoints = new double[com.sincrown.greed.GreedStat.values().length];
+    long mirrorUntil, bountyUntil, nextRoll, shieldUntil, ultimate, copyUntil, edgeUntil;
     long nextDrain, nextStrip, nextTransfer, nextCopy, nextEcho, evade;
     float shield;
+    EnvyEssence essence;
     final List<MobEffectInstance> borrowed = new ArrayList<>();
     final List<Echo> echoes = new ArrayList<>();
     record Echo(UUID victim, long due, float damage, boolean refract) {}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "DLD",
+    "DDD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:cobbled_deepslate"
+    },
+    "L": {
+      "item": "sincrown:taxman_ledger"
+    }
+  },
+  "result": {
+    "id": "sincrown:treasury_bricks",
+    "count": 16
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:copper_ingot",
+    "minecraft:iron_nugget",
+    "minecraft:gold_nugget",
+    {
+      "id": "#c:ingots/copper",
+      "required": false
+    },
+    {
+      "id": "#c:nuggets/iron",
+      "required": false
+    },
+    {
+      "id": "#c:nuggets/gold",
+      "required": false
+    }
+  ]
+}

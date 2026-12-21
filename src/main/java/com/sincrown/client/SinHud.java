@@ -3,6 +3,7 @@ package com.sincrown.client;
 import static com.sincrown.client.GothicGui.*;
 
 import com.sincrown.data.PathProgress;
+import com.sincrown.sin.SinType;
 import com.sincrown.skill.SkillNode;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
@@ -32,15 +33,18 @@ final class SinHud {
         var sin = snapshot.data().main().get();
         var p = snapshot.data().paths().get(sin);
         long now = mc.level.getGameTime();
-        var state = SinCrownClient.combat;
+        boolean greed = sin == SinType.GREED;
+        var state = greed ? null : SinCrownClient.combat;
         for (SkillNode n : world.trees().getOrDefault(sin, List.of())) {
             if (n.slot() == 0 || !n.id().equals(p.activeSlots().get(Integer.toString(n.slot())))) continue;
             int x = 10 + 29 * (n.slot() - 1);
             long ticks = p.cooldowns().getOrDefault(n.id(), 0L) - now;
             if (state != null && state.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
-            draw(g, ticks > 0 ? "locked" : "learned", x, 30, 26, 26);
+            boolean echo = state != null && n.slot() == 3 && state.stolenSkillUntil() > now;
+            if (echo) ticks = 0;
+            draw(g, ticks > 0 ? "locked" : greed || echo ? "greed_learned" : "learned", x, 30, 26, 26);
             if (ticks > 0) g.setColor(.37f, .44f, .47f, 1);
-            image(g, n.icon(), x+6, 36, 14, 14);
+            image(g, echo ? com.sincrown.SinCrown.id("textures/skill/" + state.stolenSkill() + ".png") : n.icon(), x+6, 36, 14, 14);
             g.setColor(1, 1, 1, 1);
             if (ticks > 0) {
                 centered(g, mc.font, Component.literal(Long.toString((ticks + 19) / 20)), x+13, 39, 20, 0xFFFFFF);
@@ -49,6 +53,10 @@ final class SinHud {
             centered(g, mc.font, SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage(), x+13, 56, 17, GOLD);
         }
         boolean overload = state != null && state.danger() > now;
+        if (greed) {
+            gold(g, mc, p, now, snapshot.data().rank(sin));
+            return;
+        }
         draw(g, "hud_title", 11, 3, 110, 16);
         bar(g, 6, 15, p, overload);
         centered(g, mc.font, overload ? Component.translatable("hud.sincrown.overload", (state.danger()-now+19)/20,
@@ -65,8 +73,27 @@ final class SinHud {
             }
         }
         int line = 81;
+        var essence = state.essence();
+        if (essence.until() > now) {
+            line = timer(g, state.ultimate() > now ? "ultimate" : "essence", essence.until()-now, line);
+            centered(g, mc.font, Component.translatable("hud.sincrown.essence_attack",
+                    amount(essence.attack()), essence.armor()), 66, line, 110, JADE);
+            centered(g, mc.font, Component.translatable("hud.sincrown.essence_guard",
+                    amount(essence.toughness()), amount(essence.absorption())), 66, line+11, 110, PALE);
+            line += 22;
+        }
+        if (!state.greedPoints().isEmpty()) {
+            centered(g, mc.font, Component.translatable("hud.sincrown.greed_points",
+                    state.greedPoints().stream().map(SinHud::amount).toArray()), 66, line, 114, GOLD);
+            line += 11;
+        }
+        if (state.stolenSkillUntil() > now) {
+            centered(g, mc.font, Component.translatable("hud.sincrown.stolen_skill",
+                    Component.translatable("skill.sincrown." + state.stolenSkill()), (state.stolenSkillUntil()-now+19)/20),
+                    66, line, 114, GOLD);
+            line += 11;
+        }
         line = timer(g, "bounty", state.bounty()-now, line);
-        line = timer(g, "ultimate", state.ultimate()-now, line);
         line = timer(g, "swap", state.swap()-now, line);
         timer(g, "edge", state.edge()-now, line);
         if (mc.options.getCameraType().isMirrored()) return;
@@ -89,6 +116,49 @@ final class SinHud {
             if (state.masked()) buffs.append(Component.translatable("hud.sincrown.guard", (int)target.getAbsorptionAmount()));
             centered(g, mc.font, buffs, x, y+18, 160, JADE);
         }
+    }
+
+    private static void gold(GuiGraphics g, Minecraft mc, PathProgress p, long now, int rank) {
+        draw(g, "greed_title", 11, 3, 110, 16);
+        centered(g, mc.font, Component.translatable("hud.sincrown.karma", p.karma(), rank), 66, 7, 94, 0xFFF6B0);
+        draw(g, "greed_karma", 6, 15, 120, 14);
+        int fill = Math.min(1100, p.karma()) * 98 / 1100;
+        if (fill > 0) g.blit(art("greed_fever"), 17, 20, 0, 0, fill, 4, 100, 4);
+        var s = SinCrownClient.greed;
+        if (s == null) return;
+        if (!SinCrownClient.canOpenVault()) {
+            if (p.hasGift("golden_sovereignty")) timer(g, "crown", s.crown()-now, 70);
+            return;
+        }
+        draw(g, "greed_fever_frame", 8, 68, 116, 10);
+        if (s.rush() > now) g.setColor(1, .46f, .4f, .78f + .2f * (float)Math.sin(now * .5));
+        if (s.fever() > 0) g.blit(art("greed_fever"), 16, 71, 0, 0, s.fever(), 4, 100, 4);
+        g.setColor(1,1,1,1);
+        centered(g, mc.font, Component.translatable("hud.sincrown.wealth", s.total(), s.fever()), 66, 81, 112, GOLD);
+        int line = 92;
+        if (s.budget() != s.used()) {
+            centered(g, mc.font, Component.translatable(s.budget() > s.used() ? "hud.sincrown.spend" : "hud.sincrown.limited",
+                    Math.abs(s.budget()-s.used()), SinCrownClient.VAULT.getTranslatedKeyMessage()), 66, line, 112,
+                    s.budget() > s.used() ? 0xFFF6B0 : 0xFF9580);
+            line += 11;
+        }
+        line = timer(g, "rush", s.rush()-now, line);
+        line = timer(g, "crown", s.crown()-now, line);
+        line = timer(g, "vault_target", s.bounty()-now, line);
+        if (s.shieldUntil() > now && s.shield() > 0)
+            centered(g, mc.font, Component.translatable("hud.sincrown.gold_shield", amount(s.shield())), 66, line, 110, GOLD);
+        if (!mc.options.getCameraType().isMirrored() && p.unlocked().containsKey("treasure_sense")
+                && mc.level.getEntity(s.target()) instanceof LivingEntity target && target.isAlive() && !target.isInvisibleTo(mc.player)) {
+            int x = g.guiWidth()/2, y = g.guiHeight()/2+12;
+            draw(g, "greed_title", x-72, y, 144, 16);
+            centered(g, mc.font, Component.translatable("hud.sincrown.appraisal", "★".repeat(s.rating()),
+                    (int)Math.ceil(target.getHealth()), (int)target.getMaxHealth(), target.getArmorValue()), x, y+4, 127, GOLD);
+        }
+    }
+
+    private static String amount(double value) {
+        int tenths = (int)Math.round(value * 10);
+        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : Double.toString(tenths / 10.0);
     }
 
     private static int timer(GuiGraphics g, String label, long ticks, int line) {

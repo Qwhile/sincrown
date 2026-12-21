@@ -2,7 +2,11 @@ package com.sincrown.client;
 
 import com.sincrown.SinCrown;
 import com.sincrown.envy.MirrorMob;
+import com.sincrown.treasury.TreasuryMob;
 import com.sincrown.network.EnvyHudPayload;
+import com.sincrown.network.GreedHudPayload;
+import com.sincrown.network.OpenVaultC2SPayload;
+import com.sincrown.greed.GreedVaultMenu;
 import com.sincrown.registry.EnvyItems;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
@@ -25,6 +29,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -34,22 +39,33 @@ import org.lwjgl.glfw.GLFW;
 @Mod(value = SinCrown.MODID, dist = Dist.CLIENT)
 public final class SinCrownClient implements SinNetwork.Receiver {
     static final KeyMapping TREE = key("tree", GLFW.GLFW_KEY_K);
+    static final KeyMapping VAULT = key("greed_vault", GLFW.GLFW_KEY_H);
     static final List<KeyMapping> SLOTS = List.of(key("slot_1", GLFW.GLFW_KEY_R),
             key("slot_2", GLFW.GLFW_KEY_V), key("slot_3", GLFW.GLFW_KEY_Z), key("slot_4", GLFW.GLFW_KEY_B));
     private static SyncSinDataS2CPayload player;
     private static SyncSinWorldS2CPayload world;
     static EnvyHudPayload combat;
+    static GreedHudPayload greed;
 
     public SinCrownClient(IEventBus modBus) {
         SinNetwork.bind(this);
+        modBus.addListener((RegisterMenuScreensEvent event) ->
+                event.register(GreedVaultMenu.TYPE.get(), GreedVaultScreen::new));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) ->
-                e.register(SinCrown.id("mirror_rift"),new RiftSky()));
+        {
+            e.register(SinCrown.id("mirror_rift"),new RiftSky());
+            e.register(SinCrown.id("sunken_treasury"),new TreasurySky());
+        });
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(TREE);
+            event.register(VAULT);
             SLOTS.forEach(event::register);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(ModBlocks.DISPLAY.get(), PedestalRenderer::new);
+            event.registerEntityRenderer(TreasuryMob.TAXMAN.get(), TreasuryRenderer::new);
+            event.registerEntityRenderer(TreasuryMob.WARDEN.get(), TreasuryRenderer::new);
+            event.registerEntityRenderer(TreasuryMob.SOVEREIGN.get(), TreasuryRenderer::new);
             event.registerEntityRenderer(MirrorMob.MIRROR.get(), MirrorRenderer::new);
             event.registerEntityRenderer(MirrorMob.WISP.get(), MirrorRenderer::new);
             event.registerEntityRenderer(MirrorMob.BOSS.get(), MirrorRenderer::new);
@@ -69,6 +85,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             player = null;
             world = null;
             combat = null;
+            greed = null;
         });
     }
 
@@ -79,6 +96,11 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     private static void input(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || mc.isPaused() || player == null || world == null) return;
+        if (VAULT.consumeClick()) {
+            if (canOpenVault()) openVault();
+            else mc.player.displayClientMessage(Component.translatable("vault.sincrown.locked"), true);
+            return;
+        }
         if (TREE.consumeClick()) {
             mc.setScreen(new SkillTreeScreen());
             GothicGui.click();
@@ -97,6 +119,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
 
     @Override public void accept(SyncSinDataS2CPayload data) { player = data; }
     @Override public void accept(EnvyHudPayload data) { combat = data; }
+    @Override public void accept(GreedHudPayload data) { greed = data; }
     @Override public void accept(SyncSinWorldS2CPayload data) { world = data; }
     @Override public void accept(OpenAltarS2CPayload data) {
         if (player != null && Minecraft.getInstance().player != null) {
@@ -106,6 +129,15 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     }
     public static SyncSinDataS2CPayload player() { return player; }
     public static SyncSinWorldS2CPayload world() { return world; }
+
+    static boolean canOpenVault() {
+        return player != null && player.data().main().orElse(null) == SinType.GREED
+                && player.data().paths().get(SinType.GREED).unlocked().containsKey("greed_awakening");
+    }
+
+    static void openVault() {
+        PacketDistributor.sendToServer(new OpenVaultC2SPayload());
+    }
 
     public static void select(SinType sin) {
         PacketDistributor.sendToServer(new SelectPathC2SPayload(sin.getSerializedName()));

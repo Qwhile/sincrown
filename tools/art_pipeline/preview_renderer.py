@@ -183,20 +183,24 @@ def block_sheet(assets, names, output):
 def floor_plans(cells, radius, layers, colors, output):
     """Top visible material within each cut, rendered directly from the saved NBT."""
     step = 300//(2*radius+1)
-    board = Image.new("RGB",(996,720),"#0a0d10")
+    height = ((len(layers)+2)//3)*340+40
+    treasury = "sincrown:treasury_bricks" in colors
+    label = "#fff6b0" if treasury else "#b8fff0"
+    board = Image.new("RGB",(996,height),"#0a0d10")
     d = ImageDraw.Draw(board)
     for i,(lo,hi) in enumerate(layers):
         a,b = 166+332*(i%3),178+340*(i//3)
         d.text((a,b-169),f"{output.stem.upper()}    /    Y {lo:02d} - {hi:02d}",
-               "#b8fff0",ImageFont.load_default(14),anchor="ma")
+               label,ImageFont.load_default(14),anchor="ma")
         for (x,y,z),block in sorted(cells.items(),key=lambda item:item[0][1]):
             if lo<=y<=hi:
                 u,v = a+x*step-step//2,b+z*step-step//2
                 d.rectangle((u,v,u+step-2,v+step-2),colors[block])
-                if block.endswith("_stairs"):
+                if block.endswith("_stairs") and (step > 10 or x%2 == 0):
                     d.text((u+step//2,v+step//2),str(y),"#0a0d10",ImageFont.load_default(10),anchor="mm")
-    d.text((498,696),"NORTH UP    /    GOLD: STAIR Y    ·    IVORY: CHEST    ·    JADE: CRYSTAL    ·    VIOLET: ALTAR",
-           "#b8fff0",ImageFont.load_default(14),anchor="ma")
+    legend = ("GOLD: PIER    ·    IVORY: STAIRS / CRYSTAL    ·    RED: COVER    ·    CORAL: CHEST / ALTAR"
+              if treasury else "GOLD: STAIR Y    ·    IVORY: CHEST    ·    JADE: CRYSTAL    ·    VIOLET: ALTAR")
+    d.text((498,height-24),"NORTH UP    /    "+legend, label,ImageFont.load_default(14),anchor="ma")
     save_png(board,output)
 
 

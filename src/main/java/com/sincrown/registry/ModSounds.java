@@ -47,6 +47,61 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> STAGGER = register("boss_stagger");
     public static final Supplier<SoundEvent> DEATH = register("boss_death");
 
+    public static final Supplier<SoundEvent> COIN = register("greed_coin");
+    public static final Supplier<SoundEvent> LEDGER = register("greed_ledger");
+    public static final Supplier<SoundEvent> MIDAS = register("greed_midas");
+    public static final Supplier<SoundEvent> VORTEX = register("greed_vortex");
+    public static final Supplier<SoundEvent> FEVER = register("greed_fever");
+    public static final Supplier<SoundEvent> PRESSURE = register("greed_pressure");
+    public static final Supplier<SoundEvent> SOVEREIGNTY = register("greed_sovereignty");
+    public static final Supplier<SoundEvent> ALLOCATE = register("greed_allocate");
+
+    public static final Supplier<SoundEvent> GILDED = register("resonance_envy_greed");
+    public static final Supplier<SoundEvent> TREASURY = register("treasury_ambient");
+    public static final Supplier<SoundEvent> TAX_IDLE = register("gilded_taxman_idle");
+    public static final Supplier<SoundEvent> TAX_CAST = register("gilded_taxman_cast");
+    public static final Supplier<SoundEvent> TAX_HURT = register("gilded_taxman_hurt");
+    public static final Supplier<SoundEvent> TAX_DEATH = register("gilded_taxman_death");
+    public static final Supplier<SoundEvent> WARDEN_IDLE = register("vault_warden_idle");
+    public static final Supplier<SoundEvent> WARDEN_SLAM = register("vault_warden_slam");
+    public static final Supplier<SoundEvent> WARDEN_LOCK = register("vault_warden_lock");
+    public static final Supplier<SoundEvent> WARDEN_HURT = register("vault_warden_hurt");
+    public static final Supplier<SoundEvent> WARDEN_DEATH = register("vault_warden_death");
+    public static final Supplier<SoundEvent> GOLD_SUMMON = register("greed_boss_summon");
+    public static final Supplier<SoundEvent> SEIZE = register("greed_boss_seize");
+    public static final Supplier<SoundEvent> LOCK_BREAK = register("greed_boss_lock_break");
+    public static final Supplier<SoundEvent> HEART_OPEN = register("greed_boss_heart_open");
+    public static final Supplier<SoundEvent> SNAP_SHUT = register("greed_boss_snap_shut");
+    public static final Supplier<SoundEvent> COUNTER = register("greed_boss_counter");
+    public static final Supplier<SoundEvent> GOLD_STAGGER = register("greed_boss_stagger");
+    public static final Supplier<SoundEvent> GOLD_DEATH = register("greed_boss_death");
+
+    public static void greedBoss(Entity source, Supplier<SoundEvent> cue) {
+        if (!(source.level() instanceof ServerLevel level)) return;
+        var accent = cue == SEIZE ? SoundEvents.ANVIL_USE : cue == LOCK_BREAK ? SoundEvents.GLASS_BREAK
+                : cue == HEART_OPEN ? SoundEvents.BEACON_ACTIVATE : cue == SNAP_SHUT ? SoundEvents.ANVIL_LAND
+                : cue == COUNTER ? SoundEvents.PLAYER_ATTACK_SWEEP : cue == GOLD_DEATH ? SoundEvents.WARDEN_DEATH
+                : cue == GOLD_STAGGER ? SoundEvents.AMETHYST_CLUSTER_BREAK : SoundEvents.BELL_BLOCK;
+        float pitch = cue == HEART_OPEN && source instanceof com.sincrown.treasury.GildedSovereign boss
+                && boss.phase() == 3 ? 120f / 90f : 1;
+        level.playSound(null, source.blockPosition(), cue.get(), SoundSource.HOSTILE, 3, pitch);
+        level.playSound(null, source.blockPosition(), accent, SoundSource.HOSTILE, .65f, cue == LOCK_BREAK ? 1.36f : .68f);
+    }
+
+    public static void greed(ServerPlayer p, Supplier<SoundEvent> cue) {
+        var accent = cue == LEDGER ? SoundEvents.ANVIL_LAND : cue == MIDAS ? SoundEvents.AMETHYST_CLUSTER_BREAK
+                : cue == VORTEX ? SoundEvents.BEACON_AMBIENT : cue == FEVER ? SoundEvents.BELL_BLOCK
+                : cue == PRESSURE ? SoundEvents.ANVIL_USE : cue == SOVEREIGNTY ? SoundEvents.BEACON_ACTIVATE
+                : cue == ALLOCATE ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.EXPERIENCE_ORB_PICKUP;
+        if (cue == ALLOCATE) {
+            p.playNotifySound(cue.get(), SoundSource.PLAYERS, .6f, 1);
+            p.playNotifySound(accent, SoundSource.PLAYERS, .35f, 1.55f);
+        } else {
+            layer(p.serverLevel(), p, cue.get(), cue == COIN ? .45f : .85f, 1);
+            layer(p.serverLevel(), p, accent, .3f, cue == PRESSURE || cue == FEVER ? .68f : 1.32f);
+        }
+    }
+
     public static void boss(Entity source, Supplier<SoundEvent> cue) {
         if (!(source.level() instanceof ServerLevel level)) return;
         var accent = cue == SUMMON ? SoundEvents.WARDEN_EMERGE : cue == SLASH ? SoundEvents.PLAYER_ATTACK_SWEEP

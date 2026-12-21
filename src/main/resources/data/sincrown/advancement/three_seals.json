@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:vault_seal"
+    },
+    "title": {
+      "translate": "advancement.sincrown.three_seals.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.three_seals.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:enter_treasury",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sincrown:vault_seal",
+            "count": {
+              "min": 3
+            }
+          }
+        ]
+      }
+    }
+  }
+}
