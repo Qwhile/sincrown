@@ -43,7 +43,7 @@
     {
       "type": "patchouli:text",
       "title": "Another Ring",
-      "text": "Use a pedestal to place or take one item.$(br2)Offer one amethyst shard per pedestal to change paths. Only a successful change consumes them.$(br2)Envy and $(l:greed)Greed$() stir now. Each path keeps its karma, skills and timers. Your marks stay with you."
+      "text": "Use a pedestal to place or take one item.$(br2)Offer one amethyst shard per pedestal to change paths. Only a successful change consumes them.$(br2)Envy, $(l:greed)Greed$() and $(l:wrath)Wrath$() stir now. Each path keeps its karma, skills and timers. Your marks stay with you."
     },
     {
       "type": "patchouli:crafting",

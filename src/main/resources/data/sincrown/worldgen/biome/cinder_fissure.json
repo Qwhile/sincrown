@@ -1,0 +1,54 @@
+{
+  "carvers": {},
+  "has_precipitation": false,
+  "temperature": 2,
+  "downfall": 0,
+  "effects": {
+    "fog_color": 4528412,
+    "sky_color": 4528412,
+    "water_color": 467995,
+    "water_fog_color": 267540,
+    "ambient_sound": "sincrown:fissure_ambient",
+    "additions_sound": {
+      "sound": "minecraft:block.lava.pop",
+      "tick_chance": 0.008
+    },
+    "particle": {
+      "probability": 0.007,
+      "options": {
+        "type": "minecraft:ash"
+      }
+    }
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "sincrown:blood_crystals"
+    ]
+  ],
+  "spawn_costs": {},
+  "spawners": {
+    "monster": [
+      {
+        "type": "sincrown:blister_leech",
+        "minCount": 1,
+        "maxCount": 2,
+        "weight": 55
+      },
+      {
+        "type": "sincrown:maw_stalker",
+        "minCount": 1,
+        "maxCount": 2,
+        "weight": 45
+      }
+    ]
+  }
+}

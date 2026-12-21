@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["OCO", "CDC", "OCO"],
+  "key": {
+    "O": {"item":"minecraft:obsidian"},
+    "C": {"item":"sincrown:blood_cinder"},
+    "D": {"item":"minecraft:diamond"}
+  },
+  "result": {"id":"sincrown:wrath_core"}
+}

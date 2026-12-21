@@ -10,6 +10,10 @@
     "sincrown:treasury_bricks",
     "sincrown:treasury_pillar",
     "sincrown:gilded_blackstone_frame",
-    "sincrown:gilded_crystal_cluster"
+    "sincrown:gilded_crystal_cluster",
+    "sincrown:cinder_frame",
+    "sincrown:fissure_bricks",
+    "sincrown:fissure_pillar",
+    "sincrown:blood_crystal_cluster"
   ]
 }

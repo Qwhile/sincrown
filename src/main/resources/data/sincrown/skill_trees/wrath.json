@@ -1,1 +1,16 @@
-{"nodes": []}
+{
+  "nodes": [
+    {"id":"wrath_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/wrath_awakening.png"},
+    {"id":"blood_furnace","branch":"trunk","x":0,"y":24,"prerequisites":["wrath_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/blood_furnace.png"},
+    {"id":"blood_cleave","branch":"cleave","x":-52,"y":48,"prerequisites":["blood_furnace"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/blood_cleave.png","slot":1,"action":"blood_cleave","cooldown":120},
+    {"id":"hemorrhage_edge","branch":"cleave","x":-52,"y":72,"prerequisites":["blood_cleave"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/hemorrhage_edge.png"},
+    {"id":"execution_verdict","branch":"cleave","x":-52,"y":96,"prerequisites":["hemorrhage_edge"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/execution_verdict.png"},
+    {"id":"fissure_leap","branch":"bone","x":0,"y":48,"prerequisites":["blood_furnace"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/fissure_leap.png","slot":2,"action":"fissure_leap","cooldown":160},
+    {"id":"scorch_trail","branch":"bone","x":0,"y":72,"prerequisites":["fissure_leap"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/scorch_trail.png"},
+    {"id":"relentless_fury","branch":"bone","x":0,"y":96,"prerequisites":["scorch_trail"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/relentless_fury.png"},
+    {"id":"crimson_roar","branch":"oath","x":52,"y":48,"prerequisites":["blood_furnace"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/crimson_roar.png","slot":3,"action":"crimson_roar","cooldown":200},
+    {"id":"undying_ember","branch":"oath","x":52,"y":72,"prerequisites":["crimson_roar"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/undying_ember.png"},
+    {"id":"blood_oath","branch":"oath","x":52,"y":96,"prerequisites":["undying_ember"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/blood_oath.png"},
+    {"id":"cataclysm_incarnate","branch":"trunk","x":0,"y":122,"prerequisites":["execution_verdict","relentless_fury","blood_oath"],"karma":1100,"rank":4,"cost":1,"icon":"sincrown:textures/skill/cataclysm_incarnate.png","slot":4,"action":"cataclysm_incarnate","cooldown":1200}
+  ]
+}

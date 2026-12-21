@@ -1,0 +1,24 @@
+{
+  "name": "Seals above the chains",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:fissure_key",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "text": "Build a vertical frame around a clear opening two wide and three tall. Corners are optional. Use the key on the frame. The return route is independent of other gates.",
+      "recipe": "sincrown:cinder_frame",
+      "recipe2": "sincrown:fissure_key"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Follow the chains on the basalt plateaus. Climb three flights to the chest between two anvils. Each bastion holds one seal. Greed detects clusters and unopened chests.",
+      "item": "sincrown:blood_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Find the four iron pillars around the Anvil Sanctum. Read the $(l:sincrown:blood_ritual)offering rite$() before touching the central altar.",
+      "item": "sincrown:blood_summon_altar"
+    }
+  ]
+}

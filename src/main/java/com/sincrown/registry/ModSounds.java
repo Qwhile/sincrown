@@ -76,6 +76,64 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> GOLD_STAGGER = register("greed_boss_stagger");
     public static final Supplier<SoundEvent> GOLD_DEATH = register("greed_boss_death");
 
+    public static final Supplier<SoundEvent> HOLLOW = register("wrath_hollow");
+    public static final Supplier<SoundEvent> CLEAVE = register("wrath_cleave");
+    public static final Supplier<SoundEvent> LEAP = register("wrath_leap");
+    public static final Supplier<SoundEvent> ROAR = register("wrath_roar");
+    public static final Supplier<SoundEvent> ANVIL = register("wrath_counter");
+    public static final Supplier<SoundEvent> EMBER = register("wrath_ember");
+    public static final Supplier<SoundEvent> INCARNATE = register("wrath_incarnate");
+    public static final Supplier<SoundEvent> ARC = register("wrath_arc");
+    public static final Supplier<SoundEvent> DETONATE = register("wrath_detonate");
+
+    public static final Supplier<SoundEvent> FIRE_MIRROR = register("resonance_wrath_envy");
+    public static final Supplier<SoundEvent> TEMPER = register("resonance_wrath_greed");
+    public static final Supplier<SoundEvent> FISSURE = register("fissure_ambient");
+    public static final Supplier<SoundEvent> LEECH_IDLE = register("blister_leech_idle");
+    public static final Supplier<SoundEvent> LEECH_SPIT = register("blister_leech_spit");
+    public static final Supplier<SoundEvent> LEECH_HURT = register("blister_leech_hurt");
+    public static final Supplier<SoundEvent> LEECH_BURST = register("blister_leech_rupture");
+    public static final Supplier<SoundEvent> MAW_IDLE = register("maw_stalker_idle");
+    public static final Supplier<SoundEvent> MAW_POUNCE = register("maw_stalker_pounce");
+    public static final Supplier<SoundEvent> MAW_HURT = register("maw_stalker_hurt");
+    public static final Supplier<SoundEvent> MAW_LOCK = register("maw_stalker_lock");
+    public static final Supplier<SoundEvent> MAW_DEATH = register("maw_stalker_death");
+
+    public static void wrath(ServerPlayer p, Supplier<SoundEvent> cue) {
+        if (cue == HOLLOW) {
+            p.playNotifySound(cue.get(), SoundSource.PLAYERS, .85f, 1);
+            p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, .48f, .66f);
+            return;
+        }
+        var accent = cue == CLEAVE ? SoundEvents.ANVIL_LAND : cue == LEAP ? SoundEvents.FIRECHARGE_USE
+                : cue == ROAR ? SoundEvents.RAVAGER_ROAR : cue == ANVIL ? SoundEvents.ANVIL_USE
+                : cue == EMBER ? SoundEvents.TOTEM_USE : cue == INCARNATE ? SoundEvents.BEACON_ACTIVATE
+                : cue == ARC ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.GLASS_BREAK;
+        layer(p.serverLevel(), p, cue.get(), .85f, 1);
+        layer(p.serverLevel(), p, accent, .32f, cue == LEAP || cue == ARC ? 1.32f : .68f);
+    }
+
+    public static final Supplier<SoundEvent> MOLOCH_SUMMON = register("wrath_boss_summon");
+    public static final Supplier<SoundEvent> MOLOCH_SELF_FLAY = register("wrath_boss_self_flay");
+    public static final Supplier<SoundEvent> MOLOCH_ANVIL_SMASH = register("wrath_boss_anvil_smash");
+    public static final Supplier<SoundEvent> MOLOCH_UMBILICAL_DRAIN = register("wrath_boss_umbilical_drain");
+    public static final Supplier<SoundEvent> MOLOCH_SEVER = register("wrath_boss_sever");
+    public static final Supplier<SoundEvent> MOLOCH_BLOOD_ERUPTION = register("wrath_boss_blood_eruption");
+    public static final Supplier<SoundEvent> MOLOCH_BITE = register("wrath_boss_bite");
+    public static final Supplier<SoundEvent> MOLOCH_STAGGER = register("wrath_boss_stagger");
+    public static final Supplier<SoundEvent> MOLOCH_DEATH = register("wrath_boss_death");
+
+    public static void moloch(com.sincrown.fissure.BloodFurnaceBehemoth boss, Supplier<SoundEvent> cue) {
+        if (!(boss.level() instanceof ServerLevel level)) return;
+        var accent = cue == MOLOCH_ANVIL_SMASH ? SoundEvents.ANVIL_LAND : cue == MOLOCH_SEVER ? SoundEvents.CHAIN_BREAK
+                : cue == MOLOCH_UMBILICAL_DRAIN ? SoundEvents.WARDEN_HEARTBEAT : cue == MOLOCH_DEATH ? SoundEvents.WARDEN_DEATH
+                : cue == MOLOCH_BLOOD_ERUPTION ? SoundEvents.FIRECHARGE_USE : cue == MOLOCH_SELF_FLAY ? SoundEvents.SLIME_SQUISH
+                : cue == MOLOCH_BITE ? SoundEvents.SHIELD_BREAK : SoundEvents.RAVAGER_ROAR;
+        float speed = boss.phase() == 3 && cue == MOLOCH_UMBILICAL_DRAIN ? 4f/3 : 1;
+        level.playSound(null, boss.blockPosition(), cue.get(), SoundSource.HOSTILE, 3, speed);
+        level.playSound(null, boss.blockPosition(), accent, SoundSource.HOSTILE, .6f, .71f * speed);
+    }
+
     public static void greedBoss(Entity source, Supplier<SoundEvent> cue) {
         if (!(source.level() instanceof ServerLevel level)) return;
         var accent = cue == SEIZE ? SoundEvents.ANVIL_USE : cue == LOCK_BREAK ? SoundEvents.GLASS_BREAK

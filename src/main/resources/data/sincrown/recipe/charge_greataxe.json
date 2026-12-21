@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {"item":"sincrown:wrath_core"},
+  "base": {"item":"sincrown:cinder_greataxe"},
+  "addition": {"item":"sincrown:blood_cinder"},
+  "result": {"id":"sincrown:cinder_greataxe", "components":{"sincrown:wrath_energy":100}}
+}

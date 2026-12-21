@@ -34,7 +34,8 @@ final class SinHud {
         var p = snapshot.data().paths().get(sin);
         long now = mc.level.getGameTime();
         boolean greed = sin == SinType.GREED;
-        var state = greed ? null : SinCrownClient.combat;
+        boolean wrath = sin == SinType.WRATH;
+        var state = sin == SinType.ENVY ? SinCrownClient.combat : null;
         for (SkillNode n : world.trees().getOrDefault(sin, List.of())) {
             if (n.slot() == 0 || !n.id().equals(p.activeSlots().get(Integer.toString(n.slot())))) continue;
             int x = 10 + 29 * (n.slot() - 1);
@@ -42,7 +43,8 @@ final class SinHud {
             if (state != null && state.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
             boolean echo = state != null && n.slot() == 3 && state.stolenSkillUntil() > now;
             if (echo) ticks = 0;
-            draw(g, ticks > 0 ? "locked" : greed || echo ? "greed_learned" : "learned", x, 30, 26, 26);
+            boolean blood = echo && com.sincrown.wrath.WrathEcho.SKILLS.contains(state.stolenSkill());
+            draw(g, ticks > 0 ? "locked" : wrath || blood ? "wrath_learned" : greed || echo ? "greed_learned" : "learned", x, 30, 26, 26);
             if (ticks > 0) g.setColor(.37f, .44f, .47f, 1);
             image(g, echo ? com.sincrown.SinCrown.id("textures/skill/" + state.stolenSkill() + ".png") : n.icon(), x+6, 36, 14, 14);
             g.setColor(1, 1, 1, 1);
@@ -53,6 +55,10 @@ final class SinHud {
             centered(g, mc.font, SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage(), x+13, 56, 17, GOLD);
         }
         boolean overload = state != null && state.danger() > now;
+        if (wrath) {
+            furnace(g, mc, p, now, snapshot.data().rank(sin));
+            return;
+        }
         if (greed) {
             gold(g, mc, p, now, snapshot.data().rank(sin));
             return;
@@ -116,6 +122,36 @@ final class SinHud {
             if (state.masked()) buffs.append(Component.translatable("hud.sincrown.guard", (int)target.getAbsorptionAmount()));
             centered(g, mc.font, buffs, x, y+18, 160, JADE);
         }
+    }
+
+    static void fireBar(GuiGraphics g, int x, int y, PathProgress p) {
+        draw(g, "wrath_karma", x, y, 120, 14);
+        int fill = Math.min(1100, p.karma()) * 98 / 1100;
+        if (fill > 0) g.blit(art("wrath_flow"), x + 11, y + 5, 0, 0, fill, 4, 98, 4);
+    }
+
+    private static void furnace(GuiGraphics g, Minecraft mc, PathProgress p, long now, int rank) {
+        draw(g, "wrath_title", 11, 3, 110, 16);
+        centered(g, mc.font, Component.translatable("hud.sincrown.karma", p.karma(), rank), 66, 7, 94, 0xFFC7B2);
+        fireBar(g, 6, 15, p);
+        var s = SinCrownClient.wrath;
+        if (s == null) return;
+        draw(g, "wrath_plate", 8, 68, 116, 32);
+        if (s.boiling() > now || s.incarnate() > now) g.setColor(1, .84f, .8f, .8f + .2f * (float)Math.sin(now * .5));
+        draw(g, "wrath_heart", 10, 70, 28, 28);
+        g.setColor(1, 1, 1, 1);
+        centered(g, mc.font, Component.translatable("hud.sincrown.furnace", s.attack(), s.guard()), 79, 74, 79, 0xFFF2CC);
+        centered(g, mc.font, Component.translatable("hud.sincrown.blood_shield", amount(s.shield()), s.fury()),
+                79, 85, 79, 0xFFC7B2);
+        int line = timer(g, "incarnate", s.incarnate() - now, 102);
+        line = timer(g, "boiling", s.boiling() - now, line);
+        line = timer(g, "counter", s.counter() - now, line);
+        line = timer(g, "surge", s.surge() - now, line);
+        timer(g, "undying", s.undying() - now, line);
+        if (!mc.options.getCameraType().isMirrored() && s.embers() > 0
+                && mc.level.getEntity(s.target()) instanceof LivingEntity e && e.isAlive() && !e.isInvisibleTo(mc.player))
+            centered(g, mc.font, Component.translatable("hud.sincrown.embers", s.embers(), s.braced() ? 5 : 3),
+                    g.guiWidth()/2, g.guiHeight()/2 - 22, 105, 0xFFC7B2);
     }
 
     private static void gold(GuiGraphics g, Minecraft mc, PathProgress p, long now, int rank) {

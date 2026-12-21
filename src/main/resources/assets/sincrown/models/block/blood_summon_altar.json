@@ -1,0 +1,830 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "blood_crystal_cluster": "sincrown:block/blood_crystal_cluster",
+    "blood_summon_altar": "sincrown:block/blood_summon_altar",
+    "cinder_frame": "sincrown:block/cinder_frame",
+    "fissure_bricks": "sincrown:block/fissure_bricks",
+    "fissure_cap": "sincrown:block/fissure_cap",
+    "fissure_pillar": "sincrown:block/fissure_pillar",
+    "particle": "sincrown:block/blood_summon_altar"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        2,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#fissure_bricks",
+          "uv": [
+            1,
+            0,
+            16,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#fissure_bricks",
+          "uv": [
+            1,
+            0,
+            16,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#fissure_bricks",
+          "uv": [
+            1,
+            0,
+            16,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#fissure_bricks",
+          "uv": [
+            1,
+            0,
+            16,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        2,
+        1.0
+      ],
+      "to": [
+        15.0,
+        3,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        3,
+        2.0
+      ],
+      "to": [
+        14.5,
+        5,
+        14.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            14,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            14,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            13,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            13,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.0,
+        5,
+        4.5
+      ],
+      "to": [
+        12.0,
+        9,
+        11.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            9,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            9,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            8,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            8,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.0,
+        9,
+        3.5
+      ],
+      "to": [
+        14.0,
+        11,
+        12.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            13,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            13,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            10,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            10,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        11,
+        2.5
+      ],
+      "to": [
+        16.0,
+        12,
+        13.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fissure_cap",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            13,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            13,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        12,
+        2.5
+      ],
+      "to": [
+        16.0,
+        14,
+        13.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#blood_summon_altar",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#blood_summon_altar",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            16,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            16,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            12,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#fissure_pillar",
+          "uv": [
+            1,
+            0,
+            12,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.0,
+        14,
+        5.0
+      ],
+      "to": [
+        6.0,
+        16,
+        7.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        14,
+        5.0
+      ],
+      "to": [
+        12.0,
+        16,
+        7.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.0,
+        14,
+        9.0
+      ],
+      "to": [
+        9.0,
+        16,
+        11.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#blood_crystal_cluster",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        5,
+        6.0
+      ],
+      "to": [
+        3.0,
+        9,
+        10.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            5,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            5,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        13.0,
+        5,
+        6.0
+      ],
+      "to": [
+        15.0,
+        9,
+        10.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            3,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            5,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#cinder_frame",
+          "uv": [
+            1,
+            0,
+            5,
+            4
+          ]
+        }
+      }
+    }
+  ]
+}

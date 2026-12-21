@@ -1,0 +1,45 @@
+{
+  "name": "Wrath · Blood Furnace",
+  "category": "sincrown:origin",
+  "icon": "sincrown:blood_cinder",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Choose the red flame at the altar. Press $(k:key.sincrown.tree) to awaken. Melee drops a cinder every 4s. Kills pay 2–6 karma, elites 12.$(br2)Power peaks at 20% HP. Costs use red hearts only. Keep half a heart. Read attack and guard above ward and Fury."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Learn Blood Furnace. For 5s after casting, hunger healing falls to a quarter. Potions and golden apples still work. You resist burning, not lava.$(br2)Leap with $(k:key.sincrown.slot_2) to brand twice. Cleave with $(k:key.sincrown.slot_1) to heal. Each costs 15% HP. Detonation pays 3 karma once per 2s."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Press $(k:key.sincrown.slot_3) to burn 20% HP. At 20 max HP, gain 8 ward for 5s. Counter hits pay 4 karma. If untouched, rally allies.$(br2)Other wards last 6s. Cap: 16, or 24 below half health or during a save. Rally and Blood Oath require a team."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:cinder_greataxe",
+      "text": "Melee builds charge. Use 20 charge and 10% max HP to detonate embers in an arc."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:cinder_vambrace",
+      "text": "Equip as a relic. Save 20% on blood without losing ward. Stack five embers. Peak: +75% damage, 55% guard."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:wrath_core",
+      "text": "Bind four cinders and four obsidian around a diamond."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_greataxe",
+      "text": "Place the core, axe and cinder in that order to restore 100 charge."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_wrath",
+      "text": "Other paths gain up to 20% damage and 15% guard. Defeat Moloch in the $(l:sincrown:fissure_gate)Cinder Fissure$(). His gift survives respecs. Press $(k:key.sincrown.slot_4) to burn 30% for 12s of peak power."
+    }
+  ]
+}

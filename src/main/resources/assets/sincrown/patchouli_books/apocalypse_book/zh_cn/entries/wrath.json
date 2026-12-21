@@ -1,0 +1,45 @@
+{
+  "name": "暴怒 · 薪血燃炉",
+  "category": "sincrown:origin",
+  "icon": "sincrown:blood_cinder",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "选祭坛上的红焰，按 $(k:key.sincrown.tree) 学习暴怒觉醒。每四秒近战可震出凝血余烬。击杀敌人得 2～6 业力，精英得 12。$(br2)生命剩两成时薪血最强。燃血只扣红心，必须留半颗心。血核上排是增伤与免伤，下排是护盾与狂怒。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "先学沸血熔炉。燃血后五秒饱食回血只有四分之一，药水与金苹果照常生效。可免普通着火持续伤，别跳进岩浆。$(br2)按 $(k:key.sincrown.slot_2) 跃入敌群叠两层血烬，再按 $(k:key.sincrown.slot_1) 引爆回血。各耗最大生命的 15%。引爆得 3 业力，间隔两秒。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "按 $(k:key.sincrown.slot_3) 燃血 20% 换盾。20 点生命上限可换 8 盾，持续 5 秒。及时受击反震，打中得 4 业力；未受击则鼓舞队友。$(br2)其余血焰盾持续 6 秒，上限 16，低于半血或触发保命后可达 24。以血代偿与鼓舞需要同队。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:cinder_greataxe",
+      "text": "近战积累焰能。右键消耗 20 焰能与 10% 最大生命，斩出熔弧，引爆前方血烬。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:cinder_vambrace",
+      "text": "放入圣遗物槽。燃血减耗两成，盾量不变。血烬最多五层，薪血峰值升至 75% 增伤和 55% 免伤。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:wrath_core",
+      "text": "四份余烬、四块黑曜石和一颗钻石压成炉心。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_greataxe",
+      "text": "依次放入暴怒核心、裂焰战斧和凝血余烬，焰能充至 100。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_wrath",
+      "text": "其他途径佩戴，至多增伤 20%、免伤 15%。$(br2)前往$(l:sincrown:fissure_gate)烬裂熔渊$()迎战摩洛克。获胜后永久获赠烬灭化身，洗点保留。按 $(k:key.sincrown.slot_4) 燃血 30%，锁满薪血 12 秒。"
+    }
+  ]
+}

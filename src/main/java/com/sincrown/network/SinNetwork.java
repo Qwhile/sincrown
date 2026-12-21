@@ -24,6 +24,7 @@ public final class SinNetwork {
         void accept(OpenAltarS2CPayload altar);
         void accept(EnvyHudPayload combat);
         void accept(GreedHudPayload greed);
+        void accept(WrathHudPayload wrath);
     }
 
     private static volatile Receiver receiver;
@@ -33,7 +34,8 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("4").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("5").executesOn(HandlerThread.MAIN);
+        registrar.playToClient(WrathHudPayload.TYPE, WrathHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GreedHudPayload.TYPE, GreedHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToServer(OpenVaultC2SPayload.TYPE, OpenVaultC2SPayload.CODEC,
                 (msg, ctx) -> GreedVaultMenu.open((ServerPlayer)ctx.player()));
@@ -57,9 +59,7 @@ public final class SinNetwork {
         });
         registrar.playToServer(CastSkillC2SPayload.TYPE, CastSkillC2SPayload.CODEC, (msg, ctx) -> {
             var player = (ServerPlayer) ctx.player();
-            if (!SinEngine.cast(player, msg.slot())) {
-                player.displayClientMessage(Component.translatable("message.sincrown.not_ready"), true);
-            }
+            SinEngine.castWithFeedback(player, msg.slot());
         });
     }
 

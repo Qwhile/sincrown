@@ -1,0 +1,11 @@
+{
+  "type": "sincrown:cinder_fissure",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "sincrown:cinder_fissure",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "sincrown:cinder_fissure"
+    }
+  }
+}

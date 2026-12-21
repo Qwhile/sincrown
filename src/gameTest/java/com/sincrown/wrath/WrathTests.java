@@ -1,0 +1,520 @@
+package com.sincrown.wrath;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.JsonOps;
+import com.sincrown.data.PathProgress;
+import com.sincrown.data.SinData;
+import com.sincrown.data.SinSlots;
+import com.sincrown.envy.MirrorMob;
+import com.sincrown.network.WrathHudPayload;
+import com.sincrown.sin.SinEngine;
+import com.sincrown.skill.SkillTrees;
+import io.netty.buffer.Unpooled;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import top.theillusivec4.curios.api.CuriosApi;
+
+import static com.sincrown.registry.WrathItems.*;
+import static com.sincrown.sin.SinType.*;
+import static com.sincrown.wrath.WrathState.*;
+
+@GameTestHolder
+@PrefixGameTestTemplate(false)
+public final class WrathTests {
+    private static final String[] TREE = ("wrath_awakening blood_furnace blood_cleave hemorrhage_edge execution_verdict "
+            + "fissure_leap scorch_trail relentless_fury crimson_roar undying_ember blood_oath").split(" ");
+    private static final String EMPTY = "bastion/mobs/empty";
+
+    private static class Fighter extends FakePlayer implements AutoCloseable {
+        Component message;
+        Fighter(GameTestHelper t, String name) {
+            super(t.getLevel(), new GameProfile(UUID.randomUUID(), name));
+            setPos(t.absolutePos(new BlockPos(1,8,1)).getBottomCenter());
+            setXRot(0);
+            setYRot(0);
+        }
+        @Override public boolean isInvulnerableTo(DamageSource source) { return false; }
+        @Override public void teleportTo(double x, double y, double z) { setPos(x,y,z); }
+        @Override public void displayClientMessage(Component text, boolean actionBar) { if (actionBar) message = text; }
+        @Override public void close() { clear(this); discard(); }
+        // FakePlayer never ticks down spawn protection. Enter the real player damage pipeline just below it.
+        float receive(DamageSource source, float amount) {
+            float hp = getHealth();
+            var damage = new DamageContainer(source, amount);
+            damageContainers.push(damage);
+            try {
+                if (!CommonHooks.onEntityIncomingDamage(this, damage)) actuallyHurt(source, damage.getNewDamage());
+            } finally { damageContainers.pop(); }
+            return hp - getHealth();
+        }
+        void step() { NeoForge.EVENT_BUS.post(new EntityTickEvent.Post(this)); }
+        void wear(String slot, ItemStack stack) {
+            CuriosApi.getCuriosInventory(this).orElseThrow().getStacksHandler(slot).orElseThrow().getStacks().setStackInSlot(0, stack);
+        }
+        PathProgress path() { return getData(SinData.PLAYER).paths().get(WRATH); }
+        void hit(LivingEntity e, float amount) {
+            e.invulnerableTime = 0;
+            e.hurt(damageSources().playerAttack(this), amount);
+        }
+    }
+
+    private static Fighter player(GameTestHelper t, int... indices) {
+        var p = new Fighter(t,"SinForge");
+        SinEngine.select(p, WRATH);
+        SinEngine.karma(p, WRATH, 1100, false);
+        t.assertTrue(SinEngine.unlock(p, WRATH, TREE[0]), "awakening");
+        for (int i : indices) t.assertTrue(SinEngine.unlock(p, WRATH, TREE[i]), TREE[i]);
+        return p;
+    }
+
+    private static void near(GameTestHelper t, double actual, double expected, String label) {
+        t.assertTrue(Math.abs(actual - expected) < .001, label + ": expected " + expected + ", got " + actual);
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void furnace(GameTestHelper t) {
+        try (var p = player(t)) {
+            var chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
+            chest.enchant(p.registryAccess().holderOrThrow(Enchantments.PROTECTION), 3);
+            p.setItemSlot(EquipmentSlot.CHEST, chest);
+            p.getAttribute(Attributes.ARMOR).setBaseValue(8);
+            var source = p.damageSources().generic();
+            float baseline = p.receive(source, 5);
+            t.assertTrue(baseline < 5, "armor and enchantment ignored");
+            p.setHealth(12);
+            near(t, p.receive(source, 5), baseline * .825, "final guard");
+            var mob = EntityType.RAVAGER.create(t.getLevel());
+            try {
+                of(p).nextHit = now(p) + 80;
+                p.setHealth(12);
+                p.hit(mob, 10);
+                near(t, mob.getMaxHealth() - mob.getHealth(), 12, "half-power melee");
+                p.setHealth(3);
+                near(t, power(p).guard(), .35, "tier I cap");
+                SinEngine.unlock(p, WRATH, TREE[1]);
+                near(t, power(p).attack(), .6, "tier II cap");
+                near(t, power(p).guard(), .45, "tier II guard");
+                p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
+                near(t, power(p).attack(), .75, "vambrace cap");
+                near(t, power(p).guard(), .55, "vambrace guard");
+            } finally { mob.discard(); }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void vitalityGate(GameTestHelper t) {
+        try (var p = player(t,1,2,5,8)) {
+            p.setHealth(3.99f);
+            for (int i = 1; i <= 3; i++) t.assertTrue(!SinEngine.cast(p,i), "cast below gate");
+            SinEngine.castWithFeedback(p, 1);
+            t.assertTrue(p.message != null && p.message.equals(Component.translatable("message.sincrown.vitality"))
+                    && p.path().cooldowns().isEmpty() && !boiling(p), "overwritten message or committed cooldown");
+            near(t, p.getHealth(), 3.99, "failed cast cost");
+            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100));
+            p.setHealth(4);
+            of(p).grant(p, 4, false);
+            t.assertTrue(SinEngine.cast(p, 1), "exact threshold");
+            near(t, p.getHealth(), 1, "unreduced price");
+            near(t, p.getAbsorptionAmount(), 4, "gold hearts spent");
+            near(t, of(p).shield(now(p)), 4, "blood shield spent");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void vambrace(GameTestHelper t) {
+        try (var p = player(t,1,8)) {
+            p.setHealth(4.2f);
+            t.assertTrue(!SinEngine.cast(p, 3), "base cost bypassed");
+            p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
+            p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60));
+            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60));
+            t.assertTrue(SinEngine.cast(p, 3) && p.getActiveEffects().size() == 1, "discount or single cleanse");
+            near(t, p.getHealth(), 1, "discounted threshold");
+            near(t, of(p).shield(now(p)), 8, "theoretical shield");
+            near(t, of(p).shield(now(p)+100), 0, "roar expired");
+            var buf = Unpooled.buffer();
+            try {
+                var hud = of(p).last;
+                WrathHudPayload.CODEC.encode(buf, hud);
+                t.assertTrue(WrathHudPayload.CODEC.decode(buf).equals(hud) && hud.shield()==8 && hud.guard()==55, "HUD sync");
+            } finally { buf.release(); }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void bloodBoil(GameTestHelper t) {
+        try (var p = player(t,1,2)) {
+            p.setHealth(10);
+            t.assertTrue(SinEngine.cast(p, 1) && of(p).boiling == now(p)+100, "blood boil deadline");
+            var food = p.getFoodData();
+            food.setSaturation(6);
+            for (int i=0; i<10; i++) food.tick(p);
+            near(t, p.getHealth(), 7.25, "fast regen");
+            food.setSaturation(0);
+            for (int i=0; i<80; i++) food.tick(p);
+            near(t, p.getHealth(), 7.5, "slow regen");
+            p.heal(1);
+            near(t, p.getHealth(), 8.5, "direct heal reduced");
+            near(t, p.receive(p.damageSources().onFire(), 1), 0, "fire tick penetrated");
+            t.assertTrue(p.receive(p.damageSources().lava(), 1)>0, "lava blocked");
+            of(p).boiling = now(p);
+            food.setFoodLevel(20);
+            food.setExhaustion(0);
+            food.setSaturation(8);
+            float before = p.getHealth();
+            for (int i=0; i<10; i++) food.tick(p);
+            near(t, p.getHealth()-before, 1, "regen stayed damped");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_arc")
+    public static void cleave(GameTestHelper t) {
+        var level = t.getLevel();
+        var mob = EntityType.RAVAGER.create(level);
+        var back = EntityType.HUSK.create(level);
+        var boss = MirrorMob.BOSS.get().create(level);
+        try (var p = player(t,1,2)) {
+            mob.getAttribute(Attributes.ARMOR).setBaseValue(10);
+            mob.setPos(p.position().add(1,0,3));
+            back.setPos(p.position().add(0,0,-2));
+            boss.setPos(p.position().add(-1,0,3));
+            level.addFreshEntity(mob);
+            level.addFreshEntity(back);
+            level.addFreshEntity(boss);
+            boss.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            float before = boss.getHealth();
+            of(p).brand(p, mob, 3);
+            p.setHealth(7);
+            t.assertTrue(SinEngine.cast(p, 1), "cleave");
+            near(t, p.getHealth(), 8.5, "three embers");
+            near(t, before - boss.getHealth(), 24, "peak 12 + piercing 3, both scaled");
+            near(t, back.getHealth(), back.getMaxHealth(), "hit behind");
+            t.assertTrue(mob.getArmorValue()==6 && of(p).brands.get(mob).count(now(p))==0
+                    && !of(p).brands.containsKey(boss) && p.path().karma()==1103, "melt or detonation");
+            SinEngine.select(p, ENVY);
+            t.assertTrue(mob.getArmorValue()==10 && !present(p), "stale brand");
+        } finally { mob.discard(); back.discard(); boss.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_jump")
+    public static void leap(GameTestHelper t) {
+        var level = t.getLevel();
+        var mob = EntityType.RAVAGER.create(level);
+        try (var p = player(t,1,5,6,7)) {
+            mob.setPos(p.position().add(0,0,2));
+            level.addFreshEntity(mob);
+            double speed = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            t.assertTrue(SinEngine.cast(p, 2) && p.getDeltaMovement().z > 0 && p.getDeltaMovement().y > 0, "launch");
+            p.causeFallDamage(20,1,p.damageSources().fall());
+            var s = of(p);
+            t.assertTrue(s.launch == null && s.surge == now(p)+80 && s.shield(now(p))==4 && s.brands.get(mob).count(now(p))==2, "landing");
+            near(t, p.getHealth(),17,"fall damage");
+            near(t,p.getAttributeValue(Attributes.MOVEMENT_SPEED),speed*1.25,"surge speed");
+            near(t,p.getAttributeValue(Attributes.ATTACK_SPEED),4*1.38,"surge and fury");
+            t.assertTrue(p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)==1, "knockback");
+            SinEngine.select(p, GREED);
+            near(t,p.getAttributeValue(Attributes.ATTACK_SPEED),4,"speed leak");
+            near(t,p.getAttributeValue(Attributes.MOVEMENT_SPEED),speed,"surge leak");
+            near(t,p.getMaxHealth(),20,"base HP");
+        } finally { mob.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_counter")
+    public static void anvil(GameTestHelper t) {
+        var mob = EntityType.RAVAGER.create(t.getLevel());
+        try (var p = player(t,1,8)) {
+            mob.setPos(p.position().add(0,0,3));
+            t.getLevel().addFreshEntity(mob);
+            t.assertTrue(SinEngine.cast(p,3), "roar");
+            p.receive(p.damageSources().mobAttack(mob), 8);
+            near(t,of(p).shield(now(p)),8-4*.8875,"anvil + furnace");
+            t.assertTrue(mob.getHealth()<mob.getMaxHealth() && p.path().karma()==1104 &&
+                    p.path().cooldowns().get("crimson_roar")==now(p)+120,"counter hit or refund");
+            p.receive(p.damageSources().mobAttack(mob), 2);
+            t.assertTrue(p.path().karma()==1104, "double counter");
+        } finally { mob.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_team")
+    public static void rallyAndOath(GameTestHelper t) {
+        var level = t.getLevel();
+        var p = player(t,1,8,9,10);
+        var ally = new Fighter(t,"SinAlly");
+        var team = level.getScoreboard().addPlayerTeam("wrathTeam");
+        try {
+            ally.setPos(p.position().add(3,0,0));
+            level.addNewPlayer(p);
+            level.addNewPlayer(ally);
+            level.getScoreboard().addPlayerToTeam(p.getScoreboardName(),team);
+            level.getScoreboard().addPlayerToTeam(ally.getScoreboardName(),team);
+            t.assertTrue(SinEngine.cast(p,3) && of(p).counter == now(p)+30,"counter window");
+            of(p).counter = now(p);
+            p.step();
+            near(t,ally.getAttributeValue(Attributes.ATTACK_DAMAGE),1.2,"rally");
+            of(ally).rally = now(p);
+            ally.step();
+            near(t,ally.getAttributeValue(Attributes.ATTACK_DAMAGE),1,"rally expiry");
+            p.setHealth(12);
+            near(t,ally.receive(ally.damageSources().generic(),8),6,"quarter share");
+            near(t,p.getHealth(),12-2*.775,"own resistance");
+            near(t,of(ally).shield(now(p)),3,"ally shield");
+            near(t,of(p).shield(now(p)),11,"oath shield");
+            near(t,ally.receive(ally.damageSources().generic(),4),1,"oath ICD");
+            of(p).nextOath = now(p);
+            p.setHealth(1.1f);
+            ally.receive(ally.damageSources().generic(),4);
+            near(t,p.getHealth(),1,"oath killed protector");
+        } finally {
+            level.getScoreboard().removePlayerTeam(team);
+            level.removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
+            level.removePlayerImmediately(ally, Entity.RemovalReason.DISCARDED);
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void undying(GameTestHelper t) {
+        try (var p = player(t,1,8,9)) {
+            p.setHealth(5);
+            p.receive(p.damageSources().magic(), 30);
+            var s = of(p);
+            t.assertTrue(p.getHealth()==2 && s.undying==now(p)+900 && s.shield(now(p))==8
+                    && s.anchored==now(p)+40, "undying save");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD));
+            p.startUsingItem(InteractionHand.MAIN_HAND);
+            NeoForge.EVENT_BUS.post(new LivingShieldBlockEvent(p,new DamageContainer(p.damageSources().generic(),2),true));
+            near(t,s.shield(now(p)),9,"shield block");
+            s.grant(p,32,false);
+            near(t,s.shield(now(p)),24,"low-health shield cap");
+            near(t,s.shield(now(p)+120),0,"shield expiry");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void sanctum(GameTestHelper t) {
+        try (var p = player(t,1,2,3,4,5,6,7,8,9,10)) {
+            var data = p.getData(SinData.PLAYER).defeatGreed().defeatEnvy();
+            var old = SinData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject();
+            old.remove("wrath_cleared");
+            var legacy = SinData.CODEC.parse(JsonOps.INSTANCE,old).getOrThrow();
+            t.assertTrue(legacy.envyCleared() && legacy.greedCleared() && !legacy.wrathCleared() && legacy.rank(WRATH)==3
+                    && SkillTrees.get(WRATH).size()==12 && !SinEngine.unlock(p, WRATH, PathProgress.INCARNATE), "legacy gate");
+            var commands = p.server.getCommands();
+            var source = p.createCommandSourceStack().withPermission(2);
+            commands.performPrefixedCommand(source,"sincrown boss clear wrath");
+            t.assertTrue(p.getData(SinData.PLAYER).wrathCleared() && p.getInventory().countItem(CORE.get())==1
+                    && p.getInventory().countItem(MARK.get())==1 && !SinEngine.cast(p,4), "personal clear");
+            commands.performPrefixedCommand(source,"sincrown boss clear wrath sanctum");
+            t.assertTrue(p.path().points()==1 && p.path().hasGift(PathProgress.INCARNATE),"free gift");
+            commands.performPrefixedCommand(source,"sincrown skill reset wrath");
+            SinEngine.karma(p, WRATH, 0, false);
+            p.setHealth(6.99f);
+            t.assertTrue(!SinEngine.cast(p,4),"ultimate vitality");
+            p.setHealth(20);
+            t.assertTrue(p.path().points()==12 && SinEngine.cast(p,4) && !SinEngine.cast(p,4),"gift retention");
+            var s = of(p);
+            near(t, power(p).guard(),.45,"gift guard");
+            near(t, power(p).attack(),.6,"peak lock");
+            p.receive(p.damageSources().magic(),24);
+            t.assertTrue(s.saved && p.getHealth()==2 && s.shield(now(p))==6 && s.incarnate==now(p)+240,"flashpoint");
+            s.incarnate = now(p);
+            p.step();
+            near(t,s.shield(now(p)),16,"exit shield");
+            near(t,power(p).attack(),0,"stale peak");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_axe")
+    public static void greataxe(GameTestHelper t) {
+        var level = t.getLevel();
+        var mob = EntityType.RAVAGER.create(level);
+        try (var p = player(t,1)) {
+            var axe = new ItemStack(AXE.get());
+            p.setItemInHand(InteractionHand.MAIN_HAND, axe);
+            mob.setPos(p.position().add(0,0,2));
+            level.addFreshEntity(mob);
+            p.hit(mob, 4);
+            p.hit(mob, 4);
+            t.assertTrue(axe.get(ENERGY.get())==50 && of(p).brands.get(mob).count(now(p))==1 && level.getEntitiesOfClass(
+                    ItemEntity.class,mob.getBoundingBox().inflate(2), e -> e.getItem().is(CINDER.get())).size()==1,"cinder cadence");
+            p.setHealth(2.6f);
+            t.assertTrue(!WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==50 && !p.getCooldowns().isOnCooldown(AXE.get()),"rejected arc");
+            p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
+            t.assertTrue(WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==30 && p.path().karma()==1103 && boiling(p),"discount arc");
+            near(t,p.getHealth(),1,"arc price");
+            var input = new SmithingRecipeInput(new ItemStack(CORE.get()),axe,new ItemStack(CINDER.get()));
+            var result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING,input,level).orElseThrow().value()
+                    .assemble(input,level.registryAccess());
+            t.assertTrue(result.is(AXE.get()) && result.get(ENERGY.get())==100,"forge charge");
+        } finally { mob.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void authority(GameTestHelper t) {
+        try (var p = player(t,1)) {
+            p.wear(SinSlots.MARK, new ItemStack(MARK.get()));
+            p.setHealth(4);
+            near(t, power(p).attack(), .6, "own mark stacked");
+            SinEngine.select(p, ENVY);
+            var mob = EntityType.RAVAGER.create(t.getLevel());
+            try {
+                p.hit(mob,10);
+                near(t, mob.getMaxHealth()-mob.getHealth(),12,"mark melee");
+                near(t,p.receive(p.damageSources().generic(),2),1.7,"mark guard");
+                p.wear(SinSlots.MARK, ItemStack.EMPTY);
+                near(t,power(p).attack(),0,"stale mark");
+            } finally { mob.discard(); }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_verdict")
+    public static void execution(GameTestHelper t) {
+        var enemy = EntityType.HUSK.create(t.getLevel());
+        var boss = MirrorMob.BOSS.get().create(t.getLevel());
+        try (var p = player(t,1,2,3,4)) {
+            p.setHealth(13);
+            SinEngine.cast(p,1);
+            of(p).nextHit = now(p)+80;
+            of(p).nextDrain = now(p)+20;
+            enemy.setHealth(3);
+            p.hit(enemy,10);
+            near(t,p.getHealth(),11.5,"missing HP recovery");
+            t.assertTrue(p.path().karma()==1106 && p.path().cooldowns().get("blood_cleave")==now(p)+84,
+                    "kill income or cooldown");
+            boss.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            boss.setHealth(boss.getMaxHealth()*.91f);
+            p.hit(boss,4);
+            t.assertTrue(p.path().karma()==1110,"boss threshold");
+            boss.setHealth(boss.getMaxHealth()*.91f);
+            p.hit(boss,4);
+            t.assertTrue(p.path().karma()==1110,"repeated boss threshold");
+        } finally { enemy.discard(); boss.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_trail")
+    public static void scorchAndFury(GameTestHelper t) {
+        var mob = EntityType.RAVAGER.create(t.getLevel());
+        try (var p = player(t,1,2,5,6,7,8)) {
+            var ground = p.blockPosition().below();
+            var previous = t.getLevel().getBlockState(ground);
+            t.getLevel().setBlockAndUpdate(ground,Blocks.STONE.defaultBlockState());
+            try {
+                double speed = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+                p.setHealth(12);
+                t.assertTrue(SinEngine.cast(p,2) && SinEngine.cast(p,3) && SinEngine.cast(p,1),"stack casts");
+                var s = of(p);
+                t.assertTrue(s.fury==3 && s.primed==3 && s.frenzy==now(p)+120,"fury stacks");
+                p.causeFallDamage(20,1,p.damageSources().fall());
+                mob.setPos(p.position().add(0,0,.7));
+                t.getLevel().addFreshEntity(mob);
+                p.step();
+                t.assertTrue(s.trails.getFirst().until()==now(p)+80 && mob.isOnFire() && mob.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        "trail burn or slow");
+                near(t,p.getAttributeValue(Attributes.MOVEMENT_SPEED),speed*1.40,"trail haste");
+                s.nextHit = now(p)+80;
+                float hp = mob.getHealth();
+                p.hit(mob,4);
+                near(t,hp-mob.getHealth(),16,"three primed hits");
+                hp = mob.getHealth();
+                p.hit(mob,4);
+                near(t,hp-mob.getHealth(),6.4,"primed damage repeated");
+            } finally { t.getLevel().setBlockAndUpdate(ground,previous); }
+        } finally { mob.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void workbench(GameTestHelper t) {
+        var level = t.getLevel();
+        for (String pattern : new String[]{"DCCDAC O ", "ICIODOICI", "OCOCDCOCO"}) {
+            var grid = CraftingInput.of(3,3,pattern.chars().mapToObj(c -> switch(c) {
+                case 'C' -> new ItemStack(CINDER.get());
+                case 'A' -> new ItemStack(Items.IRON_AXE);
+                case 'I' -> new ItemStack(Items.IRON_INGOT);
+                case 'O' -> new ItemStack(Items.OBSIDIAN);
+                case 'D' -> new ItemStack(Items.DIAMOND);
+                default -> ItemStack.EMPTY;
+            }).toList());
+            var result = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING,grid,level).orElseThrow().value()
+                    .assemble(grid,level.registryAccess());
+            t.assertTrue(result.is(pattern.startsWith("D") ? AXE.get() : pattern.startsWith("I") ? VAMBRACE.get() : CORE.get()),
+                    "crafting mismatch");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_range")
+    public static void leapRange(GameTestHelper t) {
+        try (var p = player(t,1,5)) {
+            var start = p.position();
+            t.assertTrue(SinEngine.cast(p, 2), "launch");
+            p.setPos(start.add(0,0,9.6));
+            p.causeFallDamage(9,1,p.damageSources().fall());
+            near(t, p.position().distanceTo(start),9,"overshoot");
+            var next = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p,9,1);
+            NeoForge.EVENT_BUS.post(next);
+            t.assertTrue(!next.isCanceled(), "second fall still protected");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
+    public static void edge(GameTestHelper t) {
+        var mob = EntityType.RAVAGER.create(t.getLevel());
+        try (var p = player(t,1,2,3)) {
+            mob.getAttribute(Attributes.ARMOR).setBaseValue(20);
+            var s = of(p);
+            s.nextHit = now(p)+80;
+            s.brand(p,mob,4);
+            near(t,s.brands.get(mob).count(now(p)),3,"base cap");
+            p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
+            s.brand(p,mob,4);
+            near(t,s.brands.get(mob).count(now(p)),5,"relic cap");
+            near(t,s.brands.get(mob).count(now(p)+160),0,"expiry");
+            p.hit(mob,10);
+            near(t,mob.getMaxHealth()-mob.getHealth(),5.6,"effective 16 armor");
+            mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            p.setHealth(4);
+            p.hit(mob,20);
+            near(t,p.getHealth(),7,"life steal cap");
+            p.hit(mob,10);
+            near(t,p.getHealth(),7,"life steal ICD");
+        } finally { mob.discard(); }
+        t.succeed();
+    }
+}

@@ -6,6 +6,8 @@ import com.sincrown.envy.FacelessMimic;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.registry.EnvyItems;
 import com.sincrown.registry.GreedItems;
+import com.sincrown.registry.WrathItems;
+import com.sincrown.wrath.WrathCombat;
 import com.sincrown.greed.GreedCombat;
 import com.sincrown.greed.GreedVaultMenu;
 import com.sincrown.altar.AltarRitual;
@@ -43,9 +45,13 @@ public final class SinCrown {
         GreedItems.register(modBus);
         GreedVaultMenu.MENUS.register(modBus);
         GreedCombat.register();
+        WrathItems.register(modBus);
+        WrathCombat.register();
         MirrorMob.register(modBus);
         ModBlocks.register(modBus);
         MirrorRift.register(modBus);
+        com.sincrown.fissure.CinderFissure.register(modBus);
+        com.sincrown.fissure.FissureMob.register(modBus);
         TreasuryMob.register(modBus);
         SunkenTreasury.register(modBus);
         SinData.TYPES.register(modBus);
@@ -72,6 +78,7 @@ public final class SinCrown {
         if (event.getEntity() instanceof ServerPlayer player) {
             FacelessMimic.claim(player);
             GildedSovereign.claim(player);
+            com.sincrown.fissure.BloodFurnaceBehemoth.claim(player);
             Milestones.refresh(player);
             SinNetwork.full(player);
         }

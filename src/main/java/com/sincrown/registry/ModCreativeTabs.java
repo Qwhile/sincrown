@@ -3,6 +3,7 @@ package com.sincrown.registry;
 import com.sincrown.SinCrown;
 import com.sincrown.rift.MirrorRift;
 import com.sincrown.treasury.SunkenTreasury;
+import com.sincrown.fissure.CinderFissure;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -43,6 +44,23 @@ public final class ModCreativeTabs {
                 out.accept(GreedItems.MONOCLE.get());
                 out.accept(GreedItems.MARK.get());
 
+                out.accept(WrathItems.CINDER.get());
+                out.accept(WrathItems.CORE.get());
+                out.accept(WrathItems.AXE.get());
+                out.accept(WrathItems.VAMBRACE.get());
+                out.accept(WrathItems.MARK.get());
+
+                out.accept(CinderFissure.KEY.get());
+                out.accept(CinderFissure.FRAME.get());
+                out.accept(CinderFissure.BRICKS.get());
+                out.accept(CinderFissure.PILLAR.get());
+                out.accept(CinderFissure.CRYSTAL.get());
+                out.accept(CinderFissure.SLAG.get());
+                out.accept(CinderFissure.INGOT.get());
+                out.accept(CinderFissure.SEAL.get());
+                out.accept(CinderFissure.ALTAR.get());
+                out.accept(CinderFissure.LEECH_EGG.get());
+                out.accept(CinderFissure.MAW_EGG.get());
                 out.accept(SunkenTreasury.KEY.get());
                 out.accept(SunkenTreasury.FRAME.get());
                 out.accept(SunkenTreasury.BRICKS.get());

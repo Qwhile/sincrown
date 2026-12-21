@@ -352,5 +352,185 @@
     "sounds": [
       "sincrown:greed_boss_death"
     ]
+  },
+  "wrath_hollow": {
+    "subtitle": "subtitles.sincrown.wrath_hollow",
+    "sounds": [
+      "sincrown:wrath_hollow"
+    ]
+  },
+  "wrath_cleave": {
+    "subtitle": "subtitles.sincrown.wrath_cleave",
+    "sounds": [
+      "sincrown:wrath_cleave"
+    ]
+  },
+  "wrath_arc": {
+    "subtitle": "subtitles.sincrown.wrath_arc",
+    "sounds": [
+      "sincrown:wrath_arc"
+    ]
+  },
+  "wrath_counter": {
+    "subtitle": "subtitles.sincrown.wrath_counter",
+    "sounds": [
+      "sincrown:wrath_counter"
+    ]
+  },
+  "wrath_detonate": {
+    "subtitle": "subtitles.sincrown.wrath_detonate",
+    "sounds": [
+      "sincrown:wrath_detonate"
+    ]
+  },
+  "wrath_leap": {
+    "subtitle": "subtitles.sincrown.wrath_leap",
+    "sounds": [
+      "sincrown:wrath_leap"
+    ]
+  },
+  "wrath_roar": {
+    "subtitle": "subtitles.sincrown.wrath_roar",
+    "sounds": [
+      "sincrown:wrath_roar"
+    ]
+  },
+  "wrath_ember": {
+    "subtitle": "subtitles.sincrown.wrath_ember",
+    "sounds": [
+      "sincrown:wrath_ember"
+    ]
+  },
+  "wrath_incarnate": {
+    "subtitle": "subtitles.sincrown.wrath_incarnate",
+    "sounds": [
+      "sincrown:wrath_incarnate"
+    ]
+  },
+  "resonance_wrath_envy": {
+    "subtitle": "subtitles.sincrown.resonance_wrath_envy",
+    "sounds": [
+      "sincrown:resonance_wrath_envy"
+    ]
+  },
+  "resonance_wrath_greed": {
+    "subtitle": "subtitles.sincrown.resonance_wrath_greed",
+    "sounds": [
+      "sincrown:resonance_wrath_greed"
+    ]
+  },
+  "fissure_ambient": {
+    "subtitle": "subtitles.sincrown.fissure_ambient",
+    "sounds": [
+      "sincrown:fissure_ambient"
+    ]
+  },
+  "blister_leech_idle": {
+    "subtitle": "subtitles.sincrown.blister_leech_idle",
+    "sounds": [
+      "sincrown:blister_leech_idle"
+    ]
+  },
+  "blister_leech_spit": {
+    "subtitle": "subtitles.sincrown.blister_leech_spit",
+    "sounds": [
+      "sincrown:blister_leech_spit"
+    ]
+  },
+  "blister_leech_hurt": {
+    "subtitle": "subtitles.sincrown.blister_leech_hurt",
+    "sounds": [
+      "sincrown:blister_leech_hurt"
+    ]
+  },
+  "blister_leech_rupture": {
+    "subtitle": "subtitles.sincrown.blister_leech_rupture",
+    "sounds": [
+      "sincrown:blister_leech_rupture"
+    ]
+  },
+  "maw_stalker_idle": {
+    "subtitle": "subtitles.sincrown.maw_stalker_idle",
+    "sounds": [
+      "sincrown:maw_stalker_idle"
+    ]
+  },
+  "maw_stalker_pounce": {
+    "subtitle": "subtitles.sincrown.maw_stalker_pounce",
+    "sounds": [
+      "sincrown:maw_stalker_pounce"
+    ]
+  },
+  "maw_stalker_hurt": {
+    "subtitle": "subtitles.sincrown.maw_stalker_hurt",
+    "sounds": [
+      "sincrown:maw_stalker_hurt"
+    ]
+  },
+  "maw_stalker_lock": {
+    "subtitle": "subtitles.sincrown.maw_stalker_lock",
+    "sounds": [
+      "sincrown:maw_stalker_lock"
+    ]
+  },
+  "maw_stalker_death": {
+    "subtitle": "subtitles.sincrown.maw_stalker_death",
+    "sounds": [
+      "sincrown:maw_stalker_death"
+    ]
+  },
+  "wrath_boss_umbilical_drain": {
+    "subtitle": "subtitles.sincrown.wrath_boss_umbilical_drain",
+    "sounds": [
+      "sincrown:wrath_boss_umbilical_drain"
+    ]
+  },
+  "wrath_boss_summon": {
+    "subtitle": "subtitles.sincrown.wrath_boss_summon",
+    "sounds": [
+      "sincrown:wrath_boss_summon"
+    ]
+  },
+  "wrath_boss_self_flay": {
+    "subtitle": "subtitles.sincrown.wrath_boss_self_flay",
+    "sounds": [
+      "sincrown:wrath_boss_self_flay"
+    ]
+  },
+  "wrath_boss_anvil_smash": {
+    "subtitle": "subtitles.sincrown.wrath_boss_anvil_smash",
+    "sounds": [
+      "sincrown:wrath_boss_anvil_smash"
+    ]
+  },
+  "wrath_boss_sever": {
+    "subtitle": "subtitles.sincrown.wrath_boss_sever",
+    "sounds": [
+      "sincrown:wrath_boss_sever"
+    ]
+  },
+  "wrath_boss_blood_eruption": {
+    "subtitle": "subtitles.sincrown.wrath_boss_blood_eruption",
+    "sounds": [
+      "sincrown:wrath_boss_blood_eruption"
+    ]
+  },
+  "wrath_boss_bite": {
+    "subtitle": "subtitles.sincrown.wrath_boss_bite",
+    "sounds": [
+      "sincrown:wrath_boss_bite"
+    ]
+  },
+  "wrath_boss_stagger": {
+    "subtitle": "subtitles.sincrown.wrath_boss_stagger",
+    "sounds": [
+      "sincrown:wrath_boss_stagger"
+    ]
+  },
+  "wrath_boss_death": {
+    "subtitle": "subtitles.sincrown.wrath_boss_death",
+    "sounds": [
+      "sincrown:wrath_boss_death"
+    ]
   }
 }

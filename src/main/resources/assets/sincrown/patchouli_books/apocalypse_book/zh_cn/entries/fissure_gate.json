@@ -1,0 +1,24 @@
+{
+  "name": "铁链上方的火印",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:fissure_key",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "text": "竖起焦骨门框，中间留宽 2 高 3 的空洞，四角可省。右击门框点火。返程只读取这扇熔门的来路。",
+      "recipe": "sincrown:cinder_frame",
+      "recipe2": "sincrown:fissure_key"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "在岩浆海上的玄武台地寻找悬链哨堡。沿三段宽梯折返，开顶楼两座铁砧之间的箱子。每座恰有一枚。贪婪可探测晶簇和未开启的宝箱。",
+      "item": "sincrown:blood_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "前往血炉刑渊，沿环道找四根粗铁柱。先读$(l:sincrown:blood_ritual)献印仪式$()再碰中央召唤台。",
+      "item": "sincrown:blood_summon_altar"
+    }
+  ]
+}

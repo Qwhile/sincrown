@@ -3,6 +3,7 @@ package com.sincrown.skill;
 import com.sincrown.envy.EnvyCombat;
 import com.sincrown.greed.GreedCombat;
 import com.sincrown.sin.SinType;
+import com.sincrown.wrath.WrathCombat;
 import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -10,11 +11,13 @@ import net.minecraft.server.level.ServerPlayer;
 public final class SkillActions {
     private static final Set<String> ACTIONS = Set.of("chain_shatter", "envy_phantom", "pilfer_boon", "omniscient_mimicry");
     private static final Set<String> GREED = Set.of("plunder_hand", "midas_touch", "hoard_vortex", "golden_sovereignty");
+    private static final Set<String> WRATH = Set.of("blood_cleave", "fissure_leap", "crimson_roar", "cataclysm_incarnate");
     private SkillActions() {}
 
-    public static boolean supports(String key) { return ACTIONS.contains(key) || GREED.contains(key); }
+    public static boolean supports(String key) { return ACTIONS.contains(key) || GREED.contains(key) || WRATH.contains(key); }
 
     public static Runnable prepare(ServerPlayer player, SinType path, String action) {
+        if (path == SinType.WRATH && WRATH.contains(action)) return WrathCombat.prepare(player, action);
         if (path == SinType.GREED && GREED.contains(action)) return GreedCombat.prepare(player, action);
         return path == SinType.ENVY && ACTIONS.contains(action) ? EnvyCombat.prepare(player, action) : null;
     }

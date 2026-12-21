@@ -29,6 +29,15 @@ TREASURY_INK = {FRAME:"#58400A", GOLD:"#B57522", PIER:"#EDBF38", GEM:"#FFF6B0", 
 COLUMNS = [(round(8*math.cos(i*math.pi/3)), round(8*math.sin(i*math.pi/3))) for i in range(6)]
 
 
+CINDER, SLAG, IRON, BLOOD, FORGE = ("sincrown:"+n for n in (
+    "cinder_frame", "fissure_bricks", "fissure_pillar", "blood_crystal_cluster", "blood_summon_altar"))
+BASALT, CHAIN, ANVIL = "minecraft:basalt", "minecraft:chain", "minecraft:anvil"
+FISSURE_INK = {CINDER:"#67363C", SLAG:"#804144", IRON:"#D87763", BLOOD:"#FF3829", FORGE:"#FF9F2B",
+               BLACK:"#30202A", WALL:"#765F64", STAIR:"#FFC7B2", CHEST:"#FFF2CC", BASALT:"#47404A",
+               CHAIN:"#A7A2AD", ANVIL:"#F3A03D"}
+COVER = list(product((-6,6), repeat=2))
+
+
 def spiral():
     """A square helix, with level corner landings rather than diagonal jumps."""
     x, z, y = 1, 2, DECK
@@ -45,10 +54,13 @@ def spiral():
 class Island:
     def __init__(self, name, radius):
         self.name, self.r, self.blocks = name, radius, {}
+        self.fissure = name in ("slag_bastion", "anvil_sanctum")
         self.gold = name in ("sealed_vault_tower", "gilded_sanctum")
 
     def put(self, x, y, z, block, **props):
         assert max(abs(x),abs(z)) <= self.r and y>=0
+        if self.fissure:
+            block = {STONE: SLAG, BRICK: BASALT}.get(block, block)
         if self.gold:
             block = {STONE: GOLD, BRICK: FRAME}.get(block, block)
         self.blocks[x,y,z] = (block,tuple(sorted(props.items())))
@@ -99,7 +111,7 @@ class Island:
         tag.write(buf)
         dest.write_bytes(gzip.compress(buf.getvalue(),mtime=0))
         cells=validate(dest)
-        floor_plans(cells,self.r,layers,TREASURY_INK if self.gold else INK,PREVIEWS/(self.name+".png"))
+        floor_plans(cells,self.r,layers,FISSURE_INK if self.fissure else TREASURY_INK if self.gold else INK,PREVIEWS/(self.name+".png"))
         self.worldgen()
 
     def worldgen(self):
@@ -110,15 +122,16 @@ class Island:
             "element_type":"minecraft:single_pool_element","location":n,"processors":{"processors":[]},
             "projection":"rigid"}}]})
         write_json(root/"structure"/(self.name+".json"),{"type":"minecraft:jigsaw",
-            "biomes":"sincrown:sunken_treasury" if self.gold else "sincrown:mirror_rift","step":"surface_structures","spawn_overrides":{},
+            "biomes":"sincrown:cinder_fissure" if self.fissure else "sincrown:sunken_treasury" if self.gold else "sincrown:mirror_rift","step":"surface_structures","spawn_overrides":{},
             "terrain_adaptation":"none","start_pool":n,"size":1,"start_height":{"absolute":64},
             "max_distance_from_center":48,"use_expansion_hack":False})
-        tower=self.name in ("mirror_watchtower", "sealed_vault_tower")
+        tower=self.name in ("mirror_watchtower", "sealed_vault_tower", "slag_bastion")
         placement={"type":"minecraft:random_spread","spacing":7 if tower else 13,"separation":4 if tower else 8,
                    "salt":6245117 if tower else 882751}
+        if self.fissure: placement["salt"] += 61879
         if self.gold: placement["salt"] += 30179
         if tower:
-            placement["exclusion_zone"]={"other_set":"sincrown:gilded_sanctum" if self.gold else "sincrown:mirror_sanctum","chunk_count":3}
+            placement["exclusion_zone"]={"other_set":"sincrown:anvil_sanctum" if self.fissure else "sincrown:gilded_sanctum" if self.gold else "sincrown:mirror_sanctum","chunk_count":3}
         write_json(root/"structure_set"/(self.name+".json"),{
             "structures":[{"structure":n,"weight":1}],"placement":placement})
 
@@ -311,6 +324,69 @@ def scales():
     s.export([(0,3),(4,4),(5,6),(7,8),(9,9),(10,10),(11,12),(13,14),(15,17)])
 
 
+def slag_bastion():
+    s = Island("slag_bastion", 10)
+    s.plinth(10)
+    put = s.put
+    for y in range(5, 29):
+        for x,z in product(range(-7,8), repeat=2):
+            a,b = sorted((abs(x),abs(z)))
+            if b == 7:
+                if a <= 1 and y < 9: continue
+                if a in (3,4) and y%8 in (0,1,2): continue
+                mat = IRON if a in (2,6) else CINDER if y%8 in (3,4) else BASALT
+                put(x,y,z,mat)
+            elif y == 28 and not (-3 <= x <= -1 and z <= 0 and z >= -4):
+                put(x,y,z,SLAG)
+        if y in (12,20):
+            for x,z in product(range(-5,6), (-6,-5) if y==12 else (4,5,6)):
+                put(x,y,z,SLAG)
+        if y % 8 == 4:
+            for i in range(-7,8):
+                for x,z in ((i,8),(i,-8),(8,i),(-8,i)): put(x,y,z,BASALT if i%3 else CINDER)
+    for i in range(24):
+        north = i//8 != 1
+        for lane in (1,2,3):
+            x,z = (-lane,3-i%8) if north else (lane,i%8-4)
+            put(x,5+i,z,STAIR, facing="north" if north else "south",half="bottom",shape="straight",waterlogged="false")
+            put(x,4+i,z,BASALT)
+    for sx,sz in product((-1,1), repeat=2):
+        for x,z in ((sx*6,sz*6),(sx*7,sz*6),(sx*6,sz*7)):
+            for y in range(4,34): put(x,y,z,IRON if y%8 != 4 else CINDER)
+            put(x,34,z,BLOOD)
+        for x,z in ((sx*8,sz*4),(sx*4,sz*8)):
+            for y in range(6,28): put(x,y,z,CHAIN,axis="y",waterlogged="false")
+            put(x,5,z,BLOOD)
+    for x,z in product(range(-7,8), repeat=2):
+        if max(abs(x),abs(z)) == 7 and min(abs(x),abs(z)) < 6: put(x,29,z,WALL)
+    put(0,29,0,CHEST,facing="north",type="single",waterlogged="false")
+    for x in (-1,1): put(x,29,0,ANVIL,facing="north")
+    s.export([(4,4),(5,12),(13,20),(21,27),(28,28),(29,34)])
+
+
+def anvil_sanctum():
+    s = Island("anvil_sanctum",18)
+    s.plinth(18)
+    put = s.put
+    for x,z in product(range(-18,19),repeat=2):
+        d = math.hypot(x,z)
+        if 16.2 <= d <= 18.42 and min(abs(x),abs(z)) > 1:
+            # Split the outer rim into teeth, with four uninterrupted causeways.
+            h = 2 + (3*abs(x)+abs(z))%5
+            for y in range(5,5+h): put(x,y,z,BASALT if y!=6 else CINDER)
+            if h == 6: put(x,5+h,z,BLOOD)
+        if 14.6 < d < 16.2 and min(abs(x),abs(z)) > 2:
+            for y in range(5): put(x,y,z,AIR)
+    for x,z in COVER:
+        for i,k in product(range(-1,2),repeat=2):
+            for y in range(5,15): put(x+i,y,z+k,IRON if y not in (11,14) else CINDER)
+            if i*k: put(x+i,15,z+k,BLOOD)
+        for y in range(15,18): put(x,y,z,BASALT)
+        put(x,18,z,BLOOD)
+    put(0,5,0,FORGE)
+    s.export([(0,3),(4,4),(5,5),(6,10),(11,14),(15,18)])
+
+
 def validate(path, registered=None):
     """Reject malformed templates before checking the traversable rooms."""
     def check(ok,why):
@@ -330,6 +406,7 @@ def validate(path, registered=None):
     size=tuple(map(int,tag["size"]))
     r=size[0]//2
     cells,seen={},set()
+    facing={}
     for field in ("blocks","palette","entities"):
         check(isinstance(tag[field],nb.List[nb.Compound]),f"invalid {field} list")
     check(tag["blocks"] and tag["palette"],"missing template data")
@@ -348,6 +425,7 @@ def validate(path, registered=None):
         check(0<=x<size[0] and 0<=y<size[1] and 0<=z<size[2],"bounds")
         state=tag["palette"][int(b["state"])]
         name=str(state["Name"])
+        if name==STAIR: facing[x-r,y,z-r]=str(state["Properties"]["facing"])
         if name==CHEST: check(b["nbt"]["LootTable"]=="sincrown:chests/"+path.stem,"wrong tower chest")
         check((x,y,z) not in seen,"overlapping blocks")
         seen.add((x,y,z))
@@ -366,6 +444,27 @@ def validate(path, registered=None):
             previous=x,y,z
         check(all((1,y,z) not in cells for z in range(3,8) for y in (5,6)),"entrance blocked")
         check(all((x,28,2) in cells and (x,29,2) not in cells for x in range(3)),"top landing")
+    elif path.stem=="slag_bastion":
+        check(size==(21,35,21) and list(cells.values()).count(CHEST)==1 and cells.get((0,29,0))==CHEST
+              and (0,30,0) not in cells and cells.get((1,29,0))==ANVIL, "anvil chest")
+        for lane in (1,2,3):
+            for y in range(5,29):
+                going_back = 13<=y<=20
+                x,z = (lane,y-17) if going_back else (-lane,3-(y-5)%8)
+                check(cells.get((x,y,z))==STAIR and facing[x,y,z]==("south" if going_back else "north"),"step or facing")
+                check(all((x,y+k,z) not in cells for k in (1,2,3)),f"headroom {x,y,z}")
+        for y,z in ((4,4),(12,-5),(20,4),(28,-5)):
+            check(all((x,y,z) in cells and all((x,y+k,z) not in cells for k in (1,2,3)) for x in range(-3,4)),"landing")
+        check(all((0,28,z) in cells and (0,29,z) not in cells and (0,30,z) not in cells for z in range(-5,0)),"chest path")
+    elif path.stem=="anvil_sanctum":
+        check(size==(37,26,37) and cells.get((0,5,0))==FORGE and list(cells.values()).count(FORGE)==1,"arena focus")
+        floor={(x,z) for x,y,z in cells if y==4 and all((x,h,z) not in cells for h in (5,6,7))}
+        for x,z in COVER:
+            check(all(cells.get((x+i,h,z+k))==IRON for i,k,h in product((-1,0,1),(-1,0,1),range(5,11))),"thin cover")
+            check(all((x//6*i,z//6*k) in floor for i,k in product((8,9),repeat=2)),"shelter blocked")
+        check(all((x,z) in floor for x,z in product(range(-14,15),repeat=2) if 10.5<=math.hypot(x,z)<=14.5),"broken ring")
+        check(all((0,i) in floor and (i,0) in floor for i in range(-18,19) if i),"blocked crossing")
+        connected(floor,check)
     elif path.stem=="gilded_sanctum":
         check(size==(31,26,31) and cells.get((0,5,0))==SCALE and list(cells.values()).count(SCALE)==1,"arena focus")
         for x,z in COLUMNS:
@@ -404,3 +503,5 @@ def build():
     sanctum()
     sealed_tower()
     scales()
+    slag_bastion()
+    anvil_sanctum()

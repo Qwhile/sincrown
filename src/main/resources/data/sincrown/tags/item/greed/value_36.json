@@ -16,6 +16,7 @@
       "id": "#c:storage_blocks/redstone",
       "required": false
     },
-    "sincrown:taxman_ledger"
+    "sincrown:taxman_ledger",
+    "sincrown:ember_slag"
   ]
 }

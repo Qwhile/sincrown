@@ -95,15 +95,20 @@ def badge(name):
         d.line([(7, 13), (11, 15), (12, 18)], EDGE)
         d.line([(8, 10), (7, 7), (10, 5)], FLASH)
     elif name == "wrath":
+        lava, red, ash, white = "#61131A", "#E34238", "#FFC7B2", "#FFF2CC"
         d.polygon([(13, 28), (6, 23), (4, 16), (9, 19), (8, 9), (13, 13), (17, 2),
-                   (21, 10), (20, 15), (26, 9), (25, 21), (19, 27), (21, 19), (16, 24)], MED, EDGE)
-        d.polygon([(18, 6), (12, 18), (16, 17), (12, 28), (21, 14), (17, 15)], VOID)
-        d.line([(18, 6), (12, 18), (16, 17)], FLASH)
-        d.line([(6, 18), (9, 23), (12, 25)], EDGE)
-        d.polygon([(16, 27), (22, 18), (23, 22), (19, 26)], EDGE)
-        d.line([(10, 12), (11, 19), (9, 16)], EDGE)
-        d.polygon([(6, 10), (4, 7), (4, 12)], EDGE)
-        d.line((24, 4, 24, 6), EDGE)
+                   (21, 10), (20, 15), (26, 9), (25, 21), (19, 27), (21, 19), (16, 24)], lava, red)
+        d.line([(8,9),(13,13),(17,2)], ash)
+        d.polygon([(18, 6), (12, 18), (16, 17), (12, 28), (21, 14), (17, 15)], white, ash)
+        d.line([(6, 18), (9, 23), (12, 25)], red, 2)
+        d.polygon([(16, 27), (22, 18), (23, 22), (19, 26)], red, ash)
+        d.line([(10, 12), (11, 19), (9, 16)], red)
+        for x,y in ((5,10),(24,5),(27,20),(11,6)):
+            gem(d,x,y,1,(lava,red,ash))
+        glow = Image.new("RGBA", im.size, red)
+        glow.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(2)).point(lambda a:a*.96))
+        glow.alpha_composite(outline(im, "#0E090A"))
+        return glow
     elif name == "pride":
         d.polygon([(3, 6), (28, 6), (26, 23), (21, 16), (16, 28), (10, 16), (5, 23)], MED, EDGE)
         d.line((4, 8, 27, 8), VOID, 2)

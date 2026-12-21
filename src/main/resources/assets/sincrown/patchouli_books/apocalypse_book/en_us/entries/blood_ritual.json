@@ -1,0 +1,18 @@
+{
+  "name": "The Offering of Three",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:blood_summon_altar",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "text": "Each Slag Bastion holds one seal at the top. Bring three to the Anvil Sanctum outside Peaceful. Clear room for a four-block beast. Keep 48 blocks from other Molochs.",
+      "item": "sincrown:blood_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "One player uses a stack of three or more in either hand. A successful summon takes three, free in Creative.$(br2)Scout the pillars and study $(l:sincrown:behemoth_duel)Moloch’s attacks$().",
+      "item": "sincrown:blood_summon_altar"
+    }
+  ]
+}

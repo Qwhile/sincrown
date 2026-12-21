@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["ICI", "ODO", "ICI"],
+  "key": {
+    "I": {"item":"minecraft:iron_ingot"},
+    "C": {"item":"sincrown:blood_cinder"},
+    "D": {"item":"minecraft:diamond"},
+    "O": {"item":"minecraft:obsidian"}
+  },
+  "result": {"id":"sincrown:cinder_vambrace"}
+}

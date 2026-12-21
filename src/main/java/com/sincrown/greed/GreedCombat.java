@@ -150,7 +150,7 @@ public final class GreedCombat {
     private static void incoming(LivingIncomingDamageEvent event) {
         var e = event.getEntity();
         if (!(e.level() instanceof ServerLevel level)) return;
-        if (event.getSource() instanceof SinResonanceManager.GildedDamage) return;
+        if (event.getSource() instanceof SinResonanceManager.ReactionDamage) return;
         float damage = event.getAmount();
         if (e instanceof ServerPlayer p && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             var s = of(p);
@@ -180,7 +180,7 @@ public final class GreedCombat {
     }
     private static void hit(LivingDamageEvent.Post event) {
         var e = event.getEntity();
-        if (event.getSource() instanceof SinResonanceManager.GildedDamage || event.getNewDamage() <= 0 || !(event.getSource().getEntity() instanceof ServerPlayer p)
+        if (event.getSource() instanceof SinResonanceManager.ReactionDamage || event.getNewDamage() <= 0 || !(event.getSource().getEntity() instanceof ServerPlayer p)
                 || !p.isAlive() || p.isSpectator() || p.level() != e.level() || !hostile(p, e)) return;
         if (e instanceof com.sincrown.treasury.GildedSovereign boss) boss.contribute(p);
         var s = of(p);
@@ -324,6 +324,8 @@ public final class GreedCombat {
                 yield () -> {
                     fracture(target, true);
                     if (target instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
+                    if (target instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
+                    if (target instanceof com.sincrown.fissure.BloodLink link) link.brittle(p);
                     reward(p, 4, 14);
                     ModSounds.greed(p, ModSounds.MIDAS);
                 };

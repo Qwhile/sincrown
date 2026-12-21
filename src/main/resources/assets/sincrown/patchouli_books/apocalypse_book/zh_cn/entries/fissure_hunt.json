@@ -1,0 +1,20 @@
+{
+  "name": "先看背囊，再听裂颚",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:ashen_ingot",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "text": "背囊鼓起后 0.7 秒喷吐，自耗当前生命一成。越残越快。避开四秒焦血池，击杀后 0.6 秒内退出三格。掉落凝血炉渣。",
+      "entity": "sincrown:blister_leech",
+      "scale": 0.82
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "低于六成生命，免伤三成，三连扑咬使治疗减半。盾挡或铁砧反制可提前卡颚；扑完也会卡颚。趁两秒无免伤、受伤 1.5 倍攻喉，取淬血烬铁。",
+      "entity": "sincrown:maw_stalker",
+      "scale": 0.8
+    }
+  ]
+}

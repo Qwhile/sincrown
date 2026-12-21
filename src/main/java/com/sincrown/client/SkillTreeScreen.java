@@ -79,7 +79,8 @@ public final class SkillTreeScreen extends Screen {
         boolean ready = ready(progress, n);
         if (n.rank() == 4) draw(g, "ultimate", cx - side/2, cy - side/2, side, side);
         int frame = (int)Math.round(34 * zoom);
-        draw(g, known ? "learned" : ready ? "available" : "locked", cx - frame/2, cy - frame/2, frame, frame);
+        draw(g, known ? (path() == SinType.WRATH ? "wrath_learned" : "learned") : ready ? "available" : "locked",
+                cx - frame/2, cy - frame/2, frame, frame);
         if (!known && !ready) g.setColor(.46f, .54f, .59f, 1);
         image(g, n.icon(), cx - icon/2, cy - icon/2, icon, icon);
         g.setColor(1, 1, 1, 1);
@@ -98,10 +99,11 @@ public final class SkillTreeScreen extends Screen {
         font.getSplitter().splitLines(description, Math.min(width - 26, 210), description.getStyle())
                 .forEach(line -> lines.add(Component.literal(line.getString())));
         boolean gift = p.hasGift(n.id());
-        lines.add(gift ? text("gift") : text("cost", n.karma(), n.rank(), n.cost()));
+        boolean sanctum = PathProgress.INCARNATE.equals(n.id());
+        lines.add(gift ? text("gift") : sanctum ? text("wrath_gift") : text("cost", n.karma(), n.rank(), n.cost()));
         if (n.slot() != 0) lines.add(text("cooldown", n.cooldown()/20.0,
                 SinCrownClient.SLOTS.get(n.slot()-1).getTranslatedKeyMessage()));
-        if (!gift) for (var id : n.prerequisites()) {
+        if (!gift && !sanctum) for (var id : n.prerequisites()) {
             lines.add(text("requires", name(id)).copy().withStyle(
                     p.unlocked().containsKey(id) ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
@@ -146,7 +148,8 @@ public final class SkillTreeScreen extends Screen {
         draw(g, "tree_footer", 0, bottom(), width, FOOT);
         if (path() != null) {
             centered(g, font, text("progress", p.karma(), p.points()), width/4, bottom()+9, width/2-22, JADE);
-            SinHud.bar(g, width/4 - 60, bottom()+20, p, false);
+            if (path() == SinType.WRATH) SinHud.fireBar(g, width/4 - 60, bottom()+20, p);
+            else SinHud.bar(g, width/4 - 60, bottom()+20, p, false);
             int rank = data.rank(path());
             centered(g, font, text("rank", rank), width*3/4, bottom()+9, width/2-22, GOLD);
             centered(g, font, rank < p.rank() ? boss() : rank < 4 ? text("next", rank*100) : text("max"),

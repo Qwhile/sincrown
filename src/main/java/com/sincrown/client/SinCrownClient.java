@@ -3,8 +3,10 @@ package com.sincrown.client;
 import com.sincrown.SinCrown;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.treasury.TreasuryMob;
+import com.sincrown.fissure.FissureMob;
 import com.sincrown.network.EnvyHudPayload;
 import com.sincrown.network.GreedHudPayload;
+import com.sincrown.network.WrathHudPayload;
 import com.sincrown.network.OpenVaultC2SPayload;
 import com.sincrown.greed.GreedVaultMenu;
 import com.sincrown.registry.EnvyItems;
@@ -46,6 +48,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     private static SyncSinWorldS2CPayload world;
     static EnvyHudPayload combat;
     static GreedHudPayload greed;
+    static WrathHudPayload wrath;
 
     public SinCrownClient(IEventBus modBus) {
         SinNetwork.bind(this);
@@ -54,6 +57,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) ->
         {
             e.register(SinCrown.id("mirror_rift"),new RiftSky());
+            e.register(SinCrown.id("cinder_fissure"),new FissureSky());
             e.register(SinCrown.id("sunken_treasury"),new TreasurySky());
         });
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
@@ -63,9 +67,14 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(ModBlocks.DISPLAY.get(), PedestalRenderer::new);
-            event.registerEntityRenderer(TreasuryMob.TAXMAN.get(), TreasuryRenderer::new);
-            event.registerEntityRenderer(TreasuryMob.WARDEN.get(), TreasuryRenderer::new);
-            event.registerEntityRenderer(TreasuryMob.SOVEREIGN.get(), TreasuryRenderer::new);
+            event.registerEntityRenderer(FissureMob.LEECH.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FissureMob.BEHEMOTH.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FissureMob.VESICLE.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FissureMob.PYLON.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FissureMob.MAW.get(), NativeRenderer::new);
+            event.registerEntityRenderer(TreasuryMob.TAXMAN.get(), NativeRenderer::new);
+            event.registerEntityRenderer(TreasuryMob.WARDEN.get(), NativeRenderer::new);
+            event.registerEntityRenderer(TreasuryMob.SOVEREIGN.get(), NativeRenderer::new);
             event.registerEntityRenderer(MirrorMob.MIRROR.get(), MirrorRenderer::new);
             event.registerEntityRenderer(MirrorMob.WISP.get(), MirrorRenderer::new);
             event.registerEntityRenderer(MirrorMob.BOSS.get(), MirrorRenderer::new);
@@ -86,6 +95,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             world = null;
             combat = null;
             greed = null;
+            wrath = null;
         });
     }
 
@@ -117,7 +127,11 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         }
     }
 
-    @Override public void accept(SyncSinDataS2CPayload data) { player = data; }
+    @Override public void accept(SyncSinDataS2CPayload data) {
+        if (data.data().main().orElse(null) != SinType.WRATH) wrath = null;
+        player = data;
+    }
+    @Override public void accept(WrathHudPayload data) { wrath = data; }
     @Override public void accept(EnvyHudPayload data) { combat = data; }
     @Override public void accept(GreedHudPayload data) { greed = data; }
     @Override public void accept(SyncSinWorldS2CPayload data) { world = data; }

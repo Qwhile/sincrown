@@ -1,0 +1,18 @@
+{
+  "name": "三印入炉",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:blood_summon_altar",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "text": "每座熔炉哨堡的顶层箱出一枚火印。带三枚到血炉刑渊。确认难度不是和平，台上净空足够容纳四格高的巨兽，48 格内没有摩洛克。",
+      "item": "sincrown:blood_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "全队一人主手或副手持同一叠至少三枚，右击中央召唤台。成功才扣三枚，创造模式不扣。$(br2)先看$(l:sincrown:behemoth_duel)摩洛克战法$()，记住四根焦骨铁柱的位置。",
+      "item": "sincrown:blood_summon_altar"
+    }
+  ]
+}

@@ -8,6 +8,7 @@
       "id": "#c:gems/diamond",
       "required": false
     },
-    "sincrown:warden_ingot"
+    "sincrown:warden_ingot",
+    "sincrown:ashen_ingot"
   ]
 }

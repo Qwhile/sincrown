@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:wrath_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.blood_furnace_behemoth.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.blood_furnace_behemoth.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "sincrown:three_blood_seals",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

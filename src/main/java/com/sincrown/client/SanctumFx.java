@@ -2,6 +2,10 @@ package com.sincrown.client;
 
 import com.sincrown.envy.EnvyMirror;
 import com.sincrown.envy.FacelessMimic;
+import com.sincrown.fissure.BloodFurnaceBehemoth;
+import com.sincrown.fissure.BloodLink;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import com.sincrown.treasury.GildedSovereign;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -30,6 +34,15 @@ final class SanctumFx {
         if (!(e.level() instanceof ClientLevel l) || !e.isAlive()) return;
         int t = e.tickCount;
         Vec3 pos = e.position();
+        if (e instanceof BloodFurnaceBehemoth boss) furnace(l, boss, t);
+        if (e instanceof BloodLink link && l.getEntity(link.ownerId()) instanceof BloodFurnaceBehemoth boss) {
+            var top = pos.add(0, link.getBbHeight()*.75, 0);
+            for (int i=0; i<24; i++) {
+                double f = i/24.;
+                var p = top.lerp(boss.heart(), f).add(0, Math.sin(Math.PI*f)*(.6+.2*Math.sin(11*f-t*.35)), 0);
+                l.addParticle((i-t/2)%12 == 0 ? SPARK : RUBY, p.x, p.y, p.z, 0, 0, 0);
+            }
+        }
         if (e instanceof GildedSovereign mammon) treasury(l, mammon, t);
         if (e instanceof EnvyMirror mirror && mirror.isTrueMirror()) {
             for (int i = 0; i < 3; i++) {
@@ -56,6 +69,30 @@ final class SanctumFx {
                 if (i%2==0) mote(l, JADE, pos, i*Math.PI/12+t*.048, 3.4, .12);
             }
         }
+    }
+
+    private static void furnace(ClientLevel l, BloodFurnaceBehemoth b, int t) {
+        var a = b.action();
+        boolean drain = a == BloodFurnaceBehemoth.Action.UMBILICAL_DRAIN;
+        boolean open = a == BloodFurnaceBehemoth.Action.EXPOSED;
+        if (b.phase()==3) for (int i=0; i<4; i++) mote(l, SPARK, b.position(), t*.2+i*1.57, .48, 3.3+i*.16);
+        if (a == BloodFurnaceBehemoth.Action.BITE || a == BloodFurnaceBehemoth.Action.BLOOD_ERUPTION) {
+            double radius = a == BloodFurnaceBehemoth.Action.BITE ? b.BITE_RADIUS*(1-b.ticksLeft()/12.) :
+                    18*(1-b.ticksLeft()/(b.phase()==3 ? 15. : 20.));
+            for (int i=0; i<64; i++) mote(l, i%3==0 ? SPARK : RUBY, b.position(), i*Math.PI/32, radius, .42);
+        }
+        if (!drain && !open) return;
+        double left = Math.clamp(b.ticksLeft()/(drain ? (double)b.drainTicks() : 50), 0, 1);
+        for (int i=0; i<20; i++) mote(l, i%3==0 ? SPARK : RUBY, b.heart(), i*.7+t*.4, .18+.12*left, i*.25);
+        if (open) for (int i=0; i<48; i++) {
+            double angle = (i+t%3/3.)*Math.PI/24;
+            mote(l, SPARK, b.position(), angle, BloodFurnaceBehemoth.BITE_RADIUS, .12);
+            mote(l, RUBY, b.position(), -angle, BloodFurnaceBehemoth.BITE_RADIUS*left, .26);
+        }
+        var p = Minecraft.getInstance().player;
+        if (drain && p != null && t%4==0 && p.distanceToSqr(b)<=48*48)
+            p.displayClientMessage(Component.translatable(b.sheltered(p) ? "fissure.sincrown.sheltered"
+                    : "fissure.sincrown.uncovered", Math.ceil(b.ticksLeft()/2.)/10), true);
     }
 
     private static void treasury(ClientLevel l, GildedSovereign b, int t) {

@@ -25,12 +25,35 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 ```powershell
 ./gradlew generateAssets
-.\.venv\Scripts\python.exe tools/self_test.py --game-test
+./gradlew runGameTestServer
 ./gradlew clean build
 .\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-*.jar
 ```
 
 `generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先在临时目录测试导出、解码和错误检测，再更新发布资源与 `tools/previews/`。`--game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
+
+如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。当前阶段报告在 `build/reports/wrath-phase3/`，执行 `clean` 前先将验收日志暂存到 `out/`。
+
+### v0.3.0 暴怒终章
+
+- `CinderFissure.summon` 校验维度、祭坛、距离和权限。`kindle` 检查交互手单叠三印、非和平、48 格唯一性、边界及净空，只有 `addFreshEntity` 成功才扣印。`BloodFurnaceBehemoth` 按祭坛周围 48 格内的生存参战人数缩放，人数变化保留血量比例。`min(1024, 280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1)))` 与前两座圣殿一致。
+- `LivingDamageEvent.Pre` 在护甲之后、吸收之前结算免伤或易伤，阶段决定 65% / 30% 锁血下限。`Post` 记录伤及本体或 `BloodLink` 的玩家，包括打掉护盾和致死伤害。击败后按 UUID 累加 `wrath_rewards`，领取时发权柄、核心及零价四阶技能。登录、复活、换维度都会尝试补发。重复击败仍有个人奖励，世界仅首胜推进。
+- 自残沸血 120 刻，两颗囊泡或破甲打断，硬直 80 刻。开膛饮血 120 / 90 刻，断三柱或对本体累计造成最大生命 12% 的有效伤害（含护盾）触发 100 刻瘫痪。三扑后露怯 50 刻。保存动作、时长、剩余刻数、朝向、目标、脐带 UUID、贡献及掉渣计数。读档按剩余刻数同步结束时间，不重复生成关联实体。无人时暂停。`SanctumFx` 共用 `sheltered()` 的铁柱射线和咬合半径；客户端只显示预警。
+- [fissure_boss.py](tools/art_pipeline/fissure_boss.py) 输出 24 骨九动作、两套辅助骨架及[图集](tools/previews/fissure_boss_atlas.png)。`verify_assets.py` 从落盘数据按 20 Hz 采样 577 帧，包含每段的首尾，按父子变换和实际膨胀量检查地面及关键部件 AABB。`moloch_cues()` 生成九项音效；预警为 264600 帧、44.1 kHz 单声道 Vorbis，三阶段变速至 4/3。见 [BehemothTests](src/gameTest/java/com/sincrown/fissure/BehemothTests.java)。
+
+### v0.3.0 暴怒阶段二
+
+- `SinResonanceManager` 按无序途径对匹配，服务端记录 120 刻接力和 60 刻目标锁。暴怒组合单人需同一人佩戴对方副罪印记并连续命中。附加穿甲伤害不建立新接力。淬锋使用独立临时攻击属性，80 刻后移除。
+- `WrathEcho.innatePower()` 返回当前增伤、免伤小数比例。Z/B 对玩家只借一半，对普通原生怪按有效借用记录压制一半，多人不叠加压制；摩洛克带 `c:bosses` 标签，只读复制。技影 240 刻，3 号槽先校验耗血，再消费技影。见 [CrossPathTests](src/gameTest/java/com/sincrown/envy/CrossPathTests.java)。
+- `CinderPortal` 复用 `FramedPortal`，独占 `fissure_return`。`BoilingBlood` 挂在服务端维度，逐刻检查飞行段与方块、生物的碰撞；聚宝漩涡可以拦截飞行中的脓弹，血池持续 80 刻。`MawStalker` 在 `LivingDamageEvent.Pre` 结算狂化或卡颚，原版盾挡和铁砧反制共用 `lockJaw()`。见 [FissureTests](src/gameTest/java/com/sincrown/fissure/FissureTests.java)。
+- [fissure_art.py](tools/art_pipeline/fissure_art.py) 生成方块、物品、动态条和无缝天空；[fissure_mobs.py](tools/art_pipeline/fissure_mobs.py) 输出两套 64×64 发光骨架和八张动作四视图。`NativeRenderer` 共用 GeckoLib 自发光层。`structure_builder.py` 从 NBT 回读 72 个踏步、平台净空、四处厚掩体与环道，`sfx_builder.fissure_cues()` 生成 12 项音效。
+
+### v0.3.0 暴怒阶段一
+
+- `SinData.CODEC` 的 `wrath_cleared` 缺省为 `false`。`/sincrown boss clear wrath` 发测试核心和权柄、记录个人通关。`sanctum` 额外调用 `grantCapstone`，把 `cataclysm_incarnate` 以 0 点购入价绑定到第 4 槽。树上 1100 业力 / 4 阶描述节点位置，实际施放要求个人通关和赐予。模拟指令不调用 `completeDimension`。
+- `WrathCombat.prepare` 在 `SinEngine` 提交冷却前验证价格；战斧复用同一检查。有效施法直接扣红心。`WrathDamage` 用 `LivingIncomingDamageEvent` 处理攻击和护甲曲线，在 `LivingDamageEvent.Pre` 结算最终免伤、独立盾、分伤及保底。`wrath_flame` 与 `wrath_pierce` 都能追加命中，只有后者穿甲。处决返还当前剩余技能冷却的 30%，首领记录已经跨过的生命分段。
+- `FoodDataMixin` 只针对 1.21.1 的 `FoodData.tick` 两处 `Player.heal`，`require=2` 防止更新时漏掉饱和或慢速回血。`WrathState` 管理按攻击者区分的血烬、共享熔甲、足迹、瞬态修饰器和 HUD 变化。`WrathHudPayload` 用服务端游戏刻作为截止时间。转途、移除技能、退出或换维度时释放临时效果。
+- [wrath.py](tools/art_pipeline/wrath.py) 生成装备、模型、12 枚图标和 HUD；检查 [装备](tools/previews/wrath_gear.png)、[技能](tools/previews/wrath_skills.png)、[HUD](tools/previews/wrath_ui.png) 及 [星环](tools/previews/ring_composite.png)。`sfx_builder.wrath_cues` 合成 9 个单声道音效。`verify_assets.py` 校验树、注册、图标、双语配方引用与生存可达性，含摩洛克的独立掉落。回归见 [WrathTests.java](src/gameTest/java/com/sincrown/wrath/WrathTests.java)。
 
 方块几何与贴图由 [altar.py](tools/art_pipeline/altar.py) 生成，[seals.py](tools/art_pipeline/seals.py) 绘制七枚徽记与精装书封，[gothic.py](tools/art_pipeline/gothic.py) 绘制 UI。预览包括实际模型 JSON 的正面、斜视图，4× 贴图拼图与星环合成图。音效、元数据与字幕由 [sfx_builder.py](tools/audio_pipeline/sfx_builder.py) 维护；原版声音分层在 `ModSounds` 和 `GothicGui` 中播放。
 
@@ -38,7 +61,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 贪婪装备、技能图标、私库与计量条由 [greed.py](tools/art_pipeline/greed.py) 生成，见 `tools/previews/greed_*.png`。估值通过 `data/sincrown/tags/item/greed/value_<分值>.json` 扩展，同一物品只取匹配的最高档。`GreedState.setSeizedWealth(player, amount)` 在服务端调整临时扣押，传 `0` 释放。`/sincrown boss clear greed [sanctum]` 测试个人通关与免费赐予，不模拟维度通关。
 
-圣库方块、物品和天穹由 [treasury_art.py](tools/art_pipeline/treasury_art.py) 生成；[treasury_mobs.py](tools/art_pipeline/treasury_mobs.py) 输出两种原生怪和各四组动作。`structure_builder.py` 回读两座建筑的 NBT，检查阶梯净空、回廊和环形通道。两个维度共用 `FramedPortal`，回程附件独立。
+圣库方块、物品和天穹由 [treasury_art.py](tools/art_pipeline/treasury_art.py) 生成；[treasury_mobs.py](tools/art_pipeline/treasury_mobs.py) 输出两种原生怪和各四组动作。`structure_builder.py` 回读两座建筑的 NBT，检查阶梯净空、回廊和环形通道。三个维度共用 `FramedPortal`，回程附件独立。
 
 `SunkenTreasury.summon` 检查交互手上的三枚金印，成功加入世界后才扣除。`GildedSovereign` 负责阶段、锁血、参战登记和奖励；`TreasurySeizure` 管理扣押和枷锁的生命周期，与税吏分开计时。未领取的战利品按 UUID 记入 `greed_rewards`。四人 Tier 6 按原公式为 1032.5，显式封顶 1024。
 

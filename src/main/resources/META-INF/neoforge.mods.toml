@@ -8,6 +8,9 @@ version="${mod_version}"
 displayName="SinCrown: Eclipse"
 description='''罪冕：蚀天 / SinCrown: Eclipse'''
 
+[[mixins]]
+config="sincrown.mixins.json"
+
 [[dependencies.sincrown]]
 modId="minecraft"
 type="required"

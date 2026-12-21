@@ -1,0 +1,20 @@
+{
+  "name": "Mirror and crucible",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:ember_slag",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Hit one foe together within 6s, or twice wearing the other mark. Lock: 3s per foe. Gain 4 shield and 8 karma (4 solo).$(br2)Jealous Fire: burst hatred and embers for 6 piercing damage (4 solo). Refract to two foes within four blocks. Envy gains 15 heat; Wrath gains one Fury."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Molten Edge: burst for 6 damage (4 solo). Two nuggets fall, plus one Sin Coin from elites. Both gain +2 attack for 4s. Wrath refunds one second of cooldowns. Greed gains 10 fever."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Envy: Z or B copies blood power. Natives lose half temporarily. Copy half from Wrath players without draining them. Cleave, Leap and Roar rotate. Press $(k:key.sincrown.slot_3) within 12s at half cost; leave half a heart. Rivalry lends a skill from a Wrath ally within 12 blocks and grants them 6 shield."
+    }
+  ]
+}

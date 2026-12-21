@@ -18,6 +18,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.SpectralArrow;
 import com.sincrown.treasury.GildedSovereign;
+import com.sincrown.fissure.CinderFissure;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -96,7 +97,9 @@ final class GreedEconomy {
         if (intent.tick() != now(p) || !awake(p) || !knows(p, "secret_stash") || !(e.getContainer() instanceof ChestMenu menu)
                 || chest.getLootTable() != null || !(menu.getContainer() == chest
                 || menu.getContainer() instanceof CompoundContainer pair && pair.contains(chest))) return;
-        Item[] prizes = {Items.GOLD_INGOT, Items.EMERALD, Items.DIAMOND, Items.GOLDEN_APPLE, GreedItems.COIN.get()};
+        Item[] prizes = p.level().dimension() == CinderFissure.LEVEL
+                ? new Item[]{CinderFissure.SLAG.get(), CinderFissure.INGOT.get(), GreedItems.COIN.get()}
+                : new Item[]{Items.GOLD_INGOT, Items.EMERALD, Items.DIAMOND, Items.GOLDEN_APPLE, GreedItems.COIN.get()};
         give(p, new ItemStack(prizes[p.getRandom().nextInt(prizes.length)]));
         reward(p, 24, 10);
         ModSounds.greed(p, ModSounds.COIN);
@@ -186,6 +189,10 @@ final class GreedEconomy {
     }
 
     private static void pull(ServerPlayer p, int radius, boolean storm, boolean finish) {
+        if (storm && com.sincrown.fissure.BoilingBlood.intercept(p, radius) > 0) {
+            ring(p, 1, 7);
+            enemies(p, p, 12).stream().filter(p::hasLineOfSight).limit(3).forEach(m -> strike(p, m, 6));
+        }
         var area = p.getBoundingBox().inflate(radius);
         for (var entity : p.serverLevel().getEntities(p, area, e -> e.distanceToSqr(p) <= radius * radius)) {
             if (entity instanceof ItemEntity item) {

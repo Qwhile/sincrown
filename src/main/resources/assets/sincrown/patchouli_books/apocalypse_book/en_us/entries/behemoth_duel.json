@@ -1,0 +1,31 @@
+{
+  "name": "Moloch · The Last Heat",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:wrath_core",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "I · Heating up$(br2)Sidestep the sweep and five-block fissure. Sparks at your feet warn of three spikes in one second.$(br2)Self-Flay costs 4% HP. Burst both vesicles in six seconds to hurt Moloch before he reclaims them as a shield."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Cleave, Strip Armor or Midas Touch also break the cage. Deal 1.4× for four seconds. The first three breaks drop slag. Greed can weaken sacs or intercept shots. Envy copies current power and a rotating skill for 12s without changing phases.",
+      "item": "sincrown:ember_slag"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "II · At 65%, expect knockback, 20% guard and a return leap. In six seconds destroy three pylons or focus the heart. You heal and gain ward, with 1.5× damage for five seconds. Otherwise hide behind iron until you see Sheltered.",
+      "item": "sincrown:fissure_pillar"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "III · At 30%, chains break. Guard rises to 35%. Faster beats leave 4.5s for pylons.$(br2)After lunge three, deal 1.6× for 2.5s. Cross the gold line at 5.5 blocks before the red ring closes. A bite restores health and shield."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Damage Moloch, a sac or a pylon. Each contributor earns a mark, a core, rank IV and permanent Cataclysm Incarnate. Respawn or reconnect for missed loot. Only the first clear raises world tier.",
+      "item": "sincrown:mark_of_wrath"
+    }
+  ]
+}

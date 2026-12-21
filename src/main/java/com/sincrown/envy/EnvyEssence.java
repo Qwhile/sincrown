@@ -6,6 +6,8 @@ import static com.sincrown.registry.EnvyItems.*;
 import static net.minecraft.world.entity.ai.attributes.Attributes.*;
 
 import com.sincrown.SinCrown;
+import com.sincrown.wrath.WrathEcho;
+import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
 import com.sincrown.registry.GreedItems;
 import java.util.List;
@@ -28,15 +30,17 @@ final class EnvyEssence {
     private final WeakReference<LivingEntity> source;
     private final WeakReference<ServerPlayer> borrower;
     final double[] greed = new double[GreedStat.values().length];
+    final WrathState.Power wrath;
     final long until;
     final double attack, toughness;
     final int armor, life;
     float remaining;
 
-    private EnvyEssence(ServerPlayer p, LivingEntity victim, long until, boolean masked, boolean ultimate) {
+    private EnvyEssence(ServerPlayer p, LivingEntity victim, long until, boolean masked, boolean ultimate, boolean borrow) {
         this.source = new WeakReference<>(victim);
         this.borrower = new WeakReference<>(p);
         this.until = until;
+        wrath = borrow ? WrathEcho.sample(victim) : WrathState.NONE;
         var share = ultimate ? ULTIMATE : masked ? MASKED : NORMAL;
         double power = original(victim, ATTACK_DAMAGE);
         // Ranged mobs and ritual mirrors may have no attack attribute at all.
@@ -99,7 +103,8 @@ final class EnvyEssence {
         }
         // Replacing a loan on the same victim is one change of ceiling, not a heal followed by a drain.
         release(p, victim);
-        var loan = new EnvyEssence(p, victim, time + (ultimate ? 240 : 160), masked, ultimate);
+        var loan = new EnvyEssence(p, victim, time + (ultimate ? 240 : 160), masked, ultimate,
+                trigger != Trigger.PASSIVE && EnvyCombat.knows(p, "envy_awakening"));
         s.essence = loan;
         for (var stat : GreedStat.values()) stat.mirror(p, loan.greed[stat.ordinal()], false);
         markBonus(p);
@@ -109,7 +114,7 @@ final class EnvyEssence {
         attribute(p, ARMOR, KEY, loan.armor);
         attribute(p, ARMOR_TOUGHNESS, KEY, loan.toughness);
         EnvyBenefits.grantEssenceGuard(p, loan.life);
-        if (!victim.getType().is(Tags.EntityTypes.BOSSES)) {
+        if (!victim.getType().is(Tags.EntityTypes.BOSSES) && !(victim instanceof ServerPlayer && WrathEcho.source(victim))) {
             var t = victim.getData(TARGET);
             t.loans.put(p.getUUID(), loan);
             weaken(victim, t);
@@ -172,6 +177,7 @@ final class EnvyEssence {
 
     // Allies receive full independent bonuses, but only the strongest drain per stat affects the mob.
     private static void weaken(LivingEntity victim, Target t) {
+        if (victim instanceof WrathEcho) return; // Native suppression is read from live loans, never change the HP ceiling.
         double attack = 0, toughness = 0;
         int armor = 0, life = 0;
         double[] drain = new double[GreedStat.values().length];

@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:cinder_vambrace"
+    },
+    "title": {
+      "translate": "advancement.sincrown.cinder_vambrace.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.cinder_vambrace.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_wrath",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:cinder_vambrace"
+      }
+    }
+  }
+}

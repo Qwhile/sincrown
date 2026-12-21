@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:blood_cinder"
+    },
+    "title": {
+      "translate": "advancement.sincrown.awaken_wrath.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.awaken_wrath.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

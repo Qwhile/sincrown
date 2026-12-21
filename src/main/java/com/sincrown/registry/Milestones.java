@@ -23,6 +23,10 @@ public final class Milestones {
         if (player.level().dimension() == SunkenTreasury.LEVEL) award(player, "enter_treasury");
         if (data.greedCleared() && data.paths().get(SinType.GREED).hasGift(PathProgress.SOVEREIGNTY))
             award(player, "gilded_sovereign");
+        if (data.main().orElse(null) == SinType.WRATH) award(player, "awaken_wrath");
+        if (player.level().dimension() == com.sincrown.fissure.CinderFissure.LEVEL) award(player, "enter_fissure");
+        if (data.wrathCleared() && data.paths().get(SinType.WRATH).hasGift(PathProgress.INCARNATE))
+            award(player, "blood_furnace_behemoth");
     }
 
     private static void award(ServerPlayer player, String name) {

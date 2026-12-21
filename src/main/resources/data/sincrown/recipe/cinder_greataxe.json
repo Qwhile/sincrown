@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["DCC", "DAC", " O "],
+  "key": {
+    "D": {"item":"minecraft:diamond"},
+    "C": {"item":"sincrown:blood_cinder"},
+    "A": {"item":"minecraft:iron_axe"},
+    "O": {"item":"minecraft:obsidian"}
+  },
+  "result": {"id":"sincrown:cinder_greataxe"}
+}

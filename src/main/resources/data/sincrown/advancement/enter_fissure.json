@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:fissure_key"
+    },
+    "title": {
+      "translate": "advancement.sincrown.enter_fissure.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.enter_fissure.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_wrath",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "sincrown:cinder_fissure"
+      }
+    }
+  }
+}

@@ -6,6 +6,9 @@ import static com.sincrown.registry.EnvyItems.*;
 import static com.sincrown.sin.SinType.ENVY;
 
 import com.sincrown.SinCrown;
+import com.sincrown.wrath.WrathEcho;
+import com.sincrown.wrath.WrathState;
+import com.sincrown.wrath.WrathCombat;
 import com.sincrown.greed.GreedCombat;
 import com.sincrown.sin.SinResonanceManager;
 import com.sincrown.data.SinData;
@@ -123,14 +126,14 @@ public final class EnvyCombat {
             event.setCanceled(true);
             return;
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getSource() instanceof SinResonanceManager.GildedDamage) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getSource() instanceof SinResonanceManager.ReactionDamage) return;
         if (victim instanceof ServerPlayer && p != victim && (p.isAlliedTo(victim) || victim.isAlliedTo(p))) {
             event.setCanceled(true);
             return;
         }
         if (!(victim instanceof Mob) && !hostile(p, victim) || p.isAlliedTo(victim) || victim instanceof ShadowMirror) return;
         long now = now(p);
-        float damage = event.getAmount();
+        float damage = event.getAmount() * (1 + borrowedPower(p).attack());
         if (victim.getType().is(ELITE) && equipped(p, MARK)) damage *= 1.12f;
         if (meter(p).danger > now && knows(p, "envy_awakening")) damage *= equipped(p, MASK) ? 1.5f : 1.3f;
         if (of(p).edgeUntil > now && event.getSource().is(DamageTypes.PLAYER_ATTACK) && p.getRandom().nextFloat() < .15f) {
@@ -158,7 +161,8 @@ public final class EnvyCombat {
         if (victim instanceof com.sincrown.treasury.GildedSovereign boss) boss.contribute(p);
         if (victim instanceof EnvyMirror glass && glass.master() != null) glass.master().contribute(p, 0);
         if (victim instanceof HostileEcho echo && echo.master() != null) echo.master().contribute(p, 0);
-        if (event.getSource().is(SHADOW) || !victim.isAlive() || victim instanceof TamableAnimal pet && pet.isTame()) return;
+        if (event.getSource().is(SHADOW) || event.getSource() instanceof SinResonanceManager.ReactionDamage
+                || !victim.isAlive() || victim instanceof TamableAnimal pet && pet.isTame()) return;
         var s = of(p);
         long time = now(p);
         if (equipped(p, MARK) && meter(p).authority <= time) {
@@ -332,15 +336,40 @@ public final class EnvyCombat {
         EnvyBenefits.shield(p, solo ? 2 : 4);
     }
 
+    public static void igniteMirror(ServerPlayer p, LivingEntity target) {
+        if (target.hasData(TARGET)) target.getData(TARGET).marks.remove(p.getUUID());
+        EnvyBenefits.heat(p, 15);
+        EnvyBenefits.shield(p, 4);
+    }
+
+    public static WrathState.Power borrowedPower(ServerPlayer p) {
+        var loan = of(p).essence;
+        return loan != null && loan.until > now(p) ? loan.wrath : WrathState.NONE;
+    }
+
+    public static boolean suppressed(LivingEntity e) {
+        return e.hasData(TARGET) && e.getData(TARGET).loans.values().stream()
+                .anyMatch(loan -> loan.wrath != WrathState.NONE && loan.until > e.level().getGameTime());
+    }
+
+    public static boolean ownsEcho(ServerPlayer p, String action) {
+        return knows(p, "pilfer_boon") && hasStolenSkill(p) && of(p).stolenSkill.equals(action);
+    }
+
     public static boolean hasStolenGreed(ServerPlayer p) {
+        return hasStolenSkill(p) && !WrathEcho.SKILLS.contains(of(p).stolenSkill);
+    }
+
+    public static boolean hasStolenSkill(ServerPlayer p) {
         return of(p).stolenSkillUntil > now(p) && !of(p).stolenSkill.isEmpty();
     }
 
-    public static boolean castStolenGreed(ServerPlayer p) {
+    public static boolean castStolenSkill(ServerPlayer p) {
         EnvyBenefits.expire(p);
-        if (!hasStolenGreed(p) || !knows(p, "pilfer_boon")) return false;
+        if (!hasStolenSkill(p) || !knows(p, "pilfer_boon")) return false;
         var s = of(p);
-        Runnable effect = GreedCombat.echo(p, s.stolenSkill);
+        Runnable effect = WrathEcho.SKILLS.contains(s.stolenSkill) ? WrathCombat.echo(p, s.stolenSkill)
+                : GreedCombat.echo(p, s.stolenSkill);
         if (effect == null) return false;
         if (s.stolenSkill.equals("plunder_hand")) s.recentPlunder = now(p) + 240;
         s.stolenSkill = "";
@@ -362,9 +391,13 @@ public final class EnvyCombat {
                 yield marked == null ? null : () -> shatter(p, marked, ItemStack.EMPTY);
             }
             case "envy_phantom" -> ShadowMirror.prepare(p);
-            case "pilfer_boon" -> target == null ? EnvyBenefits.borrow(p, castTarget) : () -> EnvyBenefits.pilfer(p, target);
+            case "pilfer_boon" -> {
+                var borrow = EnvyBenefits.borrow(p, castTarget);
+                yield target == null || borrow != null && castTarget instanceof ServerPlayer && p.isAlliedTo(castTarget)
+                        ? borrow : () -> EnvyBenefits.pilfer(p, target);
+            }
             case "omniscient_mimicry" -> {
-                var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho)
+                var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho || castTarget instanceof WrathEcho)
                         ? castTarget : nearby(p, p, 16).stream().max(Comparator.comparingDouble(EnvyCombat::power)).orElse(null);
                 yield strongest == null ? null : () -> EnvyBenefits.mimic(p, strongest);
             }

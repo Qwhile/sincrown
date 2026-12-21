@@ -6,6 +6,8 @@ import static com.sincrown.envy.EnvyState.*;
 import static com.sincrown.registry.EnvyItems.*;
 
 import com.sincrown.SinCrown;
+import com.sincrown.wrath.WrathEcho;
+import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
 import com.sincrown.registry.GreedItems;
 import com.sincrown.sin.SinResonanceManager;
@@ -115,6 +117,7 @@ final class EnvyBenefits {
     }
 
     private static String skill(ServerPlayer p, LivingEntity source) {
+        if (WrathEcho.source(source)) return WrathEcho.SKILLS.get(of(p).wrathRotation);
         if (source instanceof GreedEcho echo) return echo.echoSkill(equipped(p, MASK) && of(p).recentPlunder > now(p));
         if (source instanceof ServerPlayer other) {
             for (String id : List.of("plunder_hand", "midas_touch", "hoard_vortex"))
@@ -128,7 +131,9 @@ final class EnvyBenefits {
         if (id.isEmpty()) return;
         of(p).stolenSkill = id;
         of(p).stolenSkillUntil = now(p) + 240;
-        if (source instanceof ServerPlayer other && hostile(p, other)) {
+        if (WrathEcho.source(source)) {
+            of(p).wrathRotation = (of(p).wrathRotation + 1) % WrathEcho.SKILLS.size();
+        } else if (source instanceof ServerPlayer other && hostile(p, other)) {
             SinEngine.update(other, d -> d.update(SinType.GREED, d.paths().get(SinType.GREED).delay(id, now(p) + 40)));
         }
     }
@@ -142,6 +147,7 @@ final class EnvyBenefits {
                 || !p.isAlliedTo(ally) || p.distanceToSqr(ally) > 144 || skill(p, ally).isEmpty()) return null;
         return () -> {
             copy(p, ally);
+            if (WrathEcho.source(ally)) WrathState.lend(ally);
             EnvyFx.arc(ally, p);
             ModSounds.envy(p, ModSounds.RIVAL);
         };
@@ -151,7 +157,7 @@ final class EnvyBenefits {
         EnvyEssence.take(p, victim, PILFER);
         copy(p, victim);
         gold(p, victim, false);
-        for (var effect : List.copyOf(victim.getActiveEffects())) {
+        if (!WrathEcho.source(victim)) for (var effect : List.copyOf(victim.getActiveEffects())) {
             if (!effect.getEffect().value().isBeneficial() || p.hasEffect(effect.getEffect())) continue;
             int cap = equipped(p, MASK) ? 320 : 240;
             int duration = effect.isInfiniteDuration() ? cap : Math.min(cap, effect.getDuration());
@@ -180,6 +186,7 @@ final class EnvyBenefits {
 
     static void strip(ServerPlayer p, LivingEntity victim) {
         if (victim instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
+        if (victim instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
         var t = victim.getData(TARGET);
         if (t.stripped >= 5) return;
         if (victim.getArmorValue() > 0 && victim.getAttribute(Attributes.ARMOR) != null) {
@@ -224,6 +231,7 @@ final class EnvyBenefits {
         var s = of(p);
         s.copyUntil = of(ally).edgeUntil = now(p) + 240;
         s.nextCopy = now(p) + 360;
+        if (p.isAlliedTo(ally) && WrathEcho.source(ally)) s.rival = ally.getUUID();
         if (p.isAlliedTo(ally) && GreedState.knows(ally, "greed_awakening")) {
             s.rival = ally.getUUID();
             var points = GreedState.effective(ally);

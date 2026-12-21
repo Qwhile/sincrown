@@ -198,6 +198,67 @@ def greed_cues():
         "金秤落定，财力分配", "Scales settle, wealth assigned"
 
 
+def wrath_cues():
+    """The same iron shell resonates above a damped double pulse and hot slag."""
+    def beat(t, hz, decay=.14):
+        body = np.sin(tau*(hz*t - 1.6*np.exp(-t*48))) + .3*np.sin(tau*hz*1.98*t)
+        return body * envelope(t, .008, decay)
+
+    def iron(t, hz, decay):
+        return additive(t, hz, [(1,.58,decay),(1.503,.38,decay*.73),
+                                 (2.76,.21,decay*.5),(4.31,.13,decay*.28)])
+
+    def slag(t, seed, span):
+        rng = np.random.default_rng(seed)
+        hiss = filtered_noise(t, 600, 9800, seed)
+        cracks = sum(envelope(np.maximum(t-start,0), .0004, duration)
+                     for start,duration in rng.uniform((0,.003),(span,.022),(16,2)))
+        return hiss * (.52*envelope(t,.006,span*.52) + cracks*.66)
+
+    t = timeline(1.05)
+    hollow = beat(t,63) + .57*beat(np.maximum(t-.236,0),49,.19)
+    hollow += .24*iron(t,132,.162) + filtered_noise(t,80,540,811)*envelope(t,.02,.28)
+    yield 'hollow',reverb(hollow,812,.46),'气血不足：心跳空响','Insufficient vitality: hollow heartbeat'
+
+    for i,(name,zh,en,wind,root,weight) in enumerate((
+        ('cleave','燃血重劈破空','Blood Cleave tears the air',.125,103,.94),
+        ('arc','裂焰战斧划出熔弧','Cinder Greataxe sweeps',.22,277,.48),
+        ('counter','铁砧反震','Anvil counter rings',.021,196,1.3),
+        ('detonate','血烬引爆','Blood embers erupt',.045,73,1.8))):
+        t = timeline(wind+1.02)
+        u = np.maximum(0,t-wind)
+        whoosh = filtered_noise(t,160,3600+500*i,820+i)*np.exp(-((t-.8*wind)/(.54*wind))**2)
+        clang = iron(u,root,.26)+.5*iron(u,root*2.7,.21)
+        impact = weight*beat(u,47+i*6,.21) + (2 if i==2 else 1)*clang
+        burst = slag(u,830+i,.37)*(.95 if i==3 else .47)
+        yield name,reverb(1.6*whoosh+impact+burst,840+i,.51),zh,en
+
+    t = timeline(1.28)
+    lift = np.sin(tau*(81*t+333*t**2))*envelope(t,.056,.17)
+    wake = filtered_noise(t,110,3200,851)*envelope(t,.032,.24)
+    yield 'leap',reverb(lift+1.7*wake+beat(t,72)+.38*slag(t,852,.27),853,.38), \
+        '燃骨猛跃踏碎地面','Fissure Leap cracks the ground'
+
+    t = timeline(1.66)
+    throat = tau*(79*t-13*np.exp(-6*t)) + .61*np.sin(34*t)
+    roar = sum(np.sin(n*throat)/n**.73 for n in range(1,9))*envelope(t,.075,.39)
+    roar += 1.8*filtered_noise(t,165,1840,854)*envelope(t,.05,.33)
+    yield 'roar',reverb(np.tanh(roar)+beat(t,53),855,.88),'血沸战吼震荡','Crimson Roar resounds'
+
+    t = timeline(1.72)
+    breath = filtered_noise(t,230,2600,856)*envelope(np.maximum(.32-t,0),.02,.12)
+    peal = sum(iron(np.maximum(0,t-.27-.068*i),f,.38) for i,f in enumerate((220,330,440,880)))
+    yield 'ember',reverb(beat(t,54)+2*breath+peal+.43*slag(t,857,.58),858,.82), \
+        '不屈余烬：炉心复燃','Undying Ember rekindles'
+
+    t = timeline(3.21)
+    pulse = sum(beat(np.maximum(t-at,0),52+5*i,.24) for i,at in enumerate((0,.23,.7,.87,1.12)))
+    choir = sum(iron(np.maximum(0,t-.09*i),hz,.83) for i,hz in enumerate((55,82.4,110,164.8,220,329.6)))
+    surge = filtered_noise(t,120,4900,860)*envelope(t,.4,.48)
+    yield 'incarnate',reverb(np.tanh(.78*choir+pulse+1.8*surge)+.45*slag(t,861,1.26),862,1.15), \
+        '烬灭化身降临','Cataclysm Incarnate awakens'
+
+
 def rift_cues():
     """A minor-sixth gate, particulate wind, breath formants and damped plate modes."""
     def metal(t,hz):
@@ -401,6 +462,95 @@ def sovereign_cues():
         yield key,reverb(signal,761+i,1.4 if key=='death' else .73),'玛门：'+zh,'Mammon '+en
 
 
+def fissure_cues():
+    def ring(t,hz):
+        return additive(t,hz,[(1,.52,.25),(1.54,.21,.33),(2.65,.18,.16),(4.07,.15,.4)])
+
+    def gurgle(t,seed,n):
+        rng=np.random.default_rng(seed)
+        out=filtered_noise(t,160,900,seed)*.42
+        for delay,hz in zip(rng.uniform(0,t[-1]*.8,n),rng.uniform(135,780,n)):
+            u=np.maximum(0,t-delay)
+            out+=.34*np.sin(tau*hz*u*(1+7*u))*envelope(u,.003,.022)
+        return out
+
+    t=timeline(1.6)
+    crack=filtered_noise(t,700,7800,901)*envelope(t,.006,.13)
+    mirror=ring(t,846)+ring(np.maximum(t-.065,0),1280)+crack+1.6*np.sin(tau*71*t)*envelope(t,.02,.22)
+    yield 'resonance_wrath_envy',reverb(mirror,902),'妒火焚镜：火焰折射','Jealous fire refracts'
+    quench=filtered_noise(t,1400,8000,903)*envelope(t,.1,.38)
+    yield 'resonance_wrath_greed',reverb(ring(t,245)+ring(np.maximum(t-.12,0),488)+quench,904),'熔金淬刃：金刃淬火','Molten edge hisses'
+    t=timeline(9)
+    ash=filtered_noise(t,42,235,906)*(1.3+.38*np.sin(1.8*t))+.17*filtered_noise(t,380,2300,907)
+    heat=.07*np.sin(2*pi*43*t+np.sin(2*t))+.045*np.sin(tau*67*t)
+    yield 'fissure_ambient',(ash+heat+.04*gurgle(t,908,43))*np.sin(pi*t/9)**.6,'烬裂熔渊：地火翻滚','Deep fires churn'
+    for i,(name,span,hz,zh,en) in enumerate((
+        ('idle',1.25,74,'沸血瘤蛭：背囊鼓动','Leech sac pulses'),
+        ('spit',1.07,147,'沸血瘤蛭：喷吐脓血','Leech spits boiling blood'),
+        ('hurt',.48,290,'沸血瘤蛭：湿鸣','Leech squelches'),
+        ('rupture',1.19,53,'沸血瘤蛭：血囊爆裂','Blood sac ruptures'))):
+        t=timeline(span)
+        u=np.maximum(t-(.64 if i==1 else 0),0)
+        pulse=np.sin(tau*hz*u*(1+.7*np.exp(-10*u)))*envelope(u,.008,.18)
+        slime=gurgle(t,920+i,11+i*5)*envelope(t,.02,.5)
+        spray=filtered_noise(t,230,5400,930+i)*envelope(u,.004,.12)
+        yield 'blister_leech_'+name,reverb(slime+.48*pulse+(.12,1.4,.42,2.4)[i]*spray,940+i),zh,en
+    for i,(name,span,hz,zh,en) in enumerate((
+        ('idle',1.25,67,'裂颚骨獒：喉中低鸣','Maw Stalker growls'),
+        ('pounce',.6,112,'裂颚骨獒：裂颚嘶吼','Split jaws roar'),
+        ('hurt',.41,174,'裂颚骨獒：尖嚎','Maw Stalker yelps'),
+        ('lock',1.05,87,'裂颚骨獒：双颚卡死','Jaws lock open'),
+        ('death',1.56,98,'裂颚骨獒：炉息熄灭','Maw Stalker expires'))):
+        t=timeline(span)
+        throat=tau*hz*(t-.29*t*t/span)+.5*np.sin(tau*18*t)
+        grit=filtered_noise(t,185,2400,950+i)
+        howl=np.tanh(2*np.sin(throat)+np.sin(throat*2.7)+grit)*(.6+grit)*envelope(t,.03,span*.36)
+        if i==3: howl=.3*howl+ring(t,370)+ring(np.maximum(t-.09,0),242)
+        if i==1: howl+=filtered_noise(t,450,4300,961)*envelope(t,.04,.22)
+        yield 'maw_stalker_'+name,reverb(howl,970+i,.43),zh,en
+
+
+def moloch_cues():
+    # Ten double beats, accelerating with the heart's animation. The warning has no reverb tail.
+    t = timeline(6)
+    phase = (5*t/6 + 6*(t/6)**2) % 1
+    pump = envelope(phase,.018,.115) + .62*envelope(np.maximum(0,phase-.31),.013,.09)
+    bellows = filtered_noise(t,80,900,1101)
+    furnace = (.2 + t/9)*(.22*np.sin(tau*(53*t+1.6*t*t)) + bellows)
+    beat = pump*(np.sin(tau*67*t)+.45*np.sin(tau*121*t)+bellows)
+    yield 'umbilical_drain', reverb(furnace+beat,1102)[:len(t)], '摩洛克：开膛饮血，炉心加速', 'Moloch: furnace heartbeat quickens'
+    for i,(name,span,hz,zh,en) in enumerate((
+        ('summon',2.45,69,'破炉怒吼','roars from the forge'),
+        ('self_flay',1.45,130,'撕开沸肉','rips open its flesh'),
+        ('anvil_smash',1.1,170,'铁砧砸地','slams its anvil'),
+        ('sever',.76,360,'血脉断裂','tethers snap'),
+        ('blood_eruption',2.32,54,'血海沸爆','blood erupts'),
+        ('bite',.92,101,'肋笼咬合','ribs snap shut'),
+        ('stagger',1.86,124,'倒地痛嚎','howls in pain'),
+        ('death',3.24,79,'血炉熄灭','furnace falls silent'))):
+        t = timeline(span)
+        grit = filtered_noise(t,180,2100,1110+i)
+        crack = filtered_noise(t,1250,8300,1130+i)
+        u = np.maximum(0,t-.11)
+        pitch = tau*hz*(t-.33*t*t/span)+.55*np.sin(91*t)
+        throat = np.tanh(2*np.sin(pitch)+np.sin(2.07*pitch)+grit)*(.6+grit)
+        impact = np.sin(tau*(49*t+3.4*(1-np.exp(-19*t))))*envelope(t,.006,.29)
+        metal = additive(t,hz,[(1,.43,.28),(1.72,.22,.46),(4.16,.19,.3),(6.33,.12,.19)])
+        if name in ('anvil_smash','bite','sever'):
+            dry = metal+impact*(1.3 if i==2 else .48)+crack*(envelope(t,.001,.038)+envelope(u,.002,.058))
+            if name=='bite': dry += throat*envelope(u,.009,.19)
+        elif name=='self_flay':
+            dry = (grit+.4*crack)*(.45+.4*np.sin(tau*(18*t+14*t*t)))*envelope(t,.05,.43)
+            dry += .31*np.sin(pitch+4*np.sin(50*t))*envelope(u,.01,.32)
+        elif name=='blood_eruption':
+            dry = impact*1.35+(grit+.29*crack)*envelope(t,.025,.69)+filtered_noise(t,30,220,1164)*3
+            dry *= np.exp(-.9*t)
+        else:
+            dry = (throat+.17*crack)*envelope(t,.08,span*.39)+.25*metal+.31*impact
+            if name=='death': dry += .33*additive(u,84,[(1,1,1.3),(2.3,.5,.72)])
+        yield name,reverb(dry,1190+i,.52),'摩洛克：'+zh,'Moloch: '+en
+
+
 def check_ogg(source):
     raw = source if isinstance(source, bytes) else Path(source).read_bytes()
     if not raw.startswith(b"OggS"):
@@ -471,10 +621,16 @@ def build(assets=ASSETS):
         publish(assets, "envy_"+name, samples, zh, en)
     for name, samples, zh, en in greed_cues():
         publish(assets, "greed_"+name, samples, zh, en)
+    for name, samples, zh, en in wrath_cues():
+        publish(assets, "wrath_"+name, samples, zh, en)
     for name, samples, zh, en in rift_cues():
         publish(assets,name,samples,zh,en)
     for name, samples, zh, en in treasury_cues():
         publish(assets,name,samples,zh,en)
+    for cue in fissure_cues():
+        publish(assets,*cue)
+    for name, samples, zh, en in moloch_cues():
+        publish(assets, "wrath_boss_"+name, samples, zh, en)
     for name, samples, zh, en in boss_cues():
         publish(assets, "boss_"+name, samples, zh, en)
     for name, samples, zh, en in sovereign_cues():

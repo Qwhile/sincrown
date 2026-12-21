@@ -10,6 +10,11 @@ from PIL import Image, ImageColor
 from .common import save_png, write_json
 
 MATERIALS = {
+    "coke": ("#09070C","#180F19","#31232C","#57434A","#896969","#B89588"),
+    "sinew": ("#1C0B19","#46101E","#771823","#B42B2D","#E95D4D","#FFC7B2"),
+    "bone": ("#4B282B","#8D5950","#CF9380","#ECBFA1","#FFF2CC","#FFFFE5"),
+    "boil": ("#410820","#82101D","#CB2022","#EC4026","#FF8D4B","#FFF2CC"),
+    "ember": ("#9B1421","#E34238","#FF6732","#FFAC56","#FFE593","#FFF6DA"),
     "obsidian": ("#0A0D10", "#14232F", "#1A2932", "#31404A", "#44525B", "#899CA6"),
     "emerald": ("#061D21", "#073C38", "#0F5C42", "#149A72", "#2AD69F", "#B8FFF0"),
     "cloth": ("#090B13", "#16172B", "#242740", "#323D54", "#46556B", "#636C81"),
@@ -111,17 +116,21 @@ def _paint(atlas, glow, material, side, region, rng):
                 if rng.random() < .12 and material != "cloth":
                     shade += 1  # worn bevel
             index = max(0, min(5, shade))
+            if material == "boil":
+                vein = (x + (y//2) + (y%3==0)) % 5 == 1 or (2*x-y)%9 == 0
+                index = (5 if left or top or (x+y)%3 else 4) if vein else min(3, index+1)
             atlas.putpixel((u+x, v+y), colors[index])
-            if (material in ("emerald", "amethyst") and index >= 4) or material in ("rime", "sunfire", "ruby"):
+            if (material in ("emerald", "amethyst", "boil") and index >= 4) or material in ("rime", "sunfire", "ruby","ember"):
                 glow.putpixel((u+x, v+y), colors[index])
 
 
 class GeoBuilder:
-    def __init__(self, name, resolution=64, *, model_space=False):
+    def __init__(self, name, resolution=64, *, model_space=False, compact=False):
         if not re.fullmatch("[a-z0-9_]+", name) or resolution not in (64, 128):
             raise ValueError("use a resource id and 64 or 128 texels")
         self.name, self.resolution = name, resolution
         self.model_space = model_space
+        self.compact = compact
         self.bones, self.cubes = {}, []
 
     def angles(self, xyz):
@@ -159,7 +168,7 @@ class GeoBuilder:
         bones = {k: dict(v) for k, v in self.bones.items()}
         # Bedrock inflate restores the exact exterior, centred on the same pivot.
         # Spend fewer atlas texels on deep, broad volumes, never on thin trim.
-        shells = [min(shell_limit, min(c.size)-1) if compact and max(c.size)>=4 else 0 for c in self.cubes]
+        shells = [min(shell_limit, min(c.size)-1) if (compact or self.compact) and max(c.size)>=4 else 0 for c in self.cubes]
         sizes = [tuple(d-k for d in c.size) for c,k in zip(self.cubes,shells)]
         offsets = pack_uv(sizes, n, n)
         rng = random.Random(seed)

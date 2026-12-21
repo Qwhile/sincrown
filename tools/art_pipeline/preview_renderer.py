@@ -185,7 +185,7 @@ def floor_plans(cells, radius, layers, colors, output):
     step = 300//(2*radius+1)
     height = ((len(layers)+2)//3)*340+40
     treasury = "sincrown:treasury_bricks" in colors
-    label = "#fff6b0" if treasury else "#b8fff0"
+    label = "#ffc7b2" if "sincrown:fissure_bricks" in colors else "#fff6b0" if treasury else "#b8fff0"
     board = Image.new("RGB",(996,height),"#0a0d10")
     d = ImageDraw.Draw(board)
     for i,(lo,hi) in enumerate(layers):
@@ -200,6 +200,8 @@ def floor_plans(cells, radius, layers, colors, output):
                     d.text((u+step//2,v+step//2),str(y),"#0a0d10",ImageFont.load_default(10),anchor="mm")
     legend = ("GOLD: PIER    ·    IVORY: STAIRS / CRYSTAL    ·    RED: COVER    ·    CORAL: CHEST / ALTAR"
               if treasury else "GOLD: STAIR Y    ·    IVORY: CHEST    ·    JADE: CRYSTAL    ·    VIOLET: ALTAR")
+    if "sincrown:fissure_bricks" in colors:
+        legend = "PEACH: STAIR Y   ·   IVORY: CHEST   ·   CORAL: COVER   ·   AMBER: ANVIL / ALTAR   ·   RED: CRYSTAL"
     d.text((498,height-24),"NORTH UP    /    "+legend, label,ImageFont.load_default(14),anchor="ma")
     save_png(board,output)
 

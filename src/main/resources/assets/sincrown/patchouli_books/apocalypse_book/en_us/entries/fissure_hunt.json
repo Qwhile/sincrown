@@ -1,0 +1,20 @@
+{
+  "name": "Read the beast",
+  "category": "sincrown:fissure",
+  "icon": "sincrown:ashen_ingot",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "text": "After 0.7s it burns 10% of current life to spit. Wounds accelerate volleys. Dodge the four-second pool. Retreat three blocks within 0.6s of death. Drops Ember Slag.",
+      "entity": "sincrown:blister_leech",
+      "scale": 0.82
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "Below 60% life it resists 30% damage and leaps three times. Bites halve healing. Block or counter to lock the jaws early. Hit the throat for 1.5x damage for two seconds. Drops Ashen Ingots.",
+      "entity": "sincrown:maw_stalker",
+      "scale": 0.8
+    }
+  ]
+}

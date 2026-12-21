@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:add",
+  "argument1": {
+    "type": "minecraft:noise",
+    "noise": "sincrown:fissure_faults",
+    "xz_scale": 1.36,
+    "y_scale": 0.52
+  },
+  "argument2": {
+    "type": "minecraft:min",
+    "argument1": {
+      "type": "minecraft:y_clamped_gradient",
+      "from_y": 36,
+      "to_y": 60,
+      "from_value": -1.9,
+      "to_value": 0.16
+    },
+    "argument2": {
+      "type": "minecraft:y_clamped_gradient",
+      "from_y": 62,
+      "to_y": 72,
+      "from_value": 0.16,
+      "to_value": -1.42
+    }
+  }
+}

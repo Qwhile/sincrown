@@ -1,0 +1,104 @@
+package com.sincrown.fissure;
+
+import com.sincrown.data.SinData;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/** A short-lived ballistic trace belongs to its level, even when the shooter dies. */
+public final class BoilingBlood {
+    private static final Supplier<AttachmentType<List<BoilingBlood>>> SHOTS = SinData.TYPES.register("boiling_blood",
+            () -> AttachmentType.<List<BoilingBlood>>builder(() -> new ArrayList<>()).build());
+    private final LivingEntity owner;
+    private final float damage;
+    private Vec3 pos, velocity;
+    private int age, pool;
+    private boolean splashed;
+
+    private BoilingBlood(LivingEntity owner, LivingEntity target, float damage) {
+        this.owner = owner;
+        this.damage = damage;
+        pos = owner.getEyePosition();
+        var delta = target.position().add(0, .35, 0).subtract(pos);
+        int flight = Math.clamp((int)Math.ceil(delta.length() / .76), 5, 24);
+        velocity = delta.scale(1.0 / flight).add(0, .025 * (flight - 1), 0);
+    }
+
+    static void listen() {
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
+            if (event.getLevel() instanceof ServerLevel level && level.hasData(SHOTS))
+                level.getData(SHOTS).removeIf(shot -> shot.tick(level));
+        });
+    }
+
+    static void fire(ServerLevel level, LivingEntity source, LivingEntity target, float damage) {
+        level.getData(SHOTS).add(new BoilingBlood(source, target, damage));
+    }
+
+    static boolean vulnerable(LivingEntity owner, LivingEntity e) {
+        return e.isAlive() && !e.isSpectator() && !(e instanceof BloodLink || e instanceof BloodFurnaceBehemoth || e instanceof FissureMob) && !owner.isAlliedTo(e)
+                && (!(e instanceof Player p) || !p.isCreative());
+    }
+
+    /** Intercept only airborne shots, never an existing pool. */
+    public static int intercept(net.minecraft.server.level.ServerPlayer p, int radius) {
+        var level = p.serverLevel();
+        if (!level.hasData(SHOTS)) return 0;
+        var shots = level.getData(SHOTS);
+        int before = shots.size();
+        shots.removeIf(s -> s.pool == 0 && !s.splashed && s.pos.distanceToSqr(p.position()) <= radius*radius
+                && vulnerable(s.owner, p));
+        return before - shots.size();
+    }
+
+    private boolean tick(ServerLevel level) {
+        if (!level.isLoaded(BlockPos.containing(pos))) return true;
+        if (pool > 0) {
+            level.sendParticles(ParticleTypes.SMALL_FLAME, pos.x, pos.y + .08, pos.z, 7, .82, .05, .82, .01);
+            for (var e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(pos, 4, .6, 4),
+                    e -> vulnerable(owner, e) && e.position().distanceToSqr(pos) <= 4)) {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 22, 1));
+                e.igniteForSeconds(2);
+            }
+            return --pool == 0;
+        }
+        Vec3 next = pos.add(velocity);
+        var hit = level.clip(new ClipContext(pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        next = hit.getLocation();
+        level.sendParticles(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 6, .09, .09, .09, .012);
+        level.sendParticles(ParticleTypes.FALLING_LAVA, pos.x, pos.y, pos.z, 3, .11, .11, .11, .01);
+        LivingEntity victim = null;
+        if (!splashed) for (var e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, next).inflate(.18), e -> vulnerable(owner, e))) {
+            var box = e.getBoundingBox().inflate(.16);
+            var cut = box.clip(pos, next);
+            if (box.contains(pos) || cut.isPresent()) {
+                victim = e;
+                next = box.contains(pos) ? pos : cut.get();
+            }
+        }
+        pos = next;
+        if (victim != null) {
+            splashed = true;
+            victim.hurt(level.damageSources().mobAttack(owner), damage);
+            var floor = level.clip(new ClipContext(pos, pos.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+            if (floor.getType() == HitResult.Type.BLOCK) {
+                pos = floor.getLocation();
+                pool = 80;
+            } else velocity = Vec3.ZERO;
+        } else if (hit.getType() == HitResult.Type.BLOCK) pool = 80;
+        velocity = velocity.add(0, -.05, 0);
+        return ++age > 60 && pool == 0;
+    }
+}

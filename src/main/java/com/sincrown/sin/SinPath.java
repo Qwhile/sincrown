@@ -11,7 +11,7 @@ public record SinPath(SinType type, boolean implemented, int shadow, int accent,
             new SinPath(SinType.GREED, true, 0x58400A, 0xEDBF38, 0xFFF6B0),
             new SinPath(SinType.LUST, false, 0x591735, 0xEF528A, 0xFFCCD9),
             new SinPath(SinType.ENVY, true, 0x0F5C42, 0x2AD69F, 0xB8FFF0),
-            new SinPath(SinType.WRATH, false, 0x61131A, 0xE34238, 0xFFC7B2),
+            new SinPath(SinType.WRATH, true, 0x61131A, 0xE34238, 0xFFC7B2),
             new SinPath(SinType.PRIDE, false, 0x381654, 0xA071E4, 0xF2D6FF));
 
     private static Map<SinType, SinPath> register(SinPath... paths) {
