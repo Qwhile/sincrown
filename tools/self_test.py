@@ -12,7 +12,7 @@ from art_pipeline import anim_builder, pixel_art, preview_renderer
 from art_pipeline.common import ASSETS, PREVIEWS, ROOT, read_json, save_png, write_json
 from art_pipeline.geo_builder import pack_uv
 from art_pipeline.reference import mirror_knight
-from audio_pipeline import sfx_builder, sfx_coverage, sfx_rework
+from audio_pipeline import sfx_builder, sfx_catalog, sfx_coverage, sfx_rework
 from verify_assets import verify
 
 
@@ -94,6 +94,14 @@ def run(game_test=False):
         assert len(sfx_rework.reworked_events()) == 69
         assert sfx_rework.applies("ui_click") and not sfx_rework.applies("boss_slash")
         assert not sfx_rework.applies("mirror_ambient") and not sfx_rework.applies("wrath_boss_death")
+        motif_events = [event for event in sfx_rework.reworked_events()
+                        if {"ENVY", "RIFT"}.intersection(sfx_catalog.EVENTS[event]["themes"])]
+        assert len(motif_events) == 19
+        assert all(any(name.startswith("envy_") or name == "plate_low"
+                       for name, _, _ in sfx_rework.profile_for(event)["accents"])
+                   for event in motif_events)
+        layer_names = {path.stem for path in sfx_rework.BANK.glob("*.wav")}
+        assert {"impact_drum", "plate_low", "envy_clav_tear", "envy_harpsi_high"} <= layer_names
         print("PASS fixtures:", verify(assets, java))
         if game_test:
             wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")

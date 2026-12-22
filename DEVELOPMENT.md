@@ -73,11 +73,13 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 目标：在不改 Boss 与环境声的前提下，用 AnyAudio 实录层重置其余 69 个事件，压低高频、缓和起音、增加音色层次，同时保留主题、目录、覆盖检查与试听框架。
 
 - 范围：`sfx_rework.applies(event)` 由 `sfx_catalog` 决定。`ambient` 分组（6 事件、9 个文件）与 `BOSS`/`SOVEREIGN`/`MOLOCH` 主题（24 事件）保持不动；其余 69 个事件重新生成。
-- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 27 段经 `anyaudio_sfx` 从 AnyAudio BaseSFX 提取、裁切并转为 44.1 kHz 16-bit 单声道的 WAV；`manifest.json` 记录来源、裁切区间与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
+- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 34 段经 `anyaudio_sfx`/`anyaudio_music` 提取或渲染、裁切并转为 44.1 kHz 16-bit 单声道的 WAV；其中 27 段来自 AnyAudio BaseSFX，7 段来自 GeneralUser GS 6/7 组（Harpsichord、Coupled Harpsichord、Harpsichord noVel、Coupled Harpsi noVel、Clavinet），另有 `impact_drum` 与 `plate_low`。`manifest.json` 记录来源、裁切区间、SoundFont 与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
 - 处理：`sfx_rework.revoice` 对每个事件做高频搁架衰减与低频垫底、软起音前导、AnyAudio 实录叠层、亚低频主体、短混响尾巴，并按事件名做确定性的音高/起点/增益微差；`sfx_builder.publish` 对命中范围的 cue 自动调用。
 - 主题入口：`sfx_rework.PROFILES` 按 11 个非 Boss/非环境主题配置；`EXACT_OVERRIDES`、`PREFIX_OVERRIDES` 与 `_hurt` 短尾规则处理个别事件；Boss 与环境主题没有 profile。
+- 嫉妒记忆点：`ENVY` 与 `RIFT` 家族的 19 个事件统一叠加 GeneralUser GS 6/7 的竖琴键与小键琴动机（E–B♭–E–B♭，跨音区镜像）；`MOTIFS` 按主题配置，`MOTIF_OVERRIDES` 覆盖个别事件。`envy_overload_burst`（#011）改用 Sub 27 Hz + `impact_drum` 的低频重击、提高高频撕裂层；`mirror_sentinel_hurt`（#022）加入 `plate_low` 钢板低频与 `body_thud`，参考 #021 的低频冲击。
 - 指标（69 事件解码音频均值）：频谱重心约 828→612 Hz，>6 kHz 能量占比约 0.42%→0.15%，平均时长 2.03→2.62 s；排除的 30 个事件/33 个文件解码 SHA-256 全部未变。
 - 回归：`sfx_coverage.py` 额外验证 11 个主题都有 profile、所有引用的 bank 层存在且列入 manifest、排除主题不在 `PROFILES`；`verify_assets.py` 与 `self_test.py` 沿用覆盖检查。
+- 试听：`sfx_showcase.py --highlight` 输出 #011/#021/#022 三条决策音效视频，`--event` 或 `--family ENVY` 可导出其余嫉妒相关音效；全量视频仍覆盖 102 个文件。
 
 ### v0.4.1 发布整理
 
