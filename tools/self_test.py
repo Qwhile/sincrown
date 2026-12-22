@@ -92,7 +92,7 @@ def run(game_test=False):
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(sfx_rework.reworked_events()) == 65
+        assert len(sfx_rework.reworked_events()) == 64
         assert sfx_rework.applies("greed_coin") and not sfx_rework.applies("boss_slash")
         assert all(not sfx_rework.applies(name) for name in
                    ("ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"))

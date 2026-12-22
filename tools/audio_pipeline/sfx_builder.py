@@ -111,8 +111,10 @@ def fade_edges(signal, fade_in=.02, fade_out=.35, power=1.4):
         return wave
     fi = min(n // 2, max(1, int(fade_in * RATE)))
     fo = min(n - fi, max(1, int(fade_out * RATE)))
-    wave[:fi] *= np.linspace(0, 1, fi) ** power
-    wave[-fo:] *= np.linspace(1, 0, fo) ** power
+    ramp_in = np.linspace(0, 1, fi) ** power
+    ramp_out = np.linspace(1, 0, fo) ** power
+    wave[:fi] *= ramp_in if wave.ndim == 1 else ramp_in[:, None]
+    wave[-fo:] *= ramp_out if wave.ndim == 1 else ramp_out[:, None]
     return wave
 
 
@@ -142,6 +144,75 @@ def greed_allocate():
     # Choir carries; dense coins rain over it, heartbeat sits underneath.
     mix = reverb(voice * .95 + coins * 1.30 + heart * .30, 412, .24)
     return fade_edges(mix, .004, .55, power=1.3)
+
+
+def _stereo_shelf(signal, hz, db, order=2):
+    """Gentle high shelf for stereo buffers."""
+    gain = 10 ** (db / 20)
+    out = np.empty_like(signal)
+    for channel in range(signal.shape[1]):
+        x = signal[:, channel]
+        pad = np.pad(x, (0, int(.05 * RATE)))
+        freqs = np.fft.rfftfreq(len(pad), 1 / RATE)
+        curve = 1 + (gain - 1) * (freqs ** order / (freqs ** order + hz ** order))
+        out[:, channel] = np.fft.irfft(np.fft.rfft(pad) * curve, len(pad))[:len(x)]
+    return out
+
+
+def _widen(stereo, taps=((.018, .28), (.037, -.20), (.071, .12))):
+    """Break a nearly-mono source into left/right with short reflection taps."""
+    mid = stereo.mean(axis=1)
+    left = mid.copy()
+    right = mid.copy()
+    for delay, amount in taps:
+        d = int(delay * RATE)
+        if d < len(mid):
+            right[d:] += amount * mid[:len(mid) - d]
+    return np.column_stack((left + .10 * mid, right + .10 * mid))
+
+
+def _convolve_stereo(dry, impulse):
+    n = len(dry) + len(impulse) - 1
+    out = np.zeros((n, 2))
+    for channel in range(2):
+        out[:, channel] = np.fft.irfft(
+            np.fft.rfft(dry[:, channel], n) * np.fft.rfft(impulse[:, channel], n), n)
+    return out
+
+
+def greed_ledger():
+    """Crisp page turn, then a real bell at the old hammer pitch with an open stereo hall."""
+    spec = sfx_themes.GREED["ledger"]
+    page = sfx_layers.clip(spec["page_layer"], spec["page_seconds"])
+    page = _stereo_shelf(page, spec["page_shelf_hz"], spec["page_shelf_db"])
+    page = sfx_layers.fade(page, .0015, .09)
+    page *= spec["page_gain"] / (np.max(np.abs(page)) or 1.0)
+    bell = sfx_layers.clip(spec["bell_layer"], spec["bell_seconds"], pitch=spec["bell_pitch"])
+    if spec.get("bell_low_db"):
+        bell = _stereo_shelf(bell, spec["bell_low_hz"], spec["bell_low_db"])
+    bell = _widen(bell)
+    bell = sfx_layers.fade(bell, .001, .30)
+    bell *= spec["bell_gain"] / (np.max(np.abs(bell)) or 1.0)
+    start = spec["bell_at"]
+    dry = np.zeros((int(start * RATE) + len(bell), 2))
+    dry[:len(page)] += page
+    offset = int(start * RATE)
+    count = min(len(bell), len(dry) - offset)
+    dry[offset:offset + count] += bell[:count]
+    hall = sfx_layers.clip(spec["hall_layer"], spec["hall_seconds"])
+    wet = _convolve_stereo(dry, hall)
+    wet *= .9 / (np.max(np.abs(wet)) or 1.0)
+    dry *= .8 / (np.max(np.abs(dry)) or 1.0)
+    mix = np.zeros((max(len(dry), len(wet)), 2))
+    mix[:len(dry)] += (1 - spec["wet"]) * dry
+    mix[:len(wet)] += spec["wet"] * wet
+    mix = mix[:int(spec["length"] * RATE)].copy()
+    t = np.arange(len(mix)) / RATE
+    f0 = spec["fade_out_start"]
+    tail = t > f0
+    mix[tail] *= np.clip(1 - (t[tail] - f0) / max(1e-6, len(mix) / RATE - f0), 0, 1)[:, None] ** 1.2
+    mix *= .82 / (np.max(np.abs(mix)) or 1.0)
+    return mix
 
 
 def envy_cues():
@@ -199,12 +270,8 @@ def greed_cues():
     coins = sum(g*strike(t,f,at,.1) for at,f,g in [(0,1470,1),(.048,1980,.75),(.133,1648,.54),(.19,2100,.32)])
     yield "coin", reverb(coins,401,.21), "罪金币叮当作响", "Sin coins clink"
 
-    t = timeline(.9)
-    paper = filtered_noise(t,1300,7900,402) * envelope(t,.027,.064) * (1+.55*np.sin(138*t))
-    blow = np.maximum(t-.14,0)
-    hammer = np.sin(tau*(68*blow-1.6*np.exp(-blow*90))) * envelope(blow,.002,.15)
-    yield "ledger", reverb(.8*paper + hammer + .57*strike(t,253,.14,.27),403,.46), \
-        "账簿翻动，金锤落下", "Ledger rustles, hammer falls"
+    yield "ledger", greed_ledger(), \
+        "账簿翻动，钟声响起", "Ledger turns, a bell tolls"
 
     t = timeline(1.05)
     crack = filtered_noise(t,410,4600,404)*envelope(t,.002,.08)

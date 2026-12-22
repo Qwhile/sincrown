@@ -72,8 +72,8 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 目标：在不改 Boss 与环境声的前提下，用 AnyAudio 实录层重置其余非技能界面事件，压低高频、缓和起音、增加音色层次，同时保留主题、目录、覆盖检查与试听框架。
 
-- 范围：`sfx_rework.applies(event)` 由 `sfx_catalog` 决定。`ambient` 分组（6 事件、9 个文件）与 `BOSS`/`SOVEREIGN`/`MOLOCH` 主题（24 事件）保持不动；另由 `RAW_EVENTS` 排除 4 个改用专用 bank 层直接编排的技能界面事件（`ui_skill_unlock`、`ui_click`、`greed_allocate`、`stat_rise`），当前为 65 个事件重新生成。
-- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 43 段经 `anyaudio_sfx`/`anyaudio_music` 提取或渲染、裁切并转为 44.1 kHz 16-bit 单声道的 WAV；其中 28 段来自 AnyAudio BaseSFX，5 段来自 GeneralUser GS 6/7 组（Harpsichord、Coupled Harpsichord、Harpsichord noVel、Coupled Harpsi noVel、Clavinet），另 1 段为 SinCrown 自参考的 `plate_low`，9 段为技能界面重做专用层（钢琴、碎镜、石落、金币、合唱、小军鼓、号角等，见下节）。`manifest.json` 记录来源、裁切区间、SoundFont 与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
+- 范围：`sfx_rework.applies(event)` 由 `sfx_catalog` 决定。`ambient` 分组（6 事件、9 个文件）与 `BOSS`/`SOVEREIGN`/`MOLOCH` 主题（24 事件）保持不动；另由 `RAW_EVENTS` 排除 5 个改用专用 bank 层直接编排的事件（`ui_skill_unlock`、`ui_click`、`greed_allocate`、`stat_rise`、`greed_ledger`），当前为 64 个事件重新生成。
+- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 46 段经 `anyaudio_sfx`/`anyaudio_music` 提取或渲染、裁切并转为 44.1 kHz 16-bit 单声道或立体声的 WAV；其中 28 段来自 AnyAudio BaseSFX，5 段来自 GeneralUser GS 6/7 组（Harpsichord、Coupled Harpsichord、Harpsichord noVel、Coupled Harpsi noVel、Clavinet），另 1 段为 SinCrown 自参考的 `plate_low`，12 段为专用编排层（钢琴、碎镜、石落、金币、合唱、小军鼓、号角、翻页、钟声、立体声脉冲响应等，见下节）。`manifest.json` 记录来源、裁切区间、SoundFont 与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
 - 处理：`sfx_rework.revoice` 对每个事件做高频搁架衰减与低频垫底、软起音前导、AnyAudio 实录叠层、亚低频主体、短混响尾巴，并按事件名做确定性的音高/起点/增益微差；`sfx_builder.publish` 对命中范围的 cue 自动调用。
 - 主题入口：`sfx_rework.PROFILES` 按 11 个非 Boss/非环境主题配置；`EXACT_OVERRIDES`、`PREFIX_OVERRIDES` 与 `_hurt` 短尾规则处理个别事件；Boss 与环境主题没有 profile。
 - 嫉妒记忆点：`ENVY` 与 `RIFT` 家族的 19 个事件统一叠加 GeneralUser GS 6/7 的竖琴键与小键琴动机（E–B♭–E–B♭，跨音区镜像）；`MOTIFS` 按主题配置，`MOTIF_OVERRIDES` 覆盖个别事件。`envy_overload_burst`（#011）改用 Sub 27 Hz + `impact_drum` 的低频重击、提高高频撕裂层；`mirror_sentinel_hurt`（#022）加入 `plate_low` 钢板低频与 `body_thud`，参考 #021 的低频冲击。
@@ -89,7 +89,16 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 - `ui_click`（#006）：用 `skill_stone_thud`（`punch_dull` + `body_thud` + 低频 thump + 泥噪声合成，低通 900 Hz）做沉重闷响，总长约 1.1 s，几乎无高频。
 - `greed_allocate`（#040）：合唱团长音 C4–E4–G4–C5（`skill_choir_c5`，GeneralUser GS Concert Choir，AnyAudio `prj_tb8nbfx6`，C5 为主音、约中央 C 高八度），开头有力后渐弱；25 枚 `skill_coin_soft`（`coins` 降调 0.45× 并低通，源自记录金币层）密集错位铺到 1.66 s；两下 54/49 Hz 低鼓心跳垫底；主时长 1.85 s 后接 0.55 s 淡出，总长约 2.09 s。
 - `stat_rise`（#095）：开头约 1.1 s 密集小军鼓滚奏（`skill_snare_roll`，GeneralUser GS Standard Kit 25 击由慢到密），随后接入号角花彩（`skill_horn_fanfare`，French Horns + Trumpets 同时奏 F#5(740 Hz)/C#6(1109 Hz)，与原音高一致）并持续到收尾；整段两端淡入淡出。总长约 3.4 s。
-- 回归：`self_test.py` 的主题联动测试改测 `click_layers`；`sfx_rework` 断言改为 65 个事件并校验 4 个 RAW 事件不进入 rework；`sfx_coverage.py` 基线改为 65 并禁止 RAW 事件保留无效 override。解码 PCM SHA-256 对比确认仅上述 4 个 `.ogg` 变化，其余 98 个（含 `guide_milestone`）逐字节不变。
+- 回归：`self_test.py` 的主题联动测试改测 `click_layers`；`sfx_rework` 断言改为 64 个事件并校验 5 个 RAW 事件不进入 rework；`sfx_coverage.py` 基线改为 64 并禁止 RAW 事件保留无效 override。解码 PCM SHA-256 对比确认仅技能界面 4 个与 `greed_ledger` 的 `.ogg` 变化，其余逐字节不变。
+
+### 贪婪 · 账簿翻页与钟声（`greed_ledger` #034）
+
+针对 #034 的试听反馈重写为两段交叠的立体声提示音，不再走 `sfx_rework.revoice`，由 `greed_ledger()` 用专用 bank 层直接编排：
+
+- 翻页：`ledger_page_turn`（Freesound 615337 `Paper_Flip_01`，CC0），1.8 kHz 以上 +4.5 dB 提亮，峰值归一后约 0.62 s，起音清脆明亮。
+- 钟声：`ledger_bell`（Freesound 219047 `Church Clock Strikes 1`，CC0）真实敲钟实录，重采样到 0.335 倍使主音落在原金锤 253 Hz 附近，150 Hz 以下 +6 dB 补偿低频主体；左右声道经短反射 tap 去相关，声场更宽。
+- 交叠与回音：钟声在 0.34 s 切入，正在翻页过半处；`ledger_hall_ir` 为派生 3 s 去相关立体声脉冲响应，卷积后按 52% 湿声混入，尾音在 5.0–6.4 s 淡出。成品为 44.1 kHz 16-bit 立体声 OGG，字幕改为“账簿翻动，钟声响起”。
+- 覆盖检查放宽到允许 44.1 kHz 16-bit 单声道或立体声 bank 层；`REWORK_EVENT_BASELINE` 与 `self_test` 断言同步降为 64。
 
 ### v0.4.1 发布整理
 

@@ -12,7 +12,7 @@ from audio_pipeline import sfx_catalog, sfx_rework, sfx_themes
 
 BUILDER = Path(__file__).with_name("sfx_builder.py")
 REWORK_EXCLUSION_BASELINE = ({"ambient"}, {"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH"})
-REWORK_EVENT_BASELINE = 65
+REWORK_EVENT_BASELINE = 64
 
 
 def inline_partials(path=BUILDER):
@@ -145,8 +145,9 @@ def audit(events, sounds_dir, builder_path=BUILDER):
                 errors.append(f"manifest layer has no WAV: {item['id']}")
                 continue
             with wave.open(str(layer_path), "rb") as audio:
-                if (audio.getnchannels(), audio.getframerate(), audio.getsampwidth()) != (1, 44100, 2):
-                    errors.append(f"{item['id']}: expected 44.1 kHz 16-bit mono WAV")
+                if (audio.getnchannels(), audio.getframerate(), audio.getsampwidth()) != (1, 44100, 2) \
+                        and (audio.getnchannels(), audio.getframerate(), audio.getsampwidth()) != (2, 44100, 2):
+                    errors.append(f"{item['id']}: expected 44.1 kHz 16-bit mono or stereo WAV")
         wavs = {path.stem for path in bank.glob("*.wav")}
         if wavs != bank_ids:
             errors.append("AnyAudio bank WAVs and manifest layers differ: "

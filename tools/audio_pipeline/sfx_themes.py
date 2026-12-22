@@ -53,6 +53,27 @@ ALTAR = {
 GREED = {
     # (ratio, gain, decay multiplier); greed_strike scales them by the caller decay.
     "strike_partials": ((1, 1, 1), (2.43, .46, .54), (3.9, .22, .32), (5.21, .12, .25)),
+    # 账簿翻页 + 金锤钟声：清脆翻页在前，真实钟声在翻页过半时叠入，
+    # 钟声移到原金锤 253 Hz 音高，立体声长回响铺开声场。
+    "ledger": {
+        "page_layer": "ledger_page_turn",
+        "page_seconds": .62,
+        "page_gain": 1.0,
+        "page_shelf_hz": 1800.0,
+        "page_shelf_db": 4.5,
+        "bell_layer": "ledger_bell",
+        "bell_seconds": 3.699,
+        "bell_pitch": .335,
+        "bell_gain": 1.10,
+        "bell_low_hz": 150.0,
+        "bell_low_db": 6.0,
+        "bell_at": .34,
+        "hall_layer": "ledger_hall_ir",
+        "hall_seconds": 3.0,
+        "wet": .52,
+        "length": 6.4,
+        "fade_out_start": 5.0,
+    },
 }
 
 

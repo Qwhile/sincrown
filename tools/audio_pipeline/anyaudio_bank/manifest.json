@@ -1,5 +1,5 @@
 {
-  "source": "AnyAudio BaseSFX + GeneralUser GS (via anyaudio_music) + reference plate + Freesound CC0 (Skill UI rework)",
+  "source": "AnyAudio BaseSFX + GeneralUser GS (via anyaudio_music) + reference plate + Freesound CC0 (Skill UI rework + Greed ledger bell)",
   "project": "prj_hoycdljl",
   "layers": [
     {
@@ -431,12 +431,43 @@
       "durationSec": 2.05,
       "sourceProject": "prj_tb8nbfx6",
       "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "ledger_page_turn",
+      "sound": "freesound/615337 Paper_Flip_01 (AnyAudio, crisp bright page turn)",
+      "inSec": 0,
+      "outSec": 0.8,
+      "file": ".anyaudio/projects/prj_8hye4hdd/materials/mat_7wjoz7fw.wav",
+      "durationSec": 0.8,
+      "sourceProject": "prj_8hye4hdd",
+      "pack": "Freesound CC0"
+    },
+    {
+      "id": "ledger_bell",
+      "sound": "freesound/219047 Church Clock Strikes 1 (AnyAudio, real bell strike)",
+      "inSec": 0.08,
+      "outSec": 3.78,
+      "file": ".anyaudio/projects/prj_8hye4hdd/materials/mat_w2vyi6xx.wav",
+      "durationSec": 3.699,
+      "sourceProject": "prj_8hye4hdd",
+      "pack": "Freesound CC0"
+    },
+    {
+      "id": "ledger_hall_ir",
+      "sound": "derived: decorrelated 3 s stereo hall impulse response for open bell tail",
+      "inSec": 0,
+      "outSec": 2.6,
+      "file": "tools/audio_pipeline/anyaudio_bank/ledger_hall_ir.wav",
+      "durationSec": 2.6,
+      "sourceProject": "derived",
+      "pack": "SinCrown derived"
     }
   ],
   "projects": [
     "prj_hoycdljl",
     "prj_u42pi1ny",
     "prj_yjiu15ow",
-    "prj_tb8nbfx6"
+    "prj_tb8nbfx6",
+    "prj_8hye4hdd"
   ]
 }

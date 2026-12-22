@@ -24,7 +24,8 @@ EXCLUDED_GROUPS = frozenset({"ambient"})
 EXCLUDED_THEMES = frozenset({"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH"})
 # Skill-UI cues rebuilt directly in sfx_builder from dedicated AnyAudio bank
 # layers; the generic rework pass would bury their new design under old accents.
-RAW_EVENTS = frozenset({"ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"})
+RAW_EVENTS = frozenset({"ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise",
+                        "greed_ledger"})
 
 # Lead = soft pre-swell (layer, seconds, gain); fade_ms is the dry-cue attack fade.
 # accents = recorded AnyAudio layer snippets mixed around the onset.
@@ -151,7 +152,6 @@ EXACT_OVERRIDES = {
                              "wet": .10, "tail": .38, "fade_ms": 6},
     "greed_coin": {"accents": [("coins", .70, .16), ("anvil", .25, .06)],
                    "wet": .08, "tail": .30},
-    "greed_ledger": {"accents": [("paper", .42, .22), ("coins", .45, .14), ("anvil", .40, .08)]},
     "greed_vortex": {"accents": [("chain", .60, .17), ("coins", .60, .12)],
                     "wet": .13, "tail": .50},
     "greed_fever": {"accents": [("coins", .70, .18), ("anvil", .45, .12)]},
