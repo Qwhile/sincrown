@@ -434,11 +434,11 @@
     },
     {
       "id": "ledger_page_turn",
-      "sound": "freesound/615337 Paper_Flip_01 (AnyAudio, crisp bright page turn)",
-      "inSec": 0,
-      "outSec": 0.8,
-      "file": ".anyaudio/projects/prj_8hye4hdd/materials/mat_7wjoz7fw.wav",
-      "durationSec": 0.8,
+      "sound": "freesound/692902 pages flipping (AnyAudio, rapid multi-page flip at 4.80 s)",
+      "inSec": 4.8,
+      "outSec": 5.66,
+      "file": ".anyaudio/projects/prj_8hye4hdd/materials/mat_uybl2u3r.wav",
+      "durationSec": 0.86,
       "sourceProject": "prj_8hye4hdd",
       "pack": "Freesound CC0"
     },
@@ -461,6 +461,16 @@
       "durationSec": 2.6,
       "sourceProject": "derived",
       "pack": "SinCrown derived"
+    },
+    {
+      "id": "midas_drum",
+      "sound": "freesound/345635 Frame drum oneshot RAW 15 (AnyAudio, deep clean drum)",
+      "inSec": 0,
+      "outSec": 0.72,
+      "file": ".anyaudio/projects/prj_8hye4hdd/materials/mat_3yirs6zd.wav",
+      "durationSec": 0.72,
+      "sourceProject": "prj_8hye4hdd",
+      "pack": "Freesound CC0"
     }
   ],
   "projects": [

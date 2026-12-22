@@ -181,20 +181,23 @@ def _convolve_stereo(dry, impulse):
 
 
 def greed_ledger():
-    """Crisp page turn, then a real bell at the old hammer pitch with an open stereo hall."""
+    """Rapid multi-page flip, then a real bell at the old hammer pitch in a wide stereo hall."""
     spec = sfx_themes.GREED["ledger"]
     page = sfx_layers.clip(spec["page_layer"], spec["page_seconds"])
     page = _stereo_shelf(page, spec["page_shelf_hz"], spec["page_shelf_db"])
-    page = sfx_layers.fade(page, .0015, .09)
-    page *= spec["page_gain"] / (np.max(np.abs(page)) or 1.0)
+    page = sfx_layers.fade(page, .0015, .10)
+    # Keep the paper soft: scale to a fixed RMS instead of its own peak so its
+    # loudness is set directly against the bell that enters over it.
+    page = page * (spec["page_gain"] / (rms(page) or 1.0))
     bell = sfx_layers.clip(spec["bell_layer"], spec["bell_seconds"], pitch=spec["bell_pitch"])
     if spec.get("bell_low_db"):
         bell = _stereo_shelf(bell, spec["bell_low_hz"], spec["bell_low_db"])
     bell = _widen(bell)
-    bell = sfx_layers.fade(bell, .001, .30)
+    bell = sfx_layers.fade(bell, .001, .45)
     bell *= spec["bell_gain"] / (np.max(np.abs(bell)) or 1.0)
     start = spec["bell_at"]
-    dry = np.zeros((int(start * RATE) + len(bell), 2))
+    length = int(spec["length"] * RATE)
+    dry = np.zeros((max(length, int(start * RATE) + len(bell)), 2))
     dry[:len(page)] += page
     offset = int(start * RATE)
     count = min(len(bell), len(dry) - offset)
@@ -209,10 +212,27 @@ def greed_ledger():
     mix = mix[:int(spec["length"] * RATE)].copy()
     t = np.arange(len(mix)) / RATE
     f0 = spec["fade_out_start"]
-    tail = t > f0
-    mix[tail] *= np.clip(1 - (t[tail] - f0) / max(1e-6, len(mix) / RATE - f0), 0, 1)[:, None] ** 1.2
+    tail = t >= f0
+    mix[tail] *= np.clip(1 - (t[tail] - f0) / max(1e-6, len(mix) / RATE - f0), 0, 1)[:, None] ** 1.6
     mix *= .82 / (np.max(np.abs(mix)) or 1.0)
     return mix
+
+
+def greed_midas():
+    """Deep clean drum under the original golden shimmer; highs kept untouched."""
+    spec = sfx_themes.GREED["midas"]
+    t = timeline(spec["length"])
+    shimmer = sum(sfx_themes.greed_strike(t, hz, .045 * i, .19) for i, hz in
+                   enumerate((370, 554, 740, 1109, 1480, 2218)))
+    drum = sfx_layers.clip(spec["drum_layer"], spec["drum_seconds"])
+    drum = sfx_layers.fade(drum, .001, .12)
+    drum = drum * (spec["drum_gain"] / (np.max(np.abs(drum)) or 1.0))
+    mix = np.zeros(len(t))
+    mix[:len(drum)] += drum
+    mix += spec["shimmer_gain"] * shimmer
+    if spec.get("crack_gain"):
+        mix += spec["crack_gain"] * filtered_noise(t, 410, 4600, 404) * envelope(t, .002, .08)
+    return reverb(mix, 405)
 
 
 def envy_cues():
@@ -273,10 +293,7 @@ def greed_cues():
     yield "ledger", greed_ledger(), \
         "账簿翻动，钟声响起", "Ledger turns, a bell tolls"
 
-    t = timeline(1.05)
-    crack = filtered_noise(t,410,4600,404)*envelope(t,.002,.08)
-    shimmer = sum(strike(t,hz,.045*i,.19) for i,hz in enumerate((370,554,740,1109,1480,2218)))
-    yield "midas", reverb(crack+.42*shimmer,405), "点金震波穿过岩层", "Gilding ripples through stone"
+    yield "midas", greed_midas(), "点金震波穿过岩层", "Gilding ripples through stone"
 
     t = timeline(3.75)
     phase = tau*(1.4*t+.64*t*t)
