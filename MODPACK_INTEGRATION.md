@@ -1,4 +1,4 @@
-# 罪冕：蚀天 v0.4.0 · 整合包接入指南
+# 罪冕：蚀天 v0.4.1 · 整合包接入指南
 
 Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21。双方只需罪冕及 Curios、GeckoLib、Patchouli。KubeJS、FTB Quests 与下文提到的内容模组均可缺省。建议先备份存档，在测试服用 `/reload` 验证数据包和日志，再推送整合包。
 

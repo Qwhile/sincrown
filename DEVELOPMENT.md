@@ -65,7 +65,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 2. 每次改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
 3. 第一阶段逐家族把闭包与内联泛音表移入 `sfx_themes.py`；第二阶段把顶层单发、环境声及 6 处内联层继续上提，并保持公式、随机种子、混响、归一化参数不变。
 4. 重跑 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，两次迁移后 102 个解码 PCM 均与基线一致，`sounds.json` 与字幕未变化。
-5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files, 69 AnyAudio-reworked`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.0.jar`）。
+5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files, 69 AnyAudio-reworked`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.1.jar`）。
 6. 后续工作流：先用 `--list` 找分组，用 `--group`/`--family` 导出该类短视频试听；选定事件后按“改主题 / 改单事件 / 加主题变体”修改；每次改完先跑覆盖检查，再跑全量回归。响度或均衡需求优先在 `publish` 加类别母带预设。
 
 ### 音频重置（AnyAudio 层，非 Boss / 非环境）
@@ -78,6 +78,15 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 - 主题入口：`sfx_rework.PROFILES` 按 11 个非 Boss/非环境主题配置；`EXACT_OVERRIDES`、`PREFIX_OVERRIDES` 与 `_hurt` 短尾规则处理个别事件；Boss 与环境主题没有 profile。
 - 指标（69 事件解码音频均值）：频谱重心约 828→612 Hz，>6 kHz 能量占比约 0.42%→0.15%，平均时长 2.03→2.62 s；排除的 30 个事件/33 个文件解码 SHA-256 全部未变。
 - 回归：`sfx_coverage.py` 额外验证 11 个主题都有 profile、所有引用的 bank 层存在且列入 manifest、排除主题不在 `PROFILES`；`verify_assets.py` 与 `self_test.py` 沿用覆盖检查。
+
+### v0.4.1 发布整理
+
+v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合并进发布分支：
+
+- `hud-display-options`：整套罪冕 HUD 的缩放（`hudScale` 0.5–1.5）、透明度（`hudOpacity` 0.2–1）与四类显示开关（`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled`）；光晕与世界飘字不受影响。实现集中在新的 `HudStyle` 及 `SinHud`/`LiveHud` 的锚点缩放、着色与脉冲分支，`SinCrownConfig` 新增对应客户端项。
+- `audio/family-motifs`：音频管线重构与实测层重置。`sfx_dsp.py` 收敛通用 DSP，`sfx_themes.py` 定义 15 个家族主题，`sfx_catalog.py`/`sfx_coverage.py` 建立事件—分组—主题清单与覆盖检查，`sfx_rework.py` 对 69 个非 Boss/非环境事件叠加实录层，`sfx_showcase.py` 导出按分组/家族/范围过滤的试听视频。
+- 版本元数据：`gradle.properties` 的 `mod_version` 升至 `0.4.1`；`README.md` 与 `MODPACK_INTEGRATION.md` 的版本号和 JAR 名同步更新。`build/libs/sincrown-0.4.1.jar` 在一次干净构建中生成并通过 `verifyAssets`。
+- 构建约定：构建与 `verifyAssets` 使用 JDK 21（本机为 `C:/Users/22218/.jdks/jdk21.0.13_1`）与工作区 `.venv` 的 Python。协议版本仍为 7，Java 主源码与 v0.4.0 的差异只来自 `hud-display-options` 的客户端 HUD 与配置改动。
 
 
 ### v0.4.0 阶段二
