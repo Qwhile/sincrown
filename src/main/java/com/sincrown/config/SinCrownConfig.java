@@ -47,6 +47,24 @@ public final class SinCrownConfig {
             .defineInRange("vignetteIntensity", .65, 0, 1);
     public static final ModConfigSpec.BooleanValue FLOATING_FEEDBACK = CLIENT_BUILDER
             .define("floatingFeedbackEnabled", true);
+    public static final ModConfigSpec.DoubleValue HUD_SCALE = CLIENT_BUILDER
+            .comment("Scales all SinCrown HUD elements around their anchors. World-space floating numbers are not affected. 1.0 is the default layout.")
+            .defineInRange("hudScale", 1.0, .5, 1.5);
+    public static final ModConfigSpec.DoubleValue HUD_OPACITY = CLIENT_BUILDER
+            .comment("Opacity of all SinCrown HUD elements. The vignette and floating world feedback keep their own settings.")
+            .defineInRange("hudOpacity", 1.0, .2, 1.0);
+    public static final ModConfigSpec.BooleanValue HUD_SKILL_BAR = CLIENT_BUILDER
+            .comment("Show the top-left skill slots, karma bar, path meter and timers.")
+            .define("hudSkillBarEnabled", true);
+    public static final ModConfigSpec.BooleanValue HUD_TARGET_PANEL = CLIENT_BUILDER
+            .comment("Show the centre-screen target readout (vitals, marks, embers, appraisal).")
+            .define("hudTargetPanelEnabled", true);
+    public static final ModConfigSpec.BooleanValue HUD_BANNERS = CLIENT_BUILDER
+            .comment("Show the centre HUD banners for cast/stat feedback and guidance reminders.")
+            .define("hudBannersEnabled", true);
+    public static final ModConfigSpec.BooleanValue HUD_PULSE_ANIMATIONS = CLIENT_BUILDER
+            .comment("Animate HUD warning pulses. Disable for steady colours.")
+            .define("hudPulseAnimationsEnabled", true);
     public static final ModConfigSpec CLIENT = CLIENT_BUILDER.build();
 
     private SinCrownConfig() {}
