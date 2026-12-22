@@ -1,5 +1,5 @@
 {
-  "source": "AnyAudio BaseSFX (via anyaudio_sfx)",
+  "source": "AnyAudio BaseSFX + GeneralUser GS (via anyaudio_music) + reference plate",
   "project": "prj_hoycdljl",
   "layers": [
     {
@@ -271,6 +271,80 @@
       "durationSec": 2.0,
       "sourceProject": "prj_hoycdljl",
       "pack": "BaseSFX"
+    },
+    {
+      "id": "envy_harpsi_motif",
+      "sound": "GeneralUser GS 6/7 motif stem mat_cl9ekryc.wav",
+      "inSec": 0,
+      "outSec": 1.41,
+      "file": ".anyaudio/projects/prj_u42pi1ny/materials/mat_cl9ekryc.wav",
+      "durationSec": 1.41,
+      "sourceProject": "prj_u42pi1ny",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "envy_coupled_motif",
+      "sound": "GeneralUser GS 6/7 motif stem mat_dusnbgfj.wav",
+      "inSec": 0,
+      "outSec": 1.41,
+      "file": ".anyaudio/projects/prj_u42pi1ny/materials/mat_dusnbgfj.wav",
+      "durationSec": 1.41,
+      "sourceProject": "prj_u42pi1ny",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "envy_harpsi_high",
+      "sound": "GeneralUser GS 6/7 motif stem mat_ta74n2fm.wav",
+      "inSec": 0,
+      "outSec": 1.41,
+      "file": ".anyaudio/projects/prj_u42pi1ny/materials/mat_ta74n2fm.wav",
+      "durationSec": 1.41,
+      "sourceProject": "prj_u42pi1ny",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "envy_clav_motif",
+      "sound": "GeneralUser GS 6/7 motif stem mat_q7f9ypdc.wav",
+      "inSec": 0,
+      "outSec": 1.41,
+      "file": ".anyaudio/projects/prj_u42pi1ny/materials/mat_q7f9ypdc.wav",
+      "durationSec": 1.41,
+      "sourceProject": "prj_u42pi1ny",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "envy_clav_tear",
+      "sound": "GeneralUser GS 6/7 motif stem mat_mr57l3ex.wav",
+      "inSec": 0,
+      "outSec": 1.41,
+      "file": ".anyaudio/projects/prj_u42pi1ny/materials/mat_mr57l3ex.wav",
+      "durationSec": 1.41,
+      "sourceProject": "prj_u42pi1ny",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "impact_drum",
+      "sound": "impact-冲击-强调-鼓 / BaseSFX (pitched 0.88, trimmed 2.0s)",
+      "inSec": 0,
+      "outSec": 5.513,
+      "file": ".anyaudio/projects/prj_u42pi1ny/materials/mat_xtrzc248.wav",
+      "durationSec": 2.0,
+      "sourceProject": "prj_u42pi1ny",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "plate_low",
+      "sound": "reference: mirror_sentinel_idle (#021) low plate resonance, <=650 Hz",
+      "inSec": 0,
+      "outSec": 0.95,
+      "file": "src/main/resources/assets/sincrown/sounds/mirror_sentinel_idle.ogg",
+      "durationSec": 0.95,
+      "sourceProject": "reference",
+      "pack": "SinCrown reference"
     }
+  ],
+  "projects": [
+    "prj_hoycdljl",
+    "prj_u42pi1ny"
   ]
 }

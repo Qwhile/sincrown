@@ -111,6 +111,20 @@ PROFILES = {
     },
 }
 
+# GeneralUser GS 6/7 (harpsichord/clavinet) gives the envy path a recurring
+# tritone motif: E-Bb-E-Bb, mirrored in low, coupled and high registers.
+# These layers are appended after the per-event overrides so every ENVY/RIFT
+# cue keeps the motif even when its accent list is customised.
+MOTIFS = {
+    "ENVY": [("envy_harpsi_motif", .70, .22), ("envy_clav_motif", .42, .16)],
+    "RIFT": [("envy_coupled_motif", .65, .16), ("envy_clav_motif", .35, .12)],
+}
+MOTIF_OVERRIDES = {
+    "envy_overload_burst": [("envy_clav_tear", .42, .85), ("envy_harpsi_high", .35, .52)],
+    "mirror_sentinel_hurt": [("plate_low", .80, .95), ("body_thud", .45, .42),
+                             ("envy_coupled_motif", .55, .14), ("envy_clav_motif", .34, .10)],
+}
+
 EXACT_OVERRIDES = {
     "altar_pedestal_place": {"lead": ("particles", .02, .08),
                              "accents": [("particles", .30, .18), ("panel_click", .10, .10)],
@@ -128,12 +142,19 @@ EXACT_OVERRIDES = {
                                        ("sword_whoosh", .35, .12)]},
     "envy_shadow_swap": {"accents": [("sword_whoosh", .38, .18), ("air_magic", .45, .16)]},
     "envy_overload_warn": {"accents": [("bell", .80, .16), ("air_low", .70, .16)]},
-    "envy_overload_burst": {"accents": [("boom_low", .65, .18), ("fireball", .55, .14),
-                                       ("particles", .40, .12)]},
+    "envy_overload_burst": {"accents": [("impact_drum", 1.15, .36), ("boom_low", .85, .24),
+                                       ("fireball", .55, .14), ("flesh_rip", .35, .12)],
+                            "sub": (27, .32, .45), "tone": (7.0, 5200, 2.2, 140),
+                            "wet": .10, "tail": .45, "fade_ms": 6},
     "envy_ultimate": {"accents": [("bell", 1.10, .18), ("air_low", .90, .16),
                                  ("particles", .70, .16)], "wet": .14, "tail": .60},
     "envy_resonance": {"accents": [("bell", .90, .18), ("particles", .50, .14)]},
     "mirror_cast": {"accents": [("particles", .45, .16), ("sword_whoosh", .30, .13)]},
+    "mirror_sentinel_hurt": {"lead": ("air_magic", .10, .14),
+                             "accents": [("metal_clash", .55, .07), ("sword_whoosh", .35, .08),
+                                         ("air_magic", .40, .06)],
+                             "sub": (72, .38, .22), "tone": (-5.4, 5400, 4.2, 140),
+                             "wet": .10, "tail": .38, "fade_ms": 6},
     "greed_coin": {"accents": [("coins", .70, .16), ("anvil", .25, .06)],
                    "wet": .08, "tail": .30},
     "greed_ledger": {"accents": [("paper", .42, .22), ("coins", .45, .14), ("anvil", .40, .08)]},
@@ -197,6 +218,7 @@ def profile_for(event):
     record = sfx_catalog.EVENTS[event]
     theme = next(theme for theme in record["themes"] if theme in PROFILES)
     profile = dict(PROFILES[theme])
+    profile["accents"] = list(profile["accents"])
     for prefix, override in PREFIX_OVERRIDES:
         if event.startswith(prefix):
             profile.update(override)
@@ -209,6 +231,9 @@ def profile_for(event):
         profile["tail"] = min(profile.get("tail", .4), .30)
         profile["accents"] = [(name, min(seconds, .45), gain)
                               for name, seconds, gain in profile["accents"]]
+    profile["accents"] = list(profile["accents"])
+    for name, seconds, gain in MOTIF_OVERRIDES.get(event, MOTIFS.get(theme, ())):
+        profile["accents"].append((name, seconds, gain))
     return profile
 
 

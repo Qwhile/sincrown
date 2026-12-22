@@ -79,6 +79,27 @@ def audit(events, sounds_dir, builder_path=BUILDER):
     for prefix, _ in sfx_rework.PREFIX_OVERRIDES:
         if not any(event.startswith(prefix) and sfx_rework.applies(event) for event in catalog):
             errors.append(f"prefix rework override matches no reworked event: {prefix}")
+    for theme, layers in sfx_rework.MOTIFS.items():
+        if theme not in sfx_rework.PROFILES:
+            errors.append(f"motif theme {theme} has no rework profile")
+        for name, seconds, gain in layers:
+            if seconds <= 0 or gain <= 0:
+                errors.append(f"motif theme {theme}: invalid layer {name}")
+    for name in sorted(set(sfx_rework.MOTIF_OVERRIDES) - set(catalog)):
+        errors.append(f"motif override targets an unknown event: {name}")
+    for name in sfx_rework.MOTIF_OVERRIDES:
+        if not sfx_rework.applies(name):
+            errors.append(f"motif override targets an untouched event: {name}")
+    family_events = [
+        event for event, record in catalog.items()
+        if sfx_rework.applies(event) and {"ENVY", "RIFT"}.intersection(record["themes"])
+    ]
+    for event in family_events:
+        record = catalog[event]
+        theme = next(theme for theme in record["themes"] if theme in sfx_rework.PROFILES)
+        motif_layers = sfx_rework.MOTIF_OVERRIDES.get(event, sfx_rework.MOTIFS.get(theme, ()))
+        if not motif_layers:
+            errors.append(f"{event}: an ENVY/RIFT cue has no GeneralUser motif layer")
     required_layers = set()
     for event in catalog:
         if not sfx_rework.applies(event):
@@ -94,6 +115,15 @@ def audit(events, sounds_dir, builder_path=BUILDER):
             required_layers.add(name)
             if seconds <= 0 or gain <= 0:
                 errors.append(f"{event}: invalid rework accent {name}")
+    for event in ("envy_overload_burst", "mirror_sentinel_hurt"):
+        if not sfx_rework.applies(event):
+            errors.append(f"{event}: decision cue must stay in rework scope")
+    burst = sfx_rework.profile_for("envy_overload_burst")
+    if "impact_drum" not in {name for name, _, _ in burst["accents"]}:
+        errors.append("envy_overload_burst: missing deep impact drum layer")
+    hurt = sfx_rework.profile_for("mirror_sentinel_hurt")
+    if "plate_low" not in {name for name, _, _ in hurt["accents"]}:
+        errors.append("mirror_sentinel_hurt: missing low steel-plate layer")
     bank = sfx_rework.BANK
     manifest_path = bank / "manifest.json"
     bank_ids = set()
@@ -128,7 +158,8 @@ def audit(events, sounds_dir, builder_path=BUILDER):
 def summary(events):
     return (f"{len(sfx_catalog.EVENTS)} events, {len(sfx_catalog.GROUPS)} usage groups, "
             f"{len(sfx_themes.THEMES)} themes, {sum(len(spec.get('sounds', ())) for spec in events.values())} files, "
-            f"{len(sfx_rework.reworked_events())} AnyAudio-reworked")
+            f"{len(sfx_rework.reworked_events())} AnyAudio-reworked, "
+            f"{len(sfx_rework.MOTIFS)} GeneralUser motif themes")
 
 
 def main():

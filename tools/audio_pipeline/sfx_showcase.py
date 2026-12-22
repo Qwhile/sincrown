@@ -168,6 +168,12 @@ def select_items(items, groups, families, events, scope="all"):
     return selected
 
 
+def highlight_items(items):
+    """Return the three decision cues in their global-number order."""
+    wanted = {"envy_overload_burst", "mirror_sentinel_idle", "mirror_sentinel_hurt"}
+    return [item for item in items if item["event"] in wanted]
+
+
 def list_catalog():
     print("usage groups:")
     for group, events in sfx_catalog.CATALOG.items():
@@ -240,6 +246,8 @@ def main():
     parser.add_argument("--event", action="append", help="exact event name(s), repeat or comma-separate")
     parser.add_argument("--scope", choices=("all", "reworked", "unchanged"), default="all",
                         help="all events, only the AnyAudio-reworked events, or only the untouched ones")
+    parser.add_argument("--highlight", action="store_true",
+                        help="render the three decision cues: #011 envy_overload_burst, #021 mirror_sentinel_idle and #022 mirror_sentinel_hurt")
     parser.add_argument("--output", type=pathlib.Path, help="output mp4 path")
     parser.add_argument("--gap", type=float, default=.5, help="silence between sounds in seconds (default .5)")
     parser.add_argument("--list", action="store_true", help="list usage groups and theme families")
@@ -251,8 +259,14 @@ def main():
     families = split_values(args.family)
     events = split_values(args.event)
     items = select_items(sound_items(), groups, families, events, args.scope)
+    if args.highlight:
+        if groups or families or events:
+            raise SystemExit("--highlight cannot be combined with --group/--family/--event")
+        items = highlight_items(items)
     if args.output:
         output = args.output if args.output.is_absolute() else ROOT / args.output
+    elif args.highlight:
+        output = ROOT / "outputs" / "sincrown_sfx_showcase_highlight_011_021_022.mp4"
     elif groups or families or events or args.scope != "all":
         parts = []
         if args.scope != "all":
