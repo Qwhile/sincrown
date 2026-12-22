@@ -212,4 +212,4 @@
 - **HUD 显示选项**：`sincrown-client.toml` 新增 `hudScale`（0.5–1.5）、`hudOpacity`（0.2–1）以及 `hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled` 四个开关。缩放按各 HUD 锚点应用；透明度只影响罪冕 HUD 图集、文字与填充，光晕和世界飘字保持独立设置。
 - **音频重做**：重写非 Boss、非环境音效生成管线。69 个事件在原有程序化主题上叠加 AnyAudio 实录层（空气、玻璃、金铁、纸页等），压低高频、缓和起音并增加短混响尾巴；Boss 与环境声保持不变。
 - **工具与回归**：新增 `sfx_catalog.py`（事件—分组—主题清单）、`sfx_coverage.py`（sounds.json、OGG、主题、bank 引用覆盖检查）、`sfx_rework.py`（AnyAudio 实测层叠加）与 `sfx_showcase.py`（按分组/家族/范围导出试听视频）；`tests` 与 `verify_assets.py` 自动执行覆盖检查。
-- **版本号**：`mod_version` 升为 `0.4.1`，四个产物名称对应 `sincrown-0.4.1.jar`。协议版本仍为 7，旧存档与 0.4.0 存档兼容。
+- **版本号**：`mod_version` 升为 `0.4.1`，主模组产物更名为 `sincrown-0.4.1.jar`。协议版本仍为 7，0.4.0 存档可直接沿用。

@@ -85,7 +85,7 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 - `hud-display-options`：整套罪冕 HUD 的缩放（`hudScale` 0.5–1.5）、透明度（`hudOpacity` 0.2–1）与四类显示开关（`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled`）；光晕与世界飘字不受影响。实现集中在新的 `HudStyle` 及 `SinHud`/`LiveHud` 的锚点缩放、着色与脉冲分支，`SinCrownConfig` 新增对应客户端项。
 - `audio/family-motifs`：音频管线重构与实测层重置。`sfx_dsp.py` 收敛通用 DSP，`sfx_themes.py` 定义 15 个家族主题，`sfx_catalog.py`/`sfx_coverage.py` 建立事件—分组—主题清单与覆盖检查，`sfx_rework.py` 对 69 个非 Boss/非环境事件叠加实录层，`sfx_showcase.py` 导出按分组/家族/范围过滤的试听视频。
-- 版本元数据：`gradle.properties` 的 `mod_version` 升至 `0.4.1`；`README.md` 与 `MODPACK_INTEGRATION.md` 的版本号和 JAR 名同步更新。`build/libs/sincrown-0.4.1.jar` 在一次干净构建中生成并通过 `verifyAssets`。
+- 版本元数据：`gradle.properties` 的 `mod_version` 升至 `0.4.1`；`README.md` 与 `MODPACK_INTEGRATION.md` 的版本号和 JAR 名同步更新。`build/libs/sincrown-0.4.1.jar` 由 `./gradlew build` 生成并通过 `verifyAssets`。
 - 构建约定：构建与 `verifyAssets` 使用 JDK 21（本机为 `C:/Users/22218/.jdks/jdk21.0.13_1`）与工作区 `.venv` 的 Python。协议版本仍为 7，Java 主源码与 v0.4.0 的差异只来自 `hud-display-options` 的客户端 HUD 与配置改动。
 
 
