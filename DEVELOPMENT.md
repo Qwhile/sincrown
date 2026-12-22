@@ -73,7 +73,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 目标：在不改 Boss 与环境声的前提下，用 AnyAudio 实录层重置其余非技能界面事件，压低高频、缓和起音、增加音色层次，同时保留主题、目录、覆盖检查与试听框架。
 
 - 范围：`sfx_rework.applies(event)` 由 `sfx_catalog` 决定。`ambient` 分组（6 事件、9 个文件）与 `BOSS`/`SOVEREIGN`/`MOLOCH` 主题（24 事件）保持不动；另由 `RAW_EVENTS` 排除 4 个改用专用 bank 层直接编排的技能界面事件（`ui_skill_unlock`、`ui_click`、`greed_allocate`、`stat_rise`），当前为 65 个事件重新生成。
-- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 40 段经 `anyaudio_sfx`/`anyaudio_music` 提取或渲染、裁切并转为 44.1 kHz 16-bit 单声道的 WAV；其中 28 段来自 AnyAudio BaseSFX，5 段来自 GeneralUser GS 6/7 组（Harpsichord、Coupled Harpsichord、Harpsichord noVel、Coupled Harpsi noVel、Clavinet），另 1 段为 SinCrown 自参考的 `plate_low`，6 段为技能界面重做专用层（见下节）。`manifest.json` 记录来源、裁切区间、SoundFont 与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
+- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 43 段经 `anyaudio_sfx`/`anyaudio_music` 提取或渲染、裁切并转为 44.1 kHz 16-bit 单声道的 WAV；其中 28 段来自 AnyAudio BaseSFX，5 段来自 GeneralUser GS 6/7 组（Harpsichord、Coupled Harpsichord、Harpsichord noVel、Coupled Harpsi noVel、Clavinet），另 1 段为 SinCrown 自参考的 `plate_low`，9 段为技能界面重做专用层（钢琴、碎镜、石落、金币、合唱、小军鼓、号角等，见下节）。`manifest.json` 记录来源、裁切区间、SoundFont 与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
 - 处理：`sfx_rework.revoice` 对每个事件做高频搁架衰减与低频垫底、软起音前导、AnyAudio 实录叠层、亚低频主体、短混响尾巴，并按事件名做确定性的音高/起点/增益微差；`sfx_builder.publish` 对命中范围的 cue 自动调用。
 - 主题入口：`sfx_rework.PROFILES` 按 11 个非 Boss/非环境主题配置；`EXACT_OVERRIDES`、`PREFIX_OVERRIDES` 与 `_hurt` 短尾规则处理个别事件；Boss 与环境主题没有 profile。
 - 嫉妒记忆点：`ENVY` 与 `RIFT` 家族的 19 个事件统一叠加 GeneralUser GS 6/7 的竖琴键与小键琴动机（E–B♭–E–B♭，跨音区镜像）；`MOTIFS` 按主题配置，`MOTIF_OVERRIDES` 覆盖个别事件。`envy_overload_burst`（#011）改用 Sub 27 Hz + `impact_drum` 的低频重击、提高高频撕裂层；`mirror_sentinel_hurt`（#022）加入 `plate_low` 钢板低频与 `body_thud`，参考 #021 的低频冲击。
@@ -87,8 +87,8 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 - `ui_skill_unlock`（#005）：纯钢琴低音动机 E2–B2–E3–B3（较原晶音四音下移），开头叠半秒内的碎玻璃声；对应 bank 层 `skill_piano_unlock`（GeneralUser GS Grand Piano，AnyAudio `prj_yjiu15ow`）与 `skill_glass_shatter`（Freesound 861044，低通 5 kHz）。总长约 2.4 s。
 - `ui_click`（#006）：用 `skill_stone_thud`（`punch_dull` + `body_thud` + 低频 thump + 泥噪声合成，低通 900 Hz）做沉重闷响，总长约 1.1 s，几乎无高频。
-- `greed_allocate`（#040）：男高「哈」（`skill_ha`，Freesound 623441，重采样为 B3→F#4）两音节作引子；14 枚 `skill_coin_soft`（`coins` 降调 0.45× 并低通，源自记录金币层）错位洒落；两下 54/49 Hz 低鼓心跳垫底。总长约 2.3 s。
-- `stat_rise`（#095）：保留原 F#5(740 Hz)/C#6(1109 Hz) 两个音高，用 `metal_clash` 降调分别落在这两个频率（两次撞击相隔 55 ms），下方叠一个 F#3 单音弦乐 `skill_strings_fsharp` 构成谐和音程。总长约 1.5 s。
+- `greed_allocate`（#040）：合唱团长音 C4–E4–G4–C5（`skill_choir_c5`，GeneralUser GS Concert Choir，AnyAudio `prj_tb8nbfx6`，C5 为主音、约中央 C 高八度），开头有力后渐弱；32 枚 `skill_coin_soft`（`coins` 降调 0.45× 并低通，源自记录金币层）密集错位铺满约 2.2 s；两下 54/49 Hz 低鼓心跳垫底。总长约 2.75 s。
+- `stat_rise`（#095）：开头约 1.1 s 密集小军鼓滚奏（`skill_snare_roll`，GeneralUser GS Standard Kit 25 击由慢到密），随后接入号角花彩（`skill_horn_fanfare`，French Horns + Trumpets 同时奏 F#5(740 Hz)/C#6(1109 Hz)，与原音高一致）并持续到收尾；整段两端淡入淡出。总长约 3.4 s。
 - 回归：`self_test.py` 的主题联动测试改测 `click_layers`；`sfx_rework` 断言改为 65 个事件并校验 4 个 RAW 事件不进入 rework；`sfx_coverage.py` 基线改为 65 并禁止 RAW 事件保留无效 override。解码 PCM SHA-256 对比确认仅上述 4 个 `.ogg` 变化，其余 98 个（含 `guide_milestone`）逐字节不变。
 
 ### v0.4.1 发布整理

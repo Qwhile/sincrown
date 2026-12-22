@@ -82,23 +82,65 @@ def heartbeat(specs, length):
     return mix[:round(length * RATE)]
 
 
+def shaped_layer(layer, seconds, attack=.02, fade_start=0.0, power=1.2,
+                 cutoff=None, pitch=1.0, offset=0.0):
+    """Clip a bank layer with a quick attack and a long downward swell."""
+    wave = sfx_layers.clip(layer, seconds, pitch=pitch, offset=offset)
+    if cutoff:
+        wave = sfx_layers.lowpass(wave, cutoff)
+    n = len(wave)
+    if n < 2:
+        return wave
+    t = np.arange(n) / RATE
+    total = t[-1]
+    env = np.ones(n)
+    ai = min(n // 2, max(1, int(attack * RATE)))
+    env[:ai] = np.linspace(0, 1, ai) ** 1.3
+    start = max(fade_start, attack)
+    if total > start:
+        down = t >= start
+        env[down] *= np.clip(1 - (t[down] - start) / (total - start), 0, 1) ** power
+    return wave * env
+
+
+def fade_edges(signal, fade_in=.02, fade_out=.35, power=1.4):
+    """Apply an overall fade-in/fade-out to a finished dry cue."""
+    wave = np.array(signal, dtype=float, copy=True)
+    n = len(wave)
+    if n < 2:
+        return wave
+    fi = min(n // 2, max(1, int(fade_in * RATE)))
+    fo = min(n - fi, max(1, int(fade_out * RATE)))
+    wave[:fi] *= np.linspace(0, 1, fi) ** power
+    wave[-fo:] *= np.linspace(1, 0, fo) ** power
+    return wave
+
+
 def ui_click():
     return reverb(layer_mix(sfx_themes.SKILL_UI["click_layers"], .92), 74, .14)
 
 
 def stat_rise():
-    return reverb(layer_mix(sfx_themes.SKILL_UI["stat_rise_layers"], 1.25), 1342, .28)
+    roll = shaped_layer("skill_snare_roll", 1.24, attack=.015, fade_start=.90, power=1.2)
+    horn = shaped_layer("skill_horn_fanfare", 2.05, attack=.02, fade_start=1.35, power=1.2)
+    mix = np.zeros(round(3.05 * RATE))
+    mix = sfx_layers.place(mix, roll, 0.0, .85)
+    mix = sfx_layers.place(mix, horn, 1.08, 1.0)
+    return fade_edges(reverb(mix, 1342, .30), .03, .55)
 
 
 def greed_allocate():
-    """Tenor 'ha' over the SKILL_UI B/F# motif, scattered coins and a soft heartbeat drum."""
+    """Choir C5 long note (strong entry, fading), dense coin rain and a soft heartbeat drum."""
     spec = sfx_themes.SKILL_UI
-    length = 2.1
-    voice = layer_mix(spec["allocate_voice"], length)
+    length = 2.45
+    choir_layer, choir_seconds = spec["allocate_choir"]
+    voice = sfx_layers.clip(choir_layer, choir_seconds)
+    voice = np.pad(voice, (0, max(0, round(length * RATE) - len(voice))))
+    voice = voice[:round(length * RATE)]
     coins = layer_mix(spec["allocate_coins"], length)
     heart = heartbeat(spec["allocate_heart"], length)
-    # Voice carries; coins are a soft cascade around it, heartbeat sits underneath.
-    return reverb(voice * 1.0 + coins * 1.05 + heart * .42, 412, .24)
+    # Choir carries; dense coins rain over it, heartbeat sits underneath.
+    return reverb(voice * .95 + coins * 1.30 + heart * .30, 412, .30)
 
 
 def envy_cues():

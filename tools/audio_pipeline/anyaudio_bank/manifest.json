@@ -401,11 +401,42 @@
       "durationSec": 0.85,
       "sourceProject": "derived",
       "pack": "SinCrown derived"
+    },
+    {
+      "id": "skill_choir_c5",
+      "sound": "GeneralUser GS Concert Choir C4-E4-G4-C5 sustained chord (AnyAudio)",
+      "inSec": 0,
+      "outSec": 2.25,
+      "file": ".anyaudio/projects/prj_tb8nbfx6/materials/mat_64n34dpm.wav",
+      "durationSec": 2.25,
+      "sourceProject": "prj_tb8nbfx6",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "skill_snare_roll",
+      "sound": "GeneralUser GS Standard Kit dense accelerating snare roll (AnyAudio, 25 hits)",
+      "inSec": 0,
+      "outSec": 1.24,
+      "file": ".anyaudio/projects/prj_tb8nbfx6/materials/mat_97au3oka.wav",
+      "durationSec": 1.24,
+      "sourceProject": "prj_tb8nbfx6",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "skill_horn_fanfare",
+      "sound": "GeneralUser GS French Horns + Trumpets fanfare on F#5/C#6 (AnyAudio)",
+      "inSec": 0,
+      "outSec": 2.05,
+      "file": ".anyaudio/projects/prj_tb8nbfx6/materials/mat_uau432i3.wav",
+      "durationSec": 2.05,
+      "sourceProject": "prj_tb8nbfx6",
+      "pack": "GeneralUser GS 6/7"
     }
   ],
   "projects": [
     "prj_hoycdljl",
     "prj_u42pi1ny",
-    "prj_yjiu15ow"
+    "prj_yjiu15ow",
+    "prj_tb8nbfx6"
   ]
 }
