@@ -43,8 +43,8 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 - `sfx_dsp.py`：`RATE`、`timeline`、`envelope`、`additive`、`filtered_noise`、`rms`、`periodic_noise`、`circular_reverb`、`loop_crossfade`、`stereo_ambient`、`reverb`。
 - `sfx_themes.py`：15 个主题——`ENVY`（碎镜玻璃）、`RESONANCE`（原罪共鸣）、`ALTAR`（祭坛青铜与基座晶石）、`GREED`（金币敲击）、`WRATH`（铁/心跳/炉渣）、`RIFT`（门、金属、气流）、`BOSS`（D–A–Eb 玻璃、合唱、裂纹、下沉）、`TREASURY`（黄铜/重铁泛音表）、`SOVEREIGN`（玛门钟声）、`FISSURE`（矿鸣/沸泡）、`MOLOCH`（血炉金属/冲击）、`GUIDANCE`（指引钟声）、`CROSS`（碎金/坠击）、`SKILL_UI`（技能解锁四音、石键主体、财力加点音粒）、`AMBIENT`（三条环境循环与三组变体）。各家族的 cue 在函数入口以别名接入，例如 `envy_cues` 的 `glass = sfx_themes.envy_glass`。
 - `sfx_catalog.py`：事件到用途分组到主题的清单。8 个用途分组为 `altar`、`skill_ui`、`exploration`、`envy`、`greed`、`wrath`、`cross`、`ambient`；一个 cue 可绑定多个主题，例如 `greed_allocate` 使用 `SKILL_UI` 音粒与 `GREED` 敲击音色。
-- `sfx_coverage.py`：覆盖检查。校验 `sounds.json` 与清单事件一一对应、102 个 OGG 全部登记、每个事件的主题都存在于 `sfx_themes.THEMES`、每个主题都有事件使用，并扫描 `sfx_builder.py` 禁止 `additive()` 接收内联泛音表。`verify_assets.py` 在项目资源上调用它，`self_test.py` 另做缺事件的反例。
-- `sfx_showcase.py`：黑底深红字幕试听视频，支持 `--group`、`--family`、`--event` 过滤和 `--list` 查看分组；过滤后的视频保留原全局编号以对应全量视频。脚本依赖 `Pillow` 与 `imageio-ffmpeg`（已写入 `tools/requirements.txt`）。
+- `sfx_coverage.py`：覆盖检查。校验 `sounds.json` 与清单事件一一对应、102 个 OGG 全部登记、每个事件的主题都存在于 `sfx_themes.THEMES`、每个主题都有事件使用，扫描 `sfx_builder.py` 禁止 `additive()` 接收内联泛音表，并核对每个非排除事件都有 AnyAudio rework profile、所有引用的 bank 层存在。`verify_assets.py` 在项目资源上调用它，`self_test.py` 另做缺事件的反例。
+- `sfx_showcase.py`：黑底深红字幕试听视频，支持 `--group`、`--family`、`--event`、`--scope`（all/reworked/unchanged）过滤和 `--list` 查看分组；过滤后的视频保留原全局编号以对应全量视频。脚本依赖 `Pillow` 与 `imageio-ffmpeg`（已写入 `tools/requirements.txt`）。
 - 技能加点的可调点集中在 `SKILL_UI`：`unlock_notes` 改解锁音阶与节奏，`unlock_partials` 改晶音泛音，`click_body_hz`/`click_body_partials` 改石键，`allocate_notes` 改财力加点两枚音粒；`greed_allocate` 的敲击音色由 `GREED["strike_partials"]` 决定，`stat_rise`/`guide_milestone` 仍在 `GUIDANCE` 主题下。
 - 覆盖状态：99 个事件、102 个文件全部归入清单与主题；顶层单发、环境循环与变体、此前 6 处内联层（`envy_ultimate`、`envy_resonance`、`portal_open`、`greed_boss_heart_open`、`wrath_boss_death`、`eclipse_trinity`）均已上提到主题，`sfx_builder.py` 不再有内联泛音表。
 
@@ -56,6 +56,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 .venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --list
 .venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --group skill_ui
 .venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --family SKILL_UI
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --scope reworked
 ```
 
 实施步骤与验收：
@@ -64,8 +65,19 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 2. 每次改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
 3. 第一阶段逐家族把闭包与内联泛音表移入 `sfx_themes.py`；第二阶段把顶层单发、环境声及 6 处内联层继续上提，并保持公式、随机种子、混响、归一化参数不变。
 4. 重跑 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，两次迁移后 102 个解码 PCM 均与基线一致，`sounds.json` 与字幕未变化。
-5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.0.jar`）。
+5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files, 69 AnyAudio-reworked`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.0.jar`）。
 6. 后续工作流：先用 `--list` 找分组，用 `--group`/`--family` 导出该类短视频试听；选定事件后按“改主题 / 改单事件 / 加主题变体”修改；每次改完先跑覆盖检查，再跑全量回归。响度或均衡需求优先在 `publish` 加类别母带预设。
+
+### 音频重置（AnyAudio 层，非 Boss / 非环境）
+
+目标：在不改 Boss 与环境声的前提下，用 AnyAudio 实录层重置其余 69 个事件，压低高频、缓和起音、增加音色层次，同时保留主题、目录、覆盖检查与试听框架。
+
+- 范围：`sfx_rework.applies(event)` 由 `sfx_catalog` 决定。`ambient` 分组（6 事件、9 个文件）与 `BOSS`/`SOVEREIGN`/`MOLOCH` 主题（24 事件）保持不动；其余 69 个事件重新生成。
+- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 27 段经 `anyaudio_sfx` 从 AnyAudio BaseSFX 提取、裁切并转为 44.1 kHz 16-bit 单声道的 WAV；`manifest.json` 记录来源、裁切区间与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
+- 处理：`sfx_rework.revoice` 对每个事件做高频搁架衰减与低频垫底、软起音前导、AnyAudio 实录叠层、亚低频主体、短混响尾巴，并按事件名做确定性的音高/起点/增益微差；`sfx_builder.publish` 对命中范围的 cue 自动调用。
+- 主题入口：`sfx_rework.PROFILES` 按 11 个非 Boss/非环境主题配置；`EXACT_OVERRIDES`、`PREFIX_OVERRIDES` 与 `_hurt` 短尾规则处理个别事件；Boss 与环境主题没有 profile。
+- 指标（69 事件解码音频均值）：频谱重心约 828→612 Hz，>6 kHz 能量占比约 0.42%→0.15%，平均时长 2.03→2.62 s；排除的 30 个事件/33 个文件解码 SHA-256 全部未变。
+- 回归：`sfx_coverage.py` 额外验证 11 个主题都有 profile、所有引用的 bank 层存在且列入 manifest、排除主题不在 `PROFILES`；`verify_assets.py` 与 `self_test.py` 沿用覆盖检查。
 
 
 ### v0.4.0 阶段二

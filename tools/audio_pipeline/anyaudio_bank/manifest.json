@@ -1,0 +1,276 @@
+{
+  "source": "AnyAudio BaseSFX (via anyaudio_sfx)",
+  "project": "prj_hoycdljl",
+  "layers": [
+    {
+      "id": "bell",
+      "sound": "法术-钟声-沉稳",
+      "inSec": 0,
+      "outSec": 3,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_b5tua36j.wav",
+      "durationSec": 3.0,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "particles",
+      "sound": "法术-光系-粒子音",
+      "inSec": 1.2,
+      "outSec": 3.8,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_f3ejkc9u.wav",
+      "durationSec": 2.6,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "light_gate",
+      "sound": "法术-光系-光门开启",
+      "inSec": 0,
+      "outSec": 2.2,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_zlz8rkuw.wav",
+      "durationSec": 2.2,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "air_magic",
+      "sound": "法术-气流-玄幻",
+      "inSec": 0,
+      "outSec": 1.95,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_cj0c1th6.wav",
+      "durationSec": 1.95,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "air_low",
+      "sound": "法术-低频的气流",
+      "inSec": 0,
+      "outSec": 3.2,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_2gggdc1y.wav",
+      "durationSec": 3.2,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "summon",
+      "sound": "法术-邪恶-召唤",
+      "inSec": 0.5,
+      "outSec": 2.6,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_c9d5ityj.wav",
+      "durationSec": 2.1,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "sword_whoosh",
+      "sound": "刀剑单次挥舞-破空声",
+      "inSec": 0,
+      "outSec": 0.62,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_l3bgzpln.wav",
+      "durationSec": 0.62,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "sword_heavy",
+      "sound": "重剑单次挥动-双手-大力",
+      "inSec": 0,
+      "outSec": 1.05,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_8c8z78dk.wav",
+      "durationSec": 1.05,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "sword_hit",
+      "sound": "刀剑快速挥舞击中目标-以破空声为主",
+      "inSec": 0,
+      "outSec": 0.98,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_q5fociem.wav",
+      "durationSec": 0.98,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "metal_clash",
+      "sound": "武器或金属碰撞-无混响",
+      "inSec": 0,
+      "outSec": 1.15,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_33d4k5cc.wav",
+      "durationSec": 1.15,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "anvil",
+      "sound": "打铁-清脆-一声",
+      "inSec": 0,
+      "outSec": 1.3,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_x2qjwf1s.wav",
+      "durationSec": 1.3,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "coins",
+      "sound": "硬币铜币铜钱落地",
+      "inSec": 0,
+      "outSec": 2.2,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_31mvxz16.wav",
+      "durationSec": 2.2,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "chain",
+      "sound": "绳子锁链甩动-抛出-破空声",
+      "inSec": 0,
+      "outSec": 1.1,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_pt7801h5.wav",
+      "durationSec": 1.1,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "paper",
+      "sound": "报纸或纸张折叠或展开",
+      "inSec": 0,
+      "outSec": 0.83,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_t8t15578.wav",
+      "durationSec": 0.83,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "fire_whoosh",
+      "sound": "火焰呼啸-呼呼声",
+      "inSec": 0,
+      "outSec": 2.4,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_wlhesrwi.wav",
+      "durationSec": 2.4,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "fire_crackle",
+      "sound": "火-篝火-滋滋声-平稳",
+      "inSec": 20,
+      "outSec": 22,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_wge8sfsr.wav",
+      "durationSec": 2.0,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "roar",
+      "sound": "怪兽吼-带轻微混响",
+      "inSec": 0,
+      "outSec": 3,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_erdzkbxl.wav",
+      "durationSec": 3.0,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "howl",
+      "sound": "鬼叫-狼人吼叫",
+      "inSec": 0,
+      "outSec": 2.2,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_irc8k8zp.wav",
+      "durationSec": 2.2,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "flesh_rip",
+      "sound": "骨肉撕裂-血肉模糊",
+      "inSec": 0,
+      "outSec": 1.5,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_mwycacdr.wav",
+      "durationSec": 1.5,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "flesh_soft",
+      "sound": "血肉撕裂-轻",
+      "inSec": 0,
+      "outSec": 1.4,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_etn7qgb6.wav",
+      "durationSec": 1.4,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "punch_dull",
+      "sound": "一拳打中-沉闷",
+      "inSec": 0,
+      "outSec": 0.8,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_zlyesxnj.wav",
+      "durationSec": 0.8,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "body_thud",
+      "sound": "身体撞墙",
+      "inSec": 0,
+      "outSec": 0.8,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_2p1e79g3.wav",
+      "durationSec": 0.8,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "panel_click",
+      "sound": "嵌板开关-面板开关-灯具开关",
+      "inSec": 0,
+      "outSec": 0.55,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_jdn55r8p.wav",
+      "durationSec": 0.55,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "fireball",
+      "sound": "法术-火系-火球发射",
+      "inSec": 0,
+      "outSec": 2,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_v683as8a.wav",
+      "durationSec": 2.0,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "ice_spell",
+      "sound": "法术-冰系施法-蓄力-施法-发射",
+      "inSec": 0,
+      "outSec": 3,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_ebda6o9a.wav",
+      "durationSec": 3.0,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "boom_low",
+      "sound": "爆炸-低沉-较远-带有长尾音",
+      "inSec": 0,
+      "outSec": 2,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_2aojyl6d.wav",
+      "durationSec": 2.0,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    },
+    {
+      "id": "rumble",
+      "sound": "崩塌轰鸣有一点瓦砾声",
+      "inSec": 0,
+      "outSec": 2,
+      "file": ".anyaudio/projects/prj_hoycdljl/materials/mat_2b4tqsc2.wav",
+      "durationSec": 2.0,
+      "sourceProject": "prj_hoycdljl",
+      "pack": "BaseSFX"
+    }
+  ]
+}

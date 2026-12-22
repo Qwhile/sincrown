@@ -15,7 +15,7 @@ from audio_pipeline.sfx_dsp import (
     RATE, additive, circular_reverb, envelope, filtered_noise, loop_crossfade,
     periodic_noise, reverb, rms, snap_freq, stereo_ambient, timeline,
 )
-from audio_pipeline import sfx_themes
+from audio_pipeline import sfx_rework, sfx_themes
 
 
 def mirror_cast():
@@ -618,6 +618,8 @@ def publish(assets, name, samples, zh, en, stream=False, volume=None, loop=False
     sounds = []
     for index, wave in enumerate(variants, 1):
         key = name if len(variants) == 1 else f"{name}_{index}"
+        if sfx_rework.applies(name):
+            wave = sfx_rework.revoice(name, wave)
         encode(wave, assets / "sounds" / f"{key}.ogg", loop=loop, peak=peak, target_rms=target_rms)
         item = {"name": f"sincrown:{key}"}
         if stream:

@@ -35,7 +35,7 @@ except ImportError:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from audio_pipeline import sfx_catalog, sfx_themes
+from audio_pipeline import sfx_catalog, sfx_rework, sfx_themes
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/main/resources/assets/sincrown"
@@ -137,7 +137,7 @@ def split_values(values):
     return result
 
 
-def select_items(items, groups, families, events):
+def select_items(items, groups, families, events, scope="all"):
     groups = {value.lower() for value in groups}
     families = {value.upper() for value in families}
     events = {value.lower() for value in events}
@@ -153,6 +153,10 @@ def select_items(items, groups, families, events):
     for item in items:
         record = sfx_catalog.EVENTS.get(item["event"])
         if record is None:
+            continue
+        if scope == "reworked" and not sfx_rework.applies(item["event"]):
+            continue
+        if scope == "unchanged" and sfx_rework.applies(item["event"]):
             continue
         if groups and record["group"].lower() not in groups:
             continue
@@ -234,6 +238,8 @@ def main():
     parser.add_argument("--group", action="append", help="usage group(s), repeat or comma-separate, e.g. skill_ui")
     parser.add_argument("--family", action="append", help="theme family/families, e.g. SKILL_UI or ENVY")
     parser.add_argument("--event", action="append", help="exact event name(s), repeat or comma-separate")
+    parser.add_argument("--scope", choices=("all", "reworked", "unchanged"), default="all",
+                        help="all events, only the AnyAudio-reworked events, or only the untouched ones")
     parser.add_argument("--output", type=pathlib.Path, help="output mp4 path")
     parser.add_argument("--gap", type=float, default=.5, help="silence between sounds in seconds (default .5)")
     parser.add_argument("--list", action="store_true", help="list usage groups and theme families")
@@ -244,11 +250,13 @@ def main():
     groups = split_values(args.group)
     families = split_values(args.family)
     events = split_values(args.event)
-    items = select_items(sound_items(), groups, families, events)
+    items = select_items(sound_items(), groups, families, events, args.scope)
     if args.output:
         output = args.output if args.output.is_absolute() else ROOT / args.output
-    elif groups or families or events:
+    elif groups or families or events or args.scope != "all":
         parts = []
+        if args.scope != "all":
+            parts.append("scope_" + args.scope)
         if groups:
             parts.append("group_" + safe_suffix(groups))
         if families:
