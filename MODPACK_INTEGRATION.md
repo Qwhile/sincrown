@@ -27,6 +27,12 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`guidanceTrackerEnabled`|true|主线指引，默认 J 切换|
 |`vignetteIntensity`|0.65|0–1，边缘光晕强度，0 关闭|
 |`floatingFeedbackEnabled`|true|世界飘字和对应战斗特效|
+|`hudScale`|1.0|0.5–1.5，整套罪冕 HUD 按锚点缩放；世界飘字不参与|
+|`hudOpacity`|1.0|0.2–1，整套罪冕 HUD 不透明度；光晕与飘字不受影响|
+|`hudSkillBarEnabled`|true|左上技能槽、业力条、途经计量与计时|
+|`hudTargetPanelEnabled`|true|屏幕中央目标读数（体魄、印记、血烬、估值）|
+|`hudBannersEnabled`|true|施法/战力反馈横幅与主线提醒|
+|`hudPulseAnimationsEnabled`|true|HUD 告警脉冲动画；关闭后使用固定亮度|
 
 ## 数据包
 

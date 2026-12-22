@@ -17,7 +17,7 @@
 
 **实时战力与主线**：`O` 轮换常驻、战斗与施法、隐藏，`J` 开关主线。翠箭头表示提升，赤箭头表示下降，保留 2.5 秒。免伤为途径固定乘区合算，护甲与韧性另列；护盾只计一次原版吸收。`K` 悬停查看实时效果。技能树与祭坛均可直达《罪冕启示录》开荒路线图。
 
-在三个罪域内潜行右键对应钥匙或已通关罪域的钥匙，沿 4 秒光束寻塔，冷却 5 秒。携带至少 3 枚当地献祭物会改指圣殿。将 `sincrown-client.toml` 的 `vignetteIntensity` 设为 0 可关光晕，`floatingFeedbackEnabled` 控制战斗轨迹与飘字。
+在三个罪域内潜行右键对应钥匙或已通关罪域的钥匙，沿 4 秒光束寻塔，冷却 5 秒。携带至少 3 枚当地献祭物会改指圣殿。将 `sincrown-client.toml` 的 `vignetteIntensity` 设为 0 可关光晕，`floatingFeedbackEnabled` 控制战斗轨迹与飘字。`hudScale`（0.5–1.5）与 `hudOpacity`（0.2–1）调整整套罪冕 HUD 的大小和透明度；`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled` 分别开关左上技能与资源区、屏幕中央目标读数、横幅提示和 HUD 脉冲动画。光晕与世界飘字不受 HUD 缩放和透明度影响。
 
 进入**非和平难度**的生存世界。首次登录会收到《罪冕启示录》并解锁配方。遗失可用 **书 + 木炭** 无序补做。按 `L` 查看原版进度树，书里有祭坛投影、配方、敌人模型与三阶段攻略。
 

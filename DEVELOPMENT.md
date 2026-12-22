@@ -89,7 +89,15 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 ### v0.4.0 阶段一
 
 - `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 1024，最高 16384）。三个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。召唤、阶段和人数变化时重新计算。
-- `envyEssenceScale` 缩放精粹的攻击、护甲、韧性和吸收，`greedWealthScale` 以购买力换算门槛（2 表示减半，0 停止供点），`wrathPowerScale` 缩放薪血（免伤上限 90%），`resonanceDamageScale` 缩放共鸣穿甲爆发。`allowCrossModElites` 默认将非和平难度下第三方最大生命 ≥80 的 `Enemy` 纳入精英判定，关闭不影响显式标签。客户端的 `statPanelMode`、`guidanceTrackerEnabled`、`vignetteIntensity`、`floatingFeedbackEnabled` 由客户端独立读取。
+- `envyEssenceScale` 缩放精粹的攻击、护甲、韧性和吸收，`greedWealthScale` 以购买力换算门槛（2 表示减半，0 停止供点），`wrathPowerScale` 缩放薪血（免伤上限 90%），`resonanceDamageScale` 缩放共鸣穿甲爆发。`allowCrossModElites` 默认将非和平难度下第三方最大生命 ≥80 的 `Enemy` 纳入精英判定，关闭不影响显式标签。客户端的 `statPanelMode`、`guidanceTrackerEnabled`、`vignetteIntensity`、`floatingFeedbackEnabled`、`hudScale`、`hudOpacity`、`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled` 由客户端独立读取。
+
+### HUD 缩放、透明度与显示选项（分支 `hud-display-options`）
+
+- `SinCrownConfig` 新增客户端项：`hudScale`（0.5–1.5，默认 1.0）、`hudOpacity`（0.2–1.0，默认 1.0）、`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled`（均默认 true）。原有 `vignetteIntensity`、`floatingFeedbackEnabled`、`statPanelMode`、`guidanceTrackerEnabled` 保留原义。
+- `HudStyle` 在 `SinHud.render` 内统一管理本次 HUD 层的缩放、透明度和脉冲状态。`hudOpacity` 用 `RenderSystem.setShaderColor` 的 alpha 乘算覆盖 `SinHud` 与 `LiveHud` 的图集、文字和填充色；`HudStyle.tint` 保留自定义着色时的透明度，`HudStyle.end` 先 `flush()` 再恢复白色，避免影响后续界面。光晕在 `HudStyle` 之前绘制，世界飘字在 `CombatFx` 中独立渲染，两者不受 HUD 透明度影响。
+- `hudScale` 按锚点应用：左上技能槽、途经计量与主线指引以 `(0, 0)` 为锚点；屏幕中央目标读数（嫉妒体魄、暴怒血烬、贪婪估值）以屏幕中心为锚点；右侧实时战力面板以右上角为锚点并继续按屏幕尺寸收缩；横幅以自身中心为锚点，宽度按 `hudScale` 反算避免溢出。世界飘字不参与缩放。
+- `hudSkillBarEnabled` 只控制左上技能槽、业力条、途经计量与计时；`hudTargetPanelEnabled` 只控制屏幕中央目标读数；关闭 `hudBannersEnabled` 后施法/战力反馈与主线提醒不绘制，`LiveHud.bursting()` 同时返回 `false`，不再为横幅让位隐藏目标读数；关闭 `hudPulseAnimationsEnabled` 后过载、高热、狂怒与暴富脉冲改用固定中间透明度。
+- 相关文件：`src/main/java/com/sincrown/config/SinCrownConfig.java`、`src/main/java/com/sincrown/client/HudStyle.java`、`src/main/java/com/sincrown/client/SinHud.java`、`src/main/java/com/sincrown/client/LiveHud.java`、`README.md`、`MODPACK_INTEGRATION.md`。
 - `SinResonanceManager` 将双罪接力与三罪印记分开；按目标记录主途径和副罪实际触发者，按当前角色的通关记录及 Curios 实装复核单人资格。双罪锁 60 刻，交叉技能锁 80 刻，三罪锁 160 刻。`CrossSkills.Impact` 区分主动命中和普通金壳掉落；`ReactionDamage` 隔离追加伤害。双冕每 5 刻额外恢复 1 刻剩余冷却。交叉回归见 `CrossPathTests`，音效生成见 `cross_cues()`。
 
 ### v0.3.0 暴怒终章

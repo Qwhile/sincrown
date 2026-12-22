@@ -8,7 +8,6 @@ import com.sincrown.network.PlayerStatsHudPayload.Field;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinType;
 import com.sincrown.skill.SkillNode;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -134,7 +133,8 @@ final class LiveHud {
     }
 
     static boolean bursting() {
-        return toast != null && now()-toastAt < 40 && SinCrownConfig.STAT_PANEL_MODE.get() != SinCrownConfig.StatPanelMode.OFF;
+        return toast != null && now()-toastAt < 40 && SinCrownConfig.HUD_BANNERS.get()
+                && SinCrownConfig.STAT_PANEL_MODE.get() != SinCrownConfig.StatPanelMode.OFF;
     }
 
     static Component tooltip(SinType path, SkillNode node, PathProgress build) {
@@ -156,44 +156,58 @@ final class LiveHud {
             default -> null;
         };
     }
-    static void render(GuiGraphics g, Minecraft mc, DeltaTracker delta) {
+    static void render(GuiGraphics g, Minecraft mc) {
         int w = g.guiWidth(), h = g.guiHeight();
-        CombatFx.vignette(g, delta.getGameTimeDeltaPartialTick(false));
         boolean track = guide != null && SinCrownConfig.GUIDANCE_TRACKER.get();
-        int guideWidth = Math.min(222, w - 142);
         if (track) {
-            int x = 134;
-            draw(g, "guidance", x, 4, guideWidth, 36);
-            var main = SinCrownClient.player().data().main().orElse(null);
-            var head = Component.literal(guide.step() + "/8  ").append(text("stage" + guide.step())).append("  [")
-                    .append(SinCrownClient.GUIDE.getTranslatedKeyMessage()).append("]");
-            var task = text("task" + guide.step(), SinCrownClient.TREE.getTranslatedKeyMessage(), guide.count());
-            if (guide.step() == 3) {
-                task = guide.nextKarma() == 0 ? text("task3", SinCrownClient.TREE.getTranslatedKeyMessage())
-                        : text("earn_" + (main == null ? "envy" : main.getSerializedName()), guide.nextKarma(),
-                                SinCrownClient.TREE.getTranslatedKeyMessage());
-                if (main == SinType.GREED) task = task.copy().append(text("vault", SinCrownClient.VAULT.getTranslatedKeyMessage()));
+            HudStyle.pushScaleAround(g, 0, 0);
+            try {
+                int x = 134;
+                int guideWidth = Math.max(48, Math.min(222, (int)(w / HudStyle.scale()) - 142));
+                draw(g, "guidance", x, 4, guideWidth, 36);
+                var main = SinCrownClient.player().data().main().orElse(null);
+                var head = Component.literal(guide.step() + "/8  ").append(text("stage" + guide.step())).append("  [")
+                        .append(SinCrownClient.GUIDE.getTranslatedKeyMessage()).append("]");
+                var task = text("task" + guide.step(), SinCrownClient.TREE.getTranslatedKeyMessage(), guide.count());
+                if (guide.step() == 3) {
+                    task = guide.nextKarma() == 0 ? text("task3", SinCrownClient.TREE.getTranslatedKeyMessage())
+                            : text("earn_" + (main == null ? "envy" : main.getSerializedName()), guide.nextKarma(),
+                                    SinCrownClient.TREE.getTranslatedKeyMessage());
+                    if (main == SinType.GREED) task = task.copy().append(text("vault", SinCrownClient.VAULT.getTranslatedKeyMessage()));
+                }
+                if (!guide.realm().isEmpty() && guide.step() < 8) head.append(" · ").append(text("seal_" + guide.realm()));
+                centered(g, mc.font, head, x + guideWidth / 2, 11, guideWidth - 18, GothicGui.GOLD);
+                centered(g, mc.font, task, x + guideWidth / 2, 23, guideWidth - 18, PALE);
+            } finally {
+                HudStyle.popScale(g);
             }
-            if (!guide.realm().isEmpty() && guide.step() < 8) head.append(" · ").append(text("seal_" + guide.realm()));
-            centered(g, mc.font, head, x+guideWidth/2, 11, guideWidth-18, GothicGui.GOLD);
-            centered(g, mc.font, task, x+guideWidth/2, 23, guideWidth-18, PALE);
         }
         var mode = SinCrownConfig.STAT_PANEL_MODE.get();
         if (!stats.isEmpty() && (mode == SinCrownConfig.StatPanelMode.ALWAYS || mode == SinCrownConfig.StatPanelMode.COMBAT_ONLY
                 && (value(COMBAT) > 0 || STATES.stream().anyMatch(f -> value(f) > 0)))) panel(g, mc, w, h);
-        if (reminder != null && now()-reminderAt < 90) banner(g, mc, reminder, w, 45);
-        if (bursting()) banner(g, mc, toast, w, Math.min(h/2+25, h-88));
+        if (SinCrownConfig.HUD_BANNERS.get()) {
+            if (reminder != null && now()-reminderAt < 90) banner(g, mc, reminder, w, 45);
+            if (bursting()) banner(g, mc, toast, w, Math.min(h/2+25, h-88));
+        }
     }
 
     private static void banner(GuiGraphics g, Minecraft mc, Component line, int w, int y) {
-        int size = Math.min(w - 24, mc.font.width(line) + 26);
-        draw(g, "hud_title", (w-size)/2, y, size, 17);
-        centered(g, mc.font, line, w/2, y+5, size-19, PALE);
+        float scale = HudStyle.scale();
+        int available = Math.max(40, (int)((w - 24) / scale));
+        int size = Math.min(available, mc.font.width(line) + 26);
+        g.pose().pushPose();
+        g.pose().translate(w / 2f, y, 0);
+        g.pose().scale(scale, scale, 1);
+        draw(g, "hud_title", -size / 2, 0, size, 17);
+        centered(g, mc.font, line, 0, 5, Math.max(1, size - 19), PALE);
+        g.pose().popPose();
     }
 
     private static void panel(GuiGraphics g, Minecraft mc, int w, int h) {
-        float scale = Math.min(1, Math.min((h - 105)/140f, (w/2f-23)/144f));
-        int y = Math.max(45, Math.min(Math.max(h/4, 108), h-59-(int)(140*scale)));
+        float fit = Math.min(1, Math.min((h - 105)/140f, (w/2f-23)/144f));
+        float scale = Math.max(.1f, Math.min(fit * HudStyle.scale(),
+                Math.min((h - 16) / 140f, (w - 14) / 144f)));
+        int y = Math.max(8, Math.min(Math.max(h/4, 108), h - 12 - (int)(140*scale)));
         g.pose().pushPose();
         g.pose().translate(w-7-144*scale, y, 0);
         g.pose().scale(scale, scale, 1);
