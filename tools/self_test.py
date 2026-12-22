@@ -77,22 +77,26 @@ def run(game_test=False):
         assert sfx_builder.check_ogg(ogg).shape == stereo.shape
         # Family themes must actually drive the cue bodies, not just sit beside them.
         themes = sfx_builder.sfx_themes
-        unlock = sfx_builder.ui_skill_unlock()
-        unlock_notes = themes.SKILL_UI["unlock_notes"]
+        click = sfx_builder.ui_click()
+        click_layers = themes.SKILL_UI["click_layers"]
         try:
-            themes.SKILL_UI["unlock_notes"] = ((0, 493.88), (.1, 739.99))
-            assert not np.array_equal(unlock, sfx_builder.ui_skill_unlock())
+            themes.SKILL_UI["click_layers"] = (
+                ("skill_stone_thud", 1.0, .6, 0.0, 1.0, 0.0, 900),)
+            assert not np.array_equal(click, sfx_builder.ui_click())
         finally:
-            themes.SKILL_UI["unlock_notes"] = unlock_notes
-        assert np.array_equal(unlock, sfx_builder.ui_skill_unlock())
+            themes.SKILL_UI["click_layers"] = click_layers
+        assert np.array_equal(click, sfx_builder.ui_click())
         project_events = read_json(ASSETS / "sounds.json")
         assert not sfx_coverage.audit(project_events, ASSETS / "sounds")
         missing = dict(project_events)
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(sfx_rework.reworked_events()) == 69
-        assert sfx_rework.applies("ui_click") and not sfx_rework.applies("boss_slash")
+        assert len(sfx_rework.reworked_events()) == 65
+        assert sfx_rework.applies("greed_coin") and not sfx_rework.applies("boss_slash")
+        assert all(not sfx_rework.applies(name) for name in
+                   ("ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"))
+        assert sfx_rework.applies("guide_milestone")
         assert not sfx_rework.applies("mirror_ambient") and not sfx_rework.applies("wrath_boss_death")
         motif_events = [event for event in sfx_rework.reworked_events()
                         if {"ENVY", "RIFT"}.intersection(sfx_catalog.EVENTS[event]["themes"])]

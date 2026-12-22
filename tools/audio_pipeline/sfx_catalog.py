@@ -5,7 +5,7 @@ editorial axes used for choosing and changing sounds:
 
 * ``group``  - where the sound is used in play (skill UI, a path, a boss, ambient).
 * ``themes`` - which sfx_themes.py motif(s) voice the cue.  A cue may combine
-  more than one theme (greed_allocate uses SKILL_UI notes over GREED strikes).
+  more than one theme (greed_allocate mixes SKILL_UI coin layers with GREED).
 
 Coverage is checked by tools/audio_pipeline/sfx_coverage.py; run verify_assets
 or self_test after adding, renaming or moving an event.

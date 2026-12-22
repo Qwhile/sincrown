@@ -1,5 +1,5 @@
 {
-  "source": "AnyAudio BaseSFX + GeneralUser GS (via anyaudio_music) + reference plate",
+  "source": "AnyAudio BaseSFX + GeneralUser GS (via anyaudio_music) + reference plate + Freesound CC0 (Skill UI rework)",
   "project": "prj_hoycdljl",
   "layers": [
     {
@@ -341,10 +341,71 @@
       "durationSec": 0.95,
       "sourceProject": "reference",
       "pack": "SinCrown reference"
+    },
+    {
+      "id": "skill_glass_shatter",
+      "sound": "freesound/861044 Hard Glass Break 3",
+      "inSec": 0,
+      "outSec": 0.824,
+      "file": ".anyaudio/projects/prj_yjiu15ow/materials/mat_z436geqr.wav",
+      "durationSec": 0.824,
+      "sourceProject": "prj_yjiu15ow",
+      "pack": "Freesound CC0"
+    },
+    {
+      "id": "skill_ha",
+      "sound": "freesound/623441 HA! - NO reverb (0.27-0.60 s)",
+      "inSec": 0.27,
+      "outSec": 0.6,
+      "file": ".anyaudio/projects/prj_yjiu15ow/materials/mat_kyxe0u1v.wav",
+      "durationSec": 0.33,
+      "sourceProject": "prj_yjiu15ow",
+      "pack": "Freesound CC0"
+    },
+    {
+      "id": "skill_stone_thud",
+      "sound": "derived: layered low stone-on-mud thud (AnyAudio punch_dull + body_thud + sub thump)",
+      "inSec": 0,
+      "outSec": 1.0,
+      "file": "tools/audio_pipeline/anyaudio_bank/skill_stone_thud.wav",
+      "durationSec": 1.0,
+      "sourceProject": "derived",
+      "pack": "SinCrown derived"
+    },
+    {
+      "id": "skill_piano_unlock",
+      "sound": "GeneralUser GS Grand Piano low E2-B2-E3-B3 (AnyAudio)",
+      "inSec": 0,
+      "outSec": 2.5,
+      "file": ".anyaudio/projects/prj_yjiu15ow/materials/mat_7sqb4qx8.wav",
+      "durationSec": 2.5,
+      "sourceProject": "prj_yjiu15ow",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "skill_strings_fsharp",
+      "sound": "GeneralUser GS Fast Strings single F#3 (AnyAudio)",
+      "inSec": 0,
+      "outSec": 1.65,
+      "file": ".anyaudio/projects/prj_yjiu15ow/materials/mat_0s3fks45.wav",
+      "durationSec": 1.65,
+      "sourceProject": "prj_yjiu15ow",
+      "pack": "GeneralUser GS 6/7"
+    },
+    {
+      "id": "skill_coin_soft",
+      "sound": "derived: coins resampled 0.45x + low-pass (warm coin cascade)",
+      "inSec": 0,
+      "outSec": 0.85,
+      "file": "tools/audio_pipeline/anyaudio_bank/skill_coin_soft.wav",
+      "durationSec": 0.85,
+      "sourceProject": "derived",
+      "pack": "SinCrown derived"
     }
   ],
   "projects": [
     "prj_hoycdljl",
-    "prj_u42pi1ny"
+    "prj_u42pi1ny",
+    "prj_yjiu15ow"
   ]
 }

@@ -12,7 +12,7 @@ from audio_pipeline import sfx_catalog, sfx_rework, sfx_themes
 
 BUILDER = Path(__file__).with_name("sfx_builder.py")
 REWORK_EXCLUSION_BASELINE = ({"ambient"}, {"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH"})
-REWORK_EVENT_BASELINE = 69
+REWORK_EVENT_BASELINE = 65
 
 
 def inline_partials(path=BUILDER):
@@ -74,6 +74,13 @@ def audit(events, sounds_dir, builder_path=BUILDER):
             or len(sfx_rework.reworked_events()) != REWORK_EVENT_BASELINE):
         errors.append(f"rework scope baseline changed: expected {REWORK_EVENT_BASELINE} events "
                       f"excluding {sorted(REWORK_EXCLUSION_BASELINE[0])} + {sorted(REWORK_EXCLUSION_BASELINE[1])}")
+    if sfx_rework.RAW_EVENTS & set(catalog) != sfx_rework.RAW_EVENTS:
+        errors.append("raw skill event set names an unknown catalog event")
+    for name in sorted(sfx_rework.RAW_EVENTS):
+        if sfx_rework.applies(name):
+            errors.append(f"raw skill cue is still inside the rework pass: {name}")
+    for name in sorted(set(sfx_rework.EXACT_OVERRIDES) & sfx_rework.RAW_EVENTS):
+        errors.append(f"raw skill cue has a dead rework override: {name}")
     for name in sorted(set(sfx_rework.EXACT_OVERRIDES) - set(catalog)):
         errors.append(f"exact rework override targets an unknown event: {name}")
     for prefix, _ in sfx_rework.PREFIX_OVERRIDES:

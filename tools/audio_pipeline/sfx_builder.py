@@ -16,6 +16,7 @@ from audio_pipeline.sfx_dsp import (
     periodic_noise, reverb, rms, snap_freq, stereo_ambient, timeline,
 )
 from audio_pipeline import sfx_rework, sfx_themes
+from audio_pipeline import sfx_layers
 
 
 def mirror_cast():
@@ -54,19 +55,50 @@ def altar_pedestal_place():
 
 
 def ui_skill_unlock():
-    t = timeline(1.22)
-    notes = sum(additive(np.maximum(t-delay, 0), hz, sfx_themes.SKILL_UI["unlock_partials"])
-                for delay, hz in sfx_themes.SKILL_UI["unlock_notes"])
-    shimmer = filtered_noise(t, 2100, 5900, 93) * envelope(t, .032, .084)
-    return reverb(notes + .31*shimmer, 68, .64)
+    return reverb(layer_mix(sfx_themes.SKILL_UI["unlock_layers"], 2.0), 68, .42)
+
+
+def layer_mix(specs, length):
+    """Sum bank layers: (name, seconds, gain, at, pitch, offset, cutoff)."""
+    mix = np.zeros(round(length * RATE))
+    for name, seconds, gain, at, pitch, offset, cutoff in specs:
+        wave = sfx_layers.clip(name, seconds, pitch=pitch, offset=offset)
+        if cutoff:
+            wave = sfx_layers.lowpass(wave, cutoff)
+        wave = sfx_layers.fade(wave, .004, min(.09, seconds * .3))
+        mix = sfx_layers.place(mix, wave, at, gain)
+    return mix[:round(length * RATE)]
+
+
+def heartbeat(specs, length):
+    """Soft lub-dub low drum: (hz, gain, at); a short downward pitch drop."""
+    mix = np.zeros(round(length * RATE))
+    for hz, gain, at in specs:
+        t = timeline(.42)
+        body = np.sin(tau * (hz * t - 1.4 * (1 - np.exp(-30 * t))))
+        body += .28 * np.sin(tau * (hz * 2.02 * t - 1.4 * (1 - np.exp(-30 * t))))
+        body *= envelope(t, .0035, .15)
+        mix = sfx_layers.place(mix, body, at, gain)
+    return mix[:round(length * RATE)]
 
 
 def ui_click():
-    t = timeline(.13)
-    stone = filtered_noise(t, 380, 2000, 21)*envelope(t, .0005, .014)
-    catch = filtered_noise(t, 1400, 8200, 88)*envelope(np.maximum(t-.028, 0), .001, .008)
-    body = additive(t, sfx_themes.SKILL_UI["click_body_hz"], sfx_themes.SKILL_UI["click_body_partials"])
-    return reverb(body + .8*stone + .21*catch, 74, .15)
+    return reverb(layer_mix(sfx_themes.SKILL_UI["click_layers"], .92), 74, .14)
+
+
+def stat_rise():
+    return reverb(layer_mix(sfx_themes.SKILL_UI["stat_rise_layers"], 1.25), 1342, .28)
+
+
+def greed_allocate():
+    """Tenor 'ha' over the SKILL_UI B/F# motif, scattered coins and a soft heartbeat drum."""
+    spec = sfx_themes.SKILL_UI
+    length = 2.1
+    voice = layer_mix(spec["allocate_voice"], length)
+    coins = layer_mix(spec["allocate_coins"], length)
+    heart = heartbeat(spec["allocate_heart"], length)
+    # Voice carries; coins are a soft cascade around it, heartbeat sits underneath.
+    return reverb(voice * 1.0 + coins * 1.05 + heart * .42, 412, .24)
 
 
 def envy_cues():
@@ -157,11 +189,8 @@ def greed_cues():
     halo = np.sin(tau*554.36*t+.7*np.sin(t*21))*envelope(t,.39,.78)
     yield "sovereignty", reverb(chord+.8*halo,411,1.08), "黄金王权展开", "Golden Sovereignty unfurls"
 
-    t = timeline(.48)
-    allocate = sum(strike(t, hz, at, decay)
-                   for hz, at, decay in sfx_themes.SKILL_UI["allocate_notes"])
-    yield "allocate", reverb(allocate,412,.19), \
-        "金秤落定，财力分配", "Scales settle, wealth assigned"
+    yield "allocate", greed_allocate(), \
+        "金币洒落，财力分配", "Coins cascade, wealth assigned"
 
 
 def wrath_cues():
@@ -471,6 +500,10 @@ def guidance_cues():
         ("stat_rise", "战斗增益提升", "Combat power rises", (740, 1109), .055, .09),
         ("guide_milestone", "启示录：里程碑达成", "Apocalypse: milestone reached", (392, 494, 587, 784), .104, .23),
     ), 1341):
+        if name == "stat_rise":
+            # F#5/C#6 metal strikes over an F#3 single-string bed; guide_milestone stays untouched.
+            yield name, stat_rise(), zh, en
+            continue
         t = timeline(delay * len(notes) + 3 * decay)
         wave = sum(sfx_themes.guidance_chime(np.maximum(t - i * delay, 0), hz, decay)
                    for i, hz in enumerate(notes))
@@ -648,8 +681,8 @@ def build(assets=ASSETS):
     publish(assets, "resonance", resonance(), "原罪共鸣", "Sins resonate")
     publish(assets, "altar_awaken", altar_awaken(), "罪环鸣响，倒影苏醒", "Sin ring tolls and awakens")
     publish(assets, "altar_pedestal_place", altar_pedestal_place(), "基座：晶石轻碰", "Pedestal clinks")
-    publish(assets, "ui_skill_unlock", ui_skill_unlock(), "技能解锁：镜晶和鸣", "Skill unlocked: crystals sing")
-    publish(assets, "ui_click", ui_click(), "石键轻响", "Stone key clicks")
+    publish(assets, "ui_skill_unlock", ui_skill_unlock(), "技能解锁：琴鸣碎镜", "Skill unlocked: piano and shattering mirror")
+    publish(assets, "ui_click", ui_click(), "石键沉响", "Stone key lands heavily")
     for name, samples, zh, en in envy_cues():
         publish(assets, "envy_"+name, samples, zh, en)
     for name, samples, zh, en in greed_cues():

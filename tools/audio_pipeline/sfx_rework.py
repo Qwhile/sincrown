@@ -14,15 +14,17 @@ from math import tau
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 
 from audio_pipeline import sfx_catalog
 from audio_pipeline.sfx_dsp import RATE, envelope, reverb, timeline
+from audio_pipeline.sfx_layers import clip as _clip
 
 BANK = Path(__file__).with_name("anyaudio_bank")
 EXCLUDED_GROUPS = frozenset({"ambient"})
 EXCLUDED_THEMES = frozenset({"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH"})
-_CACHE = {}
+# Skill-UI cues rebuilt directly in sfx_builder from dedicated AnyAudio bank
+# layers; the generic rework pass would bury their new design under old accents.
+RAW_EVENTS = frozenset({"ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"})
 
 # Lead = soft pre-swell (layer, seconds, gain); fade_ms is the dry-cue attack fade.
 # accents = recorded AnyAudio layer snippets mixed around the onset.
@@ -129,14 +131,6 @@ EXACT_OVERRIDES = {
     "altar_pedestal_place": {"lead": ("particles", .02, .08),
                              "accents": [("particles", .30, .18), ("panel_click", .10, .10)],
                              "sub": (72, .10, .16), "wet": .10, "tail": .30, "fade_ms": 4},
-    "stat_rise": {"lead": ("particles", .02, .06),
-                  "accents": [("bell", .42, .18), ("particles", .18, .10)],
-                  "wet": .08, "tail": .25, "fade_ms": 4},
-    "ui_click": {"lead": ("particles", .015, .05),
-                 "accents": [("panel_click", .16, .18)],
-                 "wet": .04, "tail": .16, "fade_ms": 3},
-    "ui_skill_unlock": {"accents": [("bell", .90, .24), ("particles", .50, .18)]},
-    "greed_allocate": {"accents": [("coins", .45, .12), ("bell", .50, .10)]},
     "envy_steal": {"accents": [("air_magic", .55, .18), ("particles", .45, .14)]},
     "envy_mirror_shatter": {"accents": [("particles", .80, .26), ("ice_spell", .80, .18),
                                        ("sword_whoosh", .35, .12)]},
@@ -205,7 +199,7 @@ PREFIX_OVERRIDES = (
 def applies(event):
     """True for catalog events that are not ambient, boss or boss-adjacent themes."""
     record = sfx_catalog.EVENTS.get(event)
-    if record is None:
+    if record is None or event in RAW_EVENTS:
         return False
     return record["group"] not in EXCLUDED_GROUPS and not EXCLUDED_THEMES.intersection(record["themes"])
 
@@ -235,30 +229,6 @@ def profile_for(event):
     for name, seconds, gain in MOTIF_OVERRIDES.get(event, MOTIFS.get(theme, ())):
         profile["accents"].append((name, seconds, gain))
     return profile
-
-
-def _layer(name):
-    if name not in _CACHE:
-        path = BANK / f"{name}.wav"
-        if not path.exists():
-            raise FileNotFoundError(f"missing AnyAudio bank layer: {path}")
-        data, rate = sf.read(path, dtype="float32", always_2d=True)
-        if rate != RATE:
-            raise ValueError(f"bank layer {name} is {rate} Hz, expected {RATE}")
-        _CACHE[name] = data.mean(axis=1).astype(float)
-    return _CACHE[name]
-
-
-def _clip(name, seconds, pitch=1.0, offset=0.0):
-    source = _layer(name)
-    start = max(0, int(round(offset * RATE)))
-    need = max(2, int(round(seconds * max(pitch, .05) * RATE)))
-    segment = source[start:start + need]
-    if len(segment) < 2:
-        return np.zeros(1)
-    out_len = max(2, int(round(len(segment) / max(pitch, .05))))
-    return np.interp(np.linspace(0, len(segment) - 1, out_len),
-                     np.arange(len(segment)), segment).astype(float)
 
 
 def _fade(signal, fade_in, fade_out):
