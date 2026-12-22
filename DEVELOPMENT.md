@@ -45,7 +45,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 - `sfx_catalog.py`：事件到用途分组到主题的清单。8 个用途分组为 `altar`、`skill_ui`、`exploration`、`envy`、`greed`、`wrath`、`cross`、`ambient`；一个 cue 可绑定多个主题，例如 `greed_allocate` 使用 `SKILL_UI` 音粒与 `GREED` 敲击音色。
 - `sfx_coverage.py`：覆盖检查。校验 `sounds.json` 与清单事件一一对应、102 个 OGG 全部登记、每个事件的主题都存在于 `sfx_themes.THEMES`、每个主题都有事件使用，扫描 `sfx_builder.py` 禁止 `additive()` 接收内联泛音表，并核对每个非排除事件都有 AnyAudio rework profile、所有引用的 bank 层存在。`verify_assets.py` 在项目资源上调用它，`self_test.py` 另做缺事件的反例。
 - `sfx_showcase.py`：黑底深红字幕试听视频，支持 `--group`、`--family`、`--event`、`--scope`（all/reworked/unchanged）过滤和 `--list` 查看分组；过滤后的视频保留原全局编号以对应全量视频。脚本依赖 `Pillow` 与 `imageio-ffmpeg`（已写入 `tools/requirements.txt`）。
-- 技能加点的可调点集中在 `SKILL_UI`：`unlock_notes` 改解锁音阶与节奏，`unlock_partials` 改晶音泛音，`click_body_hz`/`click_body_partials` 改石键，`allocate_notes` 改财力加点两枚音粒；`greed_allocate` 的敲击音色由 `GREED["strike_partials"]` 决定，`stat_rise`/`guide_milestone` 仍在 `GUIDANCE` 主题下。
+- 技能加点的可调点集中在 `SKILL_UI` 的专用 bank 层规格（`unlock_layers`、`click_layers`、`allocate_choir`、`allocate_coins`、`allocate_heart`、`stat_rise_layers`）；`greed_allocate` 的敲击音色由 `GREED["strike_partials"]` 决定，`guide_milestone` 仍在 `GUIDANCE` 主题下。
 - 覆盖状态：99 个事件、102 个文件全部归入清单与主题；顶层单发、环境循环与变体、此前 6 处内联层（`envy_ultimate`、`envy_resonance`、`portal_open`、`greed_boss_heart_open`、`wrath_boss_death`、`eclipse_trinity`）均已上提到主题，`sfx_builder.py` 不再有内联泛音表。
 
 常用命令：
@@ -87,7 +87,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 - `ui_skill_unlock`（#005）：纯钢琴低音动机 E2–B2–E3–B3（较原晶音四音下移），开头叠半秒内的碎玻璃声；对应 bank 层 `skill_piano_unlock`（GeneralUser GS Grand Piano，AnyAudio `prj_yjiu15ow`）与 `skill_glass_shatter`（Freesound 861044，低通 5 kHz）。总长约 2.4 s。
 - `ui_click`（#006）：用 `skill_stone_thud`（`punch_dull` + `body_thud` + 低频 thump + 泥噪声合成，低通 900 Hz）做沉重闷响，总长约 1.1 s，几乎无高频。
-- `greed_allocate`（#040）：合唱团长音 C4–E4–G4–C5（`skill_choir_c5`，GeneralUser GS Concert Choir，AnyAudio `prj_tb8nbfx6`，C5 为主音、约中央 C 高八度），开头有力后渐弱；32 枚 `skill_coin_soft`（`coins` 降调 0.45× 并低通，源自记录金币层）密集错位铺满约 2.2 s；两下 54/49 Hz 低鼓心跳垫底。总长约 2.75 s。
+- `greed_allocate`（#040）：合唱团长音 C4–E4–G4–C5（`skill_choir_c5`，GeneralUser GS Concert Choir，AnyAudio `prj_tb8nbfx6`，C5 为主音、约中央 C 高八度），开头有力后渐弱；25 枚 `skill_coin_soft`（`coins` 降调 0.45× 并低通，源自记录金币层）密集错位铺到 1.66 s；两下 54/49 Hz 低鼓心跳垫底；主时长 1.85 s 后接 0.55 s 淡出，总长约 2.09 s。
 - `stat_rise`（#095）：开头约 1.1 s 密集小军鼓滚奏（`skill_snare_roll`，GeneralUser GS Standard Kit 25 击由慢到密），随后接入号角花彩（`skill_horn_fanfare`，French Horns + Trumpets 同时奏 F#5(740 Hz)/C#6(1109 Hz)，与原音高一致）并持续到收尾；整段两端淡入淡出。总长约 3.4 s。
 - 回归：`self_test.py` 的主题联动测试改测 `click_layers`；`sfx_rework` 断言改为 65 个事件并校验 4 个 RAW 事件不进入 rework；`sfx_coverage.py` 基线改为 65 并禁止 RAW 事件保留无效 override。解码 PCM SHA-256 对比确认仅上述 4 个 `.ogg` 变化，其余 98 个（含 `guide_milestone`）逐字节不变。
 

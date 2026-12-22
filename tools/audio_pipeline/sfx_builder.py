@@ -132,7 +132,7 @@ def stat_rise():
 def greed_allocate():
     """Choir C5 long note (strong entry, fading), dense coin rain and a soft heartbeat drum."""
     spec = sfx_themes.SKILL_UI
-    length = 2.45
+    length = 1.85
     choir_layer, choir_seconds = spec["allocate_choir"]
     voice = sfx_layers.clip(choir_layer, choir_seconds)
     voice = np.pad(voice, (0, max(0, round(length * RATE) - len(voice))))
@@ -140,7 +140,8 @@ def greed_allocate():
     coins = layer_mix(spec["allocate_coins"], length)
     heart = heartbeat(spec["allocate_heart"], length)
     # Choir carries; dense coins rain over it, heartbeat sits underneath.
-    return reverb(voice * .95 + coins * 1.30 + heart * .30, 412, .30)
+    mix = reverb(voice * .95 + coins * 1.30 + heart * .30, 412, .24)
+    return fade_edges(mix, .004, .55, power=1.3)
 
 
 def envy_cues():
