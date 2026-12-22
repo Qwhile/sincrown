@@ -185,7 +185,7 @@ def greed_ledger():
     spec = sfx_themes.GREED["ledger"]
     page = sfx_layers.clip(spec["page_layer"], spec["page_seconds"])
     page = _stereo_shelf(page, spec["page_shelf_hz"], spec["page_shelf_db"])
-    page = sfx_layers.fade(page, .0015, .10)
+    page = sfx_layers.fade(page, .0015, .08)
     # Keep the paper soft: scale to a fixed RMS instead of its own peak so its
     # loudness is set directly against the bell that enters over it.
     page = page * (spec["page_gain"] / (rms(page) or 1.0))
@@ -193,7 +193,7 @@ def greed_ledger():
     if spec.get("bell_low_db"):
         bell = _stereo_shelf(bell, spec["bell_low_hz"], spec["bell_low_db"])
     bell = _widen(bell)
-    bell = sfx_layers.fade(bell, .001, .45)
+    bell = sfx_layers.fade(bell, .001, .35)
     bell *= spec["bell_gain"] / (np.max(np.abs(bell)) or 1.0)
     start = spec["bell_at"]
     length = int(spec["length"] * RATE)
@@ -226,6 +226,8 @@ def greed_midas():
                    enumerate((370, 554, 740, 1109, 1480, 2218)))
     drum = sfx_layers.clip(spec["drum_layer"], spec["drum_seconds"])
     drum = sfx_layers.fade(drum, .001, .12)
+    # The cue is peak-normalised on encode, so drive the drum hard to make it
+    # sit clearly in front of the shimmer without changing the shimmer level.
     drum = drum * (spec["drum_gain"] / (np.max(np.abs(drum)) or 1.0))
     mix = np.zeros(len(t))
     mix[:len(drum)] += drum

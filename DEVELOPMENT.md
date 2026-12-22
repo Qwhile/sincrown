@@ -97,14 +97,14 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 - 翻页：`ledger_page_turn`（Freesound 692902 `pages flipping`，CC0，取 4.80 s 处约 0.86 s 连续快翻段），900 Hz 高通、9 kHz 低通后形成多声清脆翻页，按 0.055 的 RMS 定响，明显轻于钟声。
 - 钟声：`ledger_bell`（Freesound 219047 `Church Clock Strikes 1`，CC0）真实敲钟实录，重采样到 0.335 倍使主音落在原金锤 253 Hz 附近，150 Hz 以下 +6 dB 补偿低频主体；左右声道经短反射 tap 去相关，声场更宽。
-- 交叠与回音：钟声在 0.40 s 切入，正在翻页过半处；`ledger_hall_ir` 为派生立体声脉冲响应，卷积后按 42% 湿声混入。成品为 44.1 kHz 16-bit 立体声 OGG，总长 3.0 s，末 0.75 s（2.25–3.0 s）淡出；字幕为“账簿翻动，钟声响起”。
+- 交叠与回音：钟声在 0.33 s 切入，正在翻页过半处；`ledger_hall_ir` 为派生立体声脉冲响应，卷积后按 38% 湿声混入。成品为 44.1 kHz 16-bit 立体声 OGG，总长 2.0 s，末 0.6 s（1.4–2.0 s）淡出；字幕为“账簿翻动，钟声响起”。
 - 覆盖检查放宽到允许 44.1 kHz 16-bit 单声道或立体声 bank 层；`REWORK_EVENT_BASELINE` 与 `self_test` 断言同步降为 63。
 
 ### 贪婪 · 点金震波鼓点替换（`greed_midas` #035）
 
 只替换开头的低沉“杜”，原有金色高频泛音原样保留，事件退出 `sfx_rework.revoice`，由 `greed_midas()` 直接编排：
 
-- 深鼓：`midas_drum`（Freesound 345635 `Frame drum_oneshot_RAW_15`，CC0），取首击 0.72 s，45 Hz 高通去次声、2.6 kHz 低通去毛刺，峰值归一后置于 0 秒。
+- 深鼓：`midas_drum`（Freesound 345635 `Frame drum_oneshot_RAW_15`，CC0），取首击 0.62 s，90 Hz 高通去闷声、9 kHz 低通，350 Hz 与 2.5 kHz 各 +3 dB 提亮起音与鼓身，峰值归一后置于 0 秒；鼓驱动增益 2.6、高频泛音增益 0.68，鼓点明显更响更亮。
 - 高频：原有 370/554/740/1109/1480/2218 Hz 六音粒按 45 ms 间隔依次触发，增益提高到 0.62，保证金色高频清晰；原噪声 crack 去掉。
 - 成品为 44.1 kHz 16-bit 单声道 OGG，约 1.7 s。
 
