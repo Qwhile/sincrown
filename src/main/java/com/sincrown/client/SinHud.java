@@ -35,6 +35,10 @@ final class SinHud {
         var sin = snapshot.data().main().get();
         var p = snapshot.data().paths().get(sin);
         long now = mc.level.getGameTime();
+        var appraisal = SinCrownClient.greed;
+        if (appraisal != null && snapshot.data().hasSkill(SinType.GREED, "treasure_sense"))
+            appraise(g, mc, appraisal, sin);
+        windows(g, now);
         boolean greed = sin == SinType.GREED;
         boolean wrath = sin == SinType.WRATH;
         var state = sin == SinType.ENVY ? SinCrownClient.combat : null;
@@ -60,6 +64,7 @@ final class SinHud {
             if (ticks > 0) {
                 centered(g, mc.font, Component.literal(Long.toString((ticks + 19) / 20)), x+13, 39, 20, 0xFFFFFF);
             }
+            highlight(g, mc, n, source, slot, ticks, now, echo, blood, x, delta.getGameTimeDeltaPartialTick(false));
             draw(g, "keycap", x+2, 53, 22, 13);
             centered(g, mc.font, SinCrownClient.SLOTS.get(slot-1).getTranslatedKeyMessage(), x+13, 56, 17, GOLD);
         }
@@ -192,13 +197,77 @@ final class SinHud {
         line = timer(g, "vault_target", s.bounty()-now, line);
         if (s.shieldUntil() > now && s.shield() > 0)
             centered(g, mc.font, Component.translatable("hud.sincrown.gold_shield", amount(s.shield())), 66, line, 110, GOLD);
-        if (!LiveHud.bursting() && !mc.options.getCameraType().isMirrored() && p.unlocked().containsKey("treasure_sense")
+    }
+
+    private static void appraise(GuiGraphics g, Minecraft mc, com.sincrown.network.GreedHudPayload s, SinType main) {
+        if (!mc.options.getCameraType().isMirrored()
                 && mc.level.getEntity(s.target()) instanceof LivingEntity target && target.isAlive() && !target.isInvisibleTo(mc.player)) {
-            int x = g.guiWidth()/2, y = g.guiHeight()/2+12;
+            int x = g.guiWidth()/2, y = g.guiHeight()/2 + (LiveHud.bursting() || main == SinType.ENVY ? -43 : 16);
             draw(g, "greed_title", x-72, y, 144, 16);
             centered(g, mc.font, Component.translatable("hud.sincrown.appraisal", "★".repeat(s.rating()),
                     (int)Math.ceil(target.getHealth()), (int)target.getMaxHealth(), target.getArmorValue()), x, y+4, 127, GOLD);
         }
+    }
+
+    private static final long[] readyAt = new long[4], pulseUntil = new long[4];
+    private static final String[] equipped = new String[4];
+    static void clear() {
+        java.util.Arrays.fill(readyAt, 0);
+        java.util.Arrays.fill(pulseUntil, 0);
+        java.util.Arrays.fill(equipped, null);
+    }
+
+    private static void highlight(GuiGraphics g, Minecraft mc, SkillNode n, SinType source, int slot, long ticks,
+                                  long now, boolean echo, boolean blood, int x, float partial) {
+        int i = slot - 1;
+        if (n.id().equals(equipped[i]) && readyAt[i] > 0 && ticks <= 0 && now - readyAt[i] < 9) {
+            pulseUntil[i] = now + 9;
+            mc.player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, .18f, 1.6f);
+        }
+        equipped[i] = n.id();
+        readyAt[i] = ticks > 0 ? now + ticks : 0;
+        var mirror = SinCrownClient.combat;
+        var wrath = SinCrownClient.wrath;
+        var gold = SinCrownClient.greed;
+        boolean special = echo || switch (n.id()) {
+            case "chain_shatter" -> mirror != null && mirror.stacks() > 0;
+            case "envy_phantom" -> mirror != null && mirror.swap() > now;
+            case "blood_cleave" -> wrath != null && wrath.embers() > 0;
+            case "plunder_hand" -> gold != null && gold.bounty() > now;
+            default -> source == SinType.GREED && gold != null && gold.rush() > now
+                    || source == SinType.ENVY && mirror != null && mirror.danger() > now;
+        };
+        if (ticks <= 0 && (special || now < pulseUntil[i])) {
+            float glow = now < pulseUntil[i] ? (pulseUntil[i]-now-partial)/9f : .58f + .28f*(float)Math.sin((now+partial)*.3);
+            g.setColor(1, 1, 1, glow);
+            draw(g, "focus", x-3, 27, 32, 32);
+            g.setColor(1, 1, 1, 1);
+        }
+        int costSlot = blood ? com.sincrown.wrath.WrathEcho.SKILLS.indexOf(mirror.stolenSkill()) : n.slot()-1;
+        if ((source == SinType.WRATH || blood) && LiveHud.value(com.sincrown.network.PlayerStatsHudPayload.Field.HEALTH)
+                <= 1 + LiveHud.value(com.sincrown.network.PlayerStatsHudPayload.Field.COSTS[costSlot]) * (blood ? .5f : 1)) {
+            g.renderOutline(x+3, 33, 20, 20, 0xFFE73742);
+            for (int j = 0; j < 15; j++) g.fill(x+5+j, 49-j, x+7+j, 52-j, 0xED8C0617);
+        }
+    }
+
+    private static void windows(GuiGraphics g, long now) {
+        int x = g.guiWidth()/2 - 23, y = g.guiHeight()/2 + 5;
+        var e = SinCrownClient.combat;
+        var w = SinCrownClient.wrath;
+        var v = SinCrownClient.greed;
+        if (w != null && w.embers() > 0) y = window(g, x, y, w.emberUntil()-now, 160, 0xFF6045);
+        if (e != null) y = window(g, x, y, e.essence().until()-now, e.ultimate()>now ? 240 : 200, JADE);
+        if (v != null && v.shield() > 0) y = window(g, x, y, v.shieldUntil()-now, 120, GOLD);
+        long end = Math.max(e == null ? 0 : e.ultimate(), Math.max(w == null ? 0 : w.incarnate(), v == null ? 0 : v.crown()));
+        window(g, x, y, end-now, 240, 0xCE90FF);
+    }
+
+    private static int window(GuiGraphics g, int x, int y, long ticks, int duration, int rgb) {
+        if (ticks <= 0) return y;
+        g.fill(x, y, x+46, y+1, 0xBB151623);
+        g.fill(x, y, x+Math.clamp(46*ticks/duration, 1, 46), y+1, 0xEE000000 | rgb);
+        return y+2;
     }
 
     private static String amount(double value) {

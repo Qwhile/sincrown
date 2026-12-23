@@ -1,5 +1,7 @@
 package com.sincrown.greed;
 
+import com.sincrown.sin.SkillPower;
+import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinDamage;
 import com.sincrown.sin.SinTargets;
 import com.mojang.serialization.Codec;
@@ -121,7 +123,7 @@ public final class GreedCombat {
 
     static boolean strike(ServerPlayer p, LivingEntity e, float amount) {
         if (!SinDamage.positive(amount)) return false;
-        var source = p.damageSources().indirectMagic(p, p);
+        var source = new SinDamage.VaultHit(p);
         return e instanceof EnderDragon d ? d.hurt(d.head, source, amount) : e.hurt(source, amount);
     }
 
@@ -177,8 +179,9 @@ public final class GreedCombat {
         if (elite(target) || !gold || !target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 1))) {
             var armor = target.getAttribute(Attributes.ARMOR);
             if (armor != null) {
-                armor.addOrUpdateTransientModifier(new AttributeModifier(STRIP, -6 * scale, AttributeModifier.Operation.ADD_VALUE));
-                com.sincrown.sin.CombatHud.hit(caster, target, "strip", 6 * scale, 0xFFCA42);
+                armor.addOrUpdateTransientModifier(new AttributeModifier(STRIP, -8 * scale, AttributeModifier.Operation.ADD_VALUE));
+                ProcFeed.emit(caster, "breach", 8 * scale);
+                com.sincrown.sin.CombatHud.hit(caster, target, "strip", 8 * scale, 0xFFCA42);
             }
         }
         ring(target, .7, 16);
@@ -191,6 +194,7 @@ public final class GreedCombat {
     private static void incoming(LivingIncomingDamageEvent event) {
         var e = event.getEntity();
         if (!(e.level() instanceof ServerLevel level)) return;
+        if (SinResonanceManager.settled(event.getSource())) return;
         if (e.hasData(SHELL) && e.getData(SHELL).breach > level.getGameTime()) event.setAmount(event.getAmount() * 1.12f);
         if (event.getSource() instanceof SinResonanceManager.ReactionDamage) return;
         float damage = event.getAmount();
@@ -198,7 +202,7 @@ public final class GreedCombat {
             var s = of(p);
             if (s.shieldUntil > now(p) && s.shield > 0) {
                 float blocked = Math.min(damage, s.shield);
-                s.shield -= blocked;
+                spend(p, blocked);
                 damage -= blocked;
                 if (damage <= 0) { event.setCanceled(true); return; }
             }
@@ -206,6 +210,7 @@ public final class GreedCombat {
         if (e.hasData(SHELL) && e.getData(SHELL).gold && e.getData(SHELL).until > level.getGameTime()) damage *= 1.2f;
         if (event.getSource().getEntity() instanceof ServerPlayer p && hostile(p, e)) {
             var s = of(p);
+            if (!event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) damage *= affinity(p);
             if (equipped(p, MARK)) {
                 if (elite(e)) damage *= 1.12f;
                 damage *= edgeFactor(p);
@@ -232,10 +237,16 @@ public final class GreedCombat {
         long time = now(p);
         if (e.hasData(SHELL) && e.getData(SHELL).gold && e.getData(SHELL).until > time) {
             e.getData(SHELL).gold = false;
-            com.sincrown.sin.CombatHud.hit(p, e, "shell", event.getNewDamage(), 0xFFCA42);
+            float before = e.getHealth();
             if (!(event.getSource() instanceof CrossSkills.Impact impact
                     && CrossSkills.shatter(p, e, impact, e.getData(SHELL).caster)))
+            {
+                SinResonanceManager.pierce(p, e, SkillPower.midas(SkillPower.attack(p)) * active(p, "midas_touch"));
                 drop(p, e, new ItemStack(elite(e) || rich(p) ? Items.GOLD_INGOT : Items.GOLD_NUGGET, 2));
+            }
+            float extra = Math.max(0, before - e.getHealth());
+            ProcFeed.emit(p, "shell", extra);
+            com.sincrown.sin.CombatHud.hit(p, e, "shell", extra, 0xFFCA42);
             heat(p, 8);
             ModSounds.greed(p, ModSounds.COIN);
         }
@@ -268,8 +279,8 @@ public final class GreedCombat {
         }
         if (crowned) {
             ring(e, 2, 16);
-            SinResonanceManager.pierce(p, e, Math.min(6, budget(p) * .2f));
-            for (var other : enemies(p, e, 4)) if (e.hasLineOfSight(other)) strike(p, other, 4 + budget(p) * .2f);
+            SinResonanceManager.pierce(p, e, Math.min(24, budget(p) * .8f));
+            for (var other : enemies(p, e, 4)) if (e.hasLineOfSight(other)) strike(p, other, 8 + SkillPower.attack(p) * .65f);
         }
     }
 
@@ -286,6 +297,7 @@ public final class GreedCombat {
         if (!knows(p, "bountiful_reap")) return;
         if (cross(p)) {
             if (p.getRandom().nextFloat() < .27f * passive(p, "bountiful_reap")) {
+                ProcFeed.emit(p, "reap", 1);
                 var item = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.5), e.getZ(), new ItemStack(Items.GOLD_NUGGET));
                 fresh(item);
                 item.setTarget(p.getUUID());
@@ -295,6 +307,7 @@ public final class GreedCombat {
         }
         float chance = .27f + budget(p) * .01f + Math.min(.2f, e.getMaxHealth() / 300) + (rich(p) ? .45f : 0);
         if (elite(e) || p.getRandom().nextFloat() < chance) {
+            ProcFeed.emit(p, "reap", 1);
             var loot = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.5), e.getZ(), treasure(p, elite(e)));
             fresh(loot);
             loot.setTarget(p.getUUID());
@@ -336,7 +349,7 @@ public final class GreedCombat {
         return () -> {
             boolean bonus = envyBonus(p, e);
             float scale = echo ? 1 : active(p, "plunder_hand");
-            float damage = (8 + (echo ? 12 : actionBudget(p)) * .55f) * (bonus ? 1.15f : 1) * scale;
+            float damage = SkillPower.plunder(SkillPower.attack(p)) * (bonus ? 1.15f : 1) * scale;
             if (echo) {
                 if (!com.sincrown.envy.EnvyCombat.shadow(p, e, damage)) return;
             } else if (!strike(p, e, damage)) return;
@@ -394,7 +407,11 @@ public final class GreedCombat {
                 if (target == null) yield GreedMining.wave(p);
                 if (!valid(p, target, echo)) yield null;
                 yield () -> {
-                    fracture(p, target, true);
+                    // Leave the next ally's hit eligible to break the freshly applied shell.
+                    int immunity = target.invulnerableTime;
+                    strike(p, target, SkillPower.midas(SkillPower.attack(p)) * (echo ? 1 : active(p, key)));
+                    target.invulnerableTime = immunity;
+                    if (target.isAlive()) fracture(p, target, true);
                     SinResonanceManager.skill(p, target, SinType.GREED);
                     if (target instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
                     if (target instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
@@ -422,7 +439,7 @@ public final class GreedCombat {
         var look = p.getLookAngle();
         for (var e : enemies(p, p, 6)) {
             if (p.hasLineOfSight(e) && look.dot(e.position().subtract(p.position()).normalize()) > .15
-                    && strike(p, e, 10)) drop(p, e, treasure(p, elite(e)));
+                    && strike(p, e, SkillPower.plunder(SkillPower.attack(p)))) drop(p, e, treasure(p, elite(e)));
         }
         p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX()+look.x*2, p.getY(.6), p.getZ()+look.z*2, 7, 1,.2,1,.05);
         ring(p, 2, 20);
@@ -450,6 +467,17 @@ public final class GreedCombat {
                 });
     }
 
+    static void appraise(ServerPlayer p) {
+        var s = of(p);
+        var target = aim(p, monocle(p) ? 28 : 16);
+        int id = target == null ? -1 : target.getId();
+        int rating = target == null ? 0 : elite(target) ? 3 : target.getMaxHealth() + target.getArmorValue()*2 >= 35 ? 2 : 1;
+        if (s.target == id && s.rating == rating) return;
+        s.target = id;
+        s.rating = rating;
+        refresh(p);
+    }
+
     private static void tick(EntityTickEvent.Post event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
         if (event.getEntity() instanceof LivingEntity e && e.hasData(SHELL) && e.getData(SHELL).until <= level.getGameTime()) {
@@ -461,13 +489,22 @@ public final class GreedCombat {
         long time = now(p);
         if (p.tickCount % 20 == 0) GreedEconomy.updateAura(p);
         checkPressure(p);
+        if (of(p).shield > 0 && of(p).shieldUntil <= time) spend(p, 64);
         if (of(p).taxUntil != 0 && time >= of(p).taxUntil) {
             of(p).taxUntil = 0;
             refresh(p);
         }
         if (cross(p) && !p.isSpectator()) {
-            if (of(p).vortex != 0) GreedEconomy.magnet(p, of(p), time);
+            if (of(p).vortex != 0 || knows(p, "treasure_sense")) GreedEconomy.magnet(p, of(p), time);
             if (knows(p, "walking_vault")) track(p, of(p), time);
+        }
+        if (!p.isSpectator() && knows(p, "treasure_sense")) {
+            if (p.tickCount % 3 == 0) appraise(p);
+            if (p.tickCount % 10 == 0) GreedMining.probe(p);
+        } else if (of(p).target != -1) {
+            of(p).target = -1;
+            of(p).rating = 0;
+            refresh(p);
         }
         if (p.isSpectator() || !awake(p) && !knows(p, PathProgress.SOVEREIGNTY)) {
             if (p.tickCount % 10 == 0) refresh(p);
@@ -480,12 +517,6 @@ public final class GreedCombat {
             var v = vault(p);
             if (v.auto && knows(p, "scrap_alchemy") && p.tickCount % 60 == 0 && p.containerMenu == p.inventoryMenu)
                 GreedEconomy.refine(p);
-            if (knows(p, "treasure_sense")) {
-                var target = aim(p, monocle(p) ? 28 : 16);
-                s.target = target == null ? -1 : target.getId();
-                s.rating = target == null ? 0 : elite(target) ? 3 : target.getMaxHealth() + target.getArmorValue()*2 >= 35 ? 2 : 1;
-                GreedMining.probe(p);
-            }
             refresh(p);
         }
     }

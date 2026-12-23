@@ -69,9 +69,9 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
     }
 
     static AttributeSupplier attributes() {
-        return createMobAttributes().add(Attributes.MAX_HEALTH, 280).add(Attributes.ARMOR, 10)
-                .add(Attributes.ARMOR_TOUGHNESS, 6).add(Attributes.MAX_ABSORPTION, 64)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_DAMAGE, 8)
+        return createMobAttributes().add(Attributes.MAX_HEALTH, 780).add(Attributes.ARMOR, 16)
+                .add(Attributes.ARMOR_TOUGHNESS, 12).add(Attributes.MAX_ABSORPTION, 260)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_DAMAGE, 15)
                 .add(Attributes.MOVEMENT_SPEED, .28).add(Attributes.FOLLOW_RANGE, 48).build();
     }
 
@@ -131,9 +131,9 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
     private void scale(int count) {
         float ratio = getHealth()/getMaxHealth();
         party = Math.clamp(count, 1, 4);
-        double hp = 280 * (1 + .50*(party-1)) * (1 + .095*(tier-1));
+        double hp = 780 * (1 + .55*(party-1)) * (1 + .18*(tier-1));
         SinCrownConfig.scaleBoss(this, hp,
-                (8+.45*(party-1))*(1+.08*(tier-1)));
+                (15+1.0*(party-1))*(1+.12*(tier-1)));
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(phase()==3 ? .35 : .28);
         setHealth(ratio*getMaxHealth());
     }
@@ -413,7 +413,7 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
             if (Math.abs(d.y) > 4 || d.horizontalDistanceSqr() > BITE_RADIUS*BITE_RADIUS) continue;
             if (p.hurt(damageSources().mobAttack(this), attack()*1.7f)) {
                 heal(getMaxHealth()*.04f);
-                setAbsorptionAmount(getAbsorptionAmount()+10);
+                setAbsorptionAmount(getAbsorptionAmount()+32);
                 pushAway(p, 1.4);
             }
         }
@@ -548,14 +548,14 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
             case HUNT -> hunt(nearest);
             case SELF_FLAY -> {
                 if (remaining == 0) {
-                    setAbsorptionAmount(getAbsorptionAmount()+links.size()*12);
+                    setAbsorptionAmount(getAbsorptionAmount()+links.size()*36);
                     for (var p : players) if (distanceToSqr(p) < 36) pushAway(p, 2);
                     recover();
                 } else if (remaining%30 == 0) BoilingBlood.fire((ServerLevel)level(), this, nearest, attack()*.75f);
             }
             case UMBILICAL_DRAIN -> {
                 if (remaining == 0) erupt(players);
-                else if (elapsed%tempo(20) == 0) setAbsorptionAmount(getAbsorptionAmount() + links.size()*2);
+                else if (elapsed%tempo(20) == 0) setAbsorptionAmount(getAbsorptionAmount() + links.size()*7);
             }
             case EXPOSED -> { if (remaining == 0) bite(players); }
             case FERAL_LUNGE -> pounce(players, nearest, elapsed);

@@ -27,10 +27,10 @@ abstract class TreasuryNative extends TreasuryMob implements Enemy, GreedEcho {
     }
 
     static AttributeSupplier attributes(boolean heavy) {
-        return createMobAttributes().add(Attributes.MAX_HEALTH,heavy ? 56 : 26)
-                .add(Attributes.ARMOR,heavy ? 14 : 4).add(Attributes.ATTACK_DAMAGE,heavy ? 8 : 5)
+        return createMobAttributes().add(Attributes.MAX_HEALTH,heavy ? 135 : 60)
+                .add(Attributes.ARMOR,heavy ? 20 : 8).add(Attributes.ATTACK_DAMAGE,heavy ? 14 : 8.5)
                 .add(Attributes.ARMOR_TOUGHNESS, heavy ? 5 : 0)
-                .add(Attributes.MOVEMENT_SPEED,heavy ? .22 : .30).add(Attributes.FOLLOW_RANGE,32).add(Attributes.MAX_ABSORPTION,6)
+                .add(Attributes.MOVEMENT_SPEED,heavy ? .22 : .30).add(Attributes.FOLLOW_RANGE,32).add(Attributes.MAX_ABSORPTION,32)
                 .add(Attributes.KNOCKBACK_RESISTANCE,heavy ? .70 : .05).build();
     }
 
@@ -58,8 +58,8 @@ abstract class TreasuryNative extends TreasuryMob implements Enemy, GreedEcho {
         float fraction = getHealth()/getMaxHealth();
         tier = next;
         boolean heavy = this instanceof VaultWarden;
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue((heavy ? 56 : 26)*(1+.16*(next-1)));
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((heavy ? 8 : 5)*(1+.12*(next-1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue((heavy ? 135 : 60)*(1+.22*(next-1)));
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((heavy ? 14 : 8.5)*(1+.16*(next-1)));
         setHealth(fraction*getMaxHealth());
     }
 

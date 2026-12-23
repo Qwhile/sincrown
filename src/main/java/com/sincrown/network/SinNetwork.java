@@ -28,6 +28,8 @@ public final class SinNetwork {
         void accept(PlayerStatsHudPayload msg);
         void accept(SkillFeedbackS2CPayload msg);
         void accept(GuidancePayload msg);
+        void accept(ProcPayload msg);
+        void accept(RadarPayload msg);
     }
 
     private static volatile Receiver receiver;
@@ -37,7 +39,9 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("7").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("8").executesOn(HandlerThread.MAIN);
+        registrar.playToClient(ProcPayload.TYPE, ProcPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(RadarPayload.TYPE, RadarPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GuidancePayload.TYPE, GuidancePayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(SkillFeedbackS2CPayload.TYPE, SkillFeedbackS2CPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(PlayerStatsHudPayload.TYPE, PlayerStatsHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));

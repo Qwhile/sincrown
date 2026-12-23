@@ -1,5 +1,7 @@
 package com.sincrown.wrath;
 
+import com.sincrown.sin.SkillPower;
+import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinTargets;
 import com.sincrown.SinCrown;
 import com.sincrown.data.PathProgress;
@@ -79,7 +81,7 @@ public final class WrathCombat {
     }
 
     static void ring(ServerPlayer p, double radius, boolean arc) {
-        int steps = arc ? 24 : 40;
+        int steps = arc ? 32 : 48;
         for (int i = 0; i < steps; i++) {
             double a = Math.toRadians(p.getYRot()) + (arc ? 2.4 * i / steps - 1.2 : 2 * Math.PI * i / steps);
             double x = p.getX() - Math.sin(a) * radius, z = p.getZ() + Math.cos(a) * radius;
@@ -99,7 +101,7 @@ public final class WrathCombat {
 
     private static float cost(ServerPlayer p, float base) {
         float price = price(p, base);
-        if (p.getHealth() >= price + 1) return price;
+        if (p.getHealth() > price + 1) return price;
         p.displayClientMessage(Component.translatable("message.sincrown.vitality"), true);
         ModSounds.wrath(p, ModSounds.HOLLOW);
         return 0;
@@ -139,7 +141,7 @@ public final class WrathCombat {
         return () -> {
             burn(p, price);
             switch (action) {
-                case "blood_cleave" -> cleave(p, true);
+                case "blood_cleave" -> cleave(p, true, price);
                 case "fissure_leap" -> leap(p);
                 case "crimson_roar" -> roar(p, base);
                 case PathProgress.INCARNATE -> {
@@ -165,22 +167,23 @@ public final class WrathCombat {
         stack.set(ENERGY.get(), energy - 20);
         p.getCooldowns().addCooldown(AXE.get(), 40);
         burn(p, price);
-        cleave(p, false);
+        cleave(p, false, price);
         of(p).refresh(p);
         return true;
     }
 
-    private static void cleave(ServerPlayer p, boolean heavy) {
+    private static void cleave(ServerPlayer p, boolean heavy, float price) {
         var s = of(p);
         long time = now(p);
         int burst = 0;
-        float dealt = 0;
+        float dealt = 0, pierced = 0;
+        float attack = SkillPower.attack(p);
         for (var e : nearby(p, 5.5, true)) {
             var b = s.brands.get(e);
             int count = b == null ? 0 : b.count(time);
             boolean immune = SinTargets.isBoss(e) || e.getAttribute(Attributes.ARMOR) == null;
             float scale = heavy ? active(p, "blood_cleave") : 1;
-            float base = heavy ? 10 * scale : 8;
+            float base = SkillPower.cleave(attack, price) * (heavy ? scale : .8f);
             float before = e.getHealth();
             if (!strike(p, e, base, false, heavy)) continue;
             if (heavy && !main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
@@ -192,14 +195,18 @@ public final class WrathCombat {
             if (count > 0) {
                 b.stacks = 0;
                 burst += count;
-                strike(p, e, 2.5f * count * scale, true);
+                float hp = e.getHealth();
+                strike(p, e, SkillPower.ember(attack, s.incarnate > time) * count * scale, true);
+                pierced += hp - e.getHealth();
                 sparks(e);
             }
             dealt += Math.max(0, before - e.getHealth());
         }
         if (heavy && dealt > 0) WrathDamage.drain(p, dealt);
         if (burst > 0) {
-            if (heavy) leech(p, Math.min(6, burst * 1.5f) * active(p, "blood_cleave"));
+            float hp = p.getHealth();
+            if (heavy) leech(p, Math.min(12, burst * (s.incarnate > time ? 4 : 3)) * active(p, "blood_cleave"));
+            ProcFeed.emit(p, "detonate", pierced, p.getHealth() - hp);
             if (main(p) && time >= s.nextBurst) {
                 s.nextBurst = time + 40;
                 SinEngine.karma(p, SinType.WRATH, 2, true);
@@ -212,7 +219,7 @@ public final class WrathCombat {
 
     private static void roar(ServerPlayer p, float base) {
         var s = of(p);
-        s.grant(p, base * 2 * active(p, "crimson_roar"), true);
+        s.grant(p, base * 2.5f * active(p, "crimson_roar"), true);
         var debuff = p.getActiveEffects().stream().map(MobEffectInstance::getEffect)
                 .filter(effect -> effect.value().getCategory() == MobEffectCategory.HARMFUL).findFirst();
         debuff.ifPresent(p::removeEffect);
@@ -224,15 +231,19 @@ public final class WrathCombat {
 
     static void counter(ServerPlayer p, boolean hostileHit) {
         boolean hit = false;
+        float total = 0;
         for (var e : nearby(p, 6, false)) {
+            float before = e.getHealth();
             if (e instanceof com.sincrown.fissure.MawStalker maw) maw.lockJaw();
-            if (strike(p, e, 8 * active(p, "crimson_roar"), false)) {
+            if (strike(p, e, SkillPower.roar(SkillPower.attack(p)) * active(p, "crimson_roar"), false)) {
                 hit = true;
+                total += Math.max(0, before - e.getHealth());
                 if (!main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
             }
         }
         if (knows(p, "crimson_roar")) SinEngine.update(p, d -> d.update(SinType.WRATH,
                 d.paths().get(SinType.WRATH).refund(now(p), 80, "crimson_roar")));
+        if (hit) ProcFeed.emit(p, "counter", total);
         if (hit && hostileHit && main(p)) SinEngine.karma(p, SinType.WRATH, 4, true);
         CrossSkills.counter(p);
         ring(p, 6, false);
@@ -267,12 +278,12 @@ public final class WrathCombat {
         s.surge = now(p) + 80;
         boolean elite = false;
         for (var e : nearby(p, 4.5, false)) {
-            if (!strike(p, e, 8 * active(p, "fissure_leap"), false)) continue;
+            if (!strike(p, e, SkillPower.leap(SkillPower.attack(p)) * active(p, "fissure_leap"), false)) continue;
             if (!main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
             if (e.isAlive()) s.brand(p, e, 2);
             elite |= SinTargets.isElite(e);
         }
-        if (elite) s.grant(p, 4 * active(p, "fissure_leap"), false);
+        if (elite) s.grant(p, 12 * active(p, "fissure_leap"), false);
         CrossSkills.ignite(p, p.position());
         if (knows(p, "scorch_trail")) trail(p, p.position());
         s.refresh(p);

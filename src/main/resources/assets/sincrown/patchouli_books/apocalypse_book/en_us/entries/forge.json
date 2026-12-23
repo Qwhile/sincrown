@@ -8,7 +8,7 @@
       "type": "patchouli:spotlight",
       "item": "sincrown:shardblade_of_envy",
       "title": "The Shardblade",
-      "text": "The blade marks on hit. Use it to detonate and store 5 energy per mark. At 100, the next detonation spends it for 8 bonus damage. Start with an iron sword."
+      "text": "The blades apply marks. Use to shatter and gain charge for each mark. At full charge, shatter again for heavy bonus damage. Start with an iron sword; no diamonds needed."
     },
     {
       "type": "patchouli:crafting",

@@ -257,7 +257,7 @@ public final class FissureTests {
         var target=mob(t,EntityType.RAVAGER,0,2);
         var world=SinWorldData.get(l.getServer()); int tier=world.tier();
         try {
-            m.setHealth(27);
+            m.setHealth(65);
             world.setTier(6);m.scale(l);
             t.assertTrue(m.getMaxHealth()>90 && m.getHealth()==m.getMaxHealth()/2 && m.damage()>10,"tier ratio");
             double speed=m.getAttributeValue(Attributes.MOVEMENT_SPEED);

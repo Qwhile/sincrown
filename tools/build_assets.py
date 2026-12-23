@@ -3,7 +3,7 @@ import argparse
 
 from art_pipeline.common import ASSETS, PREVIEWS, save_png
 from art_pipeline import treasury_mobs, treasury_art, altar, gothic, seals, envy, greed, reflections, rift_mobs, structure_builder, rift_art, sanctum
-from art_pipeline import treasury_boss, wrath, fissure_art, fissure_mobs, fissure_boss
+from art_pipeline import combat_preview, treasury_boss, wrath, fissure_art, fissure_mobs, fissure_boss
 from art_pipeline.pixel_art import icon
 from art_pipeline.preview_renderer import sheet
 from audio_pipeline import sfx_builder
@@ -23,6 +23,7 @@ def build():
     envy.build()
     greed.build()
     wrath.build()
+    combat_preview.build()
     reflections.build()
     rift_mobs.build()
     sanctum.build()

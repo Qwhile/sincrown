@@ -28,7 +28,7 @@ public final class VaultWarden extends TreasuryNative {
     @Override public String echoSkill(boolean rotate) { return "midas_touch"; }
 
     public boolean broken() { return level().getGameTime() < brokenUntil; }
-    public void checkArmor() { if (getAttributeValue(Attributes.ARMOR) < 10) fracture(); }
+    public void checkArmor() { if (getAttributeValue(Attributes.ARMOR) < 14) fracture(); }
     public void fracture() {
         if (!(level() instanceof ServerLevel) || !isAlive() || broken()) return;
         brokenUntil = level().getGameTime() + 60;

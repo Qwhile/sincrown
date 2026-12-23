@@ -114,12 +114,12 @@ public final class SinResonanceManager {
         pool.relay = pool.proc = null;
         var paths = Set.of(pair.first(), pair.second());
         var players = ally == null ? Set.of(p) : Set.of(p, ally);
-        var pre = event(SinResonanceEvent.Phase.PRE, p, target, paths, players, damage(p, ally == null));
+        var pre = event(SinResonanceEvent.Phase.PRE, p, target, paths, players, damage(p, target, ally == null));
         float before = target.getHealth();
         reaction.apply(p, ally, target, pre.getDamage());
         float loss = Math.max(0, before - target.getHealth());
         CombatHud.resonance(p, target, false, loss, true);
-        if (ally != null) CombatHud.resonance(ally, target, false, 0, false);
+        if (ally != null) CombatHud.resonance(ally, target, false, loss, false);
         CrossSkills.resonated(p, ally);
         event(SinResonanceEvent.Phase.POST, p, target, paths, players, loss);
         return true;
@@ -127,9 +127,22 @@ public final class SinResonanceManager {
 
     // Both types pierce armor and immunity frames. Tag the extra hit to prevent recursion.
     public static final class ReactionDamage extends DamageSource {
-        private ReactionDamage(ServerPlayer p, boolean fire) {
+        private final boolean settled;
+        private ReactionDamage(ServerPlayer p, boolean fire, boolean settled) {
             super(p.registryAccess().holderOrThrow(fire ? WrathCombat.PIERCE : EnvyCombat.SHADOW), p);
+            this.settled = settled;
         }
+    }
+
+    // A delayed copy already contains the original hit's bonuses and vulnerability.
+    public static boolean settled(DamageSource source) {
+        return source instanceof ReactionDamage extra && extra.settled;
+    }
+
+    public static boolean echo(ServerPlayer p, LivingEntity target, float damage) {
+        if (!valid(p, target) || !SinDamage.positive(damage)) return false;
+        var source = new ReactionDamage(p, false, true);
+        return target instanceof EnderDragon d ? d.hurt(d.head, source, damage) : target.hurt(source, damage);
     }
 
     private static void burst(ServerPlayer p, LivingEntity target, float damage, boolean fire) {
@@ -139,18 +152,25 @@ public final class SinResonanceManager {
 
     static void burstRaw(ServerPlayer p, LivingEntity target, float damage, boolean fire) {
         if (!valid(p, target) || !SinDamage.positive(damage)) return;
-        var source = new ReactionDamage(p, fire);
+        var source = new ReactionDamage(p, fire, false);
         if (target instanceof EnderDragon dragon) dragon.hurt(dragon.head, source, damage);
         else target.hurt(source, damage);
     }
 
     public static void pierce(ServerPlayer p, LivingEntity target, float damage) {
-        burstRaw(p, target, damage, true);
+        burstRaw(p, target, damage * factor(p, target), true);
     }
 
-    static float damage(ServerPlayer p, boolean solo) {
-        return (float)(((solo ? 5 : 8) + p.getAttributeValue(Attributes.ATTACK_DAMAGE) * .35
-                + (SinWorldData.get(p.server).tier() - 1) * 1.5) * SinCrownConfig.RESONANCE_DAMAGE.get());
+    // ReactionDamage skips the regular path listeners to avoid re-entering the proc chain.
+    private static float factor(ServerPlayer p, LivingEntity target) {
+        return (1 + WrathState.power(p).attack()) * (1 + EnvyCombat.borrowedPower(p).attack())
+                * EnvyCombat.overloadFactor(p) * (1 + EnvyCombat.pressure(p, target))
+                * GreedState.affinity(p) * GreedState.edgeFactor(p);
+    }
+
+    static float damage(ServerPlayer p, LivingEntity target, boolean solo) {
+        return SkillPower.resonance(SkillPower.attack(p), solo) * factor(p, target)
+                * SinCrownConfig.RESONANCE_DAMAGE.get().floatValue();
     }
 
     private static void forge(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, boolean mirror) {
@@ -170,7 +190,7 @@ public final class SinResonanceManager {
         }
         forgeGrant(p, target, mirror, partner == null);
         if (partner != null) forgeGrant(partner, target, mirror, false);
-        p.serverLevel().sendParticles(ParticleTypes.FLAME, target.getX(), target.getY(.55), target.getZ(), 28, .5, .4, .5, .06);
+        p.serverLevel().sendParticles(ParticleTypes.FLAME, target.getX(), target.getY(.55), target.getZ(), 40, .5, .4, .5, .06);
         ModSounds.envy(target, mirror ? ModSounds.FIRE_MIRROR : ModSounds.TEMPER);
     }
 
@@ -186,7 +206,7 @@ public final class SinResonanceManager {
         if (!mirror) {
             p.setData(EDGE, p.level().getGameTime() + 80);
             p.getAttribute(Attributes.ATTACK_DAMAGE).addOrUpdateTransientModifier(new AttributeModifier(
-                    SinCrown.id("tempered_edge"), 2, AttributeModifier.Operation.ADD_VALUE));
+                    SinCrown.id("tempered_edge"), 6, AttributeModifier.Operation.ADD_VALUE));
         }
     }
 
@@ -258,7 +278,7 @@ public final class SinResonanceManager {
         CrossSkills.register();
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> {
             var e = event.getEntity();
-            if (e.level() instanceof ServerLevel && !SinTargets.resonanceImmune(e) && e.hasData(MARK) && e.getData(MARK).vulnerable > e.level().getGameTime())
+            if (!settled(event.getSource()) && e.level() instanceof ServerLevel && !SinTargets.resonanceImmune(e) && e.hasData(MARK) && e.getData(MARK).vulnerable > e.level().getGameTime())
                 event.setAmount(event.getAmount() * 1.2f);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SinResonanceManager::onDamage);
@@ -336,7 +356,7 @@ public final class SinResonanceManager {
         pool.mixed.clear();
         pool.relay = pool.proc = null;
         double attack = players.stream().mapToDouble(a -> a.getAttributeValue(Attributes.ATTACK_DAMAGE)).average().orElseThrow();
-        double amount = 14 + attack * .6 + (SinWorldData.get(p.server).tier() - 1) * 3;
+        double amount = (40 + attack * 1.4) * factor(p, target);
         var paths = Set.copyOf(TRIO);
         var participants = Set.copyOf(players);
         var pre = event(SinResonanceEvent.Phase.PRE, p, target, paths, participants,

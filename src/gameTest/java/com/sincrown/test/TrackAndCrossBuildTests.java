@@ -221,8 +221,8 @@ public final class TrackAndCrossBuildTests {
             } finally { buf.release(); }
             p.setHealth(4.99f);
             t.assertTrue(!SinEngine.cast(p,1) && p.path(WRATH).cooldowns().isEmpty(), "gate");
-            p.setHealth(5);
-            t.assertTrue(SinEngine.cast(p,1) && p.getHealth()==1 && Math.abs(WrathState.bloodShield(p)-5.6)<.01
+            p.setHealth(6);
+            t.assertTrue(SinEngine.cast(p,1) && p.getHealth()==2 && Math.abs(WrathState.bloodShield(p)-7)<.01
                     && !WrathState.boiling(p) && WrathState.power(p).attack()==0, "cross burn");
             p.setHealth(20);
             t.assertTrue(SinEngine.equip(p,2,WRATH,"crimson_roar") && !SinEngine.cast(p,2)
@@ -240,13 +240,13 @@ public final class TrackAndCrossBuildTests {
             p.hit(1); // Consume the awakening strike so the comparison isolates Verdict.
             e.setHealth(50);
             p.hit(10);
-            t.assertTrue(Math.abs(50 - e.getHealth() - 12.5) < .01, "native verdict");
+            t.assertTrue(Math.abs(50 - e.getHealth() - 14) < .01, "native verdict");
             SinEngine.select(p, GREED);
             p.master();
             e.setHealth(50);
             p.hit(10);
             t.assertTrue(p.data().binding(1)==null && CombatHud.snapshot(p).get(CROSS)==2
-                    && Math.abs(50 - e.getHealth() - 11.1) < .01 && p.path(WRATH).karma()==1100, "cross verdict");
+                    && Math.abs(50 - e.getHealth() - 11.8) < .01 && p.path(WRATH).karma()==1100, "cross verdict");
         }
         t.succeed();
     }
@@ -257,7 +257,7 @@ public final class TrackAndCrossBuildTests {
             p.learn(ENVY,"envy_awakening");
             var e = p.target();
             p.hit(10);
-            t.assertTrue(Math.abs(EnvyCombat.pressure(p,e)-.2)<.001 && EnvyCombat.essenceUntil(p)>0, "strong target");
+            t.assertTrue(Math.abs(EnvyCombat.pressure(p,e)-.6)<.001 && EnvyCombat.essenceUntil(p)>0, "strong target");
             long end = EnvyCombat.essenceUntil(p);
             p.hit(1);
             p.hit(1);
@@ -276,6 +276,7 @@ public final class TrackAndCrossBuildTests {
         var e = p.target();
         t.assertTrue(SinEngine.cast(p,4), "mimic");
         e.invulnerableTime = 0;
+        float pre = e.getHealth();
         t.assertTrue(SinEngine.cast(p,2), "mixed cleave");
         float hp = e.getHealth();
         t.runAfterDelay(5, () -> {
@@ -285,7 +286,7 @@ public final class TrackAndCrossBuildTests {
         t.runAfterDelay(6, () -> {
             try (p) {
                 p.step();
-                t.assertTrue(Math.abs(hp - e.getHealth() - 2.8)<.02, "40% of scaled cleave at tick 6");
+                t.assertTrue(Math.abs(hp - e.getHealth() - (pre - hp - (16 + .85 * p.getAttributeValue(Attributes.ATTACK_DAMAGE))) * .4)<.02, "40% of scaled cleave at tick 6");
             }
             t.succeed();
         });
@@ -314,7 +315,7 @@ public final class TrackAndCrossBuildTests {
         p.mixed(ENVY, "pilfer_boon", 1);
         var e = p.target();
         t.assertTrue(SinEngine.cast(p,4) && SinEngine.cast(p,1), "incarnate + pilfer");
-        t.assertTrue(EnvyCombat.essenceUntil(p)==0 && p.getAbsorptionAmount()==3 && CombatHud.snapshot(p).get(FURNACE)==50,
+        t.assertTrue(EnvyCombat.essenceUntil(p)==0 && p.getAbsorptionAmount()==3 && CombatHud.snapshot(p).get(FURNACE)==75,
                 "cross loan leaked or peak lost");
         long end = p.path(ENVY).cooldowns().get("pilfer_boon");
         float hp = e.getHealth();

@@ -12,7 +12,7 @@
     },
     {
       "type": "patchouli:entity",
-      "text": "Below 60% life it resists 30% damage and leaps three times. Bites halve healing. Block or counter to lock the jaws early. Hit the throat for 1.5x damage for two seconds. Drops Ashen Ingots.",
+      "text": "Below 60% life it resists 30% damage and leaps three times. Bites halve healing. Block or counter to lock the jaws early. Hit the throat for much more damage for two seconds. Drops Ashen Ingots.",
       "entity": "sincrown:maw_stalker",
       "scale": 0.8
     }

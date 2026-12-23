@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "text": "用十块框架围出 2×3 的竖直门洞，四角可省。门洞内不能有火、水或方块。",
+      "text": "用十块框架围出 宽两格、高三格 的竖直门洞，四角可省。门洞内不能有火、水或方块。",
       "recipe": "sincrown:gilded_blackstone_frame"
     },
     {

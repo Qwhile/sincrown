@@ -150,18 +150,18 @@ public final class GreedTests {
             t.assertTrue(v.total(p) == 408 && budget(p) == 5 && inv.getItem(0).getCount() == 2 && v.getItem(2).getCount() == 9,
                     "valuation recursed or consumed items");
             t.assertTrue(!menu.clickMenuButton(p, -1) && !menu.clickMenuButton(p, 255) && !menu.clickMenuButton(p, 12), "invalid button");
-            t.assertTrue(menu.clickMenuButton(p, 1) && !menu.clickMenuButton(p, 0) && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 4,
+            t.assertTrue(menu.clickMenuButton(p, 1) && !menu.clickMenuButton(p, 0) && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 8,
                     "+5, budget or damage wrong");
             var savings = v.removeItem(2, 9);
             refresh(p);
-            t.assertTrue(v.allocation.get(0) == 5 && budget(p) == 2 && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 2.2, "temporary truncation");
+            t.assertTrue(v.allocation.get(0) == 5 && budget(p) == 2 && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 3.8, "temporary truncation");
             v.setItem(2, savings);
             refresh(p);
-            t.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 4, "deposit did not restore stats");
+            t.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 8, "deposit did not restore stats");
             setSeizedWealth(p, 400);
             t.assertTrue(v.total(p) == 408 && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 1, "seizure touched principal");
             setSeizedWealth(p, 0);
-            t.assertTrue(menu.clickMenuButton(p, 10) && menu.clickMenuButton(p, 2) && p.getMaxHealth() == 22, "free reset");
+            t.assertTrue(menu.clickMenuButton(p, 10) && menu.clickMenuButton(p, 2) && p.getMaxHealth() == 23, "free reset");
             v.setItem(6, new ItemStack(Items.NETHERITE_BLOCK, 64));
             t.assertTrue(budget(p) == 30, "base cap");
             wear(p, "sin_relic", new ItemStack(MONOCLE.get()));
@@ -456,16 +456,16 @@ public final class GreedTests {
             vault(p).setItem(0, new ItemStack(Items.DIAMOND_BLOCK, 2));
             allocate(p, 0, 5);
             heat(p, 100);
-            t.assertTrue(rich(p) && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-4.9)<.001, "rush multiplier");
+            t.assertTrue(rich(p) && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-10.1)<.001, "rush multiplier");
             t.assertTrue(SinEngine.cast(p, 3) && !SinEngine.cast(p, 3) && !rich(p) && of(p).shield == 6, "vent or cooldown");
             var s = of(p);
             t.assertTrue(s.vortex == now(p)+80, "storm duration");
             GreedEconomy.magnet(p, s, s.vortex);
             t.assertTrue(loot.isRemoved() && !held.isRemoved() && p.getInventory().countItem(Items.DIAMOND) >= 1, "storm range/pickup");
             t.assertTrue(SinEngine.cast(p, 4) && !SinEngine.cast(p, 4) && s.crown == now(p)+240
-                    && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 5.95) < .001, "crown scaling");
+                    && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 12.55) < .001, "crown scaling");
             GreedEconomy.magnet(p, s, s.crown);
-            t.assertTrue(held.isRemoved() && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 4 && s.crown == 0, "crown cleanup or pull");
+            t.assertTrue(held.isRemoved() && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 8 && s.crown == 0, "crown cleanup or pull");
             t.assertTrue(privateLoot.distanceToSqr(p) == 25 && display.distanceToSqr(p) == 16
                     && !privateLoot.isRemoved() && !display.isRemoved(), "pulled reserved loot or fake items");
         } finally { loot.discard(); held.discard(); privateLoot.discard(); display.discard(); p.discard(); }
@@ -639,6 +639,80 @@ public final class GreedTests {
         var result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, level).orElseThrow().value()
                 .assemble(input, level.registryAccess());
         t.assertTrue(result.is(REAPER.get()) && result.get(ENERGY.get()) == 100, "smithing did not recharge");
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="radar")
+    public static void treasurePriorityAndCrossPath(GameTestHelper t) {
+        var p = player(t, true);
+        var level = p.serverLevel();
+        var target = EntityType.RAVAGER.create(level);
+        var here = p.blockPosition();
+        var saved = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        try {
+            for (int i=1; i<=14; i++) {
+                var pos = here.east(i);
+                saved.put(pos, level.getBlockState(pos));
+                level.setBlockAndUpdate(pos, (i==14 ? Blocks.CHEST : i==13 ? Blocks.DIAMOND_ORE : Blocks.COAL_ORE).defaultBlockState());
+            }
+            var chest = (RandomizableContainer)level.getBlockEntity(here.east(14));
+            chest.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
+            var hits = GreedMining.probe(p);
+            t.assertTrue(hits.size()==10 && hits.getFirst().pos().equals(here.east(14)) && hits.get(1).pos().equals(here.east(13))
+                    && hits.get(2).pos().equals(here.east(1)) && chest.getLootTable()!=null, "radar priority or generated loot");
+            chest.setLootTable(null);
+            t.assertTrue(GreedMining.probe(p).getFirst().pos().equals(here.east(13)), "opened chest still highlighted");
+            SinEngine.select(p, ENVY);
+            SinEngine.karma(p, ENVY, 1100, false);
+            SinEngine.update(p, d -> d.defeatEnvy().update(ENVY,d.paths().get(ENVY).grantMimicry(4)));
+            var loot = new ItemEntity(level, p.getX()-3, p.getY(), p.getZ(), new ItemStack(Items.GOLD_INGOT));
+            loot.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            level.addFreshEntity(loot);
+            try {
+                p.tickCount = 4;
+                NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(p));
+                t.assertTrue(loot.getDeltaMovement().x > .3, "off-path magnet");
+            } finally { loot.discard(); }
+            target.setPos(p.position().add(0,0,4));
+            level.addFreshEntity(target);
+            p.tickCount = 3;
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(p));
+            t.assertTrue(!awake(p) && knows(p,"treasure_sense") && panel(p)!=null && panel(p).plan().isEmpty()
+                    && panel(p).target()==target.getId() && panel(p).rating()==3, "cross-path appraisal on tick three");
+        } finally {
+            saved.forEach(level::setBlockAndUpdate);
+            target.discard(); p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="vault_affinity")
+    public static void projectileAndMagic(GameTestHelper t) {
+        var p = player(t, true);
+        var mob = EntityType.RAVAGER.create(p.serverLevel());
+        var arrow = EntityType.ARROW.create(p.serverLevel());
+        try {
+            vault(p).setItem(0, new ItemStack(Items.NETHERITE_BLOCK, 64));
+            vault(p).allocation.set(0, 12);
+            vault(p).allocation.set(1, 12);
+            refresh(p);
+            t.assertTrue(p.getMaxHealth()==56 && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-17.8)<.001,"full funding");
+            var magic = p.damageSources().indirectMagic(arrow, p);
+            var shot = p.damageSources().arrow(arrow, p);
+            mob.setPos(p.position().add(0,0,3));
+            mob.hurt(shot, 10);
+            mob.invulnerableTime=0;
+            mob.hurt(magic, 10);
+            t.assertTrue(Math.abs(mob.getHealth()-75.2)<.001 && goldShield(p)==2, "arrow or spell affinity / proc cooldown");
+            of(p).crown = now(p)+240;
+            heat(p,100);
+            shield(p,100);
+            t.assertTrue(goldShield(p)==64 && p.getAttributeValue(Attributes.MAX_ABSORPTION)>=64
+                    && p.getMaxHealth()==92 && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-34.6)<.001, "peak stats");
+            mob.invulnerableTime=0;
+            mob.hurt(magic, 10);
+            t.assertTrue(Math.abs(mob.getHealth()-(75.2-14.8-24*1.48))<.001, "crown pierce must proc once");
+        } finally { mob.discard(); arrow.discard(); p.discard(); }
         t.succeed();
     }
 }

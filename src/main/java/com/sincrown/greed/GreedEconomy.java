@@ -1,5 +1,7 @@
 package com.sincrown.greed;
 
+import com.sincrown.sin.SkillPower;
+import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinTargets;
 import com.sincrown.data.SinData;
 import com.sincrown.registry.GreedItems;
@@ -257,7 +259,7 @@ final class GreedEconomy {
     }
 
     private static void vortexHit(ServerPlayer p, LivingEntity m) {
-        float amount = cross(p) && knows(p, "hoard_vortex") ? actionBudget(p) * active(p, "hoard_vortex") : 6;
+        float amount = SkillPower.vortex(SkillPower.attack(p)) * active(p, "hoard_vortex");
         if (strike(p, m, amount)) com.sincrown.sin.SinResonanceManager.skill(p, m, SinType.GREED);
     }
 
@@ -296,12 +298,13 @@ final class GreedEconomy {
             pull(p, burst ? 16 : 12, true, true);
             if (end) {
                 s.vortex = 0;
+                for (var m : enemies(p, p, 12)) if (p.hasLineOfSight(m)) vortexHit(p, m);
                 for (var copy : s.windfall) give(p, copy);
                 s.windfall.clear();
             }
             if (burst) {
                 s.crown = 0;
-                for (var m : enemies(p, p, 12)) if (p.hasLineOfSight(m)) strike(p, m, 10 + budget(p) * .3f);
+                for (var m : enemies(p, p, 12)) if (p.hasLineOfSight(m)) strike(p, m, SkillPower.midas(SkillPower.attack(p)) + budget(p) * .6f);
             }
             if (!cross(p) || !knows(p, "hoard_vortex")) shield(p, 6 + (awake(p) ? budget(p) : 12) * .4f);
             ring(p, 5, 40);
@@ -310,6 +313,6 @@ final class GreedEconomy {
         } else if (s.vortex > time) {
             pull(p, 12, true, false);
             if (time % 4 == 0) ring(p, 1 + (s.vortex - time) * .1, 16);
-        } else if (time % 4 == 0 && knows(p, "treasure_sense")) pull(p, monocle(p) ? 7 : 4, false, false);
+        } else if (p.tickCount % 4 == 0 && knows(p, "treasure_sense")) pull(p, monocle(p) ? 7 : 4, false, false);
     }
 }

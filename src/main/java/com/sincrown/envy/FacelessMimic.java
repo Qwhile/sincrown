@@ -121,9 +121,9 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
     private void scale(int players) {
         float ratio = getHealth() / getMaxHealth();
         party = Math.clamp(players, 1, 4);
-        SinCrownConfig.scaleBoss(this, 260 * (1 + .525*(party-1)) * (1 + .105*(tier-1)),
-                (7 + .4*(party-1)) * (1 + .085*(tier-1)) * (phase()==3 ? 1.28 : 1));
-        getAttribute(Attributes.ARMOR).setBaseValue(phase() == 3 ? 14 : 8);
+        SinCrownConfig.scaleBoss(this, 680 * (1 + .55*(party-1)) * (1 + .18*(tier-1)),
+                (13 + .9*(party-1)) * (1 + .12*(tier-1)) * (phase()==3 ? 1.30 : 1));
+        getAttribute(Attributes.ARMOR).setBaseValue(phase() == 3 ? 20 : 14);
         setHealth(ratio * getMaxHealth());
     }
 
@@ -217,16 +217,17 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
         tell(ranged ? "bow" : "blade", p.getDisplayName());
         EnvyFx.arc(p, this);
         if (phase() == 1) {
+            int refraction = 0;
             for (var effect : List.copyOf(p.getActiveEffects())) {
                 if (!effect.getEffect().value().isBeneficial() || !p.removeEffect(effect.getEffect())) continue;
                 int duration = effect.isInfiniteDuration() ? 140 : Math.min(140, effect.getDuration());
                 // Concealment would erase the tells. Refract that boon into an extra ward instead.
                 if (effect.is(net.minecraft.world.effect.MobEffects.INVISIBILITY))
-                    setAbsorptionAmount(4);
+                    refraction = 14;
                 else addEffect(new MobEffectInstance(effect.getEffect(), duration, Math.min(1, effect.getAmplifier())));
                 break;
             }
-            setAbsorptionAmount(8 + 3*party + tier + Math.min(getAbsorptionAmount(), 4));
+            setAbsorptionAmount(30 + 10*party + 5*tier + refraction);
             guarded = true;
             ModSounds.envy(this, ModSounds.STEAL);
         }
@@ -329,7 +330,7 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
                 var dest = arena.relative(axes[i], radius).getBottomCenter();
                 mirror.moveTo(dest.x, dest.y, dest.z, axes[i].getOpposite().toYRot(), 0);
                 if (!level().noCollision(mirror)) continue;
-                mirror.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10 + party*3 + tier);
+                mirror.getAttribute(Attributes.MAX_HEALTH).setBaseValue(32 + party*10 + tier*5);
                 mirror.setHealth(mirror.getMaxHealth());
                 placed = level().addFreshEntity(mirror);
                 if (placed) break;

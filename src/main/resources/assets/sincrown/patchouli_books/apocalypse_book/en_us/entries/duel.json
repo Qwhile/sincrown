@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Ten Seconds",
-      "text": "The Mimic returns to centre, immune, healing up to 8% in 10s. Expect two, three or four mirrors. Fakes summon shadows.$(br2)Break the true one to stop healing and clear them all. Deal 1.5× damage for 6s."
+      "text": "The Mimic returns to centre, immune, healing up to 8% in 10s. Expect two, three or four mirrors. Fakes summon shadows.$(br2)Break the true one to stop healing and clear them all. Deal much more damage for 6s."
     },
     {
       "type": "patchouli:spotlight",

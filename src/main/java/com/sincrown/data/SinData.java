@@ -130,7 +130,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
     public enum SkillMode { NONE, MAIN, CROSS }
     public record Binding(SinType source, String id) {}
     private static final Set<String> CORE = Set.of("envy_awakening", "peering_eye", "greed_awakening",
-            "treasure_sense", "wrath_awakening", "blood_furnace");
+            "wrath_awakening", "blood_furnace");
 
     public static String capstoneId(SinType sin) {
         return switch (sin) {

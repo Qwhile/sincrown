@@ -106,7 +106,7 @@ public final class GildedSovereignTests {
         void rage() {
             heart();shadow(p,5000);tick(1);
             t.assertTrue(boss.phase()==3 && boss.action()==DOWN && near(boss.getHealth(),boss.getMaxHealth()*.3)
-                    && boss.getArmorValue()==15,"P2 floor or interrupted stagger lost");
+                    && boss.getArmorValue()==22,"P2 floor or interrupted stagger lost");
         }
         CompoundTag save() { var tag=new CompoundTag(); boss.addAdditionalSaveData(tag); return tag; }
         int count(Item item) {
@@ -156,7 +156,7 @@ public final class GildedSovereignTests {
             for (int i=1;i<=4;i++) {
                 if (i>1) a.until(SEIZE_GUARD,360);
                 b.setYRot(0);
-                a.shadow(p,28);
+                a.shadow(p,b.getMaxHealth()*.065f);
                 t.assertTrue(b.action()==STUN && GreedState.seizedWealth(p)==0 && v.plan().equals(plan)
                         && !ally.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(SinCrown.id("golden_fetters")),"lock release "+i);
                 t.assertTrue(a.count(GreedItems.COIN.get())-coins==Math.min(3,i)
@@ -215,13 +215,13 @@ public final class GildedSovereignTests {
             t.assertTrue(b.action()==SNAP_SHUT && near(p.received,b.getAttributeValue(Attributes.ATTACK_DAMAGE)*1.95)
                     && p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && p.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier()==1
                     && outside.received==0 && !outside.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
-                    && b.getAbsorptionAmount()==14,"lockup timing, damage or 6-block safety");
+                    && b.getAbsorptionAmount()==44,"lockup timing, damage or 6-block safety");
         }
         try (var a=new Arena(t,2,1)) {
             a.learn(a.p,GREED,"greed_awakening");
             a.heart();
             for (var p:a.party) p.setHealth(10);
-            a.shadow(a.p,30);
+            a.shadow(a.p,a.boss.getMaxHealth()*.07f);
             t.assertTrue(a.boss.action()==DOWN && a.party.stream().allMatch(p->p.getHealth()==14)
                     && GreedState.goldShield(a.p)==4 && a.party.getLast().getAbsorptionAmount()==4,"heart interruption rewards");
             t.assertTrue(near(a.shadow(a.p,4),6),"stagger damage");
@@ -262,8 +262,8 @@ public final class GildedSovereignTests {
             float last=0;
             for (int n=1;n<=4;n++) try (var a=new Arena(t,n,tier)) {
                 float hp=a.boss.getMaxHealth();
-                t.assertTrue(hp>last && hp>previous[n-1] && hp<=1024
-                        && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(8+.45*(n-1))*(1+.08*(tier-1))),"scaling "+tier+"/"+n);
+                t.assertTrue(hp>last && hp>previous[n-1] && near(hp,740*(1+.55*(n-1))*(1+.18*(tier-1)))
+                        && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14.5+n-1)*(1+.12*(tier-1))),"scaling "+tier+"/"+n);
                 previous[n-1]=last=hp;
             }
         }

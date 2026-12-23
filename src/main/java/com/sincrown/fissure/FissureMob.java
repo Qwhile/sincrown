@@ -88,10 +88,10 @@ public abstract class FissureMob extends PathfinderMob implements Enemy, GeoEnti
     }
 
     static AttributeSupplier attributes(boolean heavy) {
-        return createMobAttributes().add(Attributes.MAX_HEALTH,heavy ? 54 : 32)
-                .add(Attributes.ARMOR,heavy ? 6 : 3).add(Attributes.ATTACK_DAMAGE,heavy ? 6 : 5)
+        return createMobAttributes().add(Attributes.MAX_HEALTH,heavy ? 130 : 72)
+                .add(Attributes.ARMOR,heavy ? 6 : 3).add(Attributes.ATTACK_DAMAGE,heavy ? 9.6 : 8)
                 .add(Attributes.ARMOR_TOUGHNESS, heavy ? 5 : 0)
-                .add(Attributes.MOVEMENT_SPEED,heavy ? .28 : .20).add(Attributes.FOLLOW_RANGE,32).add(Attributes.MAX_ABSORPTION,6)
+                .add(Attributes.MOVEMENT_SPEED,heavy ? .28 : .20).add(Attributes.FOLLOW_RANGE,32).add(Attributes.MAX_ABSORPTION,32)
                 .add(Attributes.KNOCKBACK_RESISTANCE,heavy ? .70 : .05).build();
     }
 
@@ -118,8 +118,8 @@ public abstract class FissureMob extends PathfinderMob implements Enemy, GeoEnti
         float fraction = getHealth()/getMaxHealth();
         tier = next;
         boolean heavy = this instanceof MawStalker;
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue((heavy ? 54 : 32)*(1+.16*(next-1)));
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((heavy ? 6 : 5)*(1+.12*(next-1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue((heavy ? 130 : 72)*(1+.22*(next-1)));
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((heavy ? 9.6 : 8)*(1+.16*(next-1)));
         setHealth(fraction*getMaxHealth());
     }
 

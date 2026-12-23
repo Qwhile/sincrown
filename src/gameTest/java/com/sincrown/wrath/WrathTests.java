@@ -228,21 +228,21 @@ public final class WrathTests {
             float baseline = p.receive(source, 5);
             t.assertTrue(baseline < 5, "armor and enchantment ignored");
             p.setHealth(12);
-            near(t, p.receive(source, 5), baseline * .86, "final guard");
+            near(t, p.receive(source, 5), baseline * .84, "final guard");
             var mob = EntityType.RAVAGER.create(t.getLevel());
             try {
                 of(p).nextHit = now(p) + 80;
                 p.setHealth(12);
                 p.hit(mob, 10);
-                near(t, mob.getMaxHealth() - mob.getHealth(), 11.75, "half-power melee");
+                near(t, mob.getMaxHealth() - mob.getHealth(), 12.5, "half-power melee");
                 p.setHealth(3);
-                near(t, power(p).guard(), .28, "tier I cap");
+                near(t, power(p).guard(), .32, "tier I cap");
                 SinEngine.unlock(p, WRATH, TREE[1]);
-                near(t, power(p).attack(), .5, "tier II cap");
-                near(t, power(p).guard(), .38, "tier II guard");
+                near(t, power(p).attack(), .75, "tier II cap");
+                near(t, power(p).guard(), .46, "tier II guard");
                 p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
-                near(t, power(p).attack(), .65, "vambrace cap");
-                near(t, power(p).guard(), .45, "vambrace guard");
+                near(t, power(p).attack(), .95, "vambrace cap");
+                near(t, power(p).guard(), .56, "vambrace guard");
             } finally { mob.discard(); }
         }
         t.succeed();
@@ -260,8 +260,10 @@ public final class WrathTests {
             p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100));
             p.setHealth(4);
             of(p).grant(p, 4, false);
-            t.assertTrue(SinEngine.cast(p, 1), "exact threshold");
-            near(t, p.getHealth(), 1, "unreduced price");
+            t.assertTrue(!SinEngine.cast(p, 1), "exact threshold must fail");
+            p.setHealth(4.1f);
+            t.assertTrue(SinEngine.cast(p, 1), "above threshold");
+            near(t, p.getHealth(), 1.1, "unreduced price");
             near(t, p.getAbsorptionAmount(), 4, "gold hearts spent");
             near(t, of(p).shield(now(p)), 4, "blood shield spent");
         }
@@ -271,20 +273,20 @@ public final class WrathTests {
     @GameTest(template = EMPTY, batch = "wrath")
     public static void vambrace(GameTestHelper t) {
         try (var p = player(t,1,8)) {
-            p.setHealth(4.2f);
+            p.setHealth(4.3f);
             t.assertTrue(!SinEngine.cast(p, 3), "base cost bypassed");
             p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60));
             t.assertTrue(SinEngine.cast(p, 3) && p.getActiveEffects().size() == 1, "discount or single cleanse");
-            near(t, p.getHealth(), 1, "discounted threshold");
-            near(t, of(p).shield(now(p)), 8, "theoretical shield");
+            near(t, p.getHealth(), 1.1, "discounted threshold");
+            near(t, of(p).shield(now(p)), 10, "theoretical shield");
             near(t, of(p).shield(now(p)+100), 0, "roar expired");
             var buf = Unpooled.buffer();
             try {
                 var hud = of(p).last;
                 WrathHudPayload.CODEC.encode(buf, hud);
-                t.assertTrue(WrathHudPayload.CODEC.decode(buf).equals(hud) && hud.shield()==8 && hud.guard()==45, "HUD sync");
+                t.assertTrue(WrathHudPayload.CODEC.decode(buf).equals(hud) && hud.shield()==10 && hud.guard()==56, "HUD sync");
             } finally { buf.release(); }
         }
         t.succeed();
@@ -336,10 +338,10 @@ public final class WrathTests {
             of(p).brand(p, mob, 3);
             p.setHealth(7);
             t.assertTrue(SinEngine.cast(p, 1), "cleave");
-            near(t, p.getHealth(), 8.5, "three embers");
-            near(t, before - boss.getHealth(), 18.75, "peak 10 + piercing 2.5, both scaled");
+            near(t, p.getHealth(), 13, "three embers");
+            near(t, before - boss.getHealth(), 21.6 * 1.75 * 1.25, "peak cleave and boss fallback");
             near(t, back.getHealth(), back.getMaxHealth(), "hit behind");
-            t.assertTrue(mob.getArmorValue()==6 && of(p).brands.get(mob).count(now(p))==0
+            t.assertTrue(mob.getArmorValue()==2 && of(p).brands.get(mob).count(now(p))==0
                     && !of(p).brands.containsKey(boss) && p.path().karma()==1102, "melt or detonation");
             SinEngine.select(p, ENVY);
             t.assertTrue(mob.getArmorValue()==10 && !present(p), "stale brand");
@@ -358,7 +360,7 @@ public final class WrathTests {
             t.assertTrue(SinEngine.cast(p, 2) && p.getDeltaMovement().z > 0 && p.getDeltaMovement().y > 0, "launch");
             p.causeFallDamage(20,1,p.damageSources().fall());
             var s = of(p);
-            t.assertTrue(s.launch == null && s.surge == now(p)+80 && s.shield(now(p))==4 && s.brands.get(mob).count(now(p))==2, "landing");
+            t.assertTrue(s.launch == null && s.surge == now(p)+80 && s.shield(now(p))==12 && s.brands.get(mob).count(now(p))==2, "landing");
             near(t, p.getHealth(),17,"fall damage");
             near(t,p.getAttributeValue(Attributes.MOVEMENT_SPEED),speed*1.25,"surge speed");
             near(t,p.getAttributeValue(Attributes.ATTACK_SPEED),4*1.38,"surge and fury");
@@ -379,7 +381,7 @@ public final class WrathTests {
             t.getLevel().addFreshEntity(mob);
             t.assertTrue(SinEngine.cast(p,3), "roar");
             p.receive(p.damageSources().mobAttack(mob), 8);
-            near(t,of(p).shield(now(p)),8-4*.905,"anvil + furnace");
+            near(t,of(p).shield(now(p)),10-4*.885,"anvil + furnace");
             t.assertTrue(mob.getHealth()<mob.getMaxHealth() && p.path().karma()==1118 &&
                     p.path().cooldowns().get("crimson_roar")==now(p)+120,"counter hit or refund");
             p.receive(p.damageSources().mobAttack(mob), 2);
@@ -409,9 +411,9 @@ public final class WrathTests {
             near(t,ally.getAttributeValue(Attributes.ATTACK_DAMAGE),1,"rally expiry");
             p.setHealth(12);
             near(t,ally.receive(ally.damageSources().generic(),8),6,"quarter share");
-            near(t,p.getHealth(),12-2*.81,"own resistance");
+            near(t,p.getHealth(),12-2*.77,"own resistance");
             near(t,of(ally).shield(now(p)),3,"ally shield");
-            near(t,of(p).shield(now(p)),11,"oath shield");
+            near(t,of(p).shield(now(p)),13,"oath shield");
             near(t,ally.receive(ally.damageSources().generic(),4),1,"oath ICD");
             of(p).nextOath = now(p);
             p.setHealth(1.1f);
@@ -458,6 +460,9 @@ public final class WrathTests {
 
     @GameTest(template = EMPTY, batch = "wrath")
     public static void sanctum(GameTestHelper t) {
+        var storage = t.getLevel().getServer().overworld().getDataStorage();
+        var original = com.sincrown.data.SinWorldData.get(t.getLevel().getServer());
+        storage.set("sincrown_world", new com.sincrown.data.SinWorldData());
         try (var p = player(t,1,2,3,4,5,6,7,8,9,10)) {
             var data = p.getData(SinData.PLAYER).defeatGreed().defeatEnvy();
             var old = SinData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject();
@@ -479,15 +484,15 @@ public final class WrathTests {
             p.setHealth(20);
             t.assertTrue(p.path().points()==12 && SinEngine.cast(p,4) && !SinEngine.cast(p,4),"gift retention");
             var s = of(p);
-            near(t, power(p).guard(),.38,"gift guard");
-            near(t, power(p).attack(),.5,"peak lock");
-            p.receive(p.damageSources().magic(),24);
+            near(t, power(p).guard(),.46,"gift guard");
+            near(t, power(p).attack(),.75,"peak lock");
+            p.receive(p.damageSources().magic(),28);
             t.assertTrue(s.saved && p.getHealth()==2 && s.shield(now(p))==6 && s.incarnate==now(p)+240,"flashpoint");
             s.incarnate = now(p);
             p.step();
             near(t,s.shield(now(p)),6,"no exit bonus without lifesteal");
             near(t,power(p).attack(),0,"stale peak");
-        }
+        } finally { storage.set("sincrown_world", original); }
         t.succeed();
     }
 
@@ -504,11 +509,11 @@ public final class WrathTests {
             p.hit(mob, 4);
             t.assertTrue(axe.get(ENERGY.get())==50 && of(p).brands.get(mob).count(now(p))==1 && level.getEntitiesOfClass(
                     ItemEntity.class,mob.getBoundingBox().inflate(2), e -> e.getItem().is(CINDER.get())).size()==1,"cinder cadence");
-            p.setHealth(2.6f);
+            p.setHealth(2.7f);
             t.assertTrue(!WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==50 && !p.getCooldowns().isOnCooldown(AXE.get()),"rejected arc");
             p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
             t.assertTrue(WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==30 && p.path().karma()==1102 && boiling(p),"discount arc");
-            near(t,p.getHealth(),1,"arc price");
+            near(t,p.getHealth(),1.1,"arc price");
             var input = new SmithingRecipeInput(new ItemStack(CORE.get()),axe,new ItemStack(CINDER.get()));
             var result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING,input,level).orElseThrow().value()
                     .assemble(input,level.registryAccess());
@@ -522,13 +527,13 @@ public final class WrathTests {
         try (var p = player(t,1)) {
             p.wear(SinSlots.MARK, new ItemStack(MARK.get()));
             p.setHealth(4);
-            near(t, power(p).attack(), .5, "own mark stacked");
+            near(t, power(p).attack(), .75, "own mark stacked");
             SinEngine.select(p, ENVY);
             var mob = EntityType.RAVAGER.create(t.getLevel());
             try {
                 p.hit(mob,10);
-                near(t, mob.getMaxHealth()-mob.getHealth(),12,"mark melee");
-                near(t,p.receive(p.damageSources().generic(),2),1.7,"mark guard");
+                near(t, mob.getMaxHealth()-mob.getHealth(),12.8,"mark melee");
+                near(t,p.receive(p.damageSources().generic(),2),1.6,"mark guard");
                 p.wear(SinSlots.MARK, ItemStack.EMPTY);
                 near(t,power(p).attack(),0,"stale mark");
             } finally { mob.discard(); }
@@ -584,10 +589,10 @@ public final class WrathTests {
                 s.nextHit = now(p)+80;
                 float hp = mob.getHealth();
                 p.hit(mob,4);
-                near(t,hp-mob.getHealth(),15,"three primed hits");
+                near(t,hp-mob.getHealth(),17.5,"three primed hits");
                 hp = mob.getHealth();
                 p.hit(mob,4);
-                near(t,hp-mob.getHealth(),6,"primed damage repeated");
+                near(t,hp-mob.getHealth(),7,"primed damage repeated");
             } finally { t.getLevel().setBlockAndUpdate(ground,previous); }
         } finally { mob.discard(); }
         t.succeed();
@@ -641,15 +646,41 @@ public final class WrathTests {
             s.brand(p,mob,4);
             near(t,s.brands.get(mob).count(now(p)),5,"relic cap");
             near(t,s.brands.get(mob).count(now(p)+160),0,"expiry");
-            p.hit(mob,10);
-            near(t,mob.getMaxHealth()-mob.getHealth(),5.6,"effective 16 armor");
+            var arrow = EntityType.ARROW.create(t.getLevel());
+            mob.hurt(p.damageSources().arrow(arrow, p), 10);
+            near(t,mob.getMaxHealth()-mob.getHealth(),6.8,"projectile against effective 13 armor");
             mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
             p.setHealth(4);
-            p.hit(mob,20);
-            near(t,p.getHealth(),7,"life steal cap");
+            mob.invulnerableTime = 0;
+            mob.hurt(p.damageSources().indirectMagic(arrow, p), 42);
+            near(t,p.getHealth(),16,"spell life steal cap");
+            arrow.discard();
             p.hit(mob,10);
-            near(t,p.getHealth(),7,"life steal ICD");
+            near(t,p.getHealth(),16,"life steal ICD");
         } finally { mob.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="scaling")
+    public static void cleaveScalesWithEquipmentAndBlood(GameTestHelper t) {
+        var target = EntityType.HUSK.create(t.getLevel());
+        try (var p = player(t,1,2)) {
+            target.setPos(p.position().add(0,0,2));
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            target.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            t.getLevel().addFreshEntity(target);
+            for (int attack : new int[]{10,30}) {
+                p.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attack);
+                p.setHealth(20);
+                target.setHealth(500);
+                target.invulnerableTime = 0;
+                WrathCombat.prepare(p, "blood_cleave").run();
+                near(t, p.getHealth(), 17, "blood price");
+                near(t, 500 - target.getHealth(), (attack == 10 ? 31.5 : 53.5) * 1.140625, "cleave after burn");
+            }
+            p.setHealth(4);
+            t.assertTrue(WrathCombat.prepare(p, "blood_cleave") == null, "exactly one health remaining is unsafe");
+        } finally { target.discard(); }
         t.succeed();
     }
 }

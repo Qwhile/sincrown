@@ -84,9 +84,9 @@ public final class EnvyTests {
         level.addFreshEntity(target);
         p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600));
         t.assertTrue(SinEngine.cast(p,3) && !SinEngine.cast(p,3) && p.hasEffect(MobEffects.MOVEMENT_SPEED)
-                && p.getAbsorptionAmount()==8 && target.getMaxHealth()==36, "Z must steal stats alongside a boon");
+                && p.getAbsorptionAmount()==10 && target.getMaxHealth()==34, "Z must steal stats alongside a boon");
         p.hurt(p.damageSources().fellOutOfWorld(),2);
-        t.assertTrue(p.getHealth()==20 && p.getAbsorptionAmount()==6, "expected 20 red, 6 absorption; found "
+        t.assertTrue(p.getHealth()==20 && p.getAbsorptionAmount()==8, "expected 20 red, 8 absorption; found "
                 +p.getHealth()+", "+p.getAbsorptionAmount()+", immunity="+p.invulnerableTime);
         t.runAfterDelay(8, () -> {
             var packet = of(p).lastHud;
@@ -94,7 +94,7 @@ public final class EnvyTests {
             try {
                 EnvyHudPayload.CODEC.encode(bytes,packet);
                 var synced = EnvyHudPayload.CODEC.decode(bytes).essence();
-                t.assertTrue(synced.attack()==3 && synced.armor()==3 && synced.toughness()==2 && synced.absorption()==2
+                t.assertTrue(synced.attack()==4 && synced.armor()==4 && synced.toughness()==2.8 && synced.absorption()==4
                         && synced.until()>EnvyCombat.now(p), "HUD does not show the actual remaining essence");
             } finally { bytes.release(); }
         });
@@ -104,7 +104,7 @@ public final class EnvyTests {
                         && p.getArmorValue()==0 && p.getAttributeValue(Attributes.ATTACK_DAMAGE)==1
                         && p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==0 && of(p).essence==null,
                         "expiration removed unrelated absorption or left stats behind");
-                t.assertTrue(target.getMaxHealth()==40 && target.getArmorValue()==12 && Math.abs(target.getHealth()-35.2)<.001
+                t.assertTrue(target.getMaxHealth()==40 && target.getArmorValue()==12 && Math.abs(target.getHealth()-16.4)<.001
                         && target.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==8, "victim did not recover after 10s + 2s pressure");
             } finally {
                 level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
@@ -128,31 +128,31 @@ public final class EnvyTests {
         try {
             CuriosApi.getCuriosInventory(second).orElseThrow().setEquippedCurio("sin_relic",0,new ItemStack(MASK.get()));
             EnvyBenefits.drain(first,guard,false,true);
-            t.assertTrue(first.getArmorValue()==3 && first.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==1
-                    && Math.abs(first.getAttributeValue(Attributes.ATTACK_DAMAGE)-3.1)<.001
-                    && first.getAbsorptionAmount()==5 && first.getMaxHealth()==20, "wrong passive stat transfer");
-            t.assertTrue(guard.getArmorValue()==9 && guard.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==3
-                    && Math.abs(guard.getAttributeValue(Attributes.ATTACK_DAMAGE)-4.9)<.001
-                    && guard.getMaxHealth()==43 && guard.getHealth()==43, "mob did not lose the borrowed stats");
+            t.assertTrue(first.getArmorValue()==4 && first.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==1.4
+                    && Math.abs(first.getAttributeValue(Attributes.ATTACK_DAMAGE)-5.5)<.001
+                    && first.getAbsorptionAmount()==18 && first.getMaxHealth()==20, "wrong passive stat transfer");
+            t.assertTrue(guard.getArmorValue()==8 && guard.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==2.6
+                    && Math.abs(guard.getAttributeValue(Attributes.ATTACK_DAMAGE)-6.7)<.001
+                    && guard.getMaxHealth()==97 && guard.getHealth()==97, "mob did not lose the borrowed stats");
             EnvyBenefits.pilfer(second,guard);
-            t.assertTrue(second.getArmorValue()==4 && second.getAbsorptionAmount()==7
-                    && Math.abs(second.getAttributeValue(Attributes.ATTACK_DAMAGE)-3.8)<.001
-                    && Math.abs(second.getAttributeValue(Attributes.ARMOR_TOUGHNESS)-1.4)<.001,
+            t.assertTrue(second.getArmorValue()==5 && second.getAbsorptionAmount()==25
+                    && Math.abs(second.getAttributeValue(Attributes.ATTACK_DAMAGE)-6.6)<.001
+                    && Math.abs(second.getAttributeValue(Attributes.ARMOR_TOUGHNESS)-1.8)<.001,
                     "masked ally borrowed already-drained stats");
-            t.assertTrue(guard.getArmorValue()==8 && guard.getMaxHealth()==41 && first.getArmorValue()==3,
+            t.assertTrue(guard.getArmorValue()==7 && guard.getMaxHealth()==90 && first.getArmorValue()==4,
                     "co-op drain stacked or erased the first thief's buff");
             guard.setHealth(guard.getHealth()-6);
             float after = guard.getHealth();
             EnvyEssence.take(second,guard,EnvyEssence.Trigger.PILFER);
-            t.assertTrue(guard.getHealth()==after && second.getAbsorptionAmount()==7,
+            t.assertTrue(guard.getHealth()==after && second.getAbsorptionAmount()==25,
                     "refreshing the same target healed it or stacked gold hearts");
             EnvyBenefits.clear(second);
-            t.assertTrue(guard.getArmorValue()==9 && guard.getMaxHealth()==43 && guard.getHealth()==after+2,
+            t.assertTrue(guard.getArmorValue()==8 && guard.getMaxHealth()==97 && guard.getHealth()==after+7,
                     "stronger thief leaving did not restore the weaker drain");
             EnvyBenefits.clear(first);
-            t.assertTrue(guard.getMaxHealth()==48 && guard.getArmorValue()==12
-                    && guard.getAttributeValue(Attributes.ATTACK_DAMAGE)==7
-                    && guard.getHealth()==after+7, "drain restored actual combat damage");
+            t.assertTrue(guard.getMaxHealth()==115 && guard.getArmorValue()==12
+                    && guard.getAttributeValue(Attributes.ATTACK_DAMAGE)==11.2
+                    && guard.getHealth()==after+25, "drain restored actual combat damage");
         } finally { first.discard(); second.discard(); guard.discard(); }
         t.succeed();
     }
@@ -164,12 +164,12 @@ public final class EnvyTests {
         guard.setPos(p.position().add(0,0,2));
         try {
             strike(p,guard,2);
-            t.assertTrue(guard.getArmorValue()==8 && p.getArmorValue()==3 && guard.getMaxHealth()==43,
+            t.assertTrue(guard.getArmorValue()==6 && p.getArmorValue()==4 && guard.getMaxHealth()==97,
                     "passive strike did not combine essence and armour strip");
             int before = p.getData(SinData.PLAYER).paths().get(ENVY).karma();
             strike(p,guard,1000);
             int reward = p.getData(SinData.PLAYER).paths().get(ENVY).karma() - before;
-            t.assertTrue(reward==82, "theft reduced the tier I Sentinel's full karma reward: "+reward);
+            t.assertTrue(reward==90, "theft reduced the tier I Sentinel's full karma reward: "+reward);
         } finally { p.discard(); guard.discard(); }
         t.succeed();
     }
@@ -185,15 +185,15 @@ public final class EnvyTests {
             EnvyBenefits.pilfer(p,mob);
             EnvyBenefits.mimic(p,boss);
             EnvyBenefits.pilfer(p,mob);
-            t.assertTrue(mob.getMaxHealth()==48 && mob.getArmorValue()==12 && boss.getMaxHealth()==260
-                    && boss.getArmorValue()==8 && boss.getAttributeValue(Attributes.ATTACK_DAMAGE)==7
-                    && boss.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==4, "boss debuff or stale mob drain");
-            t.assertTrue(of(p).ultimate==EnvyCombat.now(p)+240 && p.getArmorValue()==5
-                    && p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==2.4 && p.getAbsorptionAmount()==12
+            t.assertTrue(mob.getMaxHealth()==115 && mob.getArmorValue()==12 && boss.getMaxHealth()==680
+                    && boss.getArmorValue()==14 && boss.getAttributeValue(Attributes.ATTACK_DAMAGE)==13
+                    && boss.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==10, "boss debuff or stale mob drain");
+            t.assertTrue(of(p).ultimate==EnvyCombat.now(p)+240 && p.getArmorValue()==8
+                    && p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)==6 && p.getAbsorptionAmount()==63+com.sincrown.data.SinWorldData.get(p.server).tier()
                     && p.getMaxHealth()==20, "capped Mimicry was overwritten by an ordinary cast");
             meter(p).danger = EnvyCombat.now(p);
             EnvyBenefits.expire(p);
-            t.assertTrue(p.getAbsorptionAmount()==12 && p.getArmorValue()==5 && of(p).ultimate>EnvyCombat.now(p)
+            t.assertTrue(p.getAbsorptionAmount()==63+com.sincrown.data.SinWorldData.get(p.server).tier() && p.getArmorValue()==8 && of(p).ultimate>EnvyCombat.now(p)
                     && of(p).essence!=null && ((Traveler)p).burn==3, "backlash purged borrowed boss stats");
         } finally { p.discard(); boss.discard(); mob.discard(); }
         t.succeed();
@@ -235,7 +235,7 @@ public final class EnvyTests {
             EnvyBenefits.transfer(p,victim);
             t.assertTrue(!p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && victim.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),"transfer");
             for (int i=0; i<7; i++) EnvyBenefits.strip(p,victim);
-            t.assertTrue(victim.getArmorValue()==5 && meter(p).heat==100 && meter(p).danger==EnvyCombat.now(p)+120,"strip/overload");
+            t.assertTrue(victim.getArmorValue()==0 && meter(p).heat==100 && meter(p).danger==EnvyCombat.now(p)+120,"strip/overload");
             meter(p).danger = EnvyCombat.now(p);
             EnvyBenefits.expire(p);
             t.assertTrue(((Traveler)p).burn==3 && p.getAbsorptionAmount()>0 && p.hasEffect(MobEffects.MOVEMENT_SPEED)
@@ -398,7 +398,7 @@ public final class EnvyTests {
         }
         SinEngine.update(p,SinData::defeatEnvy);
         t.assertTrue(SinEngine.unlock(p,ENVY,"omniscient_mimicry") && SinEngine.cast(p,4)
-                && of(p).ultimate==EnvyCombat.now(p)+240 && Math.abs(boss.getHealth()-152.8)<.001
+                && of(p).ultimate==EnvyCombat.now(p)+240 && Math.abs(boss.getHealth()-(380-(15+1.3*9.3)*1.6))<.001
                 && p.getArmorValue()==6 && p.getAttributeValue(Attributes.ATTACK_DAMAGE)>4,"strongest essence");
         strike(p,boss,6);
         float initial=boss.getHealth();
@@ -426,6 +426,8 @@ public final class EnvyTests {
         var far = EntityType.HUSK.create(level);
         try {
             victim.setPos(p.position().add(2,0,0));
+            near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            near.setHealth(100);
             near.setPos(victim.position().add(0,0,2));
             far.setPos(victim.position().add(0,0,6));
             for (Mob m : List.of(victim, near, far)) level.addFreshEntity(m);
@@ -494,5 +496,60 @@ public final class EnvyTests {
             level.removeBlock(core,false);
         }
         t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="pressure")
+    public static void pressureFloorAndArmorGap(GameTestHelper t) {
+        var p = pilgrim(t, "Pressure");
+        var boss = MirrorMob.FACELESS.get().create(t.getLevel());
+        var husk = EntityType.HUSK.create(t.getLevel());
+        try {
+            t.assertTrue(EnvyCombat.pressure(p, boss) == .60f && Math.abs(EnvyCombat.guard(p, boss) - .28f) < .001,
+                    "full pressure and guard");
+            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            p.getAttribute(Attributes.ARMOR).setBaseValue(20);
+            t.assertTrue(EnvyCombat.pressure(p, boss) == .25f && EnvyCombat.guard(p, boss) == .12f, "boss floor");
+            t.assertTrue(EnvyCombat.pressure(p, husk) == 0 && EnvyCombat.guard(p, husk) == 0, "weaker enemy penalty");
+            husk.getAttribute(Attributes.ARMOR).setBaseValue(24);
+            t.assertTrue(EnvyCombat.stronger(p, husk) && EnvyCombat.pressure(p, husk) > 0, "armor-only pressure");
+        } finally { p.discard(); boss.discard(); husk.discard(); }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="capped_echo")
+    public static void rangedEchoBudget(GameTestHelper t) {
+        var p = pilgrim(t, "TwinEcho");
+        var level = t.getLevel();
+        var mob = EntityType.HUSK.create(level);
+        mob.setPos(p.position().add(0,0,4));
+        mob.setNoGravity(true);
+        mob.setNoAi(true);
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(800);
+        mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        mob.setHealth(800);
+        level.addFreshEntity(mob);
+        level.addNewPlayer(p);
+        var arrow = EntityType.ARROW.create(level);
+        var s = of(p);
+        s.ultimate = level.getGameTime() + 200;
+        s.nextDrain = s.ultimate;
+        mob.hurt(p.damageSources().arrow(arrow, p), 100);
+        mob.invulnerableTime = 0;
+        mob.hurt(p.damageSources().indirectMagic(arrow, p), 2);
+        float hp = mob.getHealth();
+        t.assertTrue(s.echoes.size() == 2 && s.nextEcho == level.getGameTime() + 8, "double trigger within eight ticks");
+        t.runAfterDelay(9, () -> {
+            try {
+                t.assertTrue(s.echoes.isEmpty() && Math.abs(hp - mob.getHealth() - 90) < .001, "echo bonus applied twice: " + (hp-mob.getHealth()));
+                mob.invulnerableTime = 0;
+                float before = mob.getHealth();
+                mob.hurt(p.damageSources().indirectMagic(arrow,p),10);
+                t.assertTrue(s.echoes.size() == 2 && Math.abs(s.echoes.getFirst().damage() - (before-mob.getHealth())*.55) < .001, "spell echo ratio");
+            } finally {
+                level.removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
+                mob.discard(); arrow.discard();
+            }
+            t.succeed();
+        });
     }
 }

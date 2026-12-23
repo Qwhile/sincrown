@@ -1,0 +1,68 @@
+{
+  "name": "名词与机制速查",
+  "category": "sincrown:origin",
+  "icon": "minecraft:echo_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "业力：按途径玩法赚取，用来学技能。$(br2)无序之业：可用来学习其他途径的分支。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "堕落位阶：首次攻克新罪域，世界变强。$(br2)变轨：更换主途径，保留原来的进度。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "副罪印记：佩戴后借来另一种罪的力量。$(br2)共鸣：不同罪接力命中，引发额外爆发。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "遇强则强：敌人越强，你的攻防越高。$(br2)精粹窃取：暂借敌人攻防，把生命转成盾。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "蚀甲与碎甲：削低敌人护甲，队友也受益。$(br2)镜像与影刃：分身协击，影刃追加伤害。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "私库身价：背包、副手和库内财物的总价。$(br2)预算点数：身价越高，可分配的点越多。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "有效点与受限：钱不够时，靠后的点暂停生效。$(br2)金盾：替你先扛伤害，过期消失。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "寻宝直觉：鉴定价值，隔墙看矿和未开宝箱。$(br2)燃血：花生命施法，余量必须超过半颗心。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "血烬：留在敌人身上的火种，可叠加引爆。$(br2)融甲：烧软护甲，暂时降低防御。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "妒火：窃取攒满后过载，及时施法泄压。$(br2)嫉恨印记：自己叠，自己引爆，层多更痛。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "淘金热：贪欲满时财力变强，施法可平账。$(br2)金壳：让敌人更易受伤，再打一下就碎。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "穿甲：绕开部分或全部护甲造成伤害。$(br2)薪血：生命越少，打得越疼，受伤越轻。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "血盾：先用盾抵伤，耗尽后才掉血。$(br2)宿敌：和同伴夹击同一目标，互相强化。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "增益：暂时让目标变强的有利效果。$(br2)裁决：击杀或重创首领可回血并缩短冷却。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "焦焰：踏过的火路，敌人减速，自己加速。"
+    }
+  ]
+}

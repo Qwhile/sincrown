@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "选祭坛上的红焰，按 $(k:key.sincrown.tree) 学习暴怒觉醒。每四秒近战可震出凝血余烬。承受敌袭积业，单纯击杀、环境伤害和燃血不算。$(br2)剩两成生命时薪血最强，受创业力可达 1.6 倍。燃血只扣红心，必须留半颗心。血核上排是增伤与免伤，下排是护盾与狂怒。"
+      "text": "选择红焰，按 $(k:key.sincrown.tree) 学习暴怒觉醒。命中可震出凝血余烬。受敌袭后及时还手积业，环境伤害和燃血不算。$(br2)低血大幅强化攻防。施法后必须剩余半颗心以上。"
     },
     {
       "type": "patchouli:text",
@@ -20,21 +20,21 @@
     },
     {
       "type": "patchouli:text",
-      "text": "先学沸血熔炉。燃血后五秒饱食回血只有四分之一，药水与金苹果照常生效。可免普通着火持续伤，别跳进岩浆。$(br2)按 $(k:key.sincrown.slot_2) 跃入敌群叠两层血烬，再按 $(k:key.sincrown.slot_1) 引爆回血。各耗最大生命的 15%。引爆得 2 业力，间隔两秒。"
+      "text": "先学沸血熔炉。燃血后数秒内饱食回血大幅降低，药水和金苹果照常。$(br2)按 $(k:key.sincrown.slot_2) 跃入敌群叠血烬，再按 $(k:key.sincrown.slot_1) 重斩引爆，穿甲并回血。"
     },
     {
       "type": "patchouli:text",
-      "text": "按 $(k:key.sincrown.slot_3) 燃血 20% 换盾。20 点生命上限可换 8 盾，持续 5 秒。及时受击反震，打中得 4 业力；未受击则鼓舞队友。$(br2)其余血焰盾持续 6 秒，上限 16，低于半血或触发保命后可达 24。以血代偿与鼓舞需要同队。"
+      "text": "按 $(k:key.sincrown.slot_3) 燃血换大量血盾，短暂大幅减伤。及时受击会反震并返还冷却；未受击则鼓舞附近队友。$(br2)低血或触发保命后可以积攒更多血盾。"
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:cinder_greataxe",
-      "text": "近战积累焰能。右键消耗 20 焰能与 10% 最大生命，斩出熔弧，引爆前方血烬。"
+      "text": "命中积累焰能，右键燃血横扫，引爆前方血烬。攻击越高，弧斩越强。"
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:cinder_vambrace",
-      "text": "放入圣遗物槽。燃血减耗两成，盾量不变。血烬最多五层，薪血峰值升至 65% 增伤和 45% 免伤。"
+      "text": "放入圣遗物槽。燃血明显减少，咆哮盾量不变，能叠更多血烬。低血时攻防大幅提升。"
     },
     {
       "type": "patchouli:crafting",
@@ -49,7 +49,7 @@
     {
       "type": "patchouli:spotlight",
       "item": "sincrown:mark_of_wrath",
-      "text": "其他途径佩戴，至多增伤 20%、免伤 15%。$(br2)前往$(l:sincrown:fissure_gate)烬裂熔渊$()迎战摩洛克。获胜后永久获赠烬灭化身，洗点保留。按 $(k:key.sincrown.slot_4) 燃血 30%，锁满薪血 12 秒。"
+      "text": "其他途径也能借印记获得低血攻防。$(br2)前往$(l:sincrown:fissure_gate)烬裂熔渊$()迎战摩洛克。胜利永久获赠烬灭化身。按 $(k:key.sincrown.slot_4) 锁满薪血，箭矢和法术也受益。"
     }
   ]
 }

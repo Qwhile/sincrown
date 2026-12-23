@@ -188,7 +188,8 @@ public final class FacelessMimicTests {
         float previous = 0, health = 0;
         for (int tier=1; tier<=6; tier++) try (var a = new Arena(t, 4, tier)) {
             float damage = (float)a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE);
-            t.assertTrue(damage>previous && a.boss.getMaxHealth()>health, "tier scaling capped at "+tier);
+            t.assertTrue(damage>previous && a.boss.getMaxHealth()>health
+                    && Math.abs(a.boss.getMaxHealth() - 1802 * (1 + .18*(tier-1))) < .01, "tier scaling capped at "+tier);
             previous = damage;
             health = a.boss.getMaxHealth();
             a.ritual();

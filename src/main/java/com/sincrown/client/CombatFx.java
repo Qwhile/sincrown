@@ -33,7 +33,7 @@ final class CombatFx {
         if (mc.player == null || mc.level == null) return;
         String id = msg.effect();
         boolean route = id.equals("navigate");
-        boolean floating = msg.caster() != msg.target() && !route && !id.equals("beam");
+        boolean floating = (msg.caster() != msg.target() || id.equals("heal")) && !route && !id.equals("beam");
         boolean cast = !route && !id.equals("beam") && (!floating || id.equals("trinity") || id.equals("pair") || id.equals("shatter"));
         if (msg.caster() == mc.player.getId() && (cast || id.equals("steal"))) {
             if (cast && (!eclipse || clock - pulse >= duration)) {
@@ -54,7 +54,7 @@ final class CombatFx {
                     + LiveHud.num(msg.value()) : "";
             line = LiveHud.effect(id).copy().append(amount);
         }
-        active.add(new Flash(msg, clock, route ? 80 : floating ? 24 : 14, line, lane % 4));
+        active.add(new Flash(msg, clock, route ? 80 : floating ? 22 : 14, line, lane % 4));
     }
 
     static void tick(ClientTickEvent.Post event) {
@@ -83,7 +83,9 @@ final class CombatFx {
                     double t = i/14.0;
                     dot(mc.level, dust, a.lerp(msg.end(), t).add(0, .42*Math.sin(t*Math.TAU), 0));
                 }
-            } else if (fx.label == null) ring(mc.level, msg, dust, age/12.0);
+            } else if (fx.label == null || msg.effect().equals("pair") || msg.effect().equals("trinity")) {
+                ring(mc.level, msg, dust, age/12.0);
+            }
         }
     }
 
@@ -96,8 +98,8 @@ final class CombatFx {
             case "hoard_vortex" -> 6*(1-t);
             default -> .5+1.5*t;
         };
-        for (int i = 0; i < 16; i++) {
-            double a = arc ? Math.toRadians(msg.yaw()) + (i/15.0-.5)*2.3 : Math.TAU*(i/16.0+t*.42);
+        for (int i = 0; i < 22; i++) {
+            double a = arc ? Math.toRadians(msg.yaw()) + (i/21.0-.5)*2.3 : Math.TAU*(i/22.0+t*.42);
             double y = arc ? 1.25-.6*t+.28*Math.cos(a) : pull ? .15+1.8*t : .15+.3*t;
             dot(level, dust, msg.origin().add(-Math.sin(a)*radius, y, Math.cos(a)*radius));
         }
@@ -118,16 +120,16 @@ final class CombatFx {
             if (fx.label == null) continue;
             var entity = mc.level.getEntity(fx.msg.target());
             var point = entity == null ? fx.msg.end().add(0, 1, 0) : entity.position().add(0, entity.getBbHeight(), 0);
-            double t = (clock - fx.start + event.getPartialTick().getGameTimeDeltaPartialTick(false))/24;
+            double t = (clock - fx.start + event.getPartialTick().getGameTimeDeltaPartialTick(false))/fx.lifetime;
             var offset = point.subtract(camera.getPosition());
             pose.pushPose();
             pose.translate(offset.x, offset.y + .34 + t + .34*fx.lane, offset.z);
             pose.mulPose(camera.rotation());
-            float size = (float)Math.clamp(offset.length()*.003, .024, .055);
+            float size = (float)Math.clamp(offset.length()*.004, .032, .075);
             pose.scale(size, -size, size);
             int alpha = (int)(255*Math.clamp((1-t)*4, 0, 1));
             if (alpha > 4) mc.font.drawInBatch(fx.label, -mc.font.width(fx.label)/2f, 0,
-                    alpha << 24 | fx.msg.tint(), true, pose.last().pose(), buffers, Font.DisplayMode.NORMAL,
+                    alpha << 24 | fx.msg.tint(), true, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
                     (alpha/2) << 24, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }

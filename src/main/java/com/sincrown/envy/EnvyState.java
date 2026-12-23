@@ -77,7 +77,7 @@ final class EnvyState {
     EnvyEssence essence;
     final List<MobEffectInstance> borrowed = new ArrayList<>();
     final List<Echo> echoes = new ArrayList<>();
-    record Echo(UUID victim, long due, float damage, boolean refract) {}
+    record Echo(UUID victim, long due, float damage, boolean settled, boolean refract) {}
     EnvyHudPayload lastHud;
 
     static int stacks(ServerPlayer player, LivingEntity target) {

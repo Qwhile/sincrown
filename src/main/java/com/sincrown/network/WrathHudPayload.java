@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /** Deadlines use server game time so the client can count down without per-tick packets. */
 public record WrathHudPayload(int attack, int guard, float shield, long boiling, int fury, long incarnate,
-                              long undying, long counter, long surge, int target, int embers, boolean braced)
+                              long undying, long counter, long surge, int target, int embers, boolean braced, long emberUntil)
         implements CustomPacketPayload {
     public static final Type<WrathHudPayload> TYPE = new Type<>(SinCrown.id("wrath_hud"));
     private static final Codec<WrathHudPayload> DATA = RecordCodecBuilder.create(i -> i.group(
@@ -25,7 +25,8 @@ public record WrathHudPayload(int attack, int guard, float shield, long boiling,
             Codec.LONG.fieldOf("surge").forGetter(WrathHudPayload::surge),
             Codec.INT.fieldOf("target").forGetter(WrathHudPayload::target),
             Codec.INT.fieldOf("embers").forGetter(WrathHudPayload::embers),
-            Codec.BOOL.fieldOf("braced").forGetter(WrathHudPayload::braced)
+            Codec.BOOL.fieldOf("braced").forGetter(WrathHudPayload::braced),
+            Codec.LONG.fieldOf("ember_until").forGetter(WrathHudPayload::emberUntil)
     ).apply(i, WrathHudPayload::new));
     public static final StreamCodec<ByteBuf, WrathHudPayload> CODEC = ByteBufCodecs.fromCodec(DATA);
     @Override public Type<WrathHudPayload> type() { return TYPE; }

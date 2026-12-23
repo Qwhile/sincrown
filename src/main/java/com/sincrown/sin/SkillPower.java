@@ -1,0 +1,24 @@
+package com.sincrown.sin;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+/** Raw values shared by server casts and tooltip estimates. Apply outgoing bonuses exactly once, at impact. */
+public final class SkillPower {
+    private SkillPower() {}
+    public static float attack(LivingEntity p) { return (float)p.getAttributeValue(Attributes.ATTACK_DAMAGE); }
+    public static float cleave(float atk, float paid) { return 16 + 1.1f * atk + 1.5f * paid; }
+    public static float ember(float atk, boolean peak) { return (6 + .35f * atk) * (peak ? 1.5f : 1); }
+    public static float leap(float atk) { return 14 + .9f * atk; }
+    public static float roar(float atk) { return 16 + atk; }
+    public static float plunder(float atk) { return 10 + .9f * atk; }
+    public static float midas(float atk) { return 14 + 1.2f * atk; }
+    public static float vortex(float atk) { return 12 + atk; }
+    public static float pilfer(float atk, boolean mask) { return (mask ? 14 : 10) + atk * .95f; }
+    public static float shatter(float atk, int marks, boolean charged) { return 7 + 4.8f * marks + (charged ? 19 : 0) + atk * 1.2f; }
+    public static float mirror(float atk) { return 7 + atk * .65f; }
+    public static float reflect(float atk) { return 12 + atk * .85f; }
+    public static float mimic(float atk) { return 15 + atk * 1.3f; }
+    public static float echo(float hit) { return Math.clamp(hit * .55f, 2, 45); }
+    public static float resonance(float atk, boolean solo) { return (solo ? 16 : 24) + atk * .85f; }
+}

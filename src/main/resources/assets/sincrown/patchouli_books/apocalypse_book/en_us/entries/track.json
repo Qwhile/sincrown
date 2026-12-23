@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "Convergence",
-      "text": "Clear the realm, learn its ultimate and reach 1100 karma. All paths' karma minus 1100 yields one point per 150 by default. Only new highs pay. Return to a mastered path for instant restoration."
+      "text": "Clear your realm, learn its ultimate and earn 1100 karma for mastery. Further karma unlocks chaos points at new highs. Return to a mastered path to restore branches."
     },
     {
       "type": "patchouli:text",
@@ -22,12 +22,12 @@
     {
       "type": "patchouli:text",
       "title": "Without a core",
-      "text": "Default: 45% passive, 70% active. No Envy loans. Greed uses budget 6 without Rush; H refines learned scrap. Wrath still spends HP without furnace or boiling. Mix hits for $(l:sincrown:synergy_guide)Trinity$()."
+      "text": "Off-path skills are weaker. No Envy essence or Greed Rush, but Treasure Sense still works. Wrath still costs health. Hover for estimates. Chain paths for $(l:sincrown:synergy_guide)Trinity$()."
     },
     {
       "type": "patchouli:text",
       "title": "Crowned casts",
-      "text": "For 12s, Mimicry echoes casts; Sovereignty adds a wave and coin. Incarnate grants peak power and 35% faster recovery, bursts per 40 damage and returns up to 16 ward from lifesteal."
+      "text": "Mimicry replays casts. Sovereignty answers with a golden wave and a coin. Incarnation locks peak Fury and strengthens drain and Ember bursts. Ranged hits and spells also benefit."
     }
   ]
 }

@@ -1,5 +1,7 @@
 package com.sincrown.fissure;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
 import static com.sincrown.fissure.BloodFurnaceBehemoth.Action.*;
 import static com.sincrown.sin.SinType.*;
 import com.mojang.authlib.GameProfile;
@@ -123,10 +125,10 @@ public final class BehemothTests {
     private static boolean near(double a,double b) { return Math.abs(a-b)<.001; }
     @GameTest(template="bastion/mobs/empty",batch="moloch_scale")
     public static void fourBySix(GameTestHelper t) {
-        double[] base = {280,420,560,700};
+        double[] base = {780,1209,1638,2067};
         for (int n=1;n<=4;n++) for (int tier=1;tier<=6;tier++) try (var a=new Arena(t,n,tier)) {
-            double hp=base[n-1]*(1+.095*(tier-1));
-            t.assertTrue(near(a.boss.getMaxHealth(), Math.min(1024,hp)) && a.boss.getHealth()==a.boss.getMaxHealth(),
+            double hp=base[n-1]*(1+.18*(tier-1));
+            t.assertTrue(near(a.boss.getMaxHealth(), Math.min(4096,hp)) && a.boss.getHealth()==a.boss.getMaxHealth(),
                     "party/tier "+n+"/"+tier+" hp "+a.boss.getMaxHealth());
         }
         t.succeed();
@@ -170,11 +172,11 @@ public final class BehemothTests {
         try (var a=new Arena(t,1,1)) {
             var b=a.boss;
             a.until(SELF_FLAY,140);
-            t.assertTrue(near(b.getHealth(),268.8) && a.links().size()==2 && near(a.shadow(a.p,10),1.5),"flay cost or guard");
+            t.assertTrue(near(b.getHealth(),748.8) && a.links().size()==2 && near(a.shadow(a.p,10),1.5),"flay cost or guard");
             a.tick(119);
             t.assertTrue(b.action()==SELF_FLAY && a.links().size()==2,"early reabsorb");
             a.tick(1);
-            t.assertTrue(b.action()==HUNT && b.getAbsorptionAmount()==24 && a.links().isEmpty(),"timeout");
+            t.assertTrue(b.action()==HUNT && b.getAbsorptionAmount()==72 && a.links().isEmpty(),"timeout");
             for (int i=1;i<=4;i++) {
                 a.until(SELF_FLAY,380);
                 if (i==1) {
@@ -226,7 +228,7 @@ public final class BehemothTests {
             a.tick(20);
             t.assertTrue(a.links().size()==3 && b.getAbsorptionAmount()>0,"missing pylons or shield");
             if (pylons) for (var link:a.links()) link.hurt(a.p.damageSources().playerAttack(a.p),100);
-            else a.shadow(a.p,75);
+            else a.shadow(a.p,b.getMaxHealth()*.16f);
             t.assertTrue(b.action()==STAGGERED && a.links().isEmpty() && b.getAbsorptionAmount()==0
                     && near(a.shadow(a.p,4),6) && b.getHealth()<b.getMaxHealth()*.62,"backlash "+pylons);
             for (var p:a.party) t.assertTrue(p.getHealth()==14 && p.getAbsorptionAmount()>0,"group reward");
@@ -252,7 +254,7 @@ public final class BehemothTests {
             var safe=a.party.getLast();a.aim(a.p,5.5);a.aim(safe,5.51);
             hp=b.getHealth();a.p.received=safe.received=0;
             a.tick(1);
-            t.assertTrue(b.action()==BITE && a.p.received>0 && safe.received==0 && b.getHealth()>hp && b.getAbsorptionAmount()==10,
+            t.assertTrue(b.action()==BITE && a.p.received>0 && safe.received==0 && b.getHealth()>hp && b.getAbsorptionAmount()==32,
                     "bite radius, timing or leech");
             a.until(UMBILICAL_DRAIN,180);
             a.tick(89);t.assertTrue(b.action()==UMBILICAL_DRAIN && a.links().size()==3,"short P3 drain");
@@ -305,16 +307,16 @@ public final class BehemothTests {
             var b=a.boss;var power=b.innatePower();float hp=b.getHealth();
             t.assertTrue(SinEngine.cast(a.p,3) && EnvyCombat.ownsEcho(a.p,"blood_cleave"),"pilfer boss skill");
             t.assertTrue(EnvyCombat.borrowedPower(a.p).equals(power) && !EnvyCombat.suppressed(b)
-                    && b.innatePower().guard()==.2f && b.phase()==2 && b.getMaxHealth()==280,"suppression or phase mutation");
-            // Pilfer deals its ordinary four-point shadow hit after taking the snapshot.
-            t.assertTrue(near(hp-b.getHealth(),4*(1+power.attack())*.8*1.2),"unexpected theft damage "+(hp-b.getHealth()));
+                    && b.innatePower().guard()==.2f && b.phase()==2 && b.getMaxHealth()==780,"suppression or phase mutation");
+            // Pilfer deals its scaled shadow hit after taking the snapshot.
+            t.assertTrue(near(hp-b.getHealth(),(10+.95*a.p.getAttributeValue(Attributes.ATTACK_DAMAGE))*(1+power.attack())*.8*1.6),"unexpected theft damage "+(hp-b.getHealth()));
         }
         try (var a=new Arena(t,1,1)) {
             a.learn(a.p,GREED,"greed_awakening treasure_sense midas_touch hoard_vortex");
             a.until(SELF_FLAY,130);a.aim(a.p,4);
             t.assertTrue(SinEngine.cast(a.p,3),"vortex");
             a.level.tickNonPassenger(a.p);
-            t.assertTrue(BoilingBlood.intercept(a.p,12)==0 && a.boss.getHealth()<268.8f,"failed to intercept or retaliate");
+            t.assertTrue(BoilingBlood.intercept(a.p,12)==0 && a.boss.getHealth()<748.8f,"failed to intercept or retaliate");
             t.assertTrue(SinEngine.cast(a.p,2) && a.boss.action()==STAGGERED,"Midas failed to shatter ribs");
         }
         try (var a=new Arena(t,1,1)) {
@@ -326,7 +328,7 @@ public final class BehemothTests {
             t.assertTrue(SinEngine.cast(a.p,2) && sac.isCurrentlyGlowing(),"Midas missed vesicle");
             float hp=sac.getHealth();
             EnvyCombat.shadow(a.p,sac,2);
-            t.assertTrue(near(hp-sac.getHealth(),4.8),"Midas brittle sac damage");
+            t.assertTrue(near(hp-sac.getHealth(),20.8),"Midas brittle sac damage");
         }
         t.succeed();
     }

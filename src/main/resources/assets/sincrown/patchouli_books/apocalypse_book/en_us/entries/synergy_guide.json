@@ -7,17 +7,17 @@
     {
       "type": "patchouli:text",
       "title": "Read your gains",
-      "text": "Cycle always, combat and hidden with $(k:key.sincrown.live_stats). Green arrows show gains; red shows losses. Attack includes general melee multipliers. Wealth scales funded points only. Guard excludes hit-dependent armor mitigation."
+      "text": "Cycle stats with $(k:key.sincrown.live_stats). Green estimates use current gear before target defenses and vulnerability. Hold Shift for values and $(l:sincrown:glossary)terms$(). Recent triggers appear at bottom right."
     },
     {
       "type": "patchouli:text",
       "title": "Cross your skills",
-      "text": "Shatter Midas shells with Chain Shatter or Blood Cleave. Leap into a Vortex. A roar counter triggers a phantom slash. Activate Mimicry and Sovereignty within 12 blocks for Twin Crowns."
+      "text": "Break Midas shells with Shatter or Cleave. Fracture helps the whole team. Leap ignites Vortex and mirrors answer Roar. Cast Mimicry and Sovereignty close together for Twin Crowns."
     },
     {
       "type": "patchouli:text",
       "title": "Eclipse Trinity",
-      "text": "Three different paths hit one foe within six seconds. Solo: clear two realms, equip both other marks and trigger all three paths with skills and marks. The target takes 20% more damage. Participants heal, gain shields and cut remaining cooldowns by 25%."
+      "text": "Chain all three paths on one target. Solo, clear two realms and combine two marks with active skills. The foe becomes vulnerable while participants heal, gain ward and recover cooldowns."
     }
   ]
 }

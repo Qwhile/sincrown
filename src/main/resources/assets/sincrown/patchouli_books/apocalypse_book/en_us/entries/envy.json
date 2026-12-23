@@ -7,28 +7,28 @@
     {
       "type": "patchouli:text",
       "title": "Read Your Prey",
-      "text": "Peering Eye reads health, armour and boons at 12 blocks. Compare max health plus twice the armour.$(br2)A jade ring marks a bounty. Kill that foe within 20s for 50 extra karma."
+      "text": "Peering Eye reveals health, armor and boons. Higher max health, armor or overall strength triggers Pressure. Elites and bosses always qualify. Hunt jade-ringed bounties quickly for extra karma."
     },
     {
       "type": "patchouli:text",
       "title": "Hunt Stronger Prey",
-      "text": "Kills start at 10 karma. Extra max health and twice the armour advantage add up to 60. Elites add 20. Repeated weak kills of one kind can fall to 10%. Change prey to recover.$(br2)Damaging thefts earn 4, or 6 with the mask."
+      "text": "Hunt stronger prey and steal to earn karma. Elites pay more, and a mask improves theft. Repeated kills of the same weak prey pay less karma. Switch targets to recover."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sincrown:mask_of_hollow_envy",
       "title": "Before Five",
-      "text": "Theft fills the short bar. At full heat, deal 30% more damage for 6s (50% masked). Cast, swap or shatter in time or take 3 damage. Stolen essence remains."
+      "text": "Theft fills Heat. Full Heat briefly boosts damage, especially with a mask. Cast, swap or shatter to vent. Backlash hurts but leaves your essence intact."
     },
     {
       "type": "patchouli:text",
       "title": "Pilfer Boon",
-      "text": "Hits steal guard or essence every 4s. Press $(k:key.sincrown.slot_3) to take a foe's essence and one available boon.$(br2)Strip Armour trades 1 armour for 2 guard per second, up to five times. No armour or immunity to Misfortune grants essence."
+      "text": "Steal ward on hit or take essence if none remains. Press $(k:key.sincrown.slot_3) for essence and a boon. Strip armor repeatedly for ward or transfer debuffs. No armor or immunity grants essence instead."
     },
     {
       "type": "patchouli:text",
       "title": "Ten Seconds",
-      "text": "Borrow 30% attack, 25% armour and toughness, and 10% max HP as absorption.$(br2)A tier I Sentinel has 7 attack, 12 armour, 4 toughness and 48 HP. Take 2.1 attack, 3 armour, 1 toughness and 5 absorption: two and a half gold hearts."
+      "text": "Pick a foe with high attack, armor and health. Essence borrows defenses and attack and converts some max health to gold hearts. Masks, Mimicry and higher Sin Tier raise the caps."
     },
     {
       "type": "patchouli:text",
@@ -38,7 +38,7 @@
     {
       "type": "patchouli:text",
       "title": "Mark, Then Break",
-      "text": "Hatred stacks five times in melee and lasts 10s. Use $(k:key.sincrown.slot_1) within 12 blocks. Shards spread marks and damage nearby foes within five blocks.$(br2)Catharsis at five stacks vents heat, heals 5 and refunds 2s of cooldowns."
+      "text": "Melee, arrows and spells stack Hatred. Press $(k:key.sincrown.slot_1) to detonate and spread marks. With Catharsis a full burst vents Heat, heals moderately and shortens cooldowns."
     },
     {
       "type": "patchouli:text",

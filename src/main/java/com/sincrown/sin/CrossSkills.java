@@ -43,7 +43,7 @@ public final class CrossSkills {
         SinType path;
     }
 
-    private static final AttributeModifier FRACTURE = new AttributeModifier(SinCrown.id("molten_shards"), -2,
+    private static final AttributeModifier FRACTURE = new AttributeModifier(SinCrown.id("molten_shards"), -8,
             AttributeModifier.Operation.ADD_VALUE);
     private static final DustParticleOptions JADE = dust(0x2AD69F), GOLD = dust(0xFFCA42), RED = dust(0xFF4030);
 
@@ -66,7 +66,7 @@ public final class CrossSkills {
         bus.addListener(CrossSkills::tick);
         bus.addListener((LivingIncomingDamageEvent event) -> {
             if (event.getSource().getEntity() instanceof ServerPlayer p && p != event.getEntity()
-                    && damageFactor(p) > 1)
+                    && !settled(event.getSource()) && damageFactor(p) > 1)
                 event.setAmount(event.getAmount() * damageFactor(p));
         });
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
@@ -122,7 +122,7 @@ public final class CrossSkills {
         state.shatter = time + 80;
         var partner = p.serverLevel().getPlayerByUUID(caster);
         boolean solo = !(partner instanceof ServerPlayer ally) || partner == p || !friendly(p, ally);
-        float amount = damage(p, solo);
+        float amount = SkillPower.resonance(SkillPower.attack(p), solo) * com.sincrown.config.SinCrownConfig.RESONANCE_DAMAGE.get().floatValue();
         for (var e : enemies(p, center, 4.5)) {
             if (e.getData(EFFECTS).fracture > time) continue;
             e.getData(EFFECTS).fracture = time + 80;
@@ -200,7 +200,7 @@ public final class CrossSkills {
             if (mirror == null || mirror.getData(EFFECTS).slash > now) continue;
             mirror.getData(EFFECTS).slash = now + 80;
             mirror.triggerAnim("body", "slash");
-            float amount = damage(owner, trigger == owner);
+            float amount = SkillPower.resonance(SkillPower.attack(owner), trigger == owner) * com.sincrown.config.SinCrownConfig.RESONANCE_DAMAGE.get().floatValue();
             for (var e : enemies(owner, mirror, 4)) {
                 if (!GreedCombat.hostile(trigger, e) || e.getData(EFFECTS).slash > now || !mirror.hasLineOfSight(e)) continue;
                 e.getData(EFFECTS).slash = now + 80;
@@ -271,7 +271,7 @@ public final class CrossSkills {
 
     private static void ring(LivingEntity center, double radius, boolean arc, DustParticleOptions... colors) {
         var level = (ServerLevel)center.level();
-        int samples = colors.length == 3 ? 96 : 40;
+        int samples = colors.length == 3 ? 112 : 48;
         for (int i = 0; i < samples; i++) {
             double f = (double)i / samples;
             double angle = arc ? Math.toRadians(center.getYRot()) + (f - .5) * Math.PI : f * 2 * Math.PI;

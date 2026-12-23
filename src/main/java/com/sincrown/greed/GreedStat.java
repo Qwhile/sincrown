@@ -12,14 +12,14 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import static net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.*;
 
 public enum GreedStat {
-    MIGHT(12, new Bonus("damage", Attributes.ATTACK_DAMAGE, .6, ADD_VALUE)),
-    LIFE(12, new Bonus("health", Attributes.MAX_HEALTH, 2, ADD_VALUE)),
-    GUARD(12, new Bonus("armor", Attributes.ARMOR, 1, ADD_VALUE),
-            new Bonus("toughness", Attributes.ARMOR_TOUGHNESS, .25, ADD_VALUE)),
-    HASTE(10, new Bonus("haste", Attributes.ATTACK_SPEED, .03, ADD_MULTIPLIED_TOTAL),
-            new Bonus("speed", Attributes.MOVEMENT_SPEED, .02, ADD_MULTIPLIED_TOTAL)),
-    MINING(10, new Bonus("mining", Attributes.BLOCK_BREAK_SPEED, .08, ADD_MULTIPLIED_TOTAL),
-            new Bonus("luck", Attributes.LUCK, .4, ADD_VALUE));
+    MIGHT(12, new Bonus("damage", Attributes.ATTACK_DAMAGE, 1.4, ADD_VALUE)),
+    LIFE(12, new Bonus("health", Attributes.MAX_HEALTH, 3, ADD_VALUE)),
+    GUARD(12, new Bonus("armor", Attributes.ARMOR, 1.2, ADD_VALUE),
+            new Bonus("toughness", Attributes.ARMOR_TOUGHNESS, .5, ADD_VALUE)),
+    HASTE(10, new Bonus("haste", Attributes.ATTACK_SPEED, .04, ADD_MULTIPLIED_TOTAL),
+            new Bonus("speed", Attributes.MOVEMENT_SPEED, .025, ADD_MULTIPLIED_TOTAL)),
+    MINING(10, new Bonus("mining", Attributes.BLOCK_BREAK_SPEED, .10, ADD_MULTIPLIED_TOTAL),
+            new Bonus("luck", Attributes.LUCK, .6, ADD_VALUE));
 
     public final int cap;
     private final Bonus[] bonuses;

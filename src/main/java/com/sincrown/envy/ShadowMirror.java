@@ -1,5 +1,7 @@
 package com.sincrown.envy;
 
+import com.sincrown.sin.SkillPower;
+import com.sincrown.sin.ProcFeed;
 import static com.sincrown.envy.EnvyCombat.*;
 import static com.sincrown.envy.EnvyState.of;
 
@@ -88,7 +90,7 @@ public final class ShadowMirror extends MirrorMob {
         var pull = position().subtract(target.position()).normalize().scale(.36);
         target.push(pull.x, .08, pull.z);
         if (target instanceof Mob mob) mob.setTarget(this);
-        of(p).echoes.add(new EnvyState.Echo(target.getUUID(), now(p)+1, 3 * active(p, "envy_phantom"), false));
+        of(p).echoes.add(new EnvyState.Echo(target.getUUID(), now(p)+1, SkillPower.mirror(SkillPower.attack(p)) * active(p, "envy_phantom"), false, false));
     }
 
     @Override public boolean hurt(DamageSource source, float amount) {
@@ -112,7 +114,9 @@ public final class ShadowMirror extends MirrorMob {
             of(p).mirror = null;
             of(p).mirrorUntil = 0;
             if (knows(p, "last_reflection")) {
-                splash(p, this, 3, 5 * passive(p, "last_reflection"));
+                float damage = SkillPower.reflect(SkillPower.attack(p)) * passive(p, "last_reflection");
+                splash(p, this, 3, damage);
+                ProcFeed.emit(p, "mirror", damage);
                 refund(p, Math.round(100 * passive(p, "last_reflection")),  "envy_phantom");
             } else {
                 EnvyFx.shatter(this);

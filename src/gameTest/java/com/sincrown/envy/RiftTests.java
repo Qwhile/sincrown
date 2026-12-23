@@ -126,7 +126,7 @@ public final class RiftTests {
         try {
             world.setTier(1);
             mob.scale(l);other.scale(l);
-            mob.setHealth(24);
+            mob.setHealth(57.5f);
             world.setTier(6);
             mob.scale(l);other.scale(l);
             t.assertTrue(mob.getMaxHealth()>80 && mob.getHealth()==mob.getMaxHealth()/2 && other.getMaxHealth()>40,"live scaling");

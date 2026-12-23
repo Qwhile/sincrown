@@ -303,4 +303,42 @@ public final class ModpackApiTests {
         }
         t.succeed();
     }
+
+    @GameTest(template=EMPTY, batch="pack_api")
+    public static void clearEnvyCommand(GameTestHelper t) {
+        var server = t.getLevel().getServer();
+        var storage = server.overworld().getDataStorage();
+        var previous = SinWorldData.get(server);
+        var world = new SinWorldData();
+        storage.set("sincrown_world", world);
+        try (var p = new Hero(t, ENVY)) {
+            var source = p.createCommandSourceStack().withPermission(2);
+            server.getCommands().performPrefixedCommand(source, "sincrown boss clear envy");
+            var data = p.getData(com.sincrown.data.SinData.PLAYER);
+            t.assertTrue(data.envyCleared() && world.tier() == 2 && !data.paths().get(ENVY).hasMimicryGift()
+                    && p.getInventory().countItem(com.sincrown.registry.EnvyItems.CORE.get()) == 1
+                    && p.getInventory().countItem(com.sincrown.registry.EnvyItems.MARK.get()) == 1, "personal clear and loot");
+            server.getCommands().performPrefixedCommand(source, "sincrown boss clear envy sanctum");
+            t.assertTrue(world.tier() == 2 && p.earned("faceless_mimic")
+                    && p.getData(com.sincrown.data.SinData.PLAYER).paths().get(ENVY).hasMimicryGift(), "sanctum and milestone");
+        } finally { storage.set("sincrown_world", previous); }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="pack_api")
+    public static void sovereignBaseStats(GameTestHelper t) {
+        var level = t.getLevel();
+        var bosses = List.of(com.sincrown.envy.MirrorMob.FACELESS.get().create(level),
+                com.sincrown.treasury.TreasuryMob.SOVEREIGN.get().create(level),
+                com.sincrown.fissure.FissureMob.BEHEMOTH.get().create(level));
+        int[] health = {680,740,780}, shield = {240,240,260};
+        for (int i=0; i<bosses.size(); i++) {
+            LivingEntity boss = bosses.get(i);
+            boss.setAbsorptionAmount(300);
+            t.assertTrue(boss.getAbsorptionAmount() == shield[i] && boss.getMaxHealth() == health[i],
+                    boss.getType() + " health/ward: " + boss.getMaxHealth() + "/" + boss.getAbsorptionAmount());
+            boss.discard();
+        }
+        t.succeed();
+    }
 }

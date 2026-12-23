@@ -14,7 +14,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Relay within 6s: damage scales with attack and tier. Gain 4 ward each. Envy cools by 15 and earns 8 karma. Greed gains 10 Fever and collects two nuggets plus an elite coin for karma.$(br2)Hit again within 6s of mark theft for 2 ward and 1 nugget solo. Lock: 3s per foe."
+      "text": "Chain hits across paths to deal heavy piercing damage and shake loose valuables. Elites also drop coins. Both gain ward. Envy vents Heat and Greed builds Rush. Solo, hit again after your mark steals gold or ward."
     },
     {
       "type": "patchouli:text",

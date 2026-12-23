@@ -1,5 +1,8 @@
 package com.sincrown.greed;
 
+import com.sincrown.sin.ProcFeed;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import com.sincrown.data.PathProgress;
 import com.sincrown.data.SinData;
 import com.sincrown.network.GreedHudPayload;
@@ -31,7 +34,9 @@ public final class GreedState {
     static final Supplier<AttachmentType<Long>> NEXT_TRADE = SinData.TYPES.register("greed_trade",
             () -> AttachmentType.builder(() -> 0L).serialize(com.mojang.serialization.Codec.LONG).copyOnDeath().build());
 
-    int seized, target = -1, rating, probe;
+    private static final GreedStat.Bonus GOLD_CAP = new GreedStat.Bonus("gold_guard", Attributes.MAX_ABSORPTION, 1,
+            AttributeModifier.Operation.ADD_VALUE);
+    int seized, target = -1, rating;
     long nextHit, nextReaper, nextOre, nextDividend, nextBounty, bountyUntil, vortex, crown, shieldUntil, edge;
     long taxUntil;
     final double[] drain = new double[GreedStat.values().length];
@@ -182,8 +187,28 @@ public final class GreedState {
     public static void shield(ServerPlayer p, float amount) {
         if (!p.server.isSameThread() || !Float.isFinite(amount) || amount <= 0) return;
         var s = of(p);
-        s.shield = Math.min(24, amount + (s.shieldUntil > now(p) ? s.shield : 0));
+        float before = goldShield(p);
+        s.shield = Math.min(64, amount + before);
+        GOLD_CAP.apply(p, s.shield);
+        if (s.shield > before) ProcFeed.emit(p, "gold", s.shield - before, s.shield);
         s.shieldUntil = now(p) + 120;
+    }
+
+    static void spend(ServerPlayer p, float amount) {
+        var s = of(p);
+        s.shield = Math.max(0, s.shield - amount);
+        if (s.shield == 0) s.shieldUntil = 0;
+        GOLD_CAP.apply(p, s.shield);
+    }
+
+    public static float affinity(ServerPlayer p) {
+        var attribute = p.getAttribute(Attributes.ATTACK_DAMAGE);
+        double points = 0;
+        for (var key : List.of("greed_stat_damage", "envy_greed_drain_might", "envy_greed_stat_might", "rival_greed_stat_might")) {
+            var modifier = attribute.getModifier(com.sincrown.SinCrown.id(key));
+            if (modifier != null) points += modifier.amount() / 1.4;
+        }
+        return (float)(1 + Math.max(0, points) * .02);
     }
 
     static void settle(ServerPlayer p) {
@@ -202,8 +227,7 @@ public final class GreedState {
         if (v.rushUntil == 0 || v.rushUntil > now(p)) return;
         v.rushUntil = 0;
         v.fever = 0;
-        of(p).shield = 0;
-        of(p).shieldUntil = 0;
+        spend(p, 64);
         refresh(p);
         if (p.getHealth() > 1) p.hurt(p.damageSources().magic(), Math.min(3, p.getHealth() - 1));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60));
@@ -213,7 +237,7 @@ public final class GreedState {
 
     public static void refresh(ServerPlayer p) {
         boolean awakened = awake(p);
-        boolean gifted = !awakened && p.isAlive() && !p.isSpectator() && knows(p, PathProgress.SOVEREIGNTY);
+        boolean gifted = !awakened && p.isAlive() && !p.isSpectator() && (knows(p, PathProgress.SOVEREIGNTY) || knows(p, "treasure_sense") || goldShield(p) > 0);
         if (!awakened && !gifted) {
             if (p.hasData(STATE) && of(p).last != null) clear(p);
             return;
@@ -228,8 +252,7 @@ public final class GreedState {
                 v.fever, v.rushUntil, s.crown, s.bountyUntil, s.target, s.rating, s.shield, s.shieldUntil);
         if (awakened) milestone(p, hud.budget());
         if (awakened) for (var stat : GreedStat.values()) {
-            int active = GreedVault.active(hud.plan(), hud.budget(), stat.ordinal());
-            double points = active * hud.multiplier(now(p));
+            double points = hud.boostedPoints(stat.ordinal(), now(p));
             stat.apply(p, points);
             stat.drain(p, s.drain[stat.ordinal()], points);
         }
@@ -246,6 +269,7 @@ public final class GreedState {
             stat.drain(p, 0, 0);
         }
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+        GOLD_CAP.apply(p, 0);
         p.removeData(STATE);
     }
 }
