@@ -13,12 +13,12 @@
       "type": "patchouli:spotlight",
       "item": "sincrown:mark_of_envy",
       "title": "Authority",
-      "text": "Equip in a mark slot for 12% more damage to elites and bosses. Every 18s, hit to steal a shield or drain $(l:sincrown:envy)essence$(). Only the first world clear raises Sin Tier."
+      "text": "Wear in a mark slot. Hit elites and bosses harder and steal ward, or $(l:sincrown:envy)essence$() if no ward remains. Only the first world clear raises Sin Tier."
     },
     {
       "type": "patchouli:text",
       "title": "Mimicry",
-      "text": "Victory grants rank IV and permanent Mimicry. Any spent point is refunded.$(br2)As Envy, press $(k:key.sincrown.slot_4) to copy the strongest foe within 16 blocks for 12s. Melee echoes twice and refracts. Cooldown: 60s."
+      "text": "The sanctum grants rank four and permanent Mimicry, refunding prior purchases. As Envy press $(k:key.sincrown.slot_4) to copy a powerful foe. Weapon hits, arrows and spells trigger twin slashes."
     },
     {
       "type": "patchouli:spotlight",

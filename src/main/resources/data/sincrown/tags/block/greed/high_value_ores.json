@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "#c:ores/diamond", "required": false },
+    { "id": "#c:ores/emerald", "required": false },
+    { "id": "#c:ores/gold", "required": false },
+    { "id": "#c:ores/netherite_scrap", "required": false },
+    { "id": "#c:ores/platinum", "required": false }
+  ]
+}

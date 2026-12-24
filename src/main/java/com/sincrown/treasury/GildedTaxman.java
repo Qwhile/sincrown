@@ -37,7 +37,7 @@ public final class GildedTaxman extends TreasuryNative {
                     || !(event.getSource().getDirectEntity() instanceof SpectralArrow shot) || !shot.getTags().contains(RECEIPT)
                     || !(shot.getOwner() instanceof GildedTaxman taxman) || !taxman.isAlive() || taxman.isAlliedTo(event.getEntity())) return;
             shot.removeTag(RECEIPT);
-            taxman.setAbsorptionAmount(6);
+            taxman.setAbsorptionAmount(22);
             taxman.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60));
             if (event.getEntity() instanceof ServerPlayer p) GreedState.tax(p);
             level.sendParticles(ParticleTypes.GLOW, taxman.getX(), taxman.getY(.6), taxman.getZ(), 18, .38, .52, .38, .05);

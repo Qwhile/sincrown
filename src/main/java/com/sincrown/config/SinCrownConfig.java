@@ -20,7 +20,7 @@ public final class SinCrownConfig {
             .defineInRange("bossDamageMultiplier", 1.0, 0, 100);
     public static final ModConfigSpec.IntValue BOSS_CAP = SERVER_BUILDER
             .comment("Applied after party, tier and health multipliers to SinCrown bosses only.")
-            .defineInRange("bossHealthCap", 1024, 1, 16384);
+            .defineInRange("bossHealthCap", 4096, 1, 16384);
     public static final ModConfigSpec.DoubleValue ENVY_ESSENCE = SERVER_BUILDER
             .defineInRange("envyEssenceScale", 1.0, 0, 10);
     public static final ModConfigSpec.DoubleValue GREED_WEALTH = SERVER_BUILDER
@@ -50,6 +50,7 @@ public final class SinCrownConfig {
             .defineInRange("vignetteIntensity", .65, 0, 1);
     public static final ModConfigSpec.BooleanValue FLOATING_FEEDBACK = CLIENT_BUILDER
             .define("floatingFeedbackEnabled", true);
+    public static final ModConfigSpec.BooleanValue PROC_FEED = CLIENT_BUILDER.define("procFeedEnabled", true);
     public static final ModConfigSpec.DoubleValue HUD_SCALE = CLIENT_BUILDER
             .comment("Scales all SinCrown HUD elements around their anchors. World-space floating numbers are not affected. 1.0 is the default layout.")
             .defineInRange("hudScale", 1.0, .5, 1.5);

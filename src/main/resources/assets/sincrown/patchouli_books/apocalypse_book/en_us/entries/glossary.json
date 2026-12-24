@@ -1,0 +1,68 @@
+{
+  "name": "Terms and Mechanics",
+  "category": "sincrown:origin",
+  "icon": "minecraft:echo_shard",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Karma: Earn it by following your path. Spend it on skills.$(br2)Chaotic Karma: Spend it on branches of other paths."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Sin Tier: Each new realm conquered strengthens the world.$(br2)Track change: Switch main paths and keep your progress."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Sin mark: Equip it to borrow another sin’s power.$(br2)Resonance: Chain different sins on one foe for a burst."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Rising pressure: Tougher foes boost your attack and defense.$(br2)Essence theft: Borrow attack and defenses and turn health into ward."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Armor fracture: Strip armor so everyone hits harder.$(br2)Mirror and shadow blade: A double strikes with you. Blades add hits."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Wealth: Total value in your inventory, offhand and vault.$(br2)Budget: More wealth gives more points to assign."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Funded points: When wealth falls, later picks pause until funded.$(br2)Gold ward: Takes hits first and fades when time runs out."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Treasure Sense: Appraise goods and see ore and unopened chests through walls.$(br2)Blood cost: Spend health to cast. Keep more than half a heart."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Embers: Stack sparks on foes and detonate them together.$(br2)Molten: Heat temporarily weakens enemy armor."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Heat: Stealing fills the gauge. Cast during Overload to vent.$(br2)Hatred: Your personal marks. More stacks make a stronger burst."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Rush: Full Greed boosts vault stats. Cast to settle the debt.$(br2)Gold shell: Makes a foe vulnerable. Hit again to break it."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Piercing: Damage that ignores some or all armor.$(br2)Fury: At low health, deal more damage and take less."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Blood ward: A temporary buffer that takes damage before health.$(br2)Rivalry: Focus on one foe together to strengthen each other."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Boon: A helpful effect that temporarily strengthens a target.$(br2)Verdict: Kills and boss milestones heal and refund cooldowns."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Scorch: A trail of fire that slows foes and speeds you up."
+    }
+  ]
+}

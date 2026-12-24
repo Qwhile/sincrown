@@ -1,5 +1,6 @@
 package com.sincrown.wrath;
 
+import com.sincrown.sin.ProcFeed;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.sincrown.SinCrown;
@@ -129,8 +130,12 @@ public final class WrathState {
     }
     static void leech(ServerPlayer p, float amount) {
         float hp = p.getHealth();
-        p.heal(amount);
-        if (of(p).incarnate > now(p)) of(p).drained += Math.max(0, p.getHealth() - hp);
+        p.heal(Math.min(12, amount));
+        float gained = p.getHealth() - hp;
+        if (gained <= 0) return;
+        if (of(p).incarnate > now(p)) of(p).drained += gained;
+        ProcFeed.emit(p, "leech", gained);
+        com.sincrown.sin.CombatHud.hit(p, p, "heal", gained, 0x69FF99);
     }
 
     public static boolean boiling(ServerPlayer p) {
@@ -152,15 +157,15 @@ public final class WrathState {
         if (path != SinType.WRATH) {
             if (path == null || !equipped(p, MARK)) return NONE;
             m *= (float)SinWorldData.get(p.server).markMultiplier(path);
-            return scaled(m, .2f, .15f);
+            return scaled(m, .28f, .20f);
         }
         boolean peak = present(p) && of(p).incarnate > now(p);
         if (peak) m = 1;
         else if (!knows(p, "wrath_awakening")) return NONE;
         boolean braced = equipped(p, VAMBRACE);
         boolean furnace = peak || knows(p, "blood_furnace");
-        float attack = m * (braced ? .65f : furnace ? .5f : .35f);
-        float guard = m * (braced ? .45f : furnace ? .38f : .28f);
+        float attack = m * (braced ? .95f : furnace ? .75f : .50f);
+        float guard = m * (braced ? .56f : furnace ? .46f : .32f);
         attack *= com.sincrown.sin.KarmaScaling.primary(p, SinType.WRATH);
         guard *= com.sincrown.sin.KarmaScaling.defense(p, SinType.WRATH);
         return scaled(1, attack, Math.min(.75f, guard));
@@ -222,10 +227,10 @@ public final class WrathState {
     }
 
     void melt(ServerPlayer p, LivingEntity e) {
-        brands.computeIfAbsent(e, key -> new Brand()).molten = now(p) + 120;
+        brands.computeIfAbsent(e, key -> new Brand()).molten = now(p) + 100;
         if (e.getData(MELTERS).add(p.getUUID())) {
-            e.getAttribute(Attributes.ARMOR).addOrUpdateTransientModifier(new AttributeModifier(MOLTEN, -4, ADD_VALUE));
-            com.sincrown.sin.CombatHud.hit(p, e, "strip", 4, 0xFF423D);
+            e.getAttribute(Attributes.ARMOR).addOrUpdateTransientModifier(new AttributeModifier(MOLTEN, -8, ADD_VALUE));
+            com.sincrown.sin.CombatHud.hit(p, e, "strip", 8, 0xFF423D);
         }
     }
 
@@ -261,6 +266,8 @@ public final class WrathState {
     void grant(ServerPlayer p, float amount, boolean roar) {
         long time = now(p);
         float limit = p.getHealth() < p.getMaxHealth() * .5f || anchored > time || saved && incarnate > time ? 24 : 16;
+        // A high-health build should still receive a whole Roar shield, without stacking repeated casts.
+        if (roar) limit = Math.max(limit, amount);
         float gain = Math.clamp(limit - shield(time), 0f, amount);
         if (roar) {
             roarShield = (roarUntil > time ? roarShield : 0) + gain;
@@ -302,12 +309,14 @@ public final class WrathState {
                 + (frenzy > time ? fury * branchValue(p, "relentless_fury", .08f, .035f) : 0));
         bonus(p, Attributes.KNOCKBACK_RESISTANCE, surge > time || anchored > time ? 1 : 0);
         bonus(p, Attributes.ATTACK_DAMAGE, rally > time ? .2 : 0);
-        if (!main(p)) return;
         var power = power(p);
+        if (power.attack() > 0 && (last == null || (int)(power.attack() * 10) > last.attack() / 10))
+            ProcFeed.emit(p, "rage", power.attack() * 100, power.guard() * 100);
+        if (!main(p) && !hasBranch(p) && power == NONE) return;
         var b = brands.get(focus);
         var hud = new WrathHudPayload(Math.round(power.attack * 100), Math.round(power.guard * 100),
                 shield(time), boiling, fury, incarnate, undying, counter, surge, b == null ? -1 : focus.getId(),
-                b == null ? 0 : b.count(time), equipped(p, VAMBRACE));
+                b == null ? 0 : b.count(time), equipped(p, VAMBRACE), b == null ? 0 : b.until);
         if (!hud.equals(last)) {
             PacketDistributor.sendToPlayer(p, hud);
             last = hud;

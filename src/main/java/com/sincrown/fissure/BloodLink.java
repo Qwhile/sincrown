@@ -28,7 +28,7 @@ public final class BloodLink extends PathfinderMob implements GeoEntity, Enemy {
     }
 
     static AttributeSupplier attributes() {
-        return createMobAttributes().add(Attributes.MAX_HEALTH, 12).add(Attributes.MOVEMENT_SPEED, 0)
+        return createMobAttributes().add(Attributes.MAX_HEALTH, 36).add(Attributes.MOVEMENT_SPEED, 0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1).build();
     }
 
@@ -46,7 +46,7 @@ public final class BloodLink extends PathfinderMob implements GeoEntity, Enemy {
     void bind(BloodFurnaceBehemoth boss, int party, int tier) {
         owner = boss.getUUID();
         entityData.set(OWNER, boss.getId());
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue((pylon() ? 9 : 12)*(1+.3*(party-1))*(1+.06*(tier-1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue((pylon() ? 28 : 36)*(1+.35*(party-1))*(1+.14*(tier-1)));
         setHealth(getMaxHealth());
     }
 

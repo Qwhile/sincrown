@@ -6,15 +6,15 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Relay within 6s or hit twice wearing the other mark. Lock: 3s per foe. Gain 4 ward. Wrath and Envy earn 8 karma (4 solo); Greed collects loot.$(br2)Jealous Fire scales with attack and tier, hitting two more foes within 4 blocks. Envy gains 15 heat; Wrath gains one Fury."
+      "text": "Two paths striking one foe trigger piercing resonance. Solo, wear a different mark and hit twice. Higher attack strengthens the burst. Burning mirrors splash nearby foes and build Heat and Fury."
     },
     {
       "type": "patchouli:text",
-      "text": "Molten Edge: Two nuggets fall, plus one Sin Coin from elites. Both gain +2 attack for 4s. Wrath refunds one second of cooldowns. Greed gains 10 fever."
+      "text": "Tempered Edge drops nuggets and an extra coin from elites. Both players briefly gain a large attack boost. Wrath recovers cooldowns and Greed builds Rush."
     },
     {
       "type": "patchouli:text",
-      "text": "Envy: Z or B copies blood power. Natives lose half temporarily. Copy half from Wrath players without draining them. Cleave, Leap and Roar rotate. Press $(k:key.sincrown.slot_3) within 12s at half cost; leave half a heart. Rivalry lends a skill from a Wrath ally within 12 blocks and grants them 6 shield."
+      "text": "Envy can borrow Fury and a rotating skill. Press $(k:key.sincrown.slot_3) to cast at reduced blood cost. Keep more than half a heart. Rivalry also lets you borrow from a Wrath teammate and grant ward."
     }
   ]
 }

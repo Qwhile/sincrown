@@ -27,8 +27,8 @@ abstract class RiftNative extends MirrorMob implements Enemy {
     }
 
     static AttributeSupplier attributes(boolean heavy) {
-        return createMobAttributes().add(Attributes.MAX_HEALTH,heavy ? 48 : 24)
-                .add(Attributes.ARMOR,heavy ? 12 : 3).add(Attributes.ATTACK_DAMAGE,heavy ? 7 : 4)
+        return createMobAttributes().add(Attributes.MAX_HEALTH,heavy ? 115 : 55)
+                .add(Attributes.ARMOR,heavy ? 12 : 3).add(Attributes.ATTACK_DAMAGE,heavy ? 11.2 : 6.4)
                 .add(Attributes.ARMOR_TOUGHNESS, heavy ? 4 : 0)
                 .add(Attributes.MOVEMENT_SPEED,heavy ? .225 : .31).add(Attributes.FOLLOW_RANGE,32)
                 .add(Attributes.KNOCKBACK_RESISTANCE,heavy ? .65 : .05).build();
@@ -58,8 +58,8 @@ abstract class RiftNative extends MirrorMob implements Enemy {
         float fraction = getHealth()/getMaxHealth();
         tier = next;
         boolean heavy = this instanceof MirrorSentinel;
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue((heavy ? 48 : 24)*(1+.16*(next-1)));
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((heavy ? 7 : 4)*(1+.12*(next-1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue((heavy ? 115 : 55)*(1+.22*(next-1)));
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((heavy ? 11.2 : 6.4)*(1+.16*(next-1)));
         setHealth(fraction*getMaxHealth());
     }
 

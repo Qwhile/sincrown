@@ -25,7 +25,7 @@ public final class HostileEcho extends MirrorMob implements Enemy {
         wave = ritual;
         setTarget(player);
         setCustomName(Component.translatable("boss.sincrown.echo", player.getName()));
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.clamp(player.getAttributeValue(Attributes.ATTACK_DAMAGE)*.42, 2, 5));
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Math.clamp(player.getAttributeValue(Attributes.ATTACK_DAMAGE)*.65, 3, 8));
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(.3 + player.getSpeed() * .32);
     }
 

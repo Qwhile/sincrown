@@ -1,5 +1,7 @@
 package com.sincrown.wrath;
 
+import com.sincrown.sin.SkillPower;
+import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinDamage;
 import com.sincrown.sin.SinTargets;
 import com.mojang.serialization.Codec;
@@ -70,18 +72,20 @@ final class WrathDamage {
         if (!(src.getEntity() instanceof ServerPlayer p) || p == e || !p.isAlive() || p.isSpectator()
                 || p.level() != e.level() || p.isAlliedTo(e)) return;
         float amount = event.getAmount();
-        if (SinDamage.weapon(src) || src.is(FLAME) || src.is(PIERCE)
-                || incarnateUntil(p) > now(p) && (src.is(com.sincrown.envy.EnvyCombat.SHADOW) || src.is(DamageTypes.INDIRECT_MAGIC)))
-            amount *= 1 + power(p).attack();
-        if (knows(p, "execution_verdict") && e.getHealth() < e.getMaxHealth() * .35f) amount *= 1 + branchValue(p, "execution_verdict", .25f, .11f);
+        amount *= 1 + power(p).attack();
+        if (knows(p, "execution_verdict") && e.getHealth() < e.getMaxHealth() * .35f) {
+            float bonus = branchValue(p, "execution_verdict", .40f, .18f);
+            amount *= 1 + bonus;
+            ProcFeed.emit(p, "verdict", bonus * 100);
+        }
         event.setAmount(amount);
         if (src.is(DamageTypeTags.BYPASSES_ARMOR) || !knows(p, "hemorrhage_edge")) return;
         var b = of(p).brands.get(e);
         if (main(p) && (b == null || b.count(now(p)) == 0 && b.molten <= now(p))) return;
         var toughness = e.getAttribute(Attributes.ARMOR_TOUGHNESS);
         if (e.getAttribute(Attributes.ARMOR) == null || toughness == null) return;
-        float armorFactor = 1 - .20f * passive(p, "hemorrhage_edge");
-        // Re-evaluate the armor curve at 80% armor without mutating anyone's attributes.
+        float armorFactor = 1 - .35f * passive(p, "hemorrhage_edge");
+        // Re-evaluate the armor curve with partial penetration without mutating anyone's attributes.
         event.addReductionModifier(DamageContainer.Reduction.ARMOR, (damage, reduction) -> {
             float raw = damage.getNewDamage();
             float adjusted = raw - CombatRules.getDamageAfterAbsorb(e, raw, src, e.getArmorValue() * armorFactor,
@@ -179,6 +183,7 @@ final class WrathDamage {
         } else if (loss >= p.getHealth() && s.undying <= time && knows(p, "undying_ember")) {
             s.undying = time + (main(p) ? 900 : 1800);
             s.anchored = time + 40;
+            ProcFeed.emit(p, "undying", 2);
             p.setHealth(2);
             s.grant(p, branchValue(p, "undying_ember", 8, 3.5f), false);
             s.refresh(p);
@@ -208,9 +213,10 @@ final class WrathDamage {
 
     static void drain(ServerPlayer p, float dealt) {
         var s = of(p);
-        if (s.nextDrain <= now(p) && p.getHealth() < p.getMaxHealth() * .5f && knows(p, "hemorrhage_edge")) {
-            s.nextDrain = now(p) + (main(p) ? 20 : 40);
-            leech(p, Math.min(main(p) ? 3 : 1.5f, dealt * .1f * passive(p, "hemorrhage_edge")));
+        boolean peak = s.incarnate > now(p);
+        if (s.nextDrain <= now(p) && (peak || p.getHealth() < p.getMaxHealth() * .5f && knows(p, "hemorrhage_edge"))) {
+            s.nextDrain = now(p) + (peak ? 8 : main(p) ? 20 : 40);
+            leech(p, dealt * (peak ? .28f : .16f * passive(p, "hemorrhage_edge")));
         }
     }
 
@@ -254,7 +260,12 @@ final class WrathDamage {
                 for (int i = prior; i < band; i++) verdict(p);
             }
         }
-        if (!SinDamage.weapon(event.getSource())) return;
+        if (!SinDamage.weapon(event.getSource())) {
+            // Cleave drains once from the entire arc. Reactions, thorns and secondary pierce never drain.
+            if (event.getSource() instanceof SinDamage.VaultHit || event.getSource().is(com.sincrown.envy.EnvyCombat.SHADOW)
+                    || event.getSource().is(FLAME) && !(event.getSource() instanceof CrossSkills.Impact)) drain(p, dealt);
+            return;
+        }
         var stack = p.getMainHandItem();
         if (stack.is(AXE.get())) stack.set(ENERGY.get(), Math.min(100, stack.getOrDefault(ENERGY.get(), 0) + 5));
         if (!main(p) && !knows(p, "hemorrhage_edge") && !knows(p, "relentless_fury")) return;
@@ -262,9 +273,8 @@ final class WrathDamage {
         long time = now(p);
         drain(p, dealt);
         if (s.incarnate > time) {
-            leech(p, dealt * .12f);
             ring(p, 5, true);
-            for (var other : nearby(p, 5, true)) strike(p, other, 4, false);
+            for (var other : nearby(p, 5, true)) strike(p, other, 8 + .55f * SkillPower.attack(p), false);
         }
         float bonus = s.frenzy > time ? 2 * s.primed * (main(p) ? 1 : passive(p, "relentless_fury")) : 0;
         s.primed = 0;

@@ -171,7 +171,7 @@ public final class CrownEffects {
         echoes.removeIf(copy -> {
             if (copy.due > now) return false;
             if (p.serverLevel().getEntity(copy.target) instanceof LivingEntity e && p.distanceToSqr(e) <= 1024)
-                SinResonanceManager.burstRaw(p, e, copy.amount, false);
+                SinResonanceManager.echo(p, e, copy.amount);
             return true;
         });
         if (path == SinType.WRATH && now <= until && (recovery += 35) >= 100) {

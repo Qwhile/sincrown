@@ -10,11 +10,11 @@
     },
     {
       "type": "patchouli:text",
-      "text": "II · Six seconds$(br2)At 65% he returns to the center. Deal double damage for 6s. Break the heart to heal and shield the party, then deal 1.5× damage for 5s. Otherwise retreat beyond six blocks before the slam. Anyone caught gives him a shield."
+      "text": "II · Six seconds$(br2)At 65% he returns to the center. Deal double damage for 6s. Break the heart to heal and shield the party, then deal much more damage for 5s. Otherwise retreat beyond six blocks before the slam. Anyone caught gives him a shield."
     },
     {
       "type": "patchouli:text",
-      "text": "III · Reckoning$(br2)At 30%, the heart opens for 4.5s. He feigns weakness for 2s after a triple swing. Deal 1.6× damage, but share just one or two close hits. A third hit or anyone within 4.5 blocks at timeout triggers a sweep. Ranged attacks from outside are safe."
+      "text": "III · Reckoning$(br2)At 30%, the heart opens for 4.5s. He feigns weakness for 2s after a triple swing. Deal much more damage, but share just one or two close hits. A third hit or anyone within 4.5 blocks at timeout triggers a sweep. Ranged attacks from outside are safe."
     },
     {
       "type": "patchouli:text",

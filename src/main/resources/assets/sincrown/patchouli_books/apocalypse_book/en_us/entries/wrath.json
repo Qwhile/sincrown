@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Choose the red flame and awaken with $(k:key.sincrown.tree). Melee drops a cinder every 4s. Hostile hits earn karma. Kills alone, hazards and blood costs do not.$(br2)Power and wound karma peak at 20% HP (×1.6 karma). Costs use red hearts only. Leave half a heart."
+      "text": "Choose the flame and awaken via $(k:key.sincrown.tree). Hits shed cinders. Take enemy hits and fight back for karma. Hazards and blood costs do not count. Fury peaks at low health. Keep more than half a heart after casting."
     },
     {
       "type": "patchouli:text",
@@ -20,21 +20,21 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Learn Blood Furnace. For 5s after casting, hunger healing falls to a quarter. Potions and golden apples still work. You resist burning, not lava.$(br2)Leap with $(k:key.sincrown.slot_2) to brand twice. Cleave with $(k:key.sincrown.slot_1) to heal. Each costs 15% HP. Detonation pays 2 karma once per 2s."
+      "text": "Learn Blood Furnace first. Food healing drops briefly after burning blood. Potions and golden apples still work. Leap with $(k:key.sincrown.slot_2) to stack Embers, then cleave with $(k:key.sincrown.slot_1) to pierce and heal."
     },
     {
       "type": "patchouli:text",
-      "text": "Press $(k:key.sincrown.slot_3) to burn 20% HP. At 20 max HP, gain 8 ward for 5s. Counter hits pay 4 karma. If untouched, rally allies.$(br2)Other wards last 6s. Cap: 16, or 24 below half health or during a save. Rally and Blood Oath require a team."
+      "text": "Press $(k:key.sincrown.slot_3) to gain a large blood ward and brief protection. Taking a hit counters and refunds cooldown. Otherwise rally nearby teammates. Low health or surviving a lethal hit raises ward capacity."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:cinder_greataxe",
-      "text": "Melee builds charge. Use 20 charge and 10% max HP to detonate embers in an arc."
+      "text": "Hits charge the axe. Burn blood to sweep and detonate Embers. Higher attack strengthens the arc."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:cinder_vambrace",
-      "text": "Equip as a relic. Save 20% on blood without losing ward. Stack five embers. Peak: +65% damage, 45% guard."
+      "text": "Wear in the relic slot. Burn less health without losing Roar ward. Stack more Embers and greatly raise low-health power."
     },
     {
       "type": "patchouli:crafting",
@@ -49,7 +49,7 @@
     {
       "type": "patchouli:spotlight",
       "item": "sincrown:mark_of_wrath",
-      "text": "Other paths gain up to 20% damage and 15% guard. Defeat Moloch in the $(l:sincrown:fissure_gate)Cinder Fissure$(). His gift survives respecs. Press $(k:key.sincrown.slot_4) to burn 30% for 12s of peak power."
+      "text": "Other paths gain Fury with this mark. Defeat Moloch in the $(l:sincrown:fissure_gate)Fissure$() for permanent Incarnation. Press $(k:key.sincrown.slot_4) to lock peak Fury, including arrows and spells."
     }
   ]
 }

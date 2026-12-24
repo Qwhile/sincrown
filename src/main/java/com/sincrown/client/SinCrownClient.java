@@ -2,6 +2,8 @@ package com.sincrown.client;
 
 import com.sincrown.SinCrown;
 import com.sincrown.network.GuidancePayload;
+import com.sincrown.network.ProcPayload;
+import com.sincrown.network.RadarPayload;
 import com.sincrown.network.PlayerStatsHudPayload;
 import com.sincrown.network.SkillFeedbackS2CPayload;
 import com.sincrown.config.SinCrownConfig;
@@ -100,6 +102,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         NeoForge.EVENT_BUS.addListener(SanctumFx::tick);
         NeoForge.EVENT_BUS.addListener(CombatFx::tick);
         NeoForge.EVENT_BUS.addListener(CombatFx::render);
+        NeoForge.EVENT_BUS.addListener(ProcOverlay::render);
         NeoForge.EVENT_BUS.addListener(LiveHud::equipment);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             LiveHud.clear();
@@ -154,6 +157,8 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     }
 
     @Override public void accept(PlayerStatsHudPayload msg) { LiveHud.update(msg); }
+    @Override public void accept(ProcPayload msg) { ProcOverlay.receive(msg); }
+    @Override public void accept(RadarPayload msg) { ProcOverlay.receive(msg); }
     @Override public void accept(GuidancePayload msg) { LiveHud.guide(msg); }
     @Override public void accept(SkillFeedbackS2CPayload msg) { CombatFx.receive(msg); }
 
@@ -163,9 +168,12 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     }
 
     @Override public void accept(SyncSinDataS2CPayload data) {
-        if (player != null && !player.data().main().equals(data.data().main())) combat = null;
-        if (data.data().main().orElse(null) != SinType.GREED) greed = null;
-        if (data.data().main().orElse(null) != SinType.WRATH) wrath = null;
+        if (player != null && !player.data().main().equals(data.data().main())) {
+            combat = null;
+            greed = null;
+            wrath = null;
+            ProcOverlay.clear();
+        }
         player = data;
     }
     @Override public void accept(WrathHudPayload data) { wrath = data; }

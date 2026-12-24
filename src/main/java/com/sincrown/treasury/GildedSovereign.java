@@ -67,9 +67,9 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
     }
 
     static AttributeSupplier attributes() {
-        return createMobAttributes().add(Attributes.MAX_HEALTH, 280).add(Attributes.ARMOR, 10)
-                .add(Attributes.ARMOR_TOUGHNESS, 6).add(Attributes.MAX_ABSORPTION, 64)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_DAMAGE, 8)
+        return createMobAttributes().add(Attributes.MAX_HEALTH, 740).add(Attributes.ARMOR, 16)
+                .add(Attributes.ARMOR_TOUGHNESS, 12).add(Attributes.MAX_ABSORPTION, 240)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_DAMAGE, 14.5)
                 .add(Attributes.MOVEMENT_SPEED, .28).add(Attributes.FOLLOW_RANGE, 48).build();
     }
 
@@ -124,10 +124,10 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
     private void scale(int count) {
         float ratio = getHealth()/getMaxHealth();
         party = Math.clamp(count, 1, 4);
-        double hp = 280 * (1 + .50*(party-1)) * (1 + .095*(tier-1));
+        double hp = 740 * (1 + .55*(party-1)) * (1 + .18*(tier-1));
         SinCrownConfig.scaleBoss(this, hp,
-                (8+.45*(party-1))*(1+.08*(tier-1))*(phase()==3 ? 1.25 : 1));
-        getAttribute(Attributes.ARMOR).setBaseValue(phase()==3 ? 15 : 10);
+                (14.5+1.0*(party-1))*(1+.12*(tier-1))*(phase()==3 ? 1.28 : 1));
+        getAttribute(Attributes.ARMOR).setBaseValue(phase()==3 ? 22 : 16);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(phase()==3 ? .35 : .28);
         setHealth(ratio*getMaxHealth());
     }
@@ -490,7 +490,7 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
             p.hurtMarked = true;
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
         }
-        if (hits != 0) setAbsorptionAmount(10 + 4*hits);
+        if (hits != 0) setAbsorptionAmount(32 + 12*hits);
     }
 
     private void counter(List<ServerPlayer> players) {

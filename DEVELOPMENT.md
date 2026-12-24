@@ -21,7 +21,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 `KarmaScaling` 只读取当前主途径的业力。非负业力 k 的额外收益为 `0.40 × min(k,1100)/1100 + 0.35 × excess/(excess+2200)`，其中 `excess=max(0,k-1100)`。`karmaPassiveScale` 默认 1，范围 0～5，设 0 关闭；`primary` 加完整收益，`defense` 加半额。新主途径使用带 `SinType` 的重载；副罪继续使用 `markMultiplier`，混搭走原分支倍率。
 
-协议 8：精粹护甲改用 double 同步。贪婪按已同步的 SinData 和服务端配置计算分项收益，急速走防御倍率；里程碑先写 peakBudget 再授业，业力变动立即刷新属性与战力。暴怒按缺血比例和防御倍率计算免伤，再依次执行 75% 软顶、wrathPowerScale、90% 硬顶。回归见 `KarmaScalingTests`。
+协议 9：精粹护甲改用 double 同步，保留战斗反馈与矿物雷达数据包。贪婪按已同步的 SinData 和服务端配置计算分项收益，急速走防御倍率；里程碑先写 peakBudget 再授业，业力变动立即刷新属性与战力。暴怒按缺血比例和防御倍率计算免伤，再依次执行 75% 软顶、wrathPowerScale、90% 硬顶。回归见 `KarmaScalingTests`。
 
 ## 扩展接口
 
@@ -71,7 +71,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 2. 每次改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
 3. 第一阶段逐家族把闭包与内联泛音表移入 `sfx_themes.py`；第二阶段把顶层单发、环境声及 6 处内联层继续上提，并保持公式、随机种子、混响、归一化参数不变。
 4. 重跑 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，两次迁移后 102 个解码 PCM 均与基线一致，`sounds.json` 与字幕未变化。
-5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files, 69 AnyAudio-reworked`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.1.jar`）。
+5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files, 63 AnyAudio-reworked`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.1.jar`）。
 6. 后续工作流：先用 `--list` 找分组，用 `--group`/`--family` 导出该类短视频试听；选定事件后按“改主题 / 改单事件 / 加主题变体”修改；每次改完先跑覆盖检查，再跑全量回归。响度或均衡需求优先在 `publish` 加类别母带预设。
 
 ### 音频重置（AnyAudio 层，非 Boss / 非环境）
@@ -121,7 +121,7 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 - `hud-display-options`：整套罪冕 HUD 的缩放（`hudScale` 0.5–1.5）、透明度（`hudOpacity` 0.2–1）与四类显示开关（`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled`）；光晕与世界飘字不受影响。实现集中在新的 `HudStyle` 及 `SinHud`/`LiveHud` 的锚点缩放、着色与脉冲分支，`SinCrownConfig` 新增对应客户端项。
 - `audio/family-motifs`：音频管线重构与实测层重置。`sfx_dsp.py` 收敛通用 DSP，`sfx_themes.py` 定义 15 个家族主题，`sfx_catalog.py`/`sfx_coverage.py` 建立事件—分组—主题清单与覆盖检查，`sfx_rework.py` 对 69 个非 Boss/非环境事件叠加实录层，`sfx_showcase.py` 导出按分组/家族/范围过滤的试听视频。
 - 版本元数据：`gradle.properties` 的 `mod_version` 升至 `0.4.1`；`README.md` 与 `MODPACK_INTEGRATION.md` 的版本号和 JAR 名同步更新。`build/libs/sincrown-0.4.1.jar` 由 `./gradlew build` 生成并通过 `verifyAssets`。
-- 构建约定：构建与 `verifyAssets` 使用 JDK 21（本机为 `C:/Users/22218/.jdks/jdk21.0.13_1`）与工作区 `.venv` 的 Python。协议版本仍为 7，Java 主源码与 v0.4.0 的差异只来自 `hud-display-options` 的客户端 HUD 与配置改动。
+- 构建与 `verifyAssets` 使用 JDK 21 与工作区 `.venv` 的 Python。网络协议升级为 9，保留 `f391ada` 的技能详解、跨途经鉴定、被动快报与矿物雷达。`SinHud` 在缩放前单独绘制暗角，`LiveHud` 为屏幕底部的快报留出空间。
 
 
 ### v0.4.0 阶段二
@@ -132,7 +132,7 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 ### v0.4.0 阶段一
 
-- `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 1024，最高 16384）。三个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。召唤、阶段和人数变化时重新计算。
+- `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 4096，最高 16384）。三个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。召唤、阶段和人数变化时重新计算。
 - `envyEssenceScale` 缩放精粹的攻击、护甲、韧性和吸收，`greedWealthScale` 以购买力换算门槛（2 表示减半，0 停止供点），`wrathPowerScale` 缩放薪血（免伤上限 90%），`resonanceDamageScale` 缩放共鸣穿甲爆发。`allowCrossModElites` 默认将非和平难度下第三方最大生命 ≥80 的 `Enemy` 纳入精英判定，关闭不影响显式标签。客户端的 `statPanelMode`、`guidanceTrackerEnabled`、`vignetteIntensity`、`floatingFeedbackEnabled`、`hudScale`、`hudOpacity`、`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled` 由客户端独立读取。
 
 ### HUD 缩放、透明度与显示选项（分支 `hud-display-options`）
@@ -187,5 +187,5 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
 - `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
-- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。该阶段网络版本为 7；业力成长分支使用协议 8，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。网络版本 8，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
 - OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。

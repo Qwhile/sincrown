@@ -1,5 +1,6 @@
 package com.sincrown.greed;
 
+import com.sincrown.sin.ProcFeed;
 import com.mojang.serialization.Codec;
 import com.sincrown.data.SinData;
 import com.sincrown.registry.ModSounds;
@@ -24,7 +25,12 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
+import com.sincrown.network.RadarPayload;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -142,38 +148,43 @@ final class GreedMining {
             if (!knows(p, "greedy_excavation") || base.is(state.getBlock().asItem()) || base.getMaxStackSize() < 2
                     || of(p).nextOre > now(p) || p.getRandom().nextFloat() >= (rich(p) ? .8f : .32f * passive(p, "greedy_excavation"))) return;
             of(p).nextOre = now(p) + 12;
-            extra(e, base.copyWithCount(cross(p) ? 1 : 1 + p.getRandom().nextInt(2)));
+            int count = cross(p) ? 1 : 1 + p.getRandom().nextInt(2);
+            extra(e, base.copyWithCount(count));
+            ProcFeed.emit(p, "mine", count);
             GreedEconomy.dividends(p, true);
             heat(p, 10);
             ModSounds.greed(p, ModSounds.COIN);
         } else if ((stone(state) || state.is(Blocks.GRAVEL)) && knows(p, "greedy_excavation")
                 && p.getRandom().nextFloat() < (rich(p) ? .2f : .045f * passive(p, "greedy_excavation"))) {
+            ProcFeed.emit(p, "mine", 1);
             int roll = p.getRandom().nextInt(12);
             extra(e, new ItemStack(roll == 0 ? Items.EMERALD : roll < 7 ? Items.GOLD_NUGGET : Items.IRON_NUGGET));
             heat(p, 4);
         }
     }
 
-    // Stagger the sphere over several updates; never request a chunk load for a hint.
-    static void probe(ServerPlayer p) {
-        int radius = monocle(p) ? 20 : 12, side = radius * 2 + 1;
+    private static final TagKey<Block> RARE = TagKey.create(Registries.BLOCK, com.sincrown.SinCrown.id("greed/high_value_ores"));
+
+    static List<RadarPayload.Hit> probe(ServerPlayer p) {
         var level = p.serverLevel();
-        var s = of(p);
         var here = p.blockPosition();
-        var pos = new BlockPos.MutableBlockPos();
-        int hints = 0;
-        for (int i = 0; i < side * side * 3; i++) {
-            int index = s.probe++ % (side * side * side);
-            int dx = index % side - radius, dy = index / side % side - radius, dz = index / (side * side) - radius;
-            if (dx*dx + dy*dy + dz*dz > radius*radius) continue;
-            pos.setWithOffset(here, dx, dy, dz);
-            if (!level.isLoaded(pos)) continue;
+        var hits = new java.util.ArrayList<RadarPayload.Hit>();
+        for (var pos : BlockPos.betweenClosed(here.offset(-14,-14,-14), here.offset(14,14,14))) {
+            if (pos.distSqr(here) > 196 || !level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) continue;
             var state = level.getBlockState(pos);
-            boolean chest = state.hasBlockEntity() && level.getBlockEntity(pos) instanceof RandomizableContainer c && c.getLootTable() != null;
-            if (!chest && !ore(state)) continue;
-            Vec3 hint = p.getEyePosition().add(pos.getCenter().subtract(p.getEyePosition()).normalize().scale(1.6));
-            level.sendParticles(p, chest ? ParticleTypes.END_ROD : GreedCombat.GOLD, false, hint.x, hint.y, hint.z, 3, .03,.03,.03,.005);
-            if (++hints == 3) break;
+            if (state.isAir()) continue;
+            RadarPayload.Kind kind;
+            if (state.hasBlockEntity() && level.getBlockEntity(pos) instanceof RandomizableContainer chest
+                    && chest.getLootTable() != null) kind = RadarPayload.Kind.CHEST;
+            else if (state.is(Blocks.ANCIENT_DEBRIS) || state.is(BlockTags.DIAMOND_ORES) || state.is(BlockTags.EMERALD_ORES)
+                    || state.is(BlockTags.GOLD_ORES) || state.is(RARE)) kind = RadarPayload.Kind.RARE;
+            else if (ore(state)) kind = RadarPayload.Kind.ORE;
+            else continue;
+            hits.add(new RadarPayload.Hit(pos.immutable(), kind));
         }
+        hits.sort(java.util.Comparator.comparing(RadarPayload.Hit::kind).thenComparingDouble(h -> h.pos().distSqr(here)));
+        var result = List.copyOf(hits.subList(0, Math.min(10, hits.size())));
+        PacketDistributor.sendToPlayer(p, new RadarPayload(result));
+        return result;
     }
 }

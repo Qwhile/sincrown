@@ -7,12 +7,12 @@
     {
       "type": "patchouli:text",
       "title": "First Payment",
-      "text": "Choose the scales and learn Greed Awakening with $(k:key.sincrown.tree). Melee drops gold every 4s. Hits build Fever; collecting fresh treasure earns karma.$(br2)Open your vault with $(k:key.sincrown.greed_vault). Your pack, offhand and vault count. Boxes do not. Vault items survive death."
+      "text": "Choose the scales and awaken via $(k:key.sincrown.tree). Hits shake loose loot. Collect new valuables for karma. Press $(k:key.sincrown.greed_vault) for your vault. Inventory, offhand and vault count without spending. Stored goods survive death."
     },
     {
       "type": "patchouli:text",
       "title": "Buying Power",
-      "text": "Earn points at 12, 36, 85, 175 and 310, then up to 30. A gold ingot is 12, diamond or coin 40, gold block 108.$(br2)Lower wealth pauses bonuses from the bottom up. Each row shows active, assigned and cap. Restore wealth to recover points, or reset for free."
+      "text": "Hover wealth for the next threshold and stats for returns. Later points pause when wealth falls. Might boosts ranged attacks, spells and skills. Rush stacks with Sovereignty to amplify all five stats."
     },
     {
       "type": "patchouli:text",
@@ -27,12 +27,12 @@
     {
       "type": "patchouli:text",
       "title": "Before the Bell",
-      "text": "Full Fever starts a six-second Gold Rush. Wealth bonuses rise 30% and more treasure drops. Cast a skill or use the reaper arc for a shield. Wait too long and lose your shield, take 3 piercing damage and slow for 3s.$(br2)Scrap Alchemy consumes junk. Auto starts off."
+      "text": "Cast or sweep with the Reaper during Rush for ward. Delay costs ward and health and slows you. Treasure Sense works off path. Hover items for value. Look through walls for unopened chests first, then rare ores."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:gilded_reaper",
-      "text": "Melee charges the reaper. Use 20 charge to cut a golden arc."
+      "text": "Hits store energy. Use to sweep for heavy damage, loot and debt relief."
     },
     {
       "type": "patchouli:crafting",

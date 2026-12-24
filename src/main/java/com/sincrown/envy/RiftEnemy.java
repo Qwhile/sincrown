@@ -80,8 +80,8 @@ public final class RiftEnemy extends MirrorMob implements Enemy {
     private void scaleFight(int players) {
         party = Math.clamp(players, 1, 4);
         double scale = 1 + .16*(tier-1);
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue((bar == null ? 28 : 160*(1+.6*(party-1)))*scale);
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((bar == null ? 4 : 8+.7*(party-1))*scale);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue((bar == null ? 64 : 380*(1+.6*(party-1)))*scale);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue((bar == null ? 6.4 : 12.8+1.12*(party-1))*scale);
     }
 
     void participate(ServerPlayer p) {

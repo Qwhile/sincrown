@@ -10,17 +10,17 @@
     },
     {
       "type": "patchouli:spotlight",
-      "text": "Cleave, Strip Armor or Midas Touch also break the cage. Deal 1.4× for four seconds. The first three breaks drop slag. Greed can weaken sacs or intercept shots. Envy copies current power and a rotating skill for 12s without changing phases.",
+      "text": "Cleave, Strip Armor or Midas Touch also break the cage. Deal much more damage for four seconds. The first three breaks drop slag. Greed can weaken sacs or intercept shots. Envy copies current power and a rotating skill for 12s without changing phases.",
       "item": "sincrown:ember_slag"
     },
     {
       "type": "patchouli:spotlight",
-      "text": "II · At 65%, expect knockback, 20% guard and a return leap. In six seconds destroy three pylons or focus the heart. You heal and gain ward, with 1.5× damage for five seconds. Otherwise hide behind iron until you see Sheltered.",
+      "text": "II · At 65%, expect knockback, 20% guard and a return leap. In six seconds destroy three pylons or focus the heart. You heal and gain ward, with much more damage for five seconds. Otherwise hide behind iron until you see Sheltered.",
       "item": "sincrown:fissure_pillar"
     },
     {
       "type": "patchouli:text",
-      "text": "III · At 30%, chains break. Guard rises to 35%. Faster beats leave 4.5s for pylons.$(br2)After lunge three, deal 1.6× for 2.5s. Cross the gold line at 5.5 blocks before the red ring closes. A bite restores health and shield."
+      "text": "III · At 30%, chains break. Guard rises to 35%. Faster beats leave 4.5s for pylons.$(br2)After lunge three, deal much more damage for 2.5s. Cross the gold line at 5.5 blocks before the red ring closes. A bite restores health and shield."
     },
     {
       "type": "patchouli:spotlight",

@@ -10,7 +10,9 @@ final class HudStyle {
     private static boolean pulseAnimations = true;
 
     static void begin(GuiGraphics g) {
-        scale = SinCrownConfig.HUD_SCALE.get().floatValue();
+        // Keep a lane between the tracker and the crosshair for a banner and appraisal.
+        float fit = Math.min(g.guiWidth() / 360f, g.guiHeight() / 240f);
+        scale = Math.min(SinCrownConfig.HUD_SCALE.get().floatValue(), Math.max(.5f, fit));
         opacity = SinCrownConfig.HUD_OPACITY.get().floatValue();
         pulseAnimations = SinCrownConfig.HUD_PULSE_ANIMATIONS.get();
         g.flush();
@@ -36,7 +38,7 @@ final class HudStyle {
         g.setColor(1f, 1f, 1f, opacity);
     }
 
-    static float pulse(long now, float base, float amplitude, double speed) {
+    static float pulse(double now, float base, float amplitude, double speed) {
         return pulseAnimations ? base + amplitude * (float)Math.sin(now * speed) : base + amplitude * .5f;
     }
 

@@ -109,12 +109,14 @@ public final class CrossPathTests {
     public static void fundedPanel(GameTestHelper t) {
         try (var pair = new Pair(t)) {
             var g = pair.greed;
+            double k = KarmaScaling.primary(g, GREED);
             var start = CombatHud.snapshot(g);
-            t.assertTrue(near(start.get(FUNDED),4.2) && near(start.get(ATTACK),5.2) && start.get(ARMOR)==7
-                    && start.get(TOUGHNESS)==1.75 && start.get(BUDGET)==30 && start.get(FREE)==5, "funded panel");
+            t.assertTrue(near(start.get(FUNDED),7*k) && near(start.get(ATTACK),1+7*k) && near(start.get(ARMOR),6*k)
+                    && near(start.get(TOUGHNESS),2.5*k) && start.get(BUDGET)==30 && start.get(FREE)==5, "funded panel: "
+                    +start.get(FUNDED)+"/"+start.get(ATTACK)+"/"+start.get(ARMOR)+"/"+start.get(TOUGHNESS));
             GreedState.bolster(g, 4, 100);
             var rush = CombatHud.snapshot(g);
-            t.assertTrue(near(rush.get(WEALTH),1.82) && near(rush.get(ATTACK),6.46) && rush.get(SHIELD)==4
+            t.assertTrue(near(rush.get(WEALTH),1.3*k) && near(rush.get(ATTACK),1+7*1.3*k) && rush.get(SHIELD)==4
                     && rush.get(RUSH)==6 && CombatHud.snapshot(g).delta(rush).values().isEmpty(), "rush applied twice or idle spam");
         }
         t.succeed();
@@ -133,7 +135,7 @@ public final class CrossPathTests {
         t.assertTrue(of(e).essence!=null && Arrays.equals(of(e).essence.greed, Arrays.stream(before).map(v -> v * .3).toArray()),"passive five-axis loan");
         t.assertTrue(Arrays.equals(before,GreedState.effective(g)) && saved.equals(GreedState.vault(g).plan()) && GreedState.vault(g).getItem(0).getCount()==32,
                 "loan mutated funded plan or items");
-        t.assertTrue(Math.abs(g.getAttributeValue(Attributes.ATTACK_SPEED)-4*1.126)<.001 && g.getMaxHealth()<hp,"drain math");
+        t.assertTrue(Math.abs(g.getAttributeValue(Attributes.ATTACK_SPEED)-4*1.168)<.001 && g.getMaxHealth()<hp,"drain math: "+g.getAttributeValue(Attributes.ATTACK_SPEED));
         t.runAfterDelay(5,()->{
             var packet=of(e).lastHud;
             var bytes=Unpooled.buffer();
@@ -188,7 +190,7 @@ public final class CrossPathTests {
             t.assertTrue(SinEngine.cast(e,3) && mob.getHealth()<mob.getMaxHealth()-14 && meter(e).heat==heat+15
                     && !SinEngine.cast(e,3) && of(e).stolenSkill.isEmpty() && pair.count(Items.GOLD_NUGGET)==2,"recast budget/cooldown");
             EnvyEssence.detach(g);
-            t.assertTrue(of(e).essence==null && g.getMaxHealth()==34,"target changed dimension");
+            t.assertTrue(of(e).essence==null && Math.abs(g.getMaxHealth()-(20+5*3*KarmaScaling.primary(g,GREED)))<.001,"target changed dimension: "+g.getMaxHealth());
         }
         t.succeed();
     }
@@ -210,14 +212,16 @@ public final class CrossPathTests {
             tax.discard();
             var guard=pair.spawn(TreasuryMob.WARDEN.get());
             guard.setYRot(180);
+            guard.getAttribute(Attributes.MAX_HEALTH).setBaseValue(300);
+            guard.setHealth(300);
             EnvyBenefits.mimic(e,guard);
             t.assertTrue(of(e).stolenSkill.equals("midas_touch") && Arrays.equals(of(e).essence.greed,new double[]{4,4,4,0,0}),"warden echo");
             t.assertTrue(guard.broken() && guard.getArmorValue()<10,"borrowed armor did not break lock");
             EnvyBenefits.clear(e);
-            t.assertTrue(of(e).stolenSkill.isEmpty() && guard.getArmorValue()==14,"cleanup");
+            t.assertTrue(of(e).stolenSkill.isEmpty() && guard.isAlive() && guard.getArmorValue()==20,"cleanup");
             var second=pair.spawn(TreasuryMob.WARDEN.get());
             for (int i=0;i<5;i++) EnvyBenefits.strip(e,second);
-            t.assertTrue(second.broken() && second.getArmorValue()==9,"strip armor lock");
+            t.assertTrue(second.broken() && second.getArmorValue()==10,"strip armor lock");
         }
         t.succeed();
     }
@@ -228,15 +232,16 @@ public final class CrossPathTests {
             var e=pair.envy; var g=pair.greed;
             var mob=pair.spawn(EntityType.RAVAGER);
             meter(e).heat=40;
+            double remaining = 100 - 24.85 * (1 + .60 * KarmaScaling.primary(e,ENVY));
             t.assertTrue(!SinResonanceManager.hit(g,mob) && SinResonanceManager.hit(e,mob),"unordered reaction");
-            t.assertTrue(near(mob.getHealth(),91.65) && meter(e).heat==25 && e.getAbsorptionAmount()==4 && GreedState.goldShield(g)==4
+            t.assertTrue(near(mob.getHealth(),remaining) && meter(e).heat==25 && e.getAbsorptionAmount()==4 && GreedState.goldShield(g)==4
                     && pair.count(Items.GOLD_NUGGET)==2 && pair.count(GreedItems.COIN.get())==1
                     && GreedState.vault(g).fever()==10,"full resonance");
             t.assertTrue(e.getData(SinData.PLAYER).paths().get(ENVY).karma()==1108
                     && g.getData(SinData.PLAYER).paths().get(GREED).karma()==1100,"reaction karma before collection");
             pair.rewards().forEach(item -> item.playerTouch(g));
             t.assertTrue(g.getData(SinData.PLAYER).paths().get(GREED).karma()==1111,"nuggets and coin on pickup");
-            t.assertTrue(!SinResonanceManager.hit(e,mob) && !SinResonanceManager.hit(g,mob) && near(mob.getHealth(),91.65),"reaction spam");
+            t.assertTrue(!SinResonanceManager.hit(e,mob) && !SinResonanceManager.hit(g,mob) && near(mob.getHealth(),remaining),"reaction spam");
         }
         t.succeed();
     }
@@ -246,6 +251,7 @@ public final class CrossPathTests {
         try (var pair=new Pair(t)) {
             var e=pair.envy; var g=pair.greed;
             var mob=pair.spawn(EntityType.RAVAGER);
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(300); mob.setHealth(300);
             CuriosApi.getCuriosInventory(e).orElseThrow().setEquippedCurio("sin_mark",0,new ItemStack(GreedItems.MARK.get()));
             double speed=e.getAttributeValue(Attributes.MOVEMENT_SPEED);
             EnvyBenefits.pilfer(e,mob);
@@ -256,7 +262,8 @@ public final class CrossPathTests {
             t.assertTrue(pair.count(Items.GOLD_NUGGET)==1 && pair.count(GreedItems.COIN.get())==1 && e.getAttributeValue(Attributes.LUCK)==1
                     && Math.abs(e.getAttributeValue(Attributes.MOVEMENT_SPEED)-speed*1.1)<.0001,"Greed mark modifiers/ICD: "+pair.count(Items.GOLD_NUGGET)+"/"+pair.count(GreedItems.COIN.get())+" luck "+e.getAttributeValue(Attributes.LUCK)+" speed "+e.getAttributeValue(Attributes.MOVEMENT_SPEED));
             float health=mob.getHealth();
-            t.assertTrue(SinResonanceManager.hit(e,mob) && near(mob.getHealth(),health-5-e.getAttributeValue(Attributes.ATTACK_DAMAGE)*.35) && meter(e).heat==20
+            double pressure = 1 + EnvyCombat.pressure(e,mob);
+            t.assertTrue(SinResonanceManager.hit(e,mob) && near(mob.getHealth(),health-(16+e.getAttributeValue(Attributes.ATTACK_DAMAGE)*.85)*pressure) && meter(e).heat==20
                     && pair.count(Items.GOLD_NUGGET)==2 && !SinResonanceManager.hit(e,mob),"solo Envy");
             EnvyEssence.release(e);
             t.assertTrue(e.getAttributeValue(Attributes.LUCK)==0 && e.getAttributeValue(Attributes.MOVEMENT_SPEED)==speed,"mark lingered");
@@ -282,7 +289,7 @@ public final class CrossPathTests {
             victim.setPos(g.position().add(0,0,3));
             t.assertTrue(SinEngine.cast(g,1),"plunder with Envy mark");
             // Elite mark multiplier and the stronger-foe multiplier apply separately.
-            float damage=(8+30*.55f)*1.12f*1.15f;
+            float damage=(10+10.8f*.9f)*1.14f*1.12f*1.15f;
             t.assertTrue(Math.abs(100-victim.getHealth()-damage)<.01 && pair.count(Items.GOLD_NUGGET)==1,
                     "stronger foe bonus: "+victim.getHealth()+" / "+pair.count(Items.GOLD_NUGGET));
         }
@@ -342,23 +349,24 @@ public final class CrossPathTests {
                 SinCrownConfig.ENVY_ESSENCE.set(.5);
                 boss.initialize(e.blockPosition());
                 t.assertTrue(boss.getHealth()==2048 && boss.getMaxHealth()==2048
-                        && near(boss.getAttributeValue(Attributes.ATTACK_DAMAGE),14.8),"scaled boss or vanilla HP clamp");
+                        && near(boss.getAttributeValue(Attributes.ATTACK_DAMAGE),27.8 * (1 + .12 * (SinWorldData.get(e.server).tier()-1))),"scaled boss or vanilla HP clamp: "+boss.getMaxHealth()+"/"+boss.getAttributeValue(Attributes.ATTACK_DAMAGE));
                 t.assertTrue(GreedVault.budget(6,false)==1 && GreedVault.budget(42,false)==2,"wealth scale");
                 var target = pair.spawn(EntityType.RAVAGER);
                 t.assertTrue(!SinResonanceManager.hit(g,target) && SinResonanceManager.hit(e,target)
-                        && near(target.getHealth(),95.825) && e.getData(SinData.PLAYER).paths().get(ENVY).karma()==1116,
+                        && near(target.getHealth(),100-24.85*.5*(1+.60*KarmaScaling.primary(1100))) && e.getData(SinData.PLAYER).paths().get(ENVY).karma()==1116,
                         "damage and karma scaling");
                 EnvyEssence.take(e,boss,EnvyEssence.Trigger.MIMICRY);
-                t.assertTrue(near(of(e).essence.life,6*KarmaScaling.primary(1116)),"essence scale");
+                double eKarmaScale = KarmaScaling.primary(1116);
+                t.assertTrue(near(of(e).essence.life, (63+SinWorldData.get(e.server).tier()) * .5 * eKarmaScale),"essence scale: "+of(e).essence.life);
                 SinCrownConfig.WRATH_POWER.set(.5);
                 wrath(t,g);
                 g.setHealth(4);
-                t.assertTrue(near(com.sincrown.wrath.WrathEcho.sample(g).attack(),.175),"wrath scale");
+                t.assertTrue(near(com.sincrown.wrath.WrathEcho.sample(g).attack(), .75 * KarmaScaling.primary(g, WRATH) * .5 * .5),"wrath scale: "+com.sincrown.wrath.WrathEcho.sample(g).attack());
             } finally {
                 SinCrownConfig.KARMA.set(1.0);
                 SinCrownConfig.BOSS_HEALTH.set(1.0);
                 SinCrownConfig.BOSS_DAMAGE.set(1.0);
-                SinCrownConfig.BOSS_CAP.set(1024);
+                SinCrownConfig.BOSS_CAP.set(4096);
                 SinCrownConfig.GREED_WEALTH.set(1.0);
                 SinCrownConfig.RESONANCE_DAMAGE.set(1.0);
                 SinCrownConfig.ENVY_ESSENCE.set(1.0);
@@ -379,19 +387,22 @@ public final class CrossPathTests {
             var boss = pair.spawn(MirrorMob.FACELESS.get());
             boss.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(100);
             boss.getAttribute(Attributes.ARMOR).setBaseValue(30);
+            double scale = KarmaScaling.primary(e, ENVY);
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.PILFER);
-            t.assertTrue(near(of(e).essence.attack,8.4) && near(of(e).essence.life,11.2) && of(e).essence.until==EnvyCombat.now(e)+200,"tier I");
+            t.assertTrue(near(of(e).essence.attack,16*scale) && near(of(e).essence.life,32*scale) && of(e).essence.until==EnvyCombat.now(e)+200,"tier I: "+of(e).essence.attack+"/"+of(e).essence.life);
             world.setTier(6);
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.PILFER);
-            t.assertTrue(near(of(e).essence.attack,15.4) && near(of(e).essence.armor,11.2) && near(of(e).essence.life,18.2),"tier VI");
+            t.assertTrue(near(of(e).essence.attack,21*scale) && near(of(e).essence.armor,11*scale) && near(of(e).essence.life,37*scale),"tier VI: "+of(e).essence.attack+"/"+of(e).essence.armor+"/"+of(e).essence.life);
             CuriosApi.getCuriosInventory(e).orElseThrow().setEquippedCurio("sin_relic",0,new ItemStack(EnvyItems.MASK.get()));
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.PILFER);
-            t.assertTrue(near(of(e).essence.attack,21.7) && of(e).essence.life==21,"masked cap");
+            t.assertTrue(near(of(e).essence.attack,29.5*scale) && near(of(e).essence.life,49*scale),"masked cap: "+of(e).essence.attack+"/"+of(e).essence.life);
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.MIMICRY);
-            t.assertTrue(near(of(e).essence.attack,30.8) && near(e.getAbsorptionAmount(),23.8) && boss.getMaxHealth()==260,"ultimate guard cap");
+            t.assertTrue(near(of(e).essence.attack,42*scale) && near(e.getAbsorptionAmount(),69*scale) && boss.getMaxHealth()==680,"ultimate guard cap: "+of(e).essence.attack+"/"+e.getAbsorptionAmount());
             var mob = pair.spawn(EntityType.RAVAGER);
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(300); mob.setHealth(300);
+            double burst = (24+(1+42*scale)*.85)*(1+EnvyCombat.pressure(e,mob));
             t.assertTrue(!SinResonanceManager.hit(pair.greed,mob) && SinResonanceManager.hit(e,mob)
-                    && near(mob.getHealth(),100-8-31.8*.35-7.5),"tier VI resonance");
+                    && near(mob.getHealth(),300-burst),"tier VI resonance: "+mob.getHealth());
         } finally { storage.set("sincrown_world",original); }
         t.succeed();
     }
@@ -411,7 +422,7 @@ public final class CrossPathTests {
             control.getAttribute(Attributes.ARMOR).setBaseValue(20);
             control.hurt(pair.envy.damageSources().mobAttack(target),4);
             target.hurt(g.damageSources().playerAttack(g),4);
-            t.assertTrue(near(control.getHealth()-target.getHealth(),6),"wave: "+control.getHealth()+" vs "+target.getHealth());
+            t.assertTrue(near(control.getHealth()-target.getHealth(),24*(1+14*.02)),"wave: "+control.getHealth()+" vs "+target.getHealth());
         }
         t.succeed();
     }
@@ -425,7 +436,7 @@ public final class CrossPathTests {
             t.assertTrue(SinEngine.cast(pair.greed,1),"plunder");
             float hp = target.getHealth();
             EnvyCombat.shadow(pair.envy,target,10);
-            t.assertTrue(near(hp-target.getHealth(),11.2*1.28),"team vulnerability");
+            t.assertTrue(near(hp-target.getHealth(),10*(1+EnvyCombat.pressure(pair.envy,target))*1.12),"team vulnerability: "+(hp-target.getHealth()));
         }
         t.succeed();
     }
@@ -436,6 +447,7 @@ public final class CrossPathTests {
             var g = pair.greed;
             var e = pair.envy;
             var center = pair.spawn(EntityType.RAVAGER);
+            center.getAttribute(Attributes.MAX_HEALTH).setBaseValue(300); center.setHealth(300);
             var side = pair.spawn(EntityType.RAVAGER);
             side.setPos(center.position().add(4,0,0));
             side.getAttribute(Attributes.ARMOR).setBaseValue(10);
@@ -448,11 +460,13 @@ public final class CrossPathTests {
             center.getData(TARGET).marks.put(e.getUUID(),new Mark(1,now+200));
             t.assertTrue(SinEngine.cast(e,1) && pair.count(GreedItems.COIN.get())==2
                     && e.getData(SinData.PLAYER).paths().get(ENVY).cooldowns().get("chain_shatter")==now+80,"coins or refund");
-            t.assertTrue(near(center.getHealth(),100-5.25*1.28*1.2-8.35) && near(side.getHealth(),100-5.25*.65*1.28-8.35)
-                    && side.getArmorValue()==8,"shard radius, armor or attack scaling");
+            double k = 1 + .60 * KarmaScaling.primary(1100);
+            t.assertTrue(near(center.getHealth(),300-(14+10.8*1.2)*1.14-(13*1.2+24.85)*k)
+                    && near(side.getHealth(),100-(13*.65+24.85)*k)
+                    && side.getArmorValue()==2,"shard radius, armor or attack scaling: "+center.getHealth()+"/"+side.getHealth());
             float hp = center.getHealth();
             EnvyCombat.shadow(e,center,5);
-            t.assertTrue(near(hp-center.getHealth(),6.4) && pair.count(GreedItems.COIN.get())==2,"shell persisted");
+            t.assertTrue(near(hp-center.getHealth(),5*(1+EnvyCombat.pressure(e,center))) && pair.count(GreedItems.COIN.get())==2,"shell persisted: "+(hp-center.getHealth()));
         }
         t.succeed();
     }
@@ -497,9 +511,10 @@ public final class CrossPathTests {
                 e.setHealth(10);
                 g.setHealth(10);
                 t.assertTrue(!SinResonanceManager.hit(e,target) && SinResonanceManager.hit(g,target),"partner relay");
-                t.assertTrue(e.getHealth()==12 && g.getHealth()==12 && near(second.getHealth(),91.65),"mirror arc or heal");
+                double remaining = 100 - 24.85 * (1 + .60 * KarmaScaling.primary(1108));
+                t.assertTrue(e.getHealth()==12 && g.getHealth()==12 && near(second.getHealth(),remaining),"mirror arc or heal");
                 CrossSkills.counter(g);
-                t.assertTrue(g.getHealth()==12 && near(second.getHealth(),91.65),"mirror lock");
+                t.assertTrue(g.getHealth()==12 && near(second.getHealth(),remaining),"mirror lock");
             } finally { pair.level.setBlockAndUpdate(floor,old); }
         }
         t.succeed();
@@ -514,14 +529,15 @@ public final class CrossPathTests {
         g.setPos(e.position().add((e.getBlockX() & 15) < 8 ? 8 : -8,0,0));
         crowns(pair);
         var target = pair.spawn(EntityType.RAVAGER);
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(300); target.setHealth(300);
         long start = EnvyCombat.now(e);
         t.assertTrue(SinEngine.cast(g,4) && SinEngine.cast(e,4),"dual crowns");
         float hp = target.getHealth();
         EnvyCombat.shadow(e,target,10);
-        t.assertTrue(near(hp-target.getHealth(),11.5*(1+.2*KarmaScaling.primary(1104))),"dual crown and pressure "+(hp-target.getHealth())+" karma "+e.getData(SinData.PLAYER).paths().get(ENVY).karma());
+        t.assertTrue(near(hp-target.getHealth(),11.5*(1+EnvyCombat.pressure(e,target))),"dual crown and pressure "+(hp-target.getHealth())+" karma "+e.getData(SinData.PLAYER).paths().get(ENVY).karma());
         hp = target.getHealth();
         EnvyCombat.shadow(g,target,10);
-        t.assertTrue(near(hp-target.getHealth(),11.5),"missing Greed damage buff");
+        t.assertTrue(near(hp-target.getHealth(),11.5*(1+5*1.65*1.4*.02)),"missing Greed damage buff: "+(hp-target.getHealth()));
         t.runAfterDelay(162,()-> {
             try (pair) {
                 for (var p : List.of(e,g)) {
@@ -533,7 +549,7 @@ public final class CrossPathTests {
                 }
                 float after = target.getHealth();
                 EnvyCombat.shadow(e,target,10);
-                t.assertTrue(near(after-target.getHealth(),10+2*KarmaScaling.primary(e,ENVY)),"buff lingered");
+                t.assertTrue(near(after-target.getHealth(),10*(1+EnvyCombat.pressure(e,target))),"buff lingered: "+(after-target.getHealth()));
             }
             t.succeed();
         });
@@ -560,9 +576,11 @@ public final class CrossPathTests {
                     });
                 }
                 t.assertTrue(!SinResonanceManager.hit(e,target) && SinResonanceManager.hit(g,target),"duo");
+                target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(300); target.setHealth(300);
                 var beforeHud = CombatHud.snapshot(w);
                 float hp = target.getHealth();
-                t.assertTrue(SinResonanceManager.hit(w,target) && near(hp-target.getHealth(),15.44),"duo lock swallowed trinity");
+                double burst = (40+1.4*(1+10.8+1)/3)*(1+WrathState.power(w).attack());
+                t.assertTrue(SinResonanceManager.hit(w,target) && near(hp-target.getHealth(),burst),"duo lock swallowed trinity: "+(hp-target.getHealth()));
                 var diff = CombatHud.snapshot(w).delta(beforeHud);
                 var buf = Unpooled.buffer();
                 try {
@@ -582,7 +600,7 @@ public final class CrossPathTests {
                 }
                 hp = target.getHealth();
                 EnvyCombat.shadow(e,target,10);
-                t.assertTrue(near(hp-target.getHealth(),10*(1+.2*KarmaScaling.primary(1123))*1.2),"trinity vulnerability");
+                t.assertTrue(near(hp-target.getHealth(),10*(1+EnvyCombat.pressure(e,target))*1.2),"trinity vulnerability");
             } finally { pair.level.removePlayerImmediately(w,Entity.RemovalReason.DISCARDED); }
         }
         t.succeed();
@@ -595,20 +613,22 @@ public final class CrossPathTests {
             wrath(t,w);
             pair.greed.setPos(w.position().add(9,0,0));
             var target = pair.spawn(EntityType.RAVAGER);
-            target.setHealth(70);
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(300); target.setHealth(210);
             var slots = CuriosApi.getCuriosInventory(w).orElseThrow();
             slots.setEquippedCurio("sin_mark",0,new ItemStack(EnvyItems.MARK.get()));
             slots.setEquippedCurio("sin_mark",1,new ItemStack(GreedItems.MARK.get()));
             SinEngine.update(w,d -> d.defeatEnvy().defeatGreed());
             long now = EnvyCombat.now(w);
+            double wAtk = KarmaScaling.primary(w, WRATH);
             t.assertTrue(!SinResonanceManager.hit(w,target),"wearing marks alone triggered");
             t.assertTrue(SinEngine.cast(w,1),"solo mark procs");
             var path = w.getData(SinData.PLAYER).paths().get(WRATH);
             t.assertTrue(path.karma()==1108 && path.cooldowns().get("blood_cleave")==now+90
                     && w.getHealth()==20 && WrathState.bloodShield(w)==4 && GreedState.goldShield(w)==8,"solo trinity rewards");
-            double cleave = 10*1.12*1.12*(1+.7*.15/.8);
-            double burst = (14 + .6*w.getAttributeValue(Attributes.ATTACK_DAMAGE))*.7;
-            t.assertTrue(near(70-target.getHealth(),cleave+burst),"solo damage "+(70-target.getHealth()));
+            double wBaseAttack = w.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            double cleave = 21.6*1.12*1.12*(1+.75*wAtk*.15/.8);
+            double burst = (40 + 1.4*wBaseAttack)*.7*(1+.75*wAtk*.15/.8)*1.15;
+            t.assertTrue(near(210-target.getHealth(),cleave+burst),"solo damage "+(210-target.getHealth())+" expected "+(cleave+burst));
         }
         t.succeed();
     }
@@ -618,6 +638,7 @@ public final class CrossPathTests {
         var pair = new Pair(t);
         var p = pair.envy;
         var target = pair.spawn(EntityType.RAVAGER);
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200); target.setHealth(200);
         var slots = CuriosApi.getCuriosInventory(p).orElseThrow();
         slots.setEquippedCurio("sin_mark",0,new ItemStack(WrathItems.MARK.get()));
         slots.setEquippedCurio("sin_mark",1,new ItemStack(GreedItems.MARK.get()));
@@ -625,15 +646,17 @@ public final class CrossPathTests {
         SinResonanceManager.imprint(p,target,WRATH);
         SinResonanceManager.imprint(p,target,GREED);
         SinResonanceManager.skill(p,target,ENVY);
-        t.assertTrue(target.getHealth()==100,"single clear qualified");
+        t.assertTrue(target.getHealth()==200,"single clear qualified");
         SinEngine.update(p,d -> d.defeatGreed());
         slots.setEquippedCurio("sin_mark",0,ItemStack.EMPTY);
         SinResonanceManager.skill(p,target,ENVY);
-        t.assertTrue(target.getHealth()==100,"unequipped authority qualified");
+        t.assertTrue(target.getHealth()==200,"unequipped authority qualified");
         slots.setEquippedCurio("sin_mark",0,new ItemStack(WrathItems.MARK.get()));
+        double initial = 1+EnvyCombat.pressure(p,target);
         SinResonanceManager.skill(p,target,ENVY);
         float hp = target.getHealth();
-        t.assertTrue(near(hp,89.78),"initial solo burst");
+        t.assertTrue(near(hp,200-41.4*.7*initial),"initial solo burst");
+        double boosted = 1+EnvyCombat.pressure(p,target);
         // A normal hit would also carry the equipped Greed mark's 12% elite bonus.
         t.runAfterDelay(101,()-> SinResonanceManager.pierce(p,target,5));
         float[] observed = new float[2];
@@ -646,10 +669,10 @@ public final class CrossPathTests {
         });
         t.runAfterDelay(161,()-> {
             try (pair) {
-                t.assertTrue(near(observed[0],hp-5),"5s vulnerability lingered: "+observed[0]);
-                t.assertTrue(near(observed[1],hp-5),"8s target lock ended early");
+                t.assertTrue(near(observed[0],hp-5*boosted),"5s vulnerability lingered: "+observed[0]);
+                t.assertTrue(near(observed[1],hp-5*boosted),"8s target lock ended early");
                 SinResonanceManager.skill(p,target,ENVY);
-                t.assertTrue(near(target.getHealth(),hp-5-10.22),"8s lock didn't reopen");
+                t.assertTrue(near(target.getHealth(),hp-(5+41.4*.7)*boosted),"8s lock didn't reopen");
             }
             t.succeed();
         });
@@ -690,15 +713,16 @@ public final class CrossPathTests {
             var c=pair.spawn(EntityType.RAVAGER); c.setPos(mob.position().add(0,0,3.8));
             mob.getData(TARGET).marks.put(e.getUUID(),new Mark(3,EnvyCombat.now(e)+200));
             t.assertTrue(!SinResonanceManager.hit(e,mob) && SinResonanceManager.hit(w,mob),"relay");
-            t.assertTrue(near(mob.getHealth(),91.65) && near(a.getHealth(),91.65) && near(b.getHealth(),91.65) && c.getHealth()==100
+            t.assertTrue(near(mob.getHealth(),75.15) && near(a.getHealth(),75.15) && near(b.getHealth(),75.15) && c.getHealth()==100
                     && stacks(e,mob)==0 && meter(e).heat==15 && WrathState.fury(w)==1,"two refracted rays + mark");
             t.assertTrue(WrathState.bloodShield(w)==4 && e.getAbsorptionAmount()==4
                     && w.getData(SinData.PLAYER).paths().get(WRATH).karma()==1108
                     && e.getData(SinData.PLAYER).paths().get(ENVY).karma()==1108,"fire rewards");
             CuriosApi.getCuriosInventory(e).orElseThrow().setEquippedCurio("sin_mark",0,new ItemStack(WrathItems.MARK.get()));
             t.assertTrue(!SinResonanceManager.hit(e,mob),"target lock bypassed");
+            double soloFactor = 1+EnvyCombat.pressure(e,c);
             c.setPos(mob.position().add(9,0,0));
-            t.assertTrue(!SinResonanceManager.hit(e,c) && SinResonanceManager.hit(e,c) && near(c.getHealth(),94.65) && meter(e).heat==30
+            t.assertTrue(!SinResonanceManager.hit(e,c) && SinResonanceManager.hit(e,c) && near(c.getHealth(),100-16.85*soloFactor) && meter(e).heat==30
                     && e.getData(SinData.PLAYER).paths().get(ENVY).karma()==1112,"solo fire");
         }
         t.succeed();
@@ -713,14 +737,14 @@ public final class CrossPathTests {
         SinEngine.update(w,d->d.update(WRATH,d.paths().get(WRATH).delay("blood_cleave",now+120)));
         var mob=pair.spawn(EntityType.RAVAGER);
         var key=SinCrown.id("tempered_edge");
-        t.assertTrue(!SinResonanceManager.hit(w,mob) && SinResonanceManager.hit(g,mob) && near(mob.getHealth(),90.18),"edge burst");
-        for (var p:List.of(g,w)) t.assertTrue(p.getAttribute(Attributes.ATTACK_DAMAGE).getModifier(key).amount()==2,"tempered edge");
+        t.assertTrue(!SinResonanceManager.hit(w,mob) && SinResonanceManager.hit(g,mob) && near(mob.getHealth(),100-(24+10.8*.85)*1.14),"edge burst: "+mob.getHealth());
+        for (var p:List.of(g,w)) t.assertTrue(p.getAttribute(Attributes.ATTACK_DAMAGE).getModifier(key).amount()==6,"tempered edge");
         t.assertTrue(w.getData(SinData.PLAYER).paths().get(WRATH).cooldowns().get("blood_cleave")==now+100
                 && WrathState.bloodShield(w)==4 && GreedState.goldShield(g)==4 && GreedState.vault(g).fever()==10
                 && pair.count(Items.GOLD_NUGGET)==2 && pair.count(GreedItems.COIN.get())==1,"molten rewards");
         CuriosApi.getCuriosInventory(w).orElseThrow().setEquippedCurio("sin_mark",0,new ItemStack(GreedItems.MARK.get()));
         var solo=pair.spawn(EntityType.RAVAGER);
-        t.assertTrue(!SinResonanceManager.hit(w,solo) && SinResonanceManager.hit(w,solo) && near(solo.getHealth(),93.95) && pair.count(Items.GOLD_NUGGET)==4
+        t.assertTrue(!SinResonanceManager.hit(w,solo) && SinResonanceManager.hit(w,solo) && near(solo.getHealth(),100-21.95) && pair.count(Items.GOLD_NUGGET)==4
                 && pair.count(GreedItems.COIN.get())==2 && w.getData(SinData.PLAYER).paths().get(WRATH).karma()==1112,"solo edge");
         t.runAfterDelay(59,()->t.assertTrue(!SinResonanceManager.hit(w,solo),"early unlock"));
         t.runAfterDelay(82,()->{
@@ -742,31 +766,35 @@ public final class CrossPathTests {
             t.assertTrue(SinEngine.cast(e,3) && EnvyCombat.ownsEcho(e,"blood_cleave")
                     && of(e).stolenSkillUntil==EnvyCombat.now(e)+240,"steal Z");
             var live = CombatHud.snapshot(e);
-            t.assertTrue(live.get(BORROW)==35 && near(live.get(GUARD),22.8) && live.get(SHIELD)==e.getAbsorptionAmount()
-                    && Math.abs(live.get(ATTACK)-e.getAttributeValue(Attributes.ATTACK_DAMAGE)*1.35)<.01,
-                    "borrowed furnace or duplicate absorption");
+            double wPower = 1 + WrathState.power(w).attack() * .5;
+            float expectedBorrow = Math.round(WrathState.power(w).attack() * 50 * 100) / 100f;
+            float expectedGuard = Math.round(WrathState.power(w).guard() * 50 * 100) / 100f;
+            t.assertTrue(Math.abs(live.get(BORROW)-expectedBorrow)<.01 && near(live.get(GUARD),expectedGuard) && live.get(SHIELD)==e.getAbsorptionAmount()
+                    && Math.abs(live.get(ATTACK)-e.getAttributeValue(Attributes.ATTACK_DAMAGE)*wPower)<.01,
+                    "borrowed furnace or duplicate absorption: "+live.get(BORROW)+"/"+live.get(GUARD)+"/"+live.get(ATTACK));
             var power=EnvyCombat.borrowedPower(e);
-            t.assertTrue(Math.abs(power.attack()-.35)<.001 && Math.abs(power.guard()-.228)<.001
-                    && w.getMaxHealth()==before && w.getData(SinData.PLAYER).paths().get(WRATH).cooldowns().isEmpty(),"player power/drain");
+            t.assertTrue(Math.abs(power.attack()-WrathState.power(w).attack()*.5)<.001 && Math.abs(power.guard()-WrathState.power(w).guard()*.5)<.001
+                    && w.getMaxHealth()==before && w.getData(SinData.PLAYER).paths().get(WRATH).cooldowns().isEmpty(),"player power/drain: "+power);
             w.setPos(e.position().add(7,0,0));
             e.setHealth(2);
             t.assertTrue(!SinEngine.cast(e,3) && e.getHealth()==2 && EnvyCombat.ownsEcho(e,"blood_cleave"),"vitality rejection");
             var mob=pair.spawn(EntityType.RAVAGER);
             mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
             e.setHealth(10);
+            double damage = (16+1.1*e.getAttributeValue(Attributes.ATTACK_DAMAGE)+2.25)*wPower*(1+EnvyCombat.pressure(e,mob));
             t.assertTrue(SinEngine.cast(e,3) && Math.abs(e.getHealth()-8.5)<.001 && !EnvyCombat.hasStolenSkill(e)
-                    && Math.abs(mob.getHealth()-(100-10*1.35*1.28))<.01,"half price or damage: "+e.getHealth()+"/"+mob.getHealth());
+                    && near(mob.getHealth(),100-damage),"half price or damage: "+e.getHealth()+"/"+mob.getHealth()+" expected "+damage);
             var maw=pair.spawn(FissureMob.MAW.get());
-            maw.setHealth(26);
+            maw.setHealth(70);
             EnvyBenefits.mimic(e,maw);
             t.assertTrue(EnvyCombat.ownsEcho(e,"fissure_leap") && EnvyCombat.borrowedPower(e).guard()==.3f
-                    && maw.effectivePower().guard()==.15f && maw.getMaxHealth()==54,"native suppression");
+                    && maw.effectivePower().guard()==.15f && maw.getMaxHealth()==130,"native suppression");
             EnvyEssence.release(e);
             t.assertTrue(maw.effectivePower().guard()==.3f && EnvyCombat.borrowedPower(e).guard()==0,"suppression persisted");
             EnvyBenefits.pilfer(e,maw);
             e.setHealth(10);
             t.assertTrue(EnvyCombat.ownsEcho(e,"crimson_roar") && SinEngine.cast(e,3) && e.getHealth()==8
-                    && WrathState.bloodShield(e)==8,"roar rotation and half cost");
+                    && WrathState.bloodShield(e)==10,"roar rotation and half cost");
         }
         t.succeed();
     }

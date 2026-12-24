@@ -11,7 +11,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`karmaMultiplier`|1.0|0–100，正向业力获取；不改消耗和绝对设值|
 |`bossHealthMultiplier`|1.0|0.1–100，人数、位阶缩放后应用|
 |`bossDamageMultiplier`|1.0|0–100，罪冕魔君攻击属性|
-|`bossHealthCap`|1024|整数 1–16384，罪冕魔君生命上限，不修改全局属性|
+|`bossHealthCap`|4096|整数 1–16384，罪冕魔君生命上限，不修改全局属性|
 |`envyEssenceScale`|1.0|0–10，精粹属性与吸收|
 |`greedWealthScale`|1.0|0–10，购买力；2 表示门槛减半，0 停止供点|
 |`wrathPowerScale`|1.0|0–10，薪血加成，减伤最高 90%|
@@ -27,6 +27,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`guidanceTrackerEnabled`|true|主线指引，默认 J 切换|
 |`vignetteIntensity`|0.65|0–1，边缘光晕强度，0 关闭|
 |`floatingFeedbackEnabled`|true|世界飘字和对应战斗特效|
+|`procFeedEnabled`|true|被动触发快报，独立于雷达与横幅|
 |`hudScale`|1.0|0.5–1.5，整套罪冕 HUD 按锚点缩放；世界飘字不参与|
 |`hudOpacity`|1.0|0.2–1，整套罪冕 HUD 不透明度；光晕与飘字不受影响|
 |`hudSkillBarEnabled`|true|左上技能槽、业力条、途经计量与计时|

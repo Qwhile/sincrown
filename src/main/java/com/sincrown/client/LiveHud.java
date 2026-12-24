@@ -1,13 +1,12 @@
 package com.sincrown.client;
 
 import com.sincrown.config.SinCrownConfig;
-import com.sincrown.data.PathProgress;
 import com.sincrown.network.GuidancePayload;
 import com.sincrown.network.PlayerStatsHudPayload;
 import com.sincrown.network.PlayerStatsHudPayload.Field;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinType;
-import com.sincrown.skill.SkillNode;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -30,12 +29,12 @@ final class LiveHud {
     private static Component toast, reminder;
 
     private static long now() { return CombatFx.clock; }
-    private static float value(Field f) { return stats.getOrDefault(f, 0f); }
+    static float value(Field f) { return stats.getOrDefault(f, 0f); }
     private static Component text(String id, Object... args) { return Component.translatable("live.sincrown." + id, args); }
     private static Component label(Field f) { return text(f.name().toLowerCase(Locale.ROOT)); }
     static String num(float n) { return java.math.BigDecimal.valueOf(Math.round(n * 100), 2).stripTrailingZeros().toPlainString(); }
     private static String format(Field f, float n) {
-        return (f == WEALTH ? "×" : "") + num(n) + (f == GUARD || f == MOVE || f == DAMAGE ? "%" : "");
+        return num(n) + (f == GUARD || f == MOVE || f == DAMAGE ? "%" : "");
     }
     private static String signed(Field f, float n) { return (n > 0 ? "+" : "") + format(f, n); }
 
@@ -46,6 +45,8 @@ final class LiveHud {
         skill = null;
         guide = null;
         CombatFx.clear();
+        ProcOverlay.clear();
+        SinHud.clear();
     }
 
     static void guide(GuidancePayload next) {
@@ -73,7 +74,7 @@ final class LiveHud {
         return switch (effect) {
             case "inferno" -> Component.translatable("combo.sincrown.vortex");
             case "shatter", "slash", "trinity" -> Component.translatable("combo.sincrown." + effect);
-            case "dual", "pair", "overload", "rush", "strip", "steal", "shell", "landing" -> text(effect);
+            case "dual", "pair", "overload", "rush", "strip", "steal", "shell", "landing", "heal", "pierce", "damage_hit" -> text(effect);
             default -> Component.translatable("skill.sincrown." + effect);
         };
     }
@@ -120,16 +121,7 @@ final class LiveHud {
 
     static void equipment(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
         if (event.getEntity() == null || !event.getEntity().level().isClientSide || stats.isEmpty()) return;
-        var item = event.getItemStack();
-        Component line;
-        if (item.is(com.sincrown.registry.EnvyItems.BLADE.get()) || item.is(com.sincrown.registry.EnvyItems.MASK.get()))
-            line = text("limit", num(value(CAP)));
-        else if (item.is(com.sincrown.registry.GreedItems.REAPER.get()) || item.is(com.sincrown.registry.GreedItems.MONOCLE.get()))
-            line = text("funding", num(value(FREE)), num(value(BUDGET)));
-        else if (item.is(com.sincrown.registry.WrathItems.AXE.get()) || item.is(com.sincrown.registry.WrathItems.VAMBRACE.get()))
-            line = text("furnace", num(value(FURNACE)), num(value(GUARD)));
-        else return;
-        event.getToolTip().add(line.copy().withStyle(net.minecraft.ChatFormatting.GREEN));
+        SkillDetails.item(event);
     }
 
     static boolean bursting() {
@@ -137,27 +129,9 @@ final class LiveHud {
                 && SinCrownConfig.STAT_PANEL_MODE.get() != SinCrownConfig.StatPanelMode.OFF;
     }
 
-    static Component tooltip(SinType path, SkillNode node, PathProgress build) {
-        if (stats.isEmpty()) return null;
-        var data = SinCrownClient.player().data();
-        boolean cross = data.skillMode(path, node.id()) == com.sincrown.data.SinData.SkillMode.CROSS;
-        if (cross && (path != SinType.WRATH || node.slot() == 0))
-            return Component.translatable("track.sincrown." + path.getSerializedName());
-        return switch (path) {
-            case ENVY -> text("limit", num(value(node.slot() == 4 ? ULT_CAP : CAP)));
-            case GREED -> text("funding", num(value(FREE)), num(value(BUDGET)));
-            case WRATH -> {
-                if (node.slot() == 0) yield text("furnace", num(value(FURNACE)), num(value(GUARD)));
-                float cost = value(Field.COSTS[node.slot()-1]);
-                boolean ready = value(HEALTH) >= cost + 1 && (cross ? build.cooldowns().getOrDefault(node.id(), 0L)
-                        <= Minecraft.getInstance().level.getGameTime() : build.canCast(node, node.slot(), Minecraft.getInstance().level.getGameTime()));
-                yield text("price", num(cost), num(value(HEALTH)), text(ready ? "ready" : "blocked"));
-            }
-            default -> null;
-        };
-    }
-    static void render(GuiGraphics g, Minecraft mc) {
+    static void render(GuiGraphics g, Minecraft mc, DeltaTracker delta) {
         int w = g.guiWidth(), h = g.guiHeight();
+        ProcOverlay.draw(g, mc, delta.getGameTimeDeltaPartialTick(false));
         boolean track = guide != null && SinCrownConfig.GUIDANCE_TRACKER.get();
         if (track) {
             HudStyle.pushScaleAround(g, 0, 0);
@@ -186,14 +160,17 @@ final class LiveHud {
         if (!stats.isEmpty() && (mode == SinCrownConfig.StatPanelMode.ALWAYS || mode == SinCrownConfig.StatPanelMode.COMBAT_ONLY
                 && (value(COMBAT) > 0 || STATES.stream().anyMatch(f -> value(f) > 0)))) panel(g, mc, w, h);
         if (SinCrownConfig.HUD_BANNERS.get()) {
-            if (reminder != null && now()-reminderAt < 90) banner(g, mc, reminder, w, 45);
-            if (bursting()) banner(g, mc, toast, w, Math.min(h/2+25, h-88));
+            int top = track ? (int)Math.ceil(41 * HudStyle.scale()) + 4 : 8;
+            boolean compact = h/2 + 25 + 17 * HudStyle.scale() > h - ProcOverlay.reservedHeight(w);
+            if (reminder != null && now()-reminderAt < 90 && !(compact && bursting()))
+                banner(g, mc, reminder, w, top);
+            if (bursting()) banner(g, mc, toast, w, compact ? Math.max(top, h/2 - (int)(62 * HudStyle.scale())) : h/2+25);
         }
     }
 
     private static void banner(GuiGraphics g, Minecraft mc, Component line, int w, int y) {
         float scale = HudStyle.scale();
-        int available = Math.max(40, (int)((w - 24) / scale));
+        int available = Math.max(40, (int)(w / scale) - 260);
         int size = Math.min(available, mc.font.width(line) + 26);
         g.pose().pushPose();
         g.pose().translate(w / 2f, y, 0);
@@ -204,10 +181,11 @@ final class LiveHud {
     }
 
     private static void panel(GuiGraphics g, Minecraft mc, int w, int h) {
-        float fit = Math.min(1, Math.min((h - 105)/140f, (w/2f-23)/144f));
-        float scale = Math.max(.1f, Math.min(fit * HudStyle.scale(),
-                Math.min((h - 16) / 140f, (w - 14) / 144f)));
-        int y = Math.max(8, Math.min(Math.max(h/4, 108), h - 12 - (int)(140*scale)));
+        int bottom = h - ProcOverlay.reservedHeight(w);
+        int top = Math.round(41 * HudStyle.scale()) + 4;
+        float scale = Math.min(HudStyle.scale(), Math.min((bottom-top)/140f, (w/2f-8-76*HudStyle.scale())/144f));
+        if (scale <= 0) return;
+        int y = Math.max(top, Math.min(Math.max(h/4, 108), bottom-(int)(140*scale)));
         g.pose().pushPose();
         g.pose().translate(w-7-144*scale, y, 0);
         g.pose().scale(scale, scale, 1);

@@ -57,22 +57,22 @@ public abstract class MirrorMob extends PathfinderMob implements GeoEntity {
         bus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(STALKER.get(), RiftNative.attributes(false));
             event.put(SENTINEL.get(), RiftNative.attributes(true));
-            event.put(FACELESS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 260)
-                    .add(Attributes.ARMOR, 8).add(Attributes.ARMOR_TOUGHNESS, 4).add(Attributes.MAX_ABSORPTION, 64)
-                    .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_DAMAGE, 7)
+            event.put(FACELESS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 680)
+                    .add(Attributes.ARMOR, 14).add(Attributes.ARMOR_TOUGHNESS, 10).add(Attributes.MAX_ABSORPTION, 240)
+                    .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_DAMAGE, 13)
                     .add(Attributes.MOVEMENT_SPEED, .31).add(Attributes.FOLLOW_RANGE, 48).build());
-            event.put(GLASS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 14)
+            event.put(GLASS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 32)
                     .add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
-            event.put(ECHO.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 7)
-                    .add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.MOVEMENT_SPEED, .32)
+            event.put(ECHO.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 18)
+                    .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.MOVEMENT_SPEED, .32)
                     .add(Attributes.FOLLOW_RANGE, 42).build());
-            event.put(MIRROR.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 12)
+            event.put(MIRROR.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 32)
                     .add(Attributes.MOVEMENT_SPEED, .35).build());
-            event.put(WISP.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 28).add(Attributes.ARMOR, 4)
-                    .add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.MOVEMENT_SPEED, .29).build());
-            event.put(BOSS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 160).add(Attributes.ARMOR, 10)
+            event.put(WISP.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 64).add(Attributes.ARMOR, 4)
+                    .add(Attributes.ATTACK_DAMAGE, 6.4).add(Attributes.MOVEMENT_SPEED, .29).build());
+            event.put(BOSS.get(), createMobAttributes().add(Attributes.MAX_HEALTH, 380).add(Attributes.ARMOR, 10)
                     .add(Attributes.ARMOR_TOUGHNESS, 4)
-                    .add(Attributes.KNOCKBACK_RESISTANCE, .65).add(Attributes.ATTACK_DAMAGE, 8)
+                    .add(Attributes.KNOCKBACK_RESISTANCE, .65).add(Attributes.ATTACK_DAMAGE, 12.8)
                     .add(Attributes.MOVEMENT_SPEED, .26).add(Attributes.FOLLOW_RANGE, 40).build());
         });
     }

@@ -1,5 +1,6 @@
 package com.sincrown.envy;
 
+import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinTargets;
 import static com.sincrown.envy.EnvyBenefits.attribute;
 import static com.sincrown.envy.EnvyState.*;
@@ -26,9 +27,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 final class EnvyEssence {
     private static final String KEY = "envy_essence";
     private record Share(double attack, double defense, double hp, int maxAttack, int maxArmor, int maxToughness, int maxGuard) {}
-    private static final Share NORMAL = new Share(.30, .25, .10, 6, 6, 4, 8);
-    private static final Share MASKED = new Share(.40, .35, .15, 8, 8, 6, 10);
-    private static final Share ULTIMATE = new Share(.45, .60, .20, 12, 15, 10, 12);
+    private static final Share NORMAL = new Share(.40, .35, .16, 16, 12, 6, 32);
+    private static final Share MASKED = new Share(.50, .45, .22, 22, 16, 8, 44);
+    private static final Share ULTIMATE = new Share(.65, .60, .32, 32, 22, 12, 64);
     private final WeakReference<LivingEntity> source;
     private final WeakReference<ServerPlayer> borrower;
     final double[] greed = new double[GreedStat.values().length];
@@ -120,6 +121,7 @@ final class EnvyEssence {
         var loan = new EnvyEssence(p, victim, time + (ultimate ? 240 : 200), masked, ultimate,
                 trigger != Trigger.PASSIVE && EnvyCombat.knows(p, "envy_awakening"));
         s.essence = loan;
+        ProcFeed.emit(p, "essence", (float)loan.attack, loan.life);
         com.sincrown.sin.CombatHud.hit(p, victim, "steal", (float)loan.attack, 0x2AD69F);
         for (var stat : GreedStat.values()) stat.mirror(p, loan.greed[stat.ordinal()], false);
         markBonus(p);
@@ -211,7 +213,7 @@ final class EnvyEssence {
         float previousMax = victim.getMaxHealth();
         float previousHp = victim.getHealth();
         if (victim instanceof ServerPlayer player) GreedState.suppress(player, drain);
-        attribute(victim, MAX_HEALTH, key, -Math.min(life, Math.max(0, original(victim, MAX_HEALTH) - drain[GreedStat.LIFE.ordinal()] * 2 - 1)));
+        attribute(victim, MAX_HEALTH, key, -Math.min(life, Math.max(0, original(victim, MAX_HEALTH) - drain[GreedStat.LIFE.ordinal()] * 3 - 1)));
         if (!victim.isAlive()) return;
         float returned = Math.min(t.displaced, Math.max(0, victim.getMaxHealth() - previousMax));
         victim.setHealth(previousHp + returned);

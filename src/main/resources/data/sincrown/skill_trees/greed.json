@@ -1,7 +1,7 @@
 {
   "nodes": [
     {"id":"greed_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/greed_awakening.png"},
-    {"id":"treasure_sense","branch":"trunk","x":0,"y":24,"prerequisites":["greed_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/treasure_sense.png"},
+    {"id":"treasure_sense","branch":"sense","x":0,"y":24,"prerequisites":["greed_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/treasure_sense.png"},
     {"id":"plunder_hand","branch":"combat","x":-52,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/plunder_hand.png","slot":1,"action":"plunder_hand","cooldown":160},
     {"id":"bountiful_reap","branch":"combat","x":-52,"y":72,"prerequisites":["plunder_hand"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/bountiful_reap.png"},
     {"id":"walking_vault","branch":"combat","x":-52,"y":96,"prerequisites":["bountiful_reap"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/walking_vault.png"},

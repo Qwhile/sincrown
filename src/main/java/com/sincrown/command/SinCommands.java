@@ -14,11 +14,13 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.sincrown.SinCrown;
-import com.sincrown.data.PathProgress;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.network.SinNetwork;
 import com.sincrown.registry.WrathItems;
+import com.sincrown.registry.GreedItems;
+import com.sincrown.registry.EnvyItems;
+import com.sincrown.registry.Milestones;
 import net.minecraft.world.item.ItemStack;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinPath;
@@ -49,6 +51,11 @@ public final class SinCommands {
             }));
             reset.then(literal(id).executes(c -> reset(c, type)));
         }
+        var victory = literal("clear");
+        for (var type : java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH)) {
+            victory.then(literal(type.getSerializedName()).executes(c -> clear(self(c), type, false, c.getSource()))
+                    .then(literal("sanctum").executes(c -> clear(self(c), type, true, c.getSource()))));
+        }
         event.getDispatcher().register(literal(SinCrown.MODID).requires(s -> s.hasPermission(2))
                 .then(literal("track").then(literal("info").executes(c -> track(c.getSource(), self(c)))
                         .then(argument("player", EntityArgument.player())
@@ -58,11 +65,7 @@ public final class SinCommands {
                     return track(c.getSource(), self(c));
                 }))))
                 .then(literal("path").then(path))
-                .then(literal("boss").then(literal("clear").then(literal("greed")
-                        .executes(c -> clearGreed(c, false))
-                        .then(literal("sanctum").executes(c -> clearGreed(c, true))))
-                        .then(literal("wrath").executes(c -> clearWrath(c, false))
-                                .then(literal("sanctum").executes(c -> clearWrath(c, true))))))
+                .then(literal("boss").then(victory))
                 .then(literal("karma").then(karma("add", true)).then(karma("set", false)))
                 .then(literal("tier")
                         .then(literal("get").executes(c -> tier(c.getSource(), null, false)))
@@ -121,29 +124,28 @@ public final class SinCommands {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int clearWrath(CommandContext<CommandSourceStack> c, boolean sanctum) throws CommandSyntaxException {
-        var player = self(c);
+    private static int clear(ServerPlayer player, SinType type, boolean sanctum, CommandSourceStack source) {
+        SinEngine.completeDimension(player.server, type, java.util.Set.of(player.getUUID()));
         SinEngine.update(player, data -> {
-            var cleared = data.defeatWrath();
-            var node = SkillTrees.get(SinType.WRATH).get(PathProgress.INCARNATE);
-            return !sanctum || node == null ? cleared : cleared.update(SinType.WRATH,
-                    cleared.paths().get(SinType.WRATH).grantCapstone(node.id(), node.slot()));
+            var cleared = switch (type) {
+                case ENVY -> data.defeatEnvy();
+                case GREED -> data.defeatGreed();
+                case WRATH -> data.defeatWrath();
+                default -> throw new IllegalArgumentException(type.toString());
+            };
+            var node = SkillTrees.get(type).get(SinData.capstoneId(type));
+            return !sanctum || node == null ? cleared : cleared.update(type,
+                    cleared.paths().get(type).grantCapstone(node.id(), node.slot()));
         });
-        player.getInventory().placeItemBackInInventory(new ItemStack(WrathItems.CORE.get()));
-        player.getInventory().placeItemBackInInventory(new ItemStack(WrathItems.MARK.get()));
-        return info(c.getSource(), player);
-    }
-
-    private static int clearGreed(CommandContext<CommandSourceStack> c, boolean sanctum) throws CommandSyntaxException {
-        var player = self(c);
-        SinEngine.update(player, data -> {
-            var cleared = data.defeatGreed();
-            if (!sanctum) return cleared;
-            var node = SkillTrees.get(SinType.GREED).get(PathProgress.SOVEREIGNTY);
-            return node == null ? cleared : cleared.update(SinType.GREED,
-                    cleared.paths().get(SinType.GREED).grantCapstone(node.id(), node.slot()));
-        });
-        return info(c.getSource(), player);
+        var rewards = switch (type) {
+            case ENVY -> java.util.List.of(EnvyItems.CORE.get(), EnvyItems.MARK.get());
+            case GREED -> java.util.List.of(GreedItems.CORE.get(), GreedItems.MARK.get());
+            case WRATH -> java.util.List.of(WrathItems.CORE.get(), WrathItems.MARK.get());
+            default -> throw new IllegalArgumentException(type.toString());
+        };
+        for (var item : rewards) player.getInventory().placeItemBackInInventory(new ItemStack(item));
+        Milestones.refresh(player);
+        return info(source, player);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> karma(String verb, boolean add) {

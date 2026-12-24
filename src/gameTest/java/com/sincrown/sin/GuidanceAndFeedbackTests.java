@@ -124,10 +124,17 @@ public final class GuidanceAndFeedbackTests {
         for (String id : new String[]{"wrath_awakening","blood_furnace","crimson_roar"}) SinEngine.unlock(p, WRATH, id);
         p.setHealth(8);
         var before = CombatHud.snapshot(p);
-        t.assertTrue(before.get(GUARD)==30.05f && before.get(COST_Z)==4 && before.get(FURNACE)==41.59f, "cost and power");
+        double primary = KarmaScaling.primary(p, WRATH);
+        double defense = KarmaScaling.defense(p, WRATH);
+        float beforeFurnace = Math.round(.75 * .75 * primary * 10000) / 100f;
+        float beforeGuard = Math.round(.75 * .46 * defense * 10000) / 100f;
+        t.assertTrue(before.get(GUARD)==beforeGuard && before.get(COST_Z)==4 && before.get(FURNACE)==beforeFurnace,
+                "cost and power: "+before.get(GUARD)+"/"+before.get(FURNACE));
         t.assertTrue(SinEngine.cast(p,3), "roar");
         var live = CombatHud.snapshot(p);
-        t.assertTrue(live.get(GUARD)==70.04f && live.get(ATTACK)==1.55f && live.get(SHIELD)==8 && live.get(ANVIL)==2,
+        float liveAttack = Math.round((1 + .75 * primary) * 100) / 100f;
+        float liveGuard = Math.round((1 - .5 * (1 - .46 * defense)) * 10000) / 100f;
+        t.assertTrue(live.get(GUARD)==liveGuard && live.get(ATTACK)==liveAttack && live.get(SHIELD)==10 && live.get(ANVIL)==2,
                 "anvil must multiply, not add");
         var buf = Unpooled.buffer();
         try {
@@ -139,6 +146,43 @@ public final class GuidanceAndFeedbackTests {
             t.assertTrue(PlayerStatsHudPayload.CODEC.decode(buf).equals(live) && GuidancePayload.CODEC.decode(buf).equals(guide)
                     && SkillFeedbackS2CPayload.CODEC.decode(buf).equals(fx) && !buf.isReadable(), "codec boundary");
         } finally { buf.release(); }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="feed")
+    public static void procWindow(GameTestHelper t) {
+        var feed = new ProcFeed();
+        t.assertTrue(feed.offer("mine", 2, 0, 10).value()==2 && feed.offer("mine", 1, 0, 11)==null
+                && feed.offer("gold", 4, 6, 11).extra()==6 && feed.offer("mine", 2, 0, 25)==null, "independent throttle");
+        var summary = feed.poll("mine", 26);
+        t.assertTrue(summary.count()==2 && summary.value()==2 && feed.poll("mine", 42)==null, "lost tail or repeated summary");
+        t.succeed();
+    }
+
+    private static com.google.gson.JsonObject language(String locale) throws java.io.IOException {
+        var resource = "/assets/sincrown/lang/" + locale + ".json";
+        try (var stream = com.sincrown.SinCrown.class.getResourceAsStream(resource);
+             var reader = new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream, resource), java.nio.charset.StandardCharsets.UTF_8)) {
+            return com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+        }
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="feed")
+    public static void bilingualSkillDetails(GameTestHelper t) throws java.io.IOException {
+        var zh = language("zh_cn");
+        var en = language("en_us");
+        t.assertTrue(zh.keySet().equals(en.keySet()), "localization key mismatch");
+        var formula = java.util.regex.Pattern.compile("[×*]|\\d\\s*\\+\\s*\\d|\\b(?:atk|burnedPrice|activeScale)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+        for (var lang : java.util.List.of(zh, en)) {
+            for (var key : lang.keySet()) {
+                var value = lang.get(key).getAsString();
+                t.assertTrue(!formula.matcher(value).find(), "raw expression in " + key + ": " + value);
+                if (lang == zh && key.startsWith("detail.sincrown.term.")) t.assertTrue(value.length() <= 25, key);
+            }
+            for (var path : SinResonanceManager.TRIO) for (var id : com.sincrown.skill.SkillTrees.get(path).keySet()) {
+                t.assertTrue(lang.has("detail.sincrown.live." + id) && lang.has("detail.sincrown.full." + id), "missing detail for " + id);
+            }
+        }
         t.succeed();
     }
 }

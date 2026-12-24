@@ -161,9 +161,9 @@ public final class TreasuryTests {
         try {
             world.setTier(1);
             guard.scale(l); tax.scale(l);
-            t.assertTrue(guard.getMaxHealth()==56 && tax.getMaxHealth()==26 && guard.getArmorValue()==14
-                    && tax.getArmorValue()==4, "base stats");
-            guard.setHealth(28);
+            t.assertTrue(guard.getMaxHealth()==135 && tax.getMaxHealth()==60 && guard.getArmorValue()==20
+                    && tax.getArmorValue()==8, "base stats");
+            guard.setHealth(67.5f);
             world.setTier(6);
             guard.scale(l); tax.scale(l);
             t.assertTrue(guard.getMaxHealth()>100 && guard.getHealth()==guard.getMaxHealth()/2 && tax.getMaxHealth()>46
@@ -260,7 +260,7 @@ public final class TreasuryTests {
             t.assertTrue(arrows.size()==1,"tax cast");
             var shot=arrows.getFirst();
             for (int i=0;i<5 && shot.isAlive();i++) level.tickNonPassenger(shot);
-            t.assertTrue(p.getHealth()<20 && tax.getAbsorptionAmount()==6 && tax.hasEffect(MobEffects.MOVEMENT_SPEED),"projectile impact");
+            t.assertTrue(p.getHealth()<20 && tax.getAbsorptionAmount()==22 && tax.hasEffect(MobEffects.MOVEMENT_SPEED),"projectile impact");
             t.assertTrue(Math.abs(GreedState.effective(p)[0]-2*com.sincrown.sin.KarmaScaling.primary(p,SinType.GREED))<.001 && GreedState.vault(p).getItem(0).getCount()==14,"wrong tax amount");
         } finally {
             level.getEntitiesOfClass(SpectralArrow.class,new AABB(pos).inflate(18),a->a.getOwner()==tax).forEach(Entity::discard);

@@ -140,10 +140,11 @@ public final class SkillTreeScreen extends Screen {
         if (n.slot() > 0) lines.add(text("cooldown", n.cooldown()/20.0, slot == 0 ? "—" : SinCrownClient.SLOTS.get(slot-1).getTranslatedKeyMessage()));
         if (learned && n.slot() > 0 && n.slot() < 4) lines.add(text("equip", SinCrownClient.SLOTS.get(0).getTranslatedKeyMessage(),
                 SinCrownClient.SLOTS.get(1).getTranslatedKeyMessage(), SinCrownClient.SLOTS.get(2).getTranslatedKeyMessage()).copy().withStyle(ChatFormatting.AQUA));
-        var live = visiting() && !learned ? null : LiveHud.tooltip(path(), n, p);
+        var live = visiting() && !learned ? null : SkillDetails.live(path(), n);
         if (live != null) live = SkillDetails.core(data(), path(), n, live);
         if (live != null) font.getSplitter().splitLines(live, Math.min(width - 26, 235), live.getStyle())
                 .forEach(line -> lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GREEN)));
+        SkillDetails.expand(lines, n.id(), Screen.hasShiftDown(), Math.min(width-30, 235));
         g.renderComponentTooltip(font, lines, mx, my);
     }
 

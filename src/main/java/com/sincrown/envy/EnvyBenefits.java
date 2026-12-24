@@ -1,5 +1,7 @@
 package com.sincrown.envy;
 
+import com.sincrown.sin.SkillPower;
+import com.sincrown.sin.ProcFeed;
 import static com.sincrown.envy.EnvyCombat.*;
 import static com.sincrown.envy.EnvyEssence.Trigger.*;
 import static com.sincrown.envy.EnvyState.*;
@@ -56,7 +58,7 @@ final class EnvyBenefits {
     }
 
     private static int guardCap(ServerPlayer p) {
-        return 12 + com.sincrown.data.SinWorldData.get(p.server).tier() - 1;
+        return 64 + com.sincrown.data.SinWorldData.get(p.server).tier() - 1;
     }
 
     static void shield(ServerPlayer p, float amount) {
@@ -179,7 +181,7 @@ final class EnvyBenefits {
             break;
         }
         if (!taken && cross(p)) shield(p, 3);
-        stolen(p, victim, 28, shadow(p, victim, (equipped(p, MASK) ? 6 : 4) * scale));
+        stolen(p, victim, 28, shadow(p, victim, SkillPower.pilfer(SkillPower.attack(p), equipped(p, MASK)) * scale));
         SinResonanceManager.skill(p, victim, SinType.ENVY);
     }
 
@@ -202,15 +204,16 @@ final class EnvyBenefits {
         if (victim instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
         var t = victim.getData(TARGET);
         float scale = passive(p, "strip_armor");
-        if (t.stripped >= 5 * scale) return;
+        if (t.stripped >= 12 * scale) { t.stripUntil = now(p) + 160; return; }
         if (victim.getArmorValue() > 0 && victim.getAttribute(Attributes.ARMOR) != null) {
-            t.stripped = Math.min(5 * scale, t.stripped + scale);
+            t.stripped = Math.min(12 * scale, t.stripped + 2 * scale);
             attribute(victim, Attributes.ARMOR, "envy_strip", -t.stripped);
             shield(p, (equipped(p, MASK) ? 3 : 2) * scale);
             t.stripUntil = now(p) + 160;
             t.stripOwner = p.getUUID();
+            ProcFeed.emit(p, "strip", t.stripped);
             SinResonanceManager.track(p, victim);
-            com.sincrown.sin.CombatHud.hit(p, victim, "strip", scale, 0x2AD69F);
+            com.sincrown.sin.CombatHud.hit(p, victim, "strip", 2 * scale, 0x2AD69F);
             if (victim instanceof com.sincrown.treasury.VaultWarden guard) guard.checkArmor();
             if (victim instanceof FacelessMimic boss) boss.stripped();
         } else if (cross(p)) shield(p, 2 * scale);
@@ -224,6 +227,7 @@ final class EnvyBenefits {
         for (var effect : List.copyOf(p.getActiveEffects())) {
             if (effect.getEffect().value().getCategory() != MobEffectCategory.HARMFUL) continue;
             if (!p.removeEffect(effect.getEffect())) continue;
+            ProcFeed.emit(p, "transfer", 1);
             s.nextTransfer = now(p) + (cross(p) ? 160 : 80);
             var moved = cross(p) ? new MobEffectInstance(effect.getEffect(), effect.isInfiniteDuration() ? 100
                     : Math.max(1, effect.getDuration() / 2), effect.getAmplifier()) : new MobEffectInstance(effect);
@@ -242,7 +246,7 @@ final class EnvyBenefits {
     static void mimic(ServerPlayer p, LivingEntity victim) {
         EnvyEssence.take(p, victim, MIMICRY);
         copy(p, victim);
-        stolen(p, victim, 36, shadow(p, victim, 6));
+        stolen(p, victim, 36, shadow(p, victim, SkillPower.mimic(SkillPower.attack(p))));
         SinResonanceManager.skill(p, victim, SinType.ENVY);
         com.sincrown.sin.CrossSkills.crown(p, SinType.ENVY, of(p).ultimate);
         EnvyFx.ring(p, 3.5, .2, EnvyFx.RAGE, 36);
@@ -259,6 +263,7 @@ final class EnvyBenefits {
             s.copyUntil = now(p) + 240;
             s.nextCopy = now(p) + 360;
             attribute(p, Attributes.ATTACK_DAMAGE, "rivalry", 2 * factor);
+            ProcFeed.emit(p, "rival", 2 * factor);
             shield(p, 4 * factor);
             EnvyFx.arc(ally, p);
             return;
@@ -282,7 +287,9 @@ final class EnvyBenefits {
                 .mapToDouble(entry -> entry.modifier().amount()).sum();
         int enchantments = weapon.getTagEnchantments().entrySet().stream()
                 .mapToInt(entry -> entry.getIntValue()).sum();
-        attribute(p, Attributes.ATTACK_DAMAGE, "rivalry", Math.clamp(.35 * attack + .25 * enchantments, 1, 8));
+        double copied = Math.clamp(.35 * attack + .25 * enchantments, 1, 20);
+        attribute(p, Attributes.ATTACK_DAMAGE, "rivalry", copied);
+        ProcFeed.emit(p, "rival", (float)copied);
         attribute(ally, Attributes.ATTACK_SPEED, "observed_edge", .15);
         EnvyFx.arc(ally, p);
         ModSounds.envy(ally, ModSounds.RIVAL);

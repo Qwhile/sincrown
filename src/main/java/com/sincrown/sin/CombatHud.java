@@ -1,6 +1,9 @@
 package com.sincrown.sin;
 
 import com.sincrown.SinCrown;
+import com.sincrown.registry.EnvyItems;
+import com.sincrown.registry.GreedItems;
+import com.sincrown.registry.WrathItems;
 import com.sincrown.skill.SkillTrees;
 import com.sincrown.data.SinData;
 import com.sincrown.envy.EnvyCombat;
@@ -31,12 +34,22 @@ public final class CombatHud {
     private boolean dirty;
 
     public static void register() {
+        ProcFeed.register();
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) -> {
+            if (e.getSource().getEntity() instanceof ServerPlayer p && e.getEntity() != p && e.getNewDamage() > 0
+                    && !(e.getSource() instanceof SinResonanceManager.ReactionDamage)
+                    && !SinDamage.weapon(e.getSource()) && !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.THORNS)) {
+                boolean pierces = e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR);
+                hit(p, e.getEntity(), pierces ? "pierce" : "damage_hit", e.getNewDamage(), pierces ? 0xFFCA65 : 0xFF9580);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) engage(p);
             if (e.getSource().getEntity() instanceof ServerPlayer p) engage(p);
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || !p.isAlive()) return;
+            ProcFeed.tick(p);
             var state = p.getData(STATE);
             if (state.last == null || state.dirty || p.tickCount % 5 == 0) {
                 var next = snapshot(p);
@@ -88,6 +101,15 @@ public final class CombatHud {
             for (var node : SkillTrees.get(owner).values()) if (node.slot() == 0 && data.hasSkill(owner, node.id())) branches++;
         }
         v.put(CROSS, (float)branches);
+        v.put(RAW_ATTACK, SkillPower.attack(p));
+        v.put(AFFINITY, GreedState.affinity(p));
+        v.put(MAX_HP, p.getMaxHealth());
+        v.put(MASK, EnvyItems.equipped(p, EnvyItems.MASK) ? 1f : 0f);
+        v.put(LENS, GreedItems.equipped(p, GreedItems.MONOCLE) ? 1f : 0f);
+        v.put(BRACE, WrathItems.equipped(p, WrathItems.VAMBRACE) ? 1f : 0f);
+        v.put(ENVY_MARK, SinResonanceManager.wears(p, SinType.ENVY) ? 1f : 0f);
+        v.put(GREED_MARK, SinResonanceManager.wears(p, SinType.GREED) ? 1f : 0f);
+        v.put(WRATH_MARK, SinResonanceManager.wears(p, SinType.WRATH) ? 1f : 0f);
         v.put(BASE, round(p.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)));
         v.put(FUNDED, round(bonus(p, "greed_stat_damage") + bonus(p, "envy_greed_drain_might")));
         v.put(STOLEN, round(bonus(p, "envy_essence") + bonus(p, "envy_greed_stat_might")));
@@ -147,6 +169,7 @@ public final class CombatHud {
         if (triple) s.trinity = p.level().getGameTime() + 100;
         else s.pair = p.level().getGameTime() + 60;
         String effect = triple ? "trinity" : "pair";
+        ProcFeed.emit(p, effect, amount);
         if (primary) hit(p, target, effect, amount, triple ? 0xB166FF : 0xD893FF);
         else {
             engage(p);

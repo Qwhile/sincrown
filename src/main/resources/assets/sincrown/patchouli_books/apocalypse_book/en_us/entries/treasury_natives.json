@@ -11,7 +11,7 @@
     },
     {
       "type": "patchouli:entity",
-      "text": "Frontal hits deal a quarter damage. Flank, strip armor below 10 or use Midas Touch to break the lock, drop two nuggets and deal 25% more damage for 3s.",
+      "text": "Frontal hits deal a quarter damage. Flank, strip armor below 14 or use Midas Touch to break the lock, drop two nuggets and deal 25% more damage for 3s.",
       "entity": "sincrown:vault_warden"
     },
     {
