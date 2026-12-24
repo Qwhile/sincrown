@@ -76,10 +76,25 @@ final class ProcOverlay {
     }
 
     // A compact viewport cannot fit a readable feed beside the vanilla hotbar.
-    static int bottomInset(int width) { return width < 600 ? 43 : 0; }
+    static int bottomInset(int width) { return width < 208 + 392 * HudStyle.scale() ? 43 : 0; }
+
+    static int reservedHeight(int width) { return bottomInset(width) + 8 + (int)Math.ceil(65 * HudStyle.scale()); }
 
     static void draw(GuiGraphics g, Minecraft mc, float partial) {
-        int y = g.guiHeight() - 19 - bottomInset(g.guiWidth());
+        int bottom = g.guiHeight() - bottomInset(g.guiWidth());
+        g.pose().pushPose();
+        try {
+            float scale = HudStyle.scale();
+            g.pose().translate(g.guiWidth(), bottom, 0);
+            g.pose().scale(scale, scale, 1);
+            g.pose().translate(-g.guiWidth(), -bottom, 0);
+            drawRows(g, mc, partial, bottom - 19);
+        } finally {
+            g.pose().popPose();
+        }
+    }
+
+    private static void drawRows(GuiGraphics g, Minecraft mc, float partial, int y) {
         if (visible(mc) && radar.getFirst().kind() != RadarPayload.Kind.ORE) {
             var first = radar.getFirst();
             var offset = first.pos().getCenter().subtract(mc.player.position());
@@ -101,10 +116,10 @@ final class ProcOverlay {
 
     private static void row(GuiGraphics g, Minecraft mc, int y, Component text, int rgb, float alpha) {
         if (alpha < .025f) return;
-        int width = Math.min(Math.min(g.guiWidth()/2 - 6, 196), mc.font.width(text) + 32), x = g.guiWidth() - width - 5;
-        g.setColor(1, 1, 1, alpha * .88f);
+        int width = Math.min(Math.min((int)(g.guiWidth() / (2 * HudStyle.scale())) - 6, 196), mc.font.width(text) + 32), x = g.guiWidth() - width - 5;
+        HudStyle.tint(g, 1, 1, 1, alpha * .88f);
         GothicGui.draw(g, "hud_title", x, y, width, 15);
-        g.setColor(1, 1, 1, 1);
+        HudStyle.resetTint(g);
         g.fill(x+5, y+2, x+7, y+13, (int)(255 * alpha) << 24 | rgb);
         GothicGui.centered(g, mc.font, text, x + width/2 + 2, y+3, width-27, (int)(255 * alpha) << 24 | rgb);
     }

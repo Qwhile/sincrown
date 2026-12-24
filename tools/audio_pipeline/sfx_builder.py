@@ -1,6 +1,6 @@
 """Render spatial Vorbis cues and merge their event/subtitle registrations."""
 import io
-from math import pi, tau
+from math import tau
 import re
 import sys
 from pathlib import Path
@@ -11,106 +11,17 @@ import soundfile as sf
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from art_pipeline.common import ASSETS, read_json, write_json
-
-RATE = 44_100
-
-
-def timeline(seconds):
-    return np.arange(round(seconds * RATE), dtype=float) / RATE
-
-
-def envelope(t, attack, decay):
-    return (1 - np.exp(-t / attack)) * np.exp(-t / decay)
-
-
-def additive(t, fundamental, partials):
-    """Inharmonic ratios and independent decay times give glass its ringing tail."""
-    return sum(gain * np.sin(2 * np.pi * fundamental * ratio * t) * envelope(t, .003, decay)
-               for ratio, gain, decay in partials)
-
-
-def filtered_noise(t, low, high, seed):
-    noise = np.random.default_rng(seed).standard_normal(len(t))
-    f = np.fft.rfftfreq(len(t), 1 / RATE)
-    band = (1 - np.exp(-(f / low) ** 4)) * np.exp(-(f / high) ** 4)
-    return np.fft.irfft(np.fft.rfft(noise) * band, len(t))
-
-
-def rms(signal):
-    return float(np.sqrt(np.mean(np.square(signal, dtype=np.float64))))
-
-
-def snap_freq(hz, seconds):
-    return max(1, round(hz * seconds)) / seconds
-
-
-def periodic_noise(seconds, low_hz, high_hz, seed):
-    """Unit-RMS noise on the loop's own Fourier grid, with cosine shoulders."""
-    n = int(seconds * RATE)
-    if n < 2 or not 0 <= low_hz < high_hz <= RATE / 2:
-        raise ValueError("invalid noise duration or frequency band")
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    edge = np.minimum(f - low_hz, high_hz - f) / (.18 * (high_hz - low_hz))
-    spectrum = np.fft.rfft(np.random.default_rng(seed).standard_normal(n))
-    spectrum *= .5 - .5 * np.cos(pi * np.clip(edge, 0, 1))
-    noise = np.fft.irfft(spectrum, n)
-    level = rms(noise)
-    if not level:
-        raise ValueError("noise band contains no Fourier bins")
-    return noise / level
-
-
-def circular_reverb(dry, seed, decay_s=2.4, wet=.35):
-    """N-point convolution wraps the decaying room response across the seam."""
-    dry = np.asarray(dry, dtype=float)
-    n = len(dry)
-    if n < 2 or decay_s <= 0 or not 0 <= wet <= 1:
-        raise ValueError("invalid circular reverb parameters")
-    t = np.arange(min(n, max(2, round(decay_s * RATE)))) / RATE
-    impulse = filtered_noise(t, 32, 3400, seed) * envelope(t, .032, decay_s / 6)
-    response = np.fft.rfft(impulse, n)
-    if dry.ndim == 2:
-        response = response[:, None]
-    room = np.fft.irfft(np.fft.rfft(dry, axis=0) * response, n, axis=0)
-    room *= rms(dry) / max(rms(room), 1e-12)
-    return (1 - wet) * dry + wet * room
-
-
-def loop_crossfade(signal, fade_s=3.0):
-    """Fold the extra tail over the head, leaving exactly N - fade frames."""
-    signal = np.asarray(signal, dtype=float)
-    fade = round(fade_s * RATE)
-    if signal.ndim not in (1, 2) or fade < 2 or 2 * fade > len(signal):
-        raise ValueError("invalid overlap for loop crossfade")
-    phase = np.linspace(0, pi / 2, fade)
-    if signal.ndim == 2:
-        phase = phase[:, None]
-    result = signal[:-fade].copy()
-    result[:fade] = signal[:fade] * np.sin(phase) + signal[-fade:] * np.cos(phase)
-    return result
-
-
-def stereo_ambient(left, right, width=.65):
-    """Narrow the side component while preserving the mono downmix."""
-    mid = (left + right) * .5
-    side = (left - right) * (.5 * width)
-    return np.column_stack((mid + side, mid - side))
-
-
-def reverb(dry, seed, tail=.64):
-    t = timeline(tail)
-    impulse = filtered_noise(t, 160, 6500, seed) * envelope(t, .022, tail / 5)
-    impulse *= .32 / np.linalg.norm(impulse)
-    impulse[0] = 1
-    for delay, amount in [(.029, .16), (.071, -.10), (.117, .08)]:
-        impulse[int(delay * RATE)] += amount
-    n = len(dry) + len(impulse) - 1
-    return np.fft.irfft(np.fft.rfft(dry, n) * np.fft.rfft(impulse, n), n)
+from audio_pipeline.sfx_dsp import (
+    RATE, additive, circular_reverb, envelope, filtered_noise, loop_crossfade,
+    periodic_noise, reverb, rms, snap_freq, stereo_ambient, timeline,
+)
+from audio_pipeline import sfx_rework, sfx_themes
+from audio_pipeline import sfx_layers
 
 
 def mirror_cast():
     t = timeline(.92)
-    glass = additive(t, 740, [(1, .52, .22), (1.503, .37, .30), (2.71, .19, .13), (4.17, .11, .08)])
+    glass = additive(t, 740, sfx_themes.ENVY["cast_glass_partials"])
     flash = filtered_noise(t, 2000, 13000, 13) * envelope(t, .0008, .032)
     lift = np.sin(2 * np.pi * (180 * t + 490 * t**2)) * envelope(t, .038, .088)
     return reverb(glass + .5 * lift + .46 * flash, 19)
@@ -118,7 +29,7 @@ def mirror_cast():
 
 def resonance():
     t = timeline(1.48)
-    ring = additive(t, 246.94, [(1, .44, .41), (2, .34, .49), (3.01, .29, .38), (4.5, .16, .24)])
+    ring = additive(t, 246.94, sfx_themes.RESONANCE["ring_partials"])
     heart = np.sin(2 * np.pi * (56 * t + 3 * (1 - np.exp(-25 * t)))) * envelope(t, .009, .16)
     echo = np.pad(heart, (round(.213 * RATE), 0))[:len(t)]
     air = filtered_noise(t, 400, 2800, 37) * envelope(t, .07, .26)
@@ -127,45 +38,208 @@ def resonance():
 
 def altar_awaken():
     t = timeline(4.1)
-    bronze = additive(t, 110, [(1, .56, 1.16), (1.998, .42, 1.38), (2.401, .31, .89),
-                                (3.011, .26, .74), (4.126, .16, .6), (5.44, .11, .25)])
+    bronze = additive(t, 110, sfx_themes.ALTAR["awaken_bronze_partials"])
     depths = np.sin(2*np.pi*(55*t + 2.5*(1 - np.exp(-14*t)))) * envelope(t, .025, .87)
     depths *= .7 + .3*np.cos(2*np.pi*3.4*t)
     strike = filtered_noise(t, 440, 4300, 90) * envelope(t, .001, .036)
-    crystal = additive(np.maximum(t-.18, 0), 880, [(1, .18, .92), (1.503, .13, .87), (2.003, .09, .61)])
+    crystal = additive(np.maximum(t-.18, 0), 880, sfx_themes.ALTAR["awaken_crystal_partials"])
     return reverb(bronze + .87*depths + .74*strike + crystal, 51, 1.35)
 
 
 def altar_pedestal_place():
     t = timeline(.47)
     chip = filtered_noise(t, 2700, 11900, 55)*envelope(t, .0005, .009)
-    glass = additive(t, 1244.5, [(1, .52, .102), (1.514, .32, .072), (2.744, .2, .043)])
+    glass = additive(t, 1244.5, sfx_themes.ALTAR["pedestal_glass_partials"])
     knock = np.sin(2*np.pi*(180*t - 1.35*np.exp(-85*t)))*envelope(t, .001, .026)
     return reverb(.53*chip + glass + .8*knock, 57, .31)
 
 
 def ui_skill_unlock():
-    t = timeline(1.22)
-    notes = sum(additive(np.maximum(t-delay, 0), hz, [(1, .4, .24), (2.01, .15, .11), (3.1, .08, .086)])
-                for delay, hz in ((0, 659.25), (.072, 987.77), (.164, 1318.51), (.26, 1975.53)))
-    shimmer = filtered_noise(t, 2100, 5900, 93) * envelope(t, .032, .084)
-    return reverb(notes + .31*shimmer, 68, .64)
+    return reverb(layer_mix(sfx_themes.SKILL_UI["unlock_layers"], 2.0), 68, .42)
+
+
+def layer_mix(specs, length):
+    """Sum bank layers: (name, seconds, gain, at, pitch, offset, cutoff)."""
+    mix = np.zeros(round(length * RATE))
+    for name, seconds, gain, at, pitch, offset, cutoff in specs:
+        wave = sfx_layers.clip(name, seconds, pitch=pitch, offset=offset)
+        if cutoff:
+            wave = sfx_layers.lowpass(wave, cutoff)
+        wave = sfx_layers.fade(wave, .004, min(.09, seconds * .3))
+        mix = sfx_layers.place(mix, wave, at, gain)
+    return mix[:round(length * RATE)]
+
+
+def heartbeat(specs, length):
+    """Soft lub-dub low drum: (hz, gain, at); a short downward pitch drop."""
+    mix = np.zeros(round(length * RATE))
+    for hz, gain, at in specs:
+        t = timeline(.42)
+        body = np.sin(tau * (hz * t - 1.4 * (1 - np.exp(-30 * t))))
+        body += .28 * np.sin(tau * (hz * 2.02 * t - 1.4 * (1 - np.exp(-30 * t))))
+        body *= envelope(t, .0035, .15)
+        mix = sfx_layers.place(mix, body, at, gain)
+    return mix[:round(length * RATE)]
+
+
+def shaped_layer(layer, seconds, attack=.02, fade_start=0.0, power=1.2,
+                 cutoff=None, pitch=1.0, offset=0.0):
+    """Clip a bank layer with a quick attack and a long downward swell."""
+    wave = sfx_layers.clip(layer, seconds, pitch=pitch, offset=offset)
+    if cutoff:
+        wave = sfx_layers.lowpass(wave, cutoff)
+    n = len(wave)
+    if n < 2:
+        return wave
+    t = np.arange(n) / RATE
+    total = t[-1]
+    env = np.ones(n)
+    ai = min(n // 2, max(1, int(attack * RATE)))
+    env[:ai] = np.linspace(0, 1, ai) ** 1.3
+    start = max(fade_start, attack)
+    if total > start:
+        down = t >= start
+        env[down] *= np.clip(1 - (t[down] - start) / (total - start), 0, 1) ** power
+    return wave * env
+
+
+def fade_edges(signal, fade_in=.02, fade_out=.35, power=1.4):
+    """Apply an overall fade-in/fade-out to a finished dry cue."""
+    wave = np.array(signal, dtype=float, copy=True)
+    n = len(wave)
+    if n < 2:
+        return wave
+    fi = min(n // 2, max(1, int(fade_in * RATE)))
+    fo = min(n - fi, max(1, int(fade_out * RATE)))
+    ramp_in = np.linspace(0, 1, fi) ** power
+    ramp_out = np.linspace(1, 0, fo) ** power
+    wave[:fi] *= ramp_in if wave.ndim == 1 else ramp_in[:, None]
+    wave[-fo:] *= ramp_out if wave.ndim == 1 else ramp_out[:, None]
+    return wave
 
 
 def ui_click():
-    t = timeline(.13)
-    stone = filtered_noise(t, 380, 2000, 21)*envelope(t, .0005, .014)
-    catch = filtered_noise(t, 1400, 8200, 88)*envelope(np.maximum(t-.028, 0), .001, .008)
-    body = additive(t, 158, [(1, .42, .019), (2.29, .27, .012), (5.61, .15, .01)])
-    return reverb(body + .8*stone + .21*catch, 74, .15)
+    return reverb(layer_mix(sfx_themes.SKILL_UI["click_layers"], .92), 74, .14)
+
+
+def stat_rise():
+    roll = shaped_layer("skill_snare_roll", 1.24, attack=.015, fade_start=.90, power=1.2)
+    horn = shaped_layer("skill_horn_fanfare", 2.05, attack=.02, fade_start=1.35, power=1.2)
+    mix = np.zeros(round(3.05 * RATE))
+    mix = sfx_layers.place(mix, roll, 0.0, .85)
+    mix = sfx_layers.place(mix, horn, 1.08, 1.0)
+    return fade_edges(reverb(mix, 1342, .30), .03, .55)
+
+
+def greed_allocate():
+    """Choir C5 long note (strong entry, fading), dense coin rain and a soft heartbeat drum."""
+    spec = sfx_themes.SKILL_UI
+    length = 1.85
+    choir_layer, choir_seconds = spec["allocate_choir"]
+    voice = sfx_layers.clip(choir_layer, choir_seconds)
+    voice = np.pad(voice, (0, max(0, round(length * RATE) - len(voice))))
+    voice = voice[:round(length * RATE)]
+    coins = layer_mix(spec["allocate_coins"], length)
+    heart = heartbeat(spec["allocate_heart"], length)
+    # Choir carries; dense coins rain over it, heartbeat sits underneath.
+    mix = reverb(voice * .95 + coins * 1.30 + heart * .30, 412, .24)
+    return fade_edges(mix, .004, .55, power=1.3)
+
+
+def _stereo_shelf(signal, hz, db, order=2):
+    """Gentle high shelf for stereo buffers."""
+    gain = 10 ** (db / 20)
+    out = np.empty_like(signal)
+    for channel in range(signal.shape[1]):
+        x = signal[:, channel]
+        pad = np.pad(x, (0, int(.05 * RATE)))
+        freqs = np.fft.rfftfreq(len(pad), 1 / RATE)
+        curve = 1 + (gain - 1) * (freqs ** order / (freqs ** order + hz ** order))
+        out[:, channel] = np.fft.irfft(np.fft.rfft(pad) * curve, len(pad))[:len(x)]
+    return out
+
+
+def _widen(stereo, taps=((.018, .28), (.037, -.20), (.071, .12))):
+    """Break a nearly-mono source into left/right with short reflection taps."""
+    mid = stereo.mean(axis=1)
+    left = mid.copy()
+    right = mid.copy()
+    for delay, amount in taps:
+        d = int(delay * RATE)
+        if d < len(mid):
+            right[d:] += amount * mid[:len(mid) - d]
+    return np.column_stack((left + .10 * mid, right + .10 * mid))
+
+
+def _convolve_stereo(dry, impulse):
+    n = len(dry) + len(impulse) - 1
+    out = np.zeros((n, 2))
+    for channel in range(2):
+        out[:, channel] = np.fft.irfft(
+            np.fft.rfft(dry[:, channel], n) * np.fft.rfft(impulse[:, channel], n), n)
+    return out
+
+
+def greed_ledger():
+    """Rapid multi-page flip, then a real bell at the old hammer pitch in a wide stereo hall."""
+    spec = sfx_themes.GREED["ledger"]
+    page = sfx_layers.clip(spec["page_layer"], spec["page_seconds"])
+    page = _stereo_shelf(page, spec["page_shelf_hz"], spec["page_shelf_db"])
+    page = sfx_layers.fade(page, .0015, .08)
+    # Keep the paper soft: scale to a fixed RMS instead of its own peak so its
+    # loudness is set directly against the bell that enters over it.
+    page = page * (spec["page_gain"] / (rms(page) or 1.0))
+    bell = sfx_layers.clip(spec["bell_layer"], spec["bell_seconds"], pitch=spec["bell_pitch"])
+    if spec.get("bell_low_db"):
+        bell = _stereo_shelf(bell, spec["bell_low_hz"], spec["bell_low_db"])
+    bell = _widen(bell)
+    bell = sfx_layers.fade(bell, .001, .35)
+    bell *= spec["bell_gain"] / (np.max(np.abs(bell)) or 1.0)
+    start = spec["bell_at"]
+    length = int(spec["length"] * RATE)
+    dry = np.zeros((max(length, int(start * RATE) + len(bell)), 2))
+    dry[:len(page)] += page
+    offset = int(start * RATE)
+    count = min(len(bell), len(dry) - offset)
+    dry[offset:offset + count] += bell[:count]
+    hall = sfx_layers.clip(spec["hall_layer"], spec["hall_seconds"])
+    wet = _convolve_stereo(dry, hall)
+    wet *= .9 / (np.max(np.abs(wet)) or 1.0)
+    dry *= .8 / (np.max(np.abs(dry)) or 1.0)
+    mix = np.zeros((max(len(dry), len(wet)), 2))
+    mix[:len(dry)] += (1 - spec["wet"]) * dry
+    mix[:len(wet)] += spec["wet"] * wet
+    mix = mix[:int(spec["length"] * RATE)].copy()
+    t = np.arange(len(mix)) / RATE
+    f0 = spec["fade_out_start"]
+    tail = t >= f0
+    mix[tail] *= np.clip(1 - (t[tail] - f0) / max(1e-6, len(mix) / RATE - f0), 0, 1)[:, None] ** 1.6
+    mix *= .82 / (np.max(np.abs(mix)) or 1.0)
+    return mix
+
+
+def greed_midas():
+    """Deep clean drum under the original golden shimmer; highs kept untouched."""
+    spec = sfx_themes.GREED["midas"]
+    t = timeline(spec["length"])
+    shimmer = sum(sfx_themes.greed_strike(t, hz, .045 * i, .19) for i, hz in
+                   enumerate((370, 554, 740, 1109, 1480, 2218)))
+    drum = sfx_layers.clip(spec["drum_layer"], spec["drum_seconds"])
+    drum = sfx_layers.fade(drum, .001, .12)
+    # The cue is peak-normalised on encode, so drive the drum hard to make it
+    # sit clearly in front of the shimmer without changing the shimmer level.
+    drum = drum * (spec["drum_gain"] / (np.max(np.abs(drum)) or 1.0))
+    mix = np.zeros(len(t))
+    mix[:len(drum)] += drum
+    mix += spec["shimmer_gain"] * shimmer
+    if spec.get("crack_gain"):
+        mix += spec["crack_gain"] * filtered_noise(t, 410, 4600, 404) * envelope(t, .002, .08)
+    return reverb(mix, 405)
 
 
 def envy_cues():
-    def glass(t, hz):
-        return additive(t, hz, [(1,.5,.23),(1.507,.26,.18),(2.67,.13,.092),(3.96,.075,.06)])
-
-    def sweep(t, start, rate, attack, decay):
-        return np.sin(2*np.pi*(start*t + rate*t*t/2))*envelope(t, attack, decay)
+    glass = sfx_themes.envy_glass
+    sweep = sfx_themes.envy_sweep
 
     t = timeline(.74)
     breath = filtered_noise(t, 870, 7300, 120)*envelope(np.maximum(.23-t,0),.007,.058)
@@ -198,40 +272,30 @@ def envy_cues():
     yield "overload_burst", reverb(boom+blast+.3*glass(t,739),94,.74), "妒火迸裂", "Envy erupts"
 
     t = timeline(2.8)
-    wave = additive(t,61.735,[(1,.78,.72),(2.008,.42,.86),(3.001,.35,.63),(6,.16,.72),(9.1,.15,.58)])
+    wave = additive(t,61.735, sfx_themes.ENVY["ultimate_partials"])
     wave *= .75 + .25*np.sin(2*np.pi*(2*t+3*t*t))
     wave += filtered_noise(t,70,4200,203)*envelope(t,.012,.32)
     wave += sum(.35*glass(np.maximum(t-i*.057,0),hz) for i,hz in enumerate((493.88,740,987.77,1480)))
     yield "ultimate", reverb(wave,229,1.34), "万象窃影展开", "Omniscient Mimicry unfolds"
 
     t = timeline(1.56)
-    chord = sum(additive(np.maximum(t-i*.105,0),hz,[(1,.58,.46),(2,.21,.31),(3.01,.13,.28)])
+    chord = sum(additive(np.maximum(t-i*.105,0),hz, sfx_themes.ENVY["resonance_partials"])
                 for i,hz in enumerate((587.33,880)))
     yield "resonance", reverb(chord+.22*glass(np.maximum(t-.23,0),1760),214,.76), "竞逐共鸣和弦", "Rivals resonate"
 
 
 def greed_cues():
     """A stamped coin and a low vault bell recur through all eight cues."""
-    def strike(t, hz, start=0, decay=.18):
-        x = np.maximum(0, t-start)
-        return additive(x, hz, [(1, 1, decay), (2.43, .46, decay*.54), (3.9, .22, decay*.32),
-                                (5.21, .12, decay*.25)])
+    strike = sfx_themes.greed_strike
 
     t = timeline(.54)
     coins = sum(g*strike(t,f,at,.1) for at,f,g in [(0,1470,1),(.048,1980,.75),(.133,1648,.54),(.19,2100,.32)])
     yield "coin", reverb(coins,401,.21), "罪金币叮当作响", "Sin coins clink"
 
-    t = timeline(.9)
-    paper = filtered_noise(t,1300,7900,402) * envelope(t,.027,.064) * (1+.55*np.sin(138*t))
-    blow = np.maximum(t-.14,0)
-    hammer = np.sin(tau*(68*blow-1.6*np.exp(-blow*90))) * envelope(blow,.002,.15)
-    yield "ledger", reverb(.8*paper + hammer + .57*strike(t,253,.14,.27),403,.46), \
-        "账簿翻动，金锤落下", "Ledger rustles, hammer falls"
+    yield "ledger", greed_ledger(), \
+        "账簿翻动，钟声响起", "Ledger turns, a bell tolls"
 
-    t = timeline(1.05)
-    crack = filtered_noise(t,410,4600,404)*envelope(t,.002,.08)
-    shimmer = sum(strike(t,hz,.045*i,.19) for i,hz in enumerate((370,554,740,1109,1480,2218)))
-    yield "midas", reverb(crack+.42*shimmer,405), "点金震波穿过岩层", "Gilding ripples through stone"
+    yield "midas", greed_midas(), "点金震波穿过岩层", "Gilding ripples through stone"
 
     t = timeline(3.75)
     phase = tau*(1.4*t+.64*t*t)
@@ -254,27 +318,15 @@ def greed_cues():
     halo = np.sin(tau*554.36*t+.7*np.sin(t*21))*envelope(t,.39,.78)
     yield "sovereignty", reverb(chord+.8*halo,411,1.08), "黄金王权展开", "Golden Sovereignty unfurls"
 
-    t = timeline(.48)
-    yield "allocate", reverb(strike(t,987.77,0,.08)+strike(t,1479.98,.058,.094),412,.19), \
-        "金秤落定，财力分配", "Scales settle, wealth assigned"
+    yield "allocate", greed_allocate(), \
+        "金币洒落，财力分配", "Coins cascade, wealth assigned"
 
 
 def wrath_cues():
     """The same iron shell resonates above a damped double pulse and hot slag."""
-    def beat(t, hz, decay=.14):
-        body = np.sin(tau*(hz*t - 1.6*np.exp(-t*48))) + .3*np.sin(tau*hz*1.98*t)
-        return body * envelope(t, .008, decay)
-
-    def iron(t, hz, decay):
-        return additive(t, hz, [(1,.58,decay),(1.503,.38,decay*.73),
-                                 (2.76,.21,decay*.5),(4.31,.13,decay*.28)])
-
-    def slag(t, seed, span):
-        rng = np.random.default_rng(seed)
-        hiss = filtered_noise(t, 600, 9800, seed)
-        cracks = sum(envelope(np.maximum(t-start,0), .0004, duration)
-                     for start,duration in rng.uniform((0,.003),(span,.022),(16,2)))
-        return hiss * (.52*envelope(t,.006,span*.52) + cracks*.66)
+    beat = sfx_themes.wrath_beat
+    iron = sfx_themes.wrath_iron
+    slag = sfx_themes.wrath_slag
 
     t = timeline(1.05)
     hollow = beat(t,63) + .57*beat(np.maximum(t-.236,0),49,.19)
@@ -322,16 +374,13 @@ def wrath_cues():
 
 def rift_cues():
     """A minor-sixth gate, particulate wind, breath formants and damped plate modes."""
-    def metal(t,hz):
-        return additive(t,hz,[(1,.6,.32),(1.459,.34,.21),(2.712,.25,.16),(5.106,.12,.083)])
-
-    def rush(t,delay,seed,low,high,attack,decay):
-        return filtered_noise(t,low,high,seed)*envelope(np.maximum(t-delay,0),attack,decay)
+    metal = sfx_themes.rift_metal
+    rush = sfx_themes.rift_rush
 
     t=timeline(3.45)
     rise=np.sin(tau*(52*t+59*t*t))*envelope(t,.38,.54)
     tone=metal(t,164.81)+.67*metal(np.maximum(t-.24,0),261.63)
-    bloom=additive(np.maximum(t-.46,0),82.41,[(1,.9,.7),(2.01,.59,.83),(6,.27,.78)])
+    bloom=additive(np.maximum(t-.46,0),82.41, sfx_themes.RIFT["bloom_partials"])
     yield "portal_open",reverb(tone+rise+bloom+rush(t,.36,280,195,5300,.08,.26),281,1.4),"倒影裂隙开启","Mirror gate opens"
     t=timeline(1.58)
     fall=np.sin(tau*(65*t-24*np.exp(-10*t)))*envelope(t,.048,.36)
@@ -375,22 +424,10 @@ def rift_cues():
 
 def boss_cues():
     """A D–A–Eb glass signature, stretched backwards during retreat and falling apart on death."""
-    def glass(t, hz):
-        return additive(t, hz, [(1,.52,.61),(1.012,.22,.39),(1.504,.31,.45),(2.73,.12,.19),(4.11,.07,.11)])
-
-    def choir(t, hz, decay):
-        return additive(t, hz, [(1,.94,decay),(1.995,.4,decay*.82),(3.013,.28,decay*.9),(5,.15,decay*.5)])
-
-    def crack(t, seed, span):
-        rng = np.random.default_rng(seed)
-        out = filtered_noise(t, 940, 11500, seed)*envelope(t,.001,.071)
-        for i in range(17):
-            dt = np.maximum(t-span*(i/17)**2,0)
-            out += glass(dt, rng.uniform(720, 2380))*np.exp(-dt/.15-i/9)*.64
-        return out
-
-    def depth(t, base, decay):
-        return np.sin(tau*(base*t - 4.17*np.exp(-33*t))) * envelope(t,.002,decay)
+    glass = sfx_themes.boss_glass
+    choir = sfx_themes.boss_choir
+    crack = sfx_themes.boss_crack
+    depth = sfx_themes.boss_depth
 
     t = timeline(3.55)
     tear = filtered_noise(t, 80, 2400, 500) * envelope(t,.17,.46)
@@ -445,8 +482,8 @@ def boss_cues():
 
 def treasury_cues():
     # Different striking weights and modal ratios for the brass scale and the vault door.
-    brass = [(1,.62,.32),(2.12,.32,.19),(3.61,.16,.12),(5.22,.07,.08)]
-    iron = [(1,.73,.41),(1.48,.38,.29),(3.35,.26,.19),(7.13,.12,.12)]
+    brass = sfx_themes.TREASURY["brass_partials"]
+    iron = sfx_themes.TREASURY["iron_partials"]
     t = timeline(1.6)
     chord = additive(t,392,iron) + .35*filtered_noise(t,800,4800,235)*envelope(t,.005,.17)
     for n,hz in enumerate((784,988,1175,1568)):
@@ -483,7 +520,7 @@ def sovereign_cues():
     pulse = beat * (np.sin(tau*64*t)+.4*np.sin(tau*91*t))
     gears = filtered_noise(t,640,5400,613)*envelope(tick,.003,.047)
     choir = sum(np.sin(tau*(f*t + 1.2*t**3) + .28*np.sin(30*t)) for f in (147,221,293))
-    heart = (.64+u)*pulse+.35*gears+.14*choir*u**1.6+additive(t,369,[(1,.51,.7),(1.51,.23,.9)])
+    heart = (.64+u)*pulse+.35*gears+.14*choir*u**1.6+additive(t,369, sfx_themes.SOVEREIGN["heart_partials"])
     yield 'heart_open', reverb(heart,614,.78)[:len(t)], '玛门：心脏加速，合闸将至', 'Mammon’s heart races toward lockup'
 
     for i,(key,zh,en,notes,weight) in enumerate((
@@ -499,7 +536,7 @@ def sovereign_cues():
         signal = np.zeros_like(t)
         for delay,hz in notes:
             x = np.maximum(0,t-delay)
-            signal += additive(x,hz,[(1,.74,.42),(1.49,.35,.28),(3.17,.16,.38),(5.43,.12,.12)])
+            signal += sfx_themes.sovereign_tone(x, hz)
             signal += weight*np.sin(tau*(51*x-2*np.exp(-x*31)))*envelope(x,.004,.19)
             signal += noise*envelope(x,.002,.061)*(.84 if i in (2,3) else .36)
         if key == 'counter':
@@ -510,16 +547,8 @@ def sovereign_cues():
 
 
 def fissure_cues():
-    def ring(t,hz):
-        return additive(t,hz,[(1,.52,.25),(1.54,.21,.33),(2.65,.18,.16),(4.07,.15,.4)])
-
-    def gurgle(t,seed,n):
-        rng=np.random.default_rng(seed)
-        out=filtered_noise(t,160,900,seed)*.42
-        for delay,hz in zip(rng.uniform(0,t[-1]*.8,n),rng.uniform(135,780,n)):
-            u=np.maximum(0,t-delay)
-            out+=.34*np.sin(tau*hz*u*(1+7*u))*envelope(u,.003,.022)
-        return out
+    ring = sfx_themes.fissure_ring
+    gurgle = sfx_themes.fissure_gurgle
 
     t=timeline(1.6)
     crack=filtered_noise(t,700,7800,901)*envelope(t,.006,.13)
@@ -577,8 +606,8 @@ def moloch_cues():
         u = np.maximum(0,t-.11)
         pitch = tau*hz*(t-.33*t*t/span)+.55*np.sin(91*t)
         throat = np.tanh(2*np.sin(pitch)+np.sin(2.07*pitch)+grit)*(.6+grit)
-        impact = np.sin(tau*(49*t+3.4*(1-np.exp(-19*t))))*envelope(t,.006,.29)
-        metal = additive(t,hz,[(1,.43,.28),(1.72,.22,.46),(4.16,.19,.3),(6.33,.12,.19)])
+        impact = sfx_themes.moloch_impact(t)
+        metal = sfx_themes.moloch_metal(t, hz)
         if name in ('anvil_smash','bite','sever'):
             dry = metal+impact*(1.3 if i==2 else .48)+crack*(envelope(t,.001,.038)+envelope(u,.002,.058))
             if name=='bite': dry += throat*envelope(u,.009,.19)
@@ -590,7 +619,7 @@ def moloch_cues():
             dry *= np.exp(-.9*t)
         else:
             dry = (throat+.17*crack)*envelope(t,.08,span*.39)+.25*metal+.31*impact
-            if name=='death': dry += .33*additive(u,84,[(1,1,1.3),(2.3,.5,.72)])
+            if name=='death': dry += .33*additive(u,84, sfx_themes.MOLOCH["death_partials"])
         yield name,reverb(dry,1190+i,.52),'摩洛克：'+zh,'Moloch: '+en
 
 
@@ -600,9 +629,12 @@ def guidance_cues():
         ("stat_rise", "战斗增益提升", "Combat power rises", (740, 1109), .055, .09),
         ("guide_milestone", "启示录：里程碑达成", "Apocalypse: milestone reached", (392, 494, 587, 784), .104, .23),
     ), 1341):
+        if name == "stat_rise":
+            # F#5/C#6 metal strikes over an F#3 single-string bed; guide_milestone stays untouched.
+            yield name, stat_rise(), zh, en
+            continue
         t = timeline(delay * len(notes) + 3 * decay)
-        wave = sum(additive(np.maximum(t - i * delay, 0), hz,
-                            [(1, .54, decay), (2.01, .18, decay*.59), (3.47, .08, .052)])
+        wave = sum(sfx_themes.guidance_chime(np.maximum(t - i * delay, 0), hz, decay)
                    for i, hz in enumerate(notes))
         wave += filtered_noise(t, 680, 4100, seed) * envelope(t, .012, decay) * .19
         yield name, reverb(wave, seed, decay * 2), zh, en
@@ -610,11 +642,8 @@ def guidance_cues():
 
 def cross_cues():
     """A shared falling impact under four distinct spatial gestures."""
-    def impact(t, hz):
-        return np.sin(tau * (hz*t + 4*(1-np.exp(-34*t)))) * envelope(t, .003, .18)
-
-    def glint(t, hz):
-        return additive(t, hz, [(1, .52, .23), (1.51, .25, .16), (2.76, .15, .09)])
+    impact = sfx_themes.cross_impact
+    glint = sfx_themes.cross_glint
 
     t = timeline(1.05)
     shards = sum(glint(np.maximum(0, t-delay), hz) for delay, hz in
@@ -638,82 +667,29 @@ def cross_cues():
     t = timeline(2.85)
     boom = np.maximum(0, t-.28)
     chord = sum(glint(np.maximum(0, t-i*.09), hz) for i, hz in enumerate((523, 659, 784)))
-    toll = additive(boom, 130.81, [(1, .64, .75), (2.01, .37, .82), (3, .31, .68), (4.49, .15, .5)])
+    toll = additive(boom, 130.81, sfx_themes.CROSS["toll_partials"])
     blast = filtered_noise(t, 60, 1700, 1207)*envelope(boom, .004, .36)
     yield 'eclipse_trinity', reverb(chord+toll+1.4*impact(boom, 49)+1.55*blast, 1208, 1.16), \
         '三罪蚀天：蚀天裂爆', 'Eclipse Trinity erupts'
 
 
-def ambient_bed(seconds, seed, foundation, air, texture, modes, decay):
-    """Shared bass, drifting room modes and two independent banks of diffuse air."""
-    t = timeline(seconds)
-    orbit = tau * t / seconds
-    core = .68 * periodic_noise(seconds, *foundation, seed)
-    for i, (hz, strength) in enumerate(modes):
-        # Only integer turns in the carrier, vibrato and breath. No timed attacks.
-        drift = .43 * np.sin(2 * orbit + i) + .21 * np.cos(3 * orbit - i)
-        breath = .74 + .17 * np.sin(orbit + 2 * i) + .09 * np.cos(3 * orbit + i)
-        core += strength * breath * np.sin(tau * snap_freq(hz, seconds) * t + drift + i)
-
-    def bank(offset):
-        breeze = periodic_noise(seconds, *air, seed + offset)
-        breeze *= .84 + .09 * np.cos(2 * orbit + offset) + .07 * np.sin(5 * orbit - offset)
-        # The high air has a free-running envelope. Fold just this layer, never
-        # the periodic bass: overlapping coherent low modes would cause a swell.
-        spray = periodic_noise(seconds + 3, *texture[:2], seed + offset + 1)
-        u = timeline(seconds + 3)
-        spray *= .72 + .18 * np.sin(.71 * u + offset) + .10 * np.cos(.31 * u)
-        return core + breeze + texture[2] * loop_crossfade(spray)
-
-    stereo = stereo_ambient(bank(1), bank(5))
-    return circular_reverb(stereo, seed + 9, decay, .31)
-
-
 def ambient_cues():
-    yield "mirror_ambient", ambient_bed(
+    yield "mirror_ambient", sfx_themes.ambient_bed(
         32, 1600, (68, 265), (185, 750), (580, 2400, .30),
         [(82.41, .38), (164.82, .22), (247.23, .19), (493.9, .115), (741.1, .055)], 3.8
     ), "倒影裂隙：晶谷风鸣", "Wind hums through the crystal valley", .55, .078
-    yield "treasury_ambient", ambient_bed(
+    yield "treasury_ambient", sfx_themes.ambient_bed(
         34, 1700, (40, 126), (74, 272), (280, 880, .18),
         [(54.99, .53), (73.42, .34), (110.05, .17), (223.6, .085), (397.3, .042)], 4.6
     ), "沉没黄金圣库：穹顶下暗流回荡", "Currents echo beneath the vault", .54, .080
-    yield "fissure_ambient", ambient_bed(
+    yield "fissure_ambient", sfx_themes.ambient_bed(
         32, 1800, (31, 107), (82, 345), (320, 1960, .43),
         [(43.65, .53), (65.41, .28), (87.31, .23), (131.6, .13)], 2.7
     ), "烬裂熔渊：地脉低鸣", "Deep magma rumbles", .56, .082
 
 
 def ambient_additions():
-    """One-shots have their own reverb tails; biome RNG determines the spacing."""
-    t = timeline(3.6)
-    glass = sum(additive(np.maximum(t - at, 0), hz, [(1, .56, .65), (1.507, .19, .39), (2.71, .09, .23)])
-                for at, hz in ((0, 988), (.173, 1480)))
-    crystal = np.sin(tau * 659.25 * t + .17 * np.sin(29 * t)) * envelope(t, .14, .71)
-    crystal += .4 * np.sin(tau * 1320.7 * t) * envelope(t, .26, .52)
-    yield "mirror_ambient_addition", [reverb(glass, 1611, 1.6), reverb(crystal, 1612, 1.8)], \
-        "远处碎镜与冷晶轻鸣", "Distant mirror shards and crystals chime"
-
-    t = timeline(4.8)
-    bell = additive(t, 146.83, [(1, .72, 1.08), (2.013, .32, .89), (2.41, .19, .65), (4.13, .08, .49)])
-    slide = filtered_noise(t, 430, 3100, 1710) * envelope(t, .074, .18)
-    for at, hz, gain in ((.12, 1175, .33), (.31, 880, .21), (.365, 1319, .14)):
-        slide += gain * additive(np.maximum(t - at, 0), hz, [(1, 1, .16), (2.43, .31, .08)])
-    yield "treasury_ambient_addition", [reverb(bell, 1711, 2.1), reverb(slide[:2 * RATE], 1712, 1.5)], \
-        "库底传来钟声与金币轻响", "Vault bells and loose coins echo"
-
-    t = timeline(2.9)
-    bubbles = np.zeros_like(t)
-    for at, hz in ((0, 91), (.39, 149), (.51, 108)):
-        u = np.maximum(0, t - at)
-        bubbles += np.sin(tau * hz * u * (1 + 3.8 * u)) * envelope(u, .005, .055)
-        bubbles += filtered_noise(t, 250, 1750, hz) * envelope(u, .012, .077)
-    vent = filtered_noise(t, 46, 460, 1810) + .16 * filtered_noise(t, 330, 1950, 1811)
-    vent *= envelope(t, .18, .49)
-    vent += .082 * np.sin(tau * (84 * t - 6 * t**2)) * envelope(t, .09, .37)
-    yield "fissure_ambient_addition", [reverb(bubbles[:2 * RATE], 1812, .94), reverb(vent, 1813, 1.5)], \
-        "岩浆泡迸裂，熔隙泄压", "Magma bubbles burst and vents growl"
-
+    yield from sfx_themes.ambient_additions()
 
 def check_loop(frames):
     """Measure decoded PCM, using equal half-second windows at both ends and center."""
@@ -804,6 +780,8 @@ def publish(assets, name, samples, zh, en, stream=False, volume=None, loop=False
     sounds = []
     for index, wave in enumerate(variants, 1):
         key = name if len(variants) == 1 else f"{name}_{index}"
+        if sfx_rework.applies(name):
+            wave = sfx_rework.revoice(name, wave)
         encode(wave, assets / "sounds" / f"{key}.ogg", loop=loop, peak=peak, target_rms=target_rms)
         item = {"name": f"sincrown:{key}"}
         if stream:
@@ -832,8 +810,8 @@ def build(assets=ASSETS):
     publish(assets, "resonance", resonance(), "原罪共鸣", "Sins resonate")
     publish(assets, "altar_awaken", altar_awaken(), "罪环鸣响，倒影苏醒", "Sin ring tolls and awakens")
     publish(assets, "altar_pedestal_place", altar_pedestal_place(), "基座：晶石轻碰", "Pedestal clinks")
-    publish(assets, "ui_skill_unlock", ui_skill_unlock(), "技能解锁：镜晶和鸣", "Skill unlocked: crystals sing")
-    publish(assets, "ui_click", ui_click(), "石键轻响", "Stone key clicks")
+    publish(assets, "ui_skill_unlock", ui_skill_unlock(), "技能解锁：琴鸣碎镜", "Skill unlocked: piano and shattering mirror")
+    publish(assets, "ui_click", ui_click(), "石键沉响", "Stone key lands heavily")
     for name, samples, zh, en in envy_cues():
         publish(assets, "envy_"+name, samples, zh, en)
     for name, samples, zh, en in greed_cues():

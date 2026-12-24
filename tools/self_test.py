@@ -9,10 +9,10 @@ import numpy as np
 from PIL import Image
 
 from art_pipeline import anim_builder, pixel_art, preview_renderer
-from art_pipeline.common import PREVIEWS, ROOT, read_json, save_png, write_json
+from art_pipeline.common import ASSETS, PREVIEWS, ROOT, read_json, save_png, write_json
 from art_pipeline.geo_builder import pack_uv
 from art_pipeline.reference import mirror_knight
-from audio_pipeline import sfx_builder
+from audio_pipeline import sfx_builder, sfx_catalog, sfx_coverage, sfx_rework
 from verify_assets import verify
 
 
@@ -75,6 +75,37 @@ def run(game_test=False):
         sfx_builder.publish(assets, "fixture", stereo, "镜鸣", "Mirror chimes")
         ogg = assets / "sounds/fixture.ogg"
         assert sfx_builder.check_ogg(ogg).shape == stereo.shape
+        # Family themes must actually drive the cue bodies, not just sit beside them.
+        themes = sfx_builder.sfx_themes
+        click = sfx_builder.ui_click()
+        click_layers = themes.SKILL_UI["click_layers"]
+        try:
+            themes.SKILL_UI["click_layers"] = (
+                ("skill_stone_thud", 1.0, .6, 0.0, 1.0, 0.0, 900),)
+            assert not np.array_equal(click, sfx_builder.ui_click())
+        finally:
+            themes.SKILL_UI["click_layers"] = click_layers
+        assert np.array_equal(click, sfx_builder.ui_click())
+        project_events = read_json(ASSETS / "sounds.json")
+        assert not sfx_coverage.audit(project_events, ASSETS / "sounds")
+        missing = dict(project_events)
+        missing.pop("ui_click")
+        assert any("catalog events missing from sounds.json" in error
+                   for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
+        assert len(sfx_rework.reworked_events()) == 63
+        assert sfx_rework.applies("greed_coin") and not sfx_rework.applies("boss_slash")
+        assert all(not sfx_rework.applies(name) for name in
+                   ("ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"))
+        assert sfx_rework.applies("guide_milestone")
+        assert not sfx_rework.applies("mirror_ambient") and not sfx_rework.applies("wrath_boss_death")
+        motif_events = [event for event in sfx_rework.reworked_events()
+                        if {"ENVY", "RIFT"}.intersection(sfx_catalog.EVENTS[event]["themes"])]
+        assert len(motif_events) == 19
+        assert all(any(name.startswith("envy_") or name == "plate_low"
+                       for name, _, _ in sfx_rework.profile_for(event)["accents"])
+                   for event in motif_events)
+        layer_names = {path.stem for path in sfx_rework.BANK.glob("*.wav")}
+        assert {"impact_drum", "plate_low", "envy_clav_tear", "envy_harpsi_high"} <= layer_names
         print("PASS fixtures:", verify(assets, java))
         if game_test:
             wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")

@@ -36,6 +36,88 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。当前阶段报告在 `build/reports/v0.4-phase2/`，执行 `clean` 前先将验收日志暂存到 `out/`。
 
+### 音频家族母题（分支 `audio/family-motifs`）
+
+目标：把“改一类音效”的入口从分散的 cue 函数收拢到家族主题。`sfx_builder.py` 只保留编排（何时触发、用哪些音、叠加与响度），`sfx_themes.py` 保存每类声音的泛音配方、脉冲/噪声单元与技能界面主题；改一处主题即可让同类所有 cue 换音色或动机。通用 DSP 抽到 `sfx_dsp.py`，并保持 `sfx_builder` 既可作模块导入，也可直接执行。
+
+- `sfx_dsp.py`：`RATE`、`timeline`、`envelope`、`additive`、`filtered_noise`、`rms`、`periodic_noise`、`circular_reverb`、`loop_crossfade`、`stereo_ambient`、`reverb`。
+- `sfx_themes.py`：15 个主题——`ENVY`（碎镜玻璃）、`RESONANCE`（原罪共鸣）、`ALTAR`（祭坛青铜与基座晶石）、`GREED`（金币敲击）、`WRATH`（铁/心跳/炉渣）、`RIFT`（门、金属、气流）、`BOSS`（D–A–Eb 玻璃、合唱、裂纹、下沉）、`TREASURY`（黄铜/重铁泛音表）、`SOVEREIGN`（玛门钟声）、`FISSURE`（矿鸣/沸泡）、`MOLOCH`（血炉金属/冲击）、`GUIDANCE`（指引钟声）、`CROSS`（碎金/坠击）、`SKILL_UI`（技能解锁四音、石键主体、财力加点音粒）、`AMBIENT`（三条环境循环与三组变体）。各家族的 cue 在函数入口以别名接入，例如 `envy_cues` 的 `glass = sfx_themes.envy_glass`。
+- `sfx_catalog.py`：事件到用途分组到主题的清单。8 个用途分组为 `altar`、`skill_ui`、`exploration`、`envy`、`greed`、`wrath`、`cross`、`ambient`；一个 cue 可绑定多个主题，例如 `greed_allocate` 使用 `SKILL_UI` 音粒与 `GREED` 敲击音色。
+- `sfx_coverage.py`：覆盖检查。校验 `sounds.json` 与清单事件一一对应、102 个 OGG 全部登记、每个事件的主题都存在于 `sfx_themes.THEMES`、每个主题都有事件使用，扫描 `sfx_builder.py` 禁止 `additive()` 接收内联泛音表，并核对每个非排除事件都有 AnyAudio rework profile、所有引用的 bank 层存在。`verify_assets.py` 在项目资源上调用它，`self_test.py` 另做缺事件的反例。
+- `sfx_showcase.py`：黑底深红字幕试听视频，支持 `--group`、`--family`、`--event`、`--scope`（all/reworked/unchanged）过滤和 `--list` 查看分组；过滤后的视频保留原全局编号以对应全量视频。脚本依赖 `Pillow` 与 `imageio-ffmpeg`（已写入 `tools/requirements.txt`）。
+- 技能加点的可调点集中在 `SKILL_UI` 的专用 bank 层规格（`unlock_layers`、`click_layers`、`allocate_choir`、`allocate_coins`、`allocate_heart`、`stat_rise_layers`）；`greed_allocate` 的敲击音色由 `GREED["strike_partials"]` 决定，`guide_milestone` 仍在 `GUIDANCE` 主题下。
+- 覆盖状态：99 个事件、102 个文件全部归入清单与主题；顶层单发、环境循环与变体、此前 6 处内联层（`envy_ultimate`、`envy_resonance`、`portal_open`、`greed_boss_heart_open`、`wrath_boss_death`、`eclipse_trinity`）均已上提到主题，`sfx_builder.py` 不再有内联泛音表。
+
+常用命令：
+
+```powershell
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_coverage.py
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --list
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --group skill_ui
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --family SKILL_UI
+.venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --scope reworked
+```
+
+实施步骤与验收：
+
+1. 从 `main` 建分支 `audio/family-motifs`；第一阶段抽 DSP 与家族主题，第二阶段补目录、覆盖检查与试听过滤。
+2. 每次改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
+3. 第一阶段逐家族把闭包与内联泛音表移入 `sfx_themes.py`；第二阶段把顶层单发、环境声及 6 处内联层继续上提，并保持公式、随机种子、混响、归一化参数不变。
+4. 重跑 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，两次迁移后 102 个解码 PCM 均与基线一致，`sounds.json` 与字幕未变化。
+5. 覆盖与回归：`sfx_coverage.py` 报告 `99 events, 8 usage groups, 15 themes, 102 files, 63 AnyAudio-reworked`；`tools/self_test.py`、`tools/verify_assets.py`、`./gradlew build` 均通过（产物 `build/libs/sincrown-0.4.1.jar`）。
+6. 后续工作流：先用 `--list` 找分组，用 `--group`/`--family` 导出该类短视频试听；选定事件后按“改主题 / 改单事件 / 加主题变体”修改；每次改完先跑覆盖检查，再跑全量回归。响度或均衡需求优先在 `publish` 加类别母带预设。
+
+### 音频重置（AnyAudio 层，非 Boss / 非环境）
+
+目标：在不改 Boss 与环境声的前提下，用 AnyAudio 实录层重置其余非技能界面事件，压低高频、缓和起音、增加音色层次，同时保留主题、目录、覆盖检查与试听框架。
+
+- 范围：`sfx_rework.applies(event)` 由 `sfx_catalog` 决定。`ambient` 分组（6 事件、9 个文件）与 `BOSS`/`SOVEREIGN`/`MOLOCH` 主题（24 事件）保持不动；另由 `RAW_EVENTS` 排除 6 个改用专用 bank 层直接编排的事件（`ui_skill_unlock`、`ui_click`、`greed_allocate`、`stat_rise`、`greed_ledger`、`greed_midas`），当前为 63 个事件重新生成。
+- 素材：`tools/audio_pipeline/anyaudio_bank/` 保存 47 段经 `anyaudio_sfx`/`anyaudio_music` 提取或渲染、裁切并转为 44.1 kHz 16-bit 单声道或立体声的 WAV；其中 28 段来自 AnyAudio BaseSFX，5 段来自 GeneralUser GS 6/7 组（Harpsichord、Coupled Harpsichord、Harpsichord noVel、Coupled Harpsi noVel、Clavinet），另 1 段为 SinCrown 自参考的 `plate_low`，13 段为专用编排层（钢琴、碎镜、石落、金币、合唱、小军鼓、号角、翻页、钟声、深鼓、立体声脉冲响应等，见下节）。`manifest.json` 记录来源、裁切区间、SoundFont 与 AnyAudio 工程。构建只读取本地 bank，不依赖联网或插件在线。
+- 处理：`sfx_rework.revoice` 对每个事件做高频搁架衰减与低频垫底、软起音前导、AnyAudio 实录叠层、亚低频主体、短混响尾巴，并按事件名做确定性的音高/起点/增益微差；`sfx_builder.publish` 对命中范围的 cue 自动调用。
+- 主题入口：`sfx_rework.PROFILES` 按 11 个非 Boss/非环境主题配置；`EXACT_OVERRIDES`、`PREFIX_OVERRIDES` 与 `_hurt` 短尾规则处理个别事件；Boss 与环境主题没有 profile。
+- 嫉妒记忆点：`ENVY` 与 `RIFT` 家族的 19 个事件统一叠加 GeneralUser GS 6/7 的竖琴键与小键琴动机（E–B♭–E–B♭，跨音区镜像）；`MOTIFS` 按主题配置，`MOTIF_OVERRIDES` 覆盖个别事件。`envy_overload_burst`（#011）改用 Sub 27 Hz + `impact_drum` 的低频重击、提高高频撕裂层；`mirror_sentinel_hurt`（#022）加入 `plate_low` 钢板低频与 `body_thud`，参考 #021 的低频冲击。
+- 指标（重做前 69 事件解码音频均值）：频谱重心约 828→612 Hz，>6 kHz 能量占比约 0.42%→0.15%，平均时长 2.03→2.62 s；排除的 30 个事件/33 个文件解码 SHA-256 全部未变。
+- 回归：`sfx_coverage.py` 额外验证 11 个主题都有 profile、所有引用的 bank 层存在且列入 manifest、排除主题不在 `PROFILES`；`verify_assets.py` 与 `self_test.py` 沿用覆盖检查。
+- 试听：`sfx_showcase.py --highlight` 输出 #011/#021/#022 三条决策音效视频，`--event` 或 `--family ENVY` 可导出其余嫉妒相关音效；全量视频仍覆盖 102 个文件。
+
+### 技能加点音效调整（分支 `audio/skill-ui-feedback`）
+
+针对技能加点分组 5 个音效的试听反馈，改 #005/#040/#095 并重做 #006；#096 保持原有 reworked 版本。4 个改动事件不进入 `sfx_rework.revoice`，由 `sfx_builder` 用专用 bank 层直接编排，避免旧叠层盖住新设计。
+
+- `ui_skill_unlock`（#005）：纯钢琴低音动机 E2–B2–E3–B3（较原晶音四音下移），开头叠半秒内的碎玻璃声；对应 bank 层 `skill_piano_unlock`（GeneralUser GS Grand Piano，AnyAudio `prj_yjiu15ow`）与 `skill_glass_shatter`（Freesound 861044，低通 5 kHz）。总长约 2.4 s。
+- `ui_click`（#006）：用 `skill_stone_thud`（`punch_dull` + `body_thud` + 低频 thump + 泥噪声合成，低通 900 Hz）做沉重闷响，总长约 1.1 s，几乎无高频。
+- `greed_allocate`（#040）：合唱团长音 C4–E4–G4–C5（`skill_choir_c5`，GeneralUser GS Concert Choir，AnyAudio `prj_tb8nbfx6`，C5 为主音、约中央 C 高八度），开头有力后渐弱；25 枚 `skill_coin_soft`（`coins` 降调 0.45× 并低通，源自记录金币层）密集错位铺到 1.66 s；两下 54/49 Hz 低鼓心跳垫底；主时长 1.85 s 后接 0.55 s 淡出，总长约 2.09 s。
+- `stat_rise`（#095）：开头约 1.1 s 密集小军鼓滚奏（`skill_snare_roll`，GeneralUser GS Standard Kit 25 击由慢到密），随后接入号角花彩（`skill_horn_fanfare`，French Horns + Trumpets 同时奏 F#5(740 Hz)/C#6(1109 Hz)，与原音高一致）并持续到收尾；整段两端淡入淡出。总长约 3.4 s。
+- 回归：`self_test.py` 的主题联动测试改测 `click_layers`；`sfx_rework` 断言改为 63 个事件并校验 6 个 RAW 事件不进入 rework；`sfx_coverage.py` 基线改为 63 并禁止 RAW 事件保留无效 override。解码 PCM SHA-256 对比确认仅技能界面 4 个与 `greed_ledger`、`greed_midas` 的 `.ogg` 变化，其余逐字节不变。
+
+### 贪婪 · 账簿翻页与钟声（`greed_ledger` #034）
+
+针对 #034 的试听反馈重写为两段交叠的立体声提示音，不再走 `sfx_rework.revoice`，由 `greed_ledger()` 用专用 bank 层直接编排：
+
+- 翻页：`ledger_page_turn`（Freesound 692902 `pages flipping`，CC0，取 4.80 s 处约 0.86 s 连续快翻段），900 Hz 高通、9 kHz 低通后形成多声清脆翻页，按 0.055 的 RMS 定响，明显轻于钟声。
+- 钟声：`ledger_bell`（Freesound 219047 `Church Clock Strikes 1`，CC0）真实敲钟实录，重采样到 0.335 倍使主音落在原金锤 253 Hz 附近，150 Hz 以下 +6 dB 补偿低频主体；左右声道经短反射 tap 去相关，声场更宽。
+- 交叠与回音：钟声在 0.33 s 切入，正在翻页过半处；`ledger_hall_ir` 为派生立体声脉冲响应，卷积后按 38% 湿声混入。成品为 44.1 kHz 16-bit 立体声 OGG，总长 2.0 s，末 0.6 s（1.4–2.0 s）淡出；字幕为“账簿翻动，钟声响起”。
+- 覆盖检查放宽到允许 44.1 kHz 16-bit 单声道或立体声 bank 层；`REWORK_EVENT_BASELINE` 与 `self_test` 断言同步降为 63。
+
+### 贪婪 · 点金震波鼓点替换（`greed_midas` #035）
+
+只替换开头的低沉“杜”，原有金色高频泛音原样保留，事件退出 `sfx_rework.revoice`，由 `greed_midas()` 直接编排：
+
+- 深鼓：`midas_drum`（Freesound 345635 `Frame drum_oneshot_RAW_15`，CC0），取首击 0.62 s，90 Hz 高通去闷声、9 kHz 低通，350 Hz 与 2.5 kHz 各 +3 dB 提亮起音与鼓身，峰值归一后置于 0 秒；鼓驱动增益 2.6、高频泛音增益 0.68，鼓点明显更响更亮。
+- 高频：原有 370/554/740/1109/1480/2218 Hz 六音粒按 45 ms 间隔依次触发，增益提高到 0.62，保证金色高频清晰；原噪声 crack 去掉。
+- 成品为 44.1 kHz 16-bit 单声道 OGG，约 1.7 s。
+
+### v0.4.1 发布整理
+
+v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合并进发布分支：
+
+- `hud-display-options`：整套罪冕 HUD 的缩放（`hudScale` 0.5–1.5）、透明度（`hudOpacity` 0.2–1）与四类显示开关（`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled`）；光晕与世界飘字不受影响。实现集中在新的 `HudStyle` 及 `SinHud`/`LiveHud` 的锚点缩放、着色与脉冲分支，`SinCrownConfig` 新增对应客户端项。
+- `audio/family-motifs`：音频管线重构与实测层重置。`sfx_dsp.py` 收敛通用 DSP，`sfx_themes.py` 定义 15 个家族主题，`sfx_catalog.py`/`sfx_coverage.py` 建立事件—分组—主题清单与覆盖检查，`sfx_rework.py` 对 69 个非 Boss/非环境事件叠加实录层，`sfx_showcase.py` 导出按分组/家族/范围过滤的试听视频。
+- 版本元数据：`gradle.properties` 的 `mod_version` 升至 `0.4.1`；`README.md` 与 `MODPACK_INTEGRATION.md` 的版本号和 JAR 名同步更新。`build/libs/sincrown-0.4.1.jar` 由 `./gradlew build` 生成并通过 `verifyAssets`。
+- 构建与 `verifyAssets` 使用 JDK 21 与工作区 `.venv` 的 Python。保留 `f391ada` 的网络协议 8、技能详解、跨途经鉴定、被动快报与矿物雷达。`SinHud` 在缩放前单独绘制暗角，`LiveHud` 为屏幕底部的快报留出空间。
+
+
 ### v0.4.0 阶段二
 
 - 协议 6：`CombatHud` 按服务端实际属性构造首帧，受击/施法时标脏，常规每 5 刻比较，按位图只发送变化字段。`Field` 序号为线协议的一部分。`Guidance` 每 10 刻核对进度，持久化首次提示和建造成就。
@@ -44,8 +126,16 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 ### v0.4.0 阶段一
 
-- `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 1024，最高 16384）。三个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。召唤、阶段和人数变化时重新计算。
-- `envyEssenceScale` 缩放精粹的攻击、护甲、韧性和吸收，`greedWealthScale` 以购买力换算门槛（2 表示减半，0 停止供点），`wrathPowerScale` 缩放薪血（免伤上限 90%），`resonanceDamageScale` 缩放共鸣穿甲爆发。`allowCrossModElites` 默认将非和平难度下第三方最大生命 ≥80 的 `Enemy` 纳入精英判定，关闭不影响显式标签。客户端的 `statPanelMode`、`guidanceTrackerEnabled`、`vignetteIntensity`、`floatingFeedbackEnabled` 由客户端独立读取。
+- `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 4096，最高 16384）。三个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。召唤、阶段和人数变化时重新计算。
+- `envyEssenceScale` 缩放精粹的攻击、护甲、韧性和吸收，`greedWealthScale` 以购买力换算门槛（2 表示减半，0 停止供点），`wrathPowerScale` 缩放薪血（免伤上限 90%），`resonanceDamageScale` 缩放共鸣穿甲爆发。`allowCrossModElites` 默认将非和平难度下第三方最大生命 ≥80 的 `Enemy` 纳入精英判定，关闭不影响显式标签。客户端的 `statPanelMode`、`guidanceTrackerEnabled`、`vignetteIntensity`、`floatingFeedbackEnabled`、`hudScale`、`hudOpacity`、`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled` 由客户端独立读取。
+
+### HUD 缩放、透明度与显示选项（分支 `hud-display-options`）
+
+- `SinCrownConfig` 新增客户端项：`hudScale`（0.5–1.5，默认 1.0）、`hudOpacity`（0.2–1.0，默认 1.0）、`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled`（均默认 true）。原有 `vignetteIntensity`、`floatingFeedbackEnabled`、`statPanelMode`、`guidanceTrackerEnabled` 保留原义。
+- `HudStyle` 在 `SinHud.render` 内统一管理本次 HUD 层的缩放、透明度和脉冲状态。`hudOpacity` 用 `RenderSystem.setShaderColor` 的 alpha 乘算覆盖 `SinHud` 与 `LiveHud` 的图集、文字和填充色；`HudStyle.tint` 保留自定义着色时的透明度，`HudStyle.end` 先 `flush()` 再恢复白色，避免影响后续界面。光晕在 `HudStyle` 之前绘制，世界飘字在 `CombatFx` 中独立渲染，两者不受 HUD 透明度影响。
+- `hudScale` 按锚点应用：左上技能槽、途经计量与主线指引以 `(0, 0)` 为锚点；屏幕中央目标读数（嫉妒体魄、暴怒血烬、贪婪估值）以屏幕中心为锚点；右侧实时战力面板以右上角为锚点并继续按屏幕尺寸收缩；横幅以自身中心为锚点，宽度按 `hudScale` 反算避免溢出。世界飘字不参与缩放。
+- `hudSkillBarEnabled` 只控制左上技能槽、业力条、途经计量与计时；`hudTargetPanelEnabled` 只控制屏幕中央目标读数；关闭 `hudBannersEnabled` 后施法/战力反馈与主线提醒不绘制，`LiveHud.bursting()` 同时返回 `false`，不再为横幅让位隐藏目标读数；关闭 `hudPulseAnimationsEnabled` 后过载、高热、狂怒与暴富脉冲改用固定中间透明度。
+- 相关文件：`src/main/java/com/sincrown/config/SinCrownConfig.java`、`src/main/java/com/sincrown/client/HudStyle.java`、`src/main/java/com/sincrown/client/SinHud.java`、`src/main/java/com/sincrown/client/LiveHud.java`、`README.md`、`MODPACK_INTEGRATION.md`。
 - `SinResonanceManager` 将双罪接力与三罪印记分开；按目标记录主途径和副罪实际触发者，按当前角色的通关记录及 Curios 实装复核单人资格。双罪锁 60 刻，交叉技能锁 80 刻，三罪锁 160 刻。`CrossSkills.Impact` 区分主动命中和普通金壳掉落；`ReactionDamage` 隔离追加伤害。双冕每 5 刻额外恢复 1 刻剩余冷却。交叉回归见 `CrossPathTests`，音效生成见 `cross_cues()`。
 
 ### v0.3.0 暴怒终章
@@ -91,5 +181,5 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
 - `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
-- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。网络版本 7，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。网络版本 8，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
 - OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。
