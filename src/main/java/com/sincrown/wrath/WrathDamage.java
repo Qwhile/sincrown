@@ -154,6 +154,8 @@ final class WrathDamage {
         long time = now(p);
         wounded(p, event.getSource(), event.getOriginalDamage(), event.getNewDamage(), false);
         float damage = event.getNewDamage() * incomingFactor(p);
+        if (event.getSource().getEntity() instanceof LivingEntity source)
+            damage *= 1 - com.sincrown.envy.EnvyCombat.guard(p, source);
         if (!main(p) && knows(p, "relentless_fury") && event.getOriginalDamage() >= 6
                 && event.getSource().getEntity() instanceof LivingEntity attacker && enemy(p, attacker)
                 && time >= of(p).nextHeavy && !p.getData(com.sincrown.data.SinData.PLAYER).carries(SinType.WRATH)) {

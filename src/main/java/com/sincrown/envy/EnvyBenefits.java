@@ -48,7 +48,7 @@ final class EnvyBenefits {
         p.setAbsorptionAmount(value);
     }
 
-    static void grantEssenceGuard(ServerPlayer p, int amount) {
+    static void grantEssenceGuard(ServerPlayer p, float amount) {
         var s = of(p);
         float overflow = Math.min(s.shield, Math.max(0, s.shield + amount - guardCap(p)));
         s.shield -= overflow;

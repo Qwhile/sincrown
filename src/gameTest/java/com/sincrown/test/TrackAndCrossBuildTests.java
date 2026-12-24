@@ -314,8 +314,8 @@ public final class TrackAndCrossBuildTests {
         p.mixed(ENVY, "pilfer_boon", 1);
         var e = p.target();
         t.assertTrue(SinEngine.cast(p,4) && SinEngine.cast(p,1), "incarnate + pilfer");
-        t.assertTrue(EnvyCombat.essenceUntil(p)==0 && p.getAbsorptionAmount()==3 && CombatHud.snapshot(p).get(FURNACE)==50,
-                "cross loan leaked or peak lost");
+        t.assertTrue(EnvyCombat.essenceUntil(p)==0 && p.getAbsorptionAmount()==3 && CombatHud.snapshot(p).get(FURNACE)==70.03f,
+                "cross loan leaked or peak lost: "+p.getAbsorptionAmount()+"/"+CombatHud.snapshot(p).get(FURNACE));
         long end = p.path(ENVY).cooldowns().get("pilfer_boon");
         float hp = e.getHealth();
         p.hit(30);

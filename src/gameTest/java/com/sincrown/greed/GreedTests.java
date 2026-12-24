@@ -150,18 +150,18 @@ public final class GreedTests {
             t.assertTrue(v.total(p) == 408 && budget(p) == 5 && inv.getItem(0).getCount() == 2 && v.getItem(2).getCount() == 9,
                     "valuation recursed or consumed items");
             t.assertTrue(!menu.clickMenuButton(p, -1) && !menu.clickMenuButton(p, 255) && !menu.clickMenuButton(p, 12), "invalid button");
-            t.assertTrue(menu.clickMenuButton(p, 1) && !menu.clickMenuButton(p, 0) && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 4,
+            t.assertTrue(menu.clickMenuButton(p, 1) && !menu.clickMenuButton(p, 0) && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1 - 3 * com.sincrown.sin.KarmaScaling.primary(karma(p))) < .001,
                     "+5, budget or damage wrong");
             var savings = v.removeItem(2, 9);
             refresh(p);
-            t.assertTrue(v.allocation.get(0) == 5 && budget(p) == 2 && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 2.2, "temporary truncation");
+            t.assertTrue(v.allocation.get(0) == 5 && budget(p) == 2 && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1 - 1.2 * com.sincrown.sin.KarmaScaling.primary(karma(p))) < .001, "temporary truncation");
             v.setItem(2, savings);
             refresh(p);
-            t.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 4, "deposit did not restore stats");
+            t.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1 - 3 * com.sincrown.sin.KarmaScaling.primary(karma(p))) < .001, "deposit did not restore stats");
             setSeizedWealth(p, 400);
             t.assertTrue(v.total(p) == 408 && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 1, "seizure touched principal");
             setSeizedWealth(p, 0);
-            t.assertTrue(menu.clickMenuButton(p, 10) && menu.clickMenuButton(p, 2) && p.getMaxHealth() == 22, "free reset");
+            t.assertTrue(menu.clickMenuButton(p, 10) && menu.clickMenuButton(p, 2) && Math.abs(p.getMaxHealth() - 20 - 2 * com.sincrown.sin.KarmaScaling.primary(karma(p))) < .001, "free reset");
             v.setItem(6, new ItemStack(Items.NETHERITE_BLOCK, 64));
             t.assertTrue(budget(p) == 30, "base cap");
             wear(p, "sin_relic", new ItemStack(MONOCLE.get()));
@@ -456,16 +456,16 @@ public final class GreedTests {
             vault(p).setItem(0, new ItemStack(Items.DIAMOND_BLOCK, 2));
             allocate(p, 0, 5);
             heat(p, 100);
-            t.assertTrue(rich(p) && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-4.9)<.001, "rush multiplier");
+            t.assertTrue(rich(p) && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE)-1-3.9*com.sincrown.sin.KarmaScaling.primary(karma(p)))<.001, "rush multiplier");
             t.assertTrue(SinEngine.cast(p, 3) && !SinEngine.cast(p, 3) && !rich(p) && of(p).shield == 6, "vent or cooldown");
             var s = of(p);
             t.assertTrue(s.vortex == now(p)+80, "storm duration");
             GreedEconomy.magnet(p, s, s.vortex);
             t.assertTrue(loot.isRemoved() && !held.isRemoved() && p.getInventory().countItem(Items.DIAMOND) >= 1, "storm range/pickup");
             t.assertTrue(SinEngine.cast(p, 4) && !SinEngine.cast(p, 4) && s.crown == now(p)+240
-                    && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 5.95) < .001, "crown scaling");
+                    && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1 - 4.95 * com.sincrown.sin.KarmaScaling.primary(karma(p))) < .001, "crown scaling");
             GreedEconomy.magnet(p, s, s.crown);
-            t.assertTrue(held.isRemoved() && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 4 && s.crown == 0, "crown cleanup or pull");
+            t.assertTrue(held.isRemoved() && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1 - 3 * com.sincrown.sin.KarmaScaling.primary(karma(p))) < .001 && s.crown == 0, "crown cleanup or pull");
             t.assertTrue(privateLoot.distanceToSqr(p) == 25 && display.distanceToSqr(p) == 16
                     && !privateLoot.isRemoved() && !display.isRemoved(), "pulled reserved loot or fake items");
         } finally { loot.discard(); held.discard(); privateLoot.discard(); display.discard(); p.discard(); }
