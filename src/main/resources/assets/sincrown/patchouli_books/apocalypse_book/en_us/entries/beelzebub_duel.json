@@ -1,0 +1,43 @@
+{
+  "name": "The Star Eater",
+  "category": "sincrown:banquet",
+  "icon": "sincrown:gluttony_core",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "I · Vacuum Feast$(br2)Circle behind the sweep. Avoid the acid left behind. You have one second to escape the slam marker. During suction, put a pillar between you and the maw until you see Sheltered."
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "Break both in 6s. Titan Stomp, Midas Touch, Blood Cleave or Strip Armor can intercept. Each missed morsel heals and shields the boss.",
+      "entity": "sincrown:star_morsel",
+      "scale": 0.9
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "A break gives 4s at 1.4× damage. The first three drop chitin.$(br2)II · At 65% HP, guard rises to 20%. Dodge the return leap too.",
+      "item": "sincrown:honey_chitin"
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "In 6s, break all three or deal 12% max HP after guard, including shield damage. Regurgitation heals, feeds and shields the party. Deal 1.5× for 5s.",
+      "entity": "sincrown:gastric_gland",
+      "scale": 0.8
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "If short on time, stay Sheltered behind a pillar through the blast.$(br2)III · At 30%, guard reaches 35%. Attacks speed up by a third. Boil lasts 4.5s.",
+      "item": "sincrown:banquet_pillar"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Terminal Eclipse$(br2)After three lunges, punish the open maw for 2.5s at 1.6× damage. Orange counts down; gold marks the hit radius. Move beyond 5.5 blocks before it closes. A bite costs 10 food and restores boss health and shields."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Hit the boss, a morsel or a gland for a personal mark, core, rank IV and permanent Eclipse Maw. Respawn, change worlds or reconnect to claim. Only the first clear raises tier.",
+      "item": "sincrown:mark_of_gluttony"
+    }
+  ]
+}

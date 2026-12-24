@@ -1,20 +1,28 @@
 {
   "name": "饕渊狩猎与共鸣",
-  "category": "sincrown:origin",
+  "category": "sincrown:banquet",
   "icon": "sincrown:honey_chitin",
-  "sortnum": 9,
+  "sortnum": 2,
   "pages": [
     {
-      "type": "patchouli:text",
-      "text": "蜜囊蠕魔蓄力0.7秒后喷酸。用聚宝漩涡或巨躯震踏截弹，离开持续4秒的酸池。暴食在6秒内触碰星蜜余烬可补充胀体和饱食。"
+      "type": "patchouli:entity",
+      "text": "蜜囊蠕魔蓄力0.7秒后喷酸。用聚宝漩涡或巨躯震踏截弹，离开持续4秒的酸池。暴食在6秒内触碰星蜜余烬可补充胀体和饱食。",
+      "entity": "sincrown:honeycomb_grub",
+      "scale": 0.85
     },
     {
-      "type": "patchouli:text",
-      "text": "饥颚侍者扑咬会吸走护盾或饱食。张口时举盾、震踏或战吼，令它噎住倒地2秒，承伤提高50%。"
+      "type": "patchouli:entity",
+      "text": "饥颚侍者扑咬会吸走护盾或饱食。张口时举盾、震踏或战吼，令它噎住倒地2秒，承伤提高50%。",
+      "entity": "sincrown:maw_attendant",
+      "scale": 0.85
     },
     {
       "type": "patchouli:text",
       "text": "咬碎镀金外壳可削甲，猛跃和焦焰带能烤熟腐蜜酸沼。附近的嫉妒分身会响应猛噬与震踏。嫉妒可轮换借取三种暴食技影。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "四途径任选三种，六秒内接力攻击同一目标，可触发三罪蚀天。独行者通关两域后，佩戴两枚不同副罪印记并触发它们，与主途径合击。$(br2)准备好三枚齿印，前往$(l:sincrown:feast_ritual)星宴召唤台$()。"
     }
   ]
 }

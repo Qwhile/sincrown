@@ -67,7 +67,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 {"replace":false,"values":[{"id":"cataclysm:ignis","required":false},{"id":"#example:raid_bosses","required":false}]}
 ```
 
-Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和三大魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
+Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和四大魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
 
 ```json
 {"replace":false,"values":[{"id":"twilightforest:minoshroom","required":false},"minecraft:vindicator"]}
@@ -85,7 +85,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和三大魔君
 {"replace":false,"values":[{"id":"example:wand_bolt","required":false}]}
 ```
 
-**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json` 或 `wrath.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
+**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json`、`wrath.json` 或 `gluttony.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
 
 ```json
 {
@@ -134,10 +134,16 @@ FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 
 |ID|授予条件|
 |---|---|
 |`sincrown:two_crowns`|已通关至少两个不同罪域且位阶 ≥3；只改位阶无效|
+|`sincrown:awaken_gluttony`|选择暴食主途径|
+|`sincrown:enter_banquet`|进入 `sincrown:rot_banquet`|
+|`sincrown:three_feast_seals`|背包中同一叠至少三枚 `sincrown:feast_seal`|
+|`sincrown:star_eater_beelzebub`|个人领取暴食圣殿战利品并获得免费蚀星巨相；支持补领|
 |`sincrown:three_crowns`|世界通关嫉妒、贪婪、暴怒，顺序不限|
 |`sincrown:tri_sin_resonance`|参与一次单人或多人三罪蚀天；旁观不计|
 
-个人魔君进度可选 `sincrown:faceless_mimic`、`sincrown:gilded_sovereign`、`sincrown:blood_furnace_behemoth`。任务是否跨队员共享由整合包决定。
+别西卜同时属于 `#c:bosses` 和 `#sincrown:bosses`。不要把 `sincrown:star_morsel` 与 `sincrown:gastric_gland` 标为 Boss。副罪印记和核心按有效参战者发放，不依赖击杀者或战利品表；勿用任务重复发奖。世界首胜监听 `SinDimensionClearEvent` 的 `GLUTTONY`，个人任务用下列进度。`bossHealthMultiplier`、`bossHealthCap` 和 `bossDamageMultiplier` 均适用。
+
+个人魔君进度可选 `sincrown:faceless_mimic`、`sincrown:gilded_sovereign`、`sincrown:blood_furnace_behemoth`、`sincrown:star_eater_beelzebub`。任务是否跨队员共享由整合包决定。
 
 ## NeoForge API
 

@@ -1,8 +1,8 @@
 {
   "name": "The Rot Banquet",
-  "category": "sincrown:origin",
+  "category": "sincrown:banquet",
   "icon": "sincrown:banquet_key",
-  "sortnum": 8,
+  "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:crafting",

@@ -36,6 +36,16 @@ public final class AmberAcid {
         velocity = delta.scale(1.0 / flight).add(0, .025 * (flight - 1), 0);
     }
 
+    static void pool(ServerLevel level, LivingEntity source, Vec3 center, float damage) {
+        var floor = level.clip(new ClipContext(center.add(0,1,0), center.add(0,-3,0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source));
+        if (floor.getType() != HitResult.Type.BLOCK) return;
+        var acid = new AmberAcid(source, source, damage);
+        acid.pos = floor.getLocation();
+        acid.pool = 80;
+        level.getData(SHOTS).add(acid);
+    }
+
     static void listen() {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
             if (event.getLevel() instanceof ServerLevel level && level.hasData(SHOTS))
@@ -48,7 +58,8 @@ public final class AmberAcid {
     }
 
     static boolean vulnerable(LivingEntity owner, LivingEntity e) {
-        return e.isAlive() && !e.isSpectator() && !(e instanceof BanquetMob) && !owner.isAlliedTo(e)
+        return e.isAlive() && !e.isSpectator() && !(e instanceof BanquetMob)
+                && !(e instanceof StarEaterBeelzebub) && !(e instanceof BanquetLink) && !owner.isAlliedTo(e)
                 && (!(e instanceof Player p) || !p.isCreative());
     }
 

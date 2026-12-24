@@ -207,6 +207,7 @@ final class EnvyBenefits {
     static void strip(ServerPlayer p, LivingEntity victim) {
         if (victim instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
         if (victim instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
+        com.sincrown.banquet.BanquetLink.intercept(p, victim);
         var t = victim.getData(TARGET);
         float scale = passive(p, "strip_armor");
         if (t.stripped >= 12 * scale) { t.stripUntil = now(p) + 160; return; }

@@ -12,6 +12,8 @@ or self_test after adding, renaming or moving an event.
 """
 
 CATALOG = {
+    "beelzebub": {"beelzebub_"+name: ("BANQUET", "BOSS") for name in
+                  "summon bite_sweep vacuum_feast gastric_boil regurgitate bite stagger rage death".split()},
     "banquet": {name: ("BANQUET",) for name in
                 "grub_idle grub_hurt grub_spit grub_burst attendant_idle attendant_hurt attendant_death attendant_gorge attendant_choke banquet_resonance".split()},
     "gluttony": {"gluttony_"+name: ("GLUTTONY",) for name in

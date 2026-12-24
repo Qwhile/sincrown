@@ -376,8 +376,9 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         block_items = blocks - {"mirror_portal", "treasury_portal", "cinder_portal", "banquet_portal"}
         items.update(block_items)
         types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob") + source("treasury/TreasuryMob") + source("fissure/FissureMob") + source("banquet/BanquetMob")))
+        types.update(re.findall(r'(\w+)\s*=\s*link\("(\w+)"', source("banquet/BanquetMob")))
         mobs.update(types.values())
-        require(len(blocks) == 26 and len(items) == 66 and len(mobs) == 18, "Banquet registry coverage changed")
+        require(len(blocks) == 26 and len(items) == 66 and len(mobs) == 21, "Banquet registry coverage changed")
         require(set(catalog(assets/"blockstates")) == set(catalog(assets/"models/block")) == blocks,
                 "blockstates or block models differ from registered blocks")
         require(set(catalog(assets/"models/item")) == items | {"apocalypse_book"},
@@ -410,7 +411,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             owner = "TreasuryMob" if mob in ("gilded_taxman", "vault_warden", "gilded_sovereign") else "MirrorMob"
             if mob in ("blister_leech", "maw_stalker", "blood_furnace_behemoth", "boiling_vesicle", "flesh_pylon"):
                 owner="FissureMob"
-            if mob in ("honeycomb_grub", "maw_attendant"): owner="BanquetMob"
+            if mob in ("honeycomb_grub", "maw_attendant", "star_eater_beelzebub", "star_morsel", "gastric_gland"): owner="BanquetMob"
             require(f"registerEntityRenderer({owner}.{field}.get()," in client, f"missing renderer {mob}")
             rig = "shadow_mirror" if mob == "hostile_echo" else mob
             need(assets/"geo"/(rig+".geo.json"), mob)
@@ -442,11 +443,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             categories = catalog(root/"categories")
             entries = catalog(root/"entries")
             used, layout = set(), {}
-            require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury", "fissure"} and len(entries) >= 17
+            require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury", "fissure", "banquet"} and len(entries) >= 17
                     and {"roadmap", "synergy_guide", "treasury_ritual","sovereign_duel","wrath","fissure_gate","fissure_hunt","wrath_echo","banquet_gate","banquet_hunt",
-                         "gluttony","blood_ritual","behemoth_duel"} <= entries.keys()
+                         "gluttony","feast_ritual","beelzebub_duel","blood_ritual","behemoth_duel"} <= entries.keys()
                     and {local(e["category"]) for e in entries.values()} == set(categories),
                     f"{locale}: missing chapter, entry or category")
+            require({name for name,entry in entries.items() if entry["category"]=="sincrown:banquet"}
+                    >= {"gluttony","banquet_gate","banquet_hunt","feast_ritual","beelzebub_duel"},
+                    f"{locale}: incomplete Rot Banquet chapter")
             for path, record in catalog(root).items():
                 require(record["name"].strip() and (local(record["icon"]) in items or
                         record["icon"] in {"minecraft:amethyst_shard", "minecraft:echo_shard"}),
@@ -543,6 +547,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             "bottomless_maw": ("awaken_gluttony","bottomless_maw","recipe_crafted"),
             "awaken_wrath": ("root","blood_cinder","impossible"),
             "enter_banquet": ("awaken_gluttony","banquet_key","changed_dimension"),
+            "star_eater_beelzebub": ("three_feast_seals","gluttony_core","impossible"),
             "three_feast_seals": ("enter_banquet","feast_seal","inventory_changed"),
             "enter_fissure": ("awaken_wrath","fissure_key","changed_dimension"),
             "three_blood_seals": ("enter_fissure","blood_seal","inventory_changed"),
@@ -690,6 +695,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 and "sincrown:blood_seal" in accessible, "missing Moloch offering or personal loot")
         accessible.update(("sincrown:mark_of_wrath","sincrown:wrath_core"))
         require("GluttonyItems.MARK.get()" in source("command/SinCommands"), "missing debug mark reward")
+        require("GluttonyItems.MARK, GluttonyItems.CORE" in source("banquet/StarEaterBeelzebub")
+                and "sincrown:feast_seal" in accessible, "missing Beelzebub offering or personal loot")
         accessible.add("sincrown:mark_of_gluttony")
         require(required <= accessible, f"unobtainable items: {required-accessible}")
 
@@ -982,6 +989,34 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                     "blister_leech_spit blister_leech_rupture maw_stalker_idle maw_stalker_hurt maw_stalker_lock "
                     "maw_stalker_pounce maw_stalker_death").split(): require(cue in events,"missing cue "+cue)
 
+    def check_beelzebub():
+        from art_pipeline.banquet_boss import check_motion
+        boss = "star_eater_beelzebub"
+        for ns in ("c", "sincrown"):
+            require("sincrown:"+boss in parsed[resources/f"data/{ns}/tags/entity_type/bosses.json"]["values"], ns+" boss tag")
+        for mob in (boss, "star_morsel", "gastric_gland"):
+            size = 128 if mob==boss else 64
+            for suffix in ("", "_glowmask"):
+                with Image.open(assets/f"textures/entity/{mob}{suffix}.png") as im:
+                    require(im.size==(size,size) and im.getbbox(), mob+suffix)
+            clips = parsed[assets/f"animations/{mob}.animation.json"]["animations"]
+            require(f"animation.{mob}.idle" in clips, mob+" idle")
+        geo = parsed[assets/f"geo/{boss}.geo.json"]["minecraft:geometry"][0]
+        require(len(geo["bones"])==24 and all(b.get("cubes") for b in geo["bones"]), "Beelzebub anatomy")
+        clips = parsed[assets/f"animations/{boss}.animation.json"]["animations"]
+        names = "idle walk bite_sweep acid_slam vacuum_feast gastric_boil star_lunge exposed_maw stagger".split()
+        require(set(clips)=={f"animation.{boss}.{k}" for k in names}, "Beelzebub clips")
+        check_motion(geo,clips)
+        for name in "summon bite_sweep vacuum_feast gastric_boil regurgitate bite stagger rage death".split():
+            cue = "beelzebub_"+name
+            key = "subtitles.sincrown."+cue
+            require(events[cue]["subtitle"]==key and en[key] and zh[key], cue+" subtitles")
+            wave = check_ogg(assets/f"sounds/{cue}.ogg")
+            require(wave.shape[1]==1, cue+" must be mono")
+            if name in ("gastric_boil", "vacuum_feast"):
+                require(wave.shape[0]==264600 and clips[f"animation.{boss}.{name}"]["animation_length"]==6,
+                        cue+" must match 120 ticks")
+
     def check_behemoth():
         from art_pipeline.fissure_boss import check_motion
         boss = "blood_furnace_behemoth"
@@ -1103,6 +1138,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         check("Sunken Treasury",check_treasury)
         check("Cinder Fissure",check_fissure)
         check("Rot Banquet",check_banquet)
+        check("Star Eater Beelzebub",check_beelzebub)
         check("Blood Furnace Behemoth",check_behemoth)
         check("Sanctum",check_sanctum)
         check("Gilded Sovereign",check_treasury_boss)

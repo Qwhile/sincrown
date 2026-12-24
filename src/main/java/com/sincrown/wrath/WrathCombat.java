@@ -189,6 +189,7 @@ public final class WrathCombat {
             if (heavy && !main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
             if (heavy && e.isAlive()) {
                 if (e instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
+                com.sincrown.banquet.BanquetLink.intercept(p, e);
                 if (immune) strike(p, e, base * .25f, true);
                 else s.melt(p, e);
             }

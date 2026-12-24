@@ -25,6 +25,7 @@ public final class SinWorldData extends SavedData {
     private final HashMap<UUID, Integer> pendingEnvy = new HashMap<>();
     private final HashMap<UUID, Integer> pendingGreed = new HashMap<>();
     private final HashMap<UUID, Integer> pendingWrath = new HashMap<>();
+    private final HashMap<UUID, Integer> pendingGluttony = new HashMap<>();
     private int override;
     private MinecraftServer server;
     private final EnumMap<SinType, Set<UUID>> winners = new EnumMap<>(SinType.class);
@@ -76,6 +77,15 @@ public final class SinWorldData extends SavedData {
 
     public int claimWrath(UUID player) {
         return claim(pendingWrath, player);
+    }
+
+    public void reserveGluttony(UUID player) {
+        pendingGluttony.merge(player, 1, Integer::sum);
+        setDirty();
+    }
+
+    public int claimGluttony(UUID player) {
+        return claim(pendingGluttony, player);
     }
 
     private int claim(HashMap<UUID, Integer> rewards, UUID player) {
@@ -138,6 +148,9 @@ public final class SinWorldData extends SavedData {
         var wrath = new CompoundTag();
         pendingWrath.forEach((id, count) -> wrath.putInt(id.toString(), count));
         tag.put("wrath_rewards", wrath);
+        var gluttony = new CompoundTag();
+        pendingGluttony.forEach((id, count) -> gluttony.putInt(id.toString(), count));
+        tag.put("gluttony_rewards", gluttony);
         return tag;
     }
 
@@ -158,6 +171,8 @@ public final class SinWorldData extends SavedData {
         for (String id : greed.getAllKeys()) data.pendingGreed.put(UUID.fromString(id), greed.getInt(id));
         var wrath = tag.getCompound("wrath_rewards");
         for (String id : wrath.getAllKeys()) data.pendingWrath.put(UUID.fromString(id), wrath.getInt(id));
+        var gluttony = tag.getCompound("gluttony_rewards");
+        for (String id : gluttony.getAllKeys()) data.pendingGluttony.put(UUID.fromString(id), gluttony.getInt(id));
         return data;
     }
 }

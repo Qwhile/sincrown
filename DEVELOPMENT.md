@@ -29,6 +29,14 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 - 世界通关统一调用 `SinEngine.completeDimension`。前六维度首次通关各计一次，位阶为 `min(6, 1 + 通关数)`。OP 手动位阶在下次首次通关时恢复自动计算。傲慢在通关 2/4/6 个维度时分别多 1/2/3 个副罪槽；增幅接口为 `SinWorldData.markMultiplier`。
 - 新的 Curios 物品通过 `data/curios/tags/item/sin_relic.json` 或 `sin_mark.json` 声明可佩戴。`mark grant` 写入印记取得记录，不创建物品。
 
+## 暴食圣殿 · 别西卜
+
+`RotBanquet.summon` 是玩家交互入口；包内 `kindle` 在超平坦测试服单独验证放置事务。`StarEaterBeelzebub` 以召唤台为中心扫描 48 格内生存玩家；基础生命 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再应用 Boss 配置。`LivingDamageEvent.Pre` 在护甲之后、吸收之前锁定 65% / 30% 阶段线，Post 按生命与吸收的实际损失累计贡献和反刍进度。首次世界通关与个人奖励分开：`gluttony_rewards` 记录每个 UUID 待领份数，旧档缺省为空。
+
+`BanquetLink` 持久化所有者 UUID，运行时同步实体 ID。动作剩余时间存相对刻数；客户端从同步的截止刻绘制连线和咬合圈，负值表示冻结。`SanctumFx` 和战斗逻辑共用柱体射线、5.5 格半径，不增加 payload。`BeelzebubTests` 覆盖献印、缩放、打断、阶段锁、遮蔽、暂停、读档及奖励。
+
+`tools/art_pipeline/banquet_boss.py` 生成 24 骨、九动作和两种机关，`sample_clearance` 从落盘几何、动画及膨胀量逐刻检查关键部位。`beelzebub_cues()` 生成九项单声道音效；吸风和沸爆各 264600 帧，狂暴沸爆以 4/3 速度播放。预览见 [图集](tools/previews/banquet_boss_atlas.png)。
+
 ## 资产生产与回归
 
 ```powershell

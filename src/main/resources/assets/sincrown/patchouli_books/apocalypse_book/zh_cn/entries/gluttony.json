@@ -1,8 +1,8 @@
 {
   "name": "暴食 · 永饥巨胃",
-  "category": "sincrown:origin",
+  "category": "sincrown:banquet",
   "icon": "sincrown:amber_marrow",
-  "sortnum": 7,
+  "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",

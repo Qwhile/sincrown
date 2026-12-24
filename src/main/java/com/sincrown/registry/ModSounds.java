@@ -161,6 +161,27 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> MOLOCH_STAGGER = register("wrath_boss_stagger");
     public static final Supplier<SoundEvent> MOLOCH_DEATH = register("wrath_boss_death");
 
+    public static final Supplier<SoundEvent> BEELZEBUB_SUMMON = register("beelzebub_summon");
+    public static final Supplier<SoundEvent> BEELZEBUB_BITE_SWEEP = register("beelzebub_bite_sweep");
+    public static final Supplier<SoundEvent> BEELZEBUB_VACUUM_FEAST = register("beelzebub_vacuum_feast");
+    public static final Supplier<SoundEvent> BEELZEBUB_GASTRIC_BOIL = register("beelzebub_gastric_boil");
+    public static final Supplier<SoundEvent> BEELZEBUB_REGURGITATE = register("beelzebub_regurgitate");
+    public static final Supplier<SoundEvent> BEELZEBUB_BITE = register("beelzebub_bite");
+    public static final Supplier<SoundEvent> BEELZEBUB_STAGGER = register("beelzebub_stagger");
+    public static final Supplier<SoundEvent> BEELZEBUB_RAGE = register("beelzebub_rage");
+    public static final Supplier<SoundEvent> BEELZEBUB_DEATH = register("beelzebub_death");
+
+    public static void beelzebub(com.sincrown.banquet.StarEaterBeelzebub boss, Supplier<SoundEvent> cue) {
+        if (!(boss.level() instanceof ServerLevel level)) return;
+        var accent = cue == BEELZEBUB_GASTRIC_BOIL ? SoundEvents.WARDEN_HEARTBEAT
+                : cue == BEELZEBUB_BITE || cue == BEELZEBUB_BITE_SWEEP ? SoundEvents.SHIELD_BREAK
+                : cue == BEELZEBUB_STAGGER ? SoundEvents.GLASS_BREAK : cue == BEELZEBUB_DEATH ? SoundEvents.WARDEN_DEATH
+                : cue == BEELZEBUB_VACUUM_FEAST || cue == BEELZEBUB_REGURGITATE ? SoundEvents.SLIME_SQUISH : SoundEvents.RAVAGER_ROAR;
+        float speed = boss.phase() == 3 && cue == BEELZEBUB_GASTRIC_BOIL ? 4f/3 : 1;
+        level.playSound(null, boss.blockPosition(), cue.get(), SoundSource.HOSTILE, 3, speed);
+        level.playSound(null, boss.blockPosition(), accent, SoundSource.HOSTILE, .65f, .68f * speed);
+    }
+
     public static void moloch(com.sincrown.fissure.BloodFurnaceBehemoth boss, Supplier<SoundEvent> cue) {
         if (!(boss.level() instanceof ServerLevel level)) return;
         var accent = cue == MOLOCH_ANVIL_SMASH ? SoundEvents.ANVIL_LAND : cue == MOLOCH_SEVER ? SoundEvents.CHAIN_BREAK

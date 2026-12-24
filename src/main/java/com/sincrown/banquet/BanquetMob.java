@@ -43,7 +43,20 @@ public abstract class BanquetMob extends PathfinderMob implements Enemy, GeoEnti
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
 
+    public static final Supplier<EntityType<StarEaterBeelzebub>> BEELZEBUB = TYPES.register("star_eater_beelzebub", () ->
+            EntityType.Builder.of(StarEaterBeelzebub::new, MobCategory.MONSTER).fireImmune().sized(3.4f, 4.2f)
+                    .clientTrackingRange(10).updateInterval(1).build("sincrown:star_eater_beelzebub"));
+    public static final Supplier<EntityType<BanquetLink>> MORSEL = link("star_morsel", 1.2f, 1.2f);
+    public static final Supplier<EntityType<BanquetLink>> GLAND = link("gastric_gland", 1.3f, 2.4f);
+
+    private static Supplier<EntityType<BanquetLink>> link(String name, float width, float height) {
+        return TYPES.register(name, () -> EntityType.Builder.of(BanquetLink::new, MobCategory.MONSTER)
+                .fireImmune().sized(width, height).clientTrackingRange(10).updateInterval(1).build("sincrown:"+name));
+    }
+
     public static void register(IEventBus bus) {
+        StarEaterBeelzebub.listen();
+        com.sincrown.gluttony.GluttonyCombat.addInterceptor(BanquetLink::interceptNearby);
         TYPES.register(bus);
         com.sincrown.gluttony.GluttonyCombat.addInterceptor(AmberAcid::intercept);
         MawAttendant.listen();
@@ -55,6 +68,9 @@ public abstract class BanquetMob extends PathfinderMob implements Enemy, GeoEnti
                     BanquetMob::canSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         });
         bus.addListener((EntityAttributeCreationEvent e) -> {
+            e.put(BEELZEBUB.get(), StarEaterBeelzebub.attributes());
+            e.put(MORSEL.get(), BanquetLink.attributes());
+            e.put(GLAND.get(), BanquetLink.attributes());
             e.put(GRUB.get(), attributes(false));
             e.put(ATTENDANT.get(), attributes(true));
         });

@@ -1,20 +1,28 @@
 {
   "name": "Banquet Hunt",
-  "category": "sincrown:origin",
+  "category": "sincrown:banquet",
   "icon": "sincrown:honey_chitin",
-  "sortnum": 9,
+  "sortnum": 2,
   "pages": [
     {
-      "type": "patchouli:text",
-      "text": "Grubs swell for 0.7s. Catch their spit with Hoard Vortex or Titan Stomp. Avoid acid for 4s. Gluttony can eat star honey embers within 6s."
+      "type": "patchouli:entity",
+      "text": "Grubs swell for 0.7s. Catch their spit with Hoard Vortex or Titan Stomp. Avoid acid for 4s. Gluttony can eat star honey embers within 6s.",
+      "entity": "sincrown:honeycomb_grub",
+      "scale": 0.85
     },
     {
-      "type": "patchouli:text",
-      "text": "Attendants steal shields or hunger. Block the lunge, stomp or roar into open jaws for a 2s choke and 50% extra damage."
+      "type": "patchouli:entity",
+      "text": "Attendants steal shields or hunger. Block the lunge, stomp or roar into open jaws for a 2s choke and 50% extra damage.",
+      "entity": "sincrown:maw_attendant",
+      "scale": 0.85
     },
     {
       "type": "patchouli:text",
       "text": "Bite gold shells to strip armor. Leap or lay a fire trail near bile to roast it. Mirrors join bites and stomps. Envy can borrow three rotating feast skills."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Any three of the four paths can chain hits within six seconds for Trinity. Solo, clear two realms and trigger both equipped marks alongside your main path.$(br2)Bring three seals to the $(l:sincrown:feast_ritual)Star Feast Altar$()."
     }
   ]
 }

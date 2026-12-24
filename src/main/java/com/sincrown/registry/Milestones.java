@@ -29,6 +29,8 @@ public final class Milestones {
         if (data.main().orElse(null) == SinType.WRATH) award(player, "awaken_wrath");
         if (player.level().dimension() == com.sincrown.banquet.RotBanquet.LEVEL) award(player, "enter_banquet");
         if (player.level().dimension() == com.sincrown.fissure.CinderFissure.LEVEL) award(player, "enter_fissure");
+        if (data.gluttonyCleared() && data.paths().get(SinType.GLUTTONY).hasGift(PathProgress.ECLIPSE_MAW))
+            award(player, "star_eater_beelzebub");
         if (data.wrathCleared() && data.paths().get(SinType.WRATH).hasGift(PathProgress.INCARNATE))
             award(player, "blood_furnace_behemoth");
     }

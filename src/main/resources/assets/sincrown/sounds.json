@@ -762,5 +762,59 @@
     "sounds": [
       "sincrown:banquet_resonance"
     ]
+  },
+  "beelzebub_vacuum_feast": {
+    "subtitle": "subtitles.sincrown.beelzebub_vacuum_feast",
+    "sounds": [
+      "sincrown:beelzebub_vacuum_feast"
+    ]
+  },
+  "beelzebub_gastric_boil": {
+    "subtitle": "subtitles.sincrown.beelzebub_gastric_boil",
+    "sounds": [
+      "sincrown:beelzebub_gastric_boil"
+    ]
+  },
+  "beelzebub_summon": {
+    "subtitle": "subtitles.sincrown.beelzebub_summon",
+    "sounds": [
+      "sincrown:beelzebub_summon"
+    ]
+  },
+  "beelzebub_bite_sweep": {
+    "subtitle": "subtitles.sincrown.beelzebub_bite_sweep",
+    "sounds": [
+      "sincrown:beelzebub_bite_sweep"
+    ]
+  },
+  "beelzebub_regurgitate": {
+    "subtitle": "subtitles.sincrown.beelzebub_regurgitate",
+    "sounds": [
+      "sincrown:beelzebub_regurgitate"
+    ]
+  },
+  "beelzebub_bite": {
+    "subtitle": "subtitles.sincrown.beelzebub_bite",
+    "sounds": [
+      "sincrown:beelzebub_bite"
+    ]
+  },
+  "beelzebub_stagger": {
+    "subtitle": "subtitles.sincrown.beelzebub_stagger",
+    "sounds": [
+      "sincrown:beelzebub_stagger"
+    ]
+  },
+  "beelzebub_rage": {
+    "subtitle": "subtitles.sincrown.beelzebub_rage",
+    "sounds": [
+      "sincrown:beelzebub_rage"
+    ]
+  },
+  "beelzebub_death": {
+    "subtitle": "subtitles.sincrown.beelzebub_death",
+    "sounds": [
+      "sincrown:beelzebub_death"
+    ]
   }
 }
