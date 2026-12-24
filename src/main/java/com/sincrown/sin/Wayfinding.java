@@ -82,7 +82,7 @@ public final class Wayfinding {
 
     static long deadline(ServerPlayer p) { return p.getData(NEXT); }
 
-    // All six single-piece jigsaws use random-spread placement. Sort candidates first, then
+    // All eight single-piece jigsaws use random-spread placement. Sort candidates first, then
     // validate their real starts (including biome/exclusion rules), never generate terrain.
     static Optional<BlockPos> locate(ServerLevel level, Vec3 origin, String id, boolean tower) {
         if (!level.structureManager().shouldGenerateStructures()) return Optional.empty();

@@ -119,14 +119,18 @@ public final class GluttonyState {
             if (s.fruit <= time) s.fruit = 0;
             modify(p, ATTACK_DAMAGE, BUFF, Math.max(s.iron > 0 ? .12 * passive(p, "iron_stomach") : 0, s.fruit > 0 ? .15 : 0));
         }
-        if (awake(p)) {
+        if (s.eclipse != 0 && s.eclipse <= time) {
+            s.eclipse = 0;
+            GluttonyCombat.finish(p);
+            s.shield = Math.min(32, s.shield);
+            if (!awake(p)) {
+                s.mass = 0;
+                refresh(p);
+            }
+        } else if (giant(p) && (s.eclipse - time) % 40 == 0) GluttonyCombat.pulse(p);
+        if (awake(p) || giant(p)) {
             GluttonyFood.clamp(p);
             if (time % 20 == 0) GluttonyFood.autoEat(p);
-            if (s.eclipse != 0 && s.eclipse <= time) {
-                s.eclipse = 0;
-                GluttonyCombat.finish(p);
-                s.shield = Math.min(32, s.shield);
-            } else if (giant(p) && (s.eclipse - time) % 40 == 0) GluttonyCombat.pulse(p);
             s.mass = Math.min(s.mass, cap(p));
             while (s.foods.size() > (relic(p) ? 8 : 6)) s.foods.remove(s.foods.iterator().next());
             if (s.feast != 0 && s.feast <= time) {

@@ -1,0 +1,20 @@
+{
+  "name": "Banquet Hunt",
+  "category": "sincrown:origin",
+  "icon": "sincrown:honey_chitin",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Grubs swell for 0.7s. Catch their spit with Hoard Vortex or Titan Stomp. Avoid acid for 4s. Gluttony can eat star honey embers within 6s."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Attendants steal shields or hunger. Block the lunge, stomp or roar into open jaws for a 2s choke and 50% extra damage."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Bite gold shells to strip armor. Leap or lay a fire trail near bile to roast it. Mirrors join bites and stomps. Envy can borrow three rotating feast skills."
+    }
+  ]
+}

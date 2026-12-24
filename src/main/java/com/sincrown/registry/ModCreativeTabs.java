@@ -3,6 +3,7 @@ package com.sincrown.registry;
 import com.sincrown.SinCrown;
 import com.sincrown.rift.MirrorRift;
 import com.sincrown.treasury.SunkenTreasury;
+import com.sincrown.banquet.RotBanquet;
 import com.sincrown.fissure.CinderFissure;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -55,6 +56,17 @@ public final class ModCreativeTabs {
                 out.accept(GluttonyItems.SATCHEL.get());
                 out.accept(GluttonyItems.MARK.get());
 
+                out.accept(RotBanquet.KEY.get());
+                out.accept(RotBanquet.FRAME.get());
+                out.accept(RotBanquet.BRICKS.get());
+                out.accept(RotBanquet.PILLAR.get());
+                out.accept(RotBanquet.CRYSTAL.get());
+                out.accept(RotBanquet.CHITIN.get());
+                out.accept(RotBanquet.INGOT.get());
+                out.accept(RotBanquet.SEAL.get());
+                out.accept(RotBanquet.ALTAR.get());
+                out.accept(RotBanquet.GRUB_EGG.get());
+                out.accept(RotBanquet.ATTENDANT_EGG.get());
                 out.accept(CinderFissure.KEY.get());
                 out.accept(CinderFissure.FRAME.get());
                 out.accept(CinderFissure.BRICKS.get());

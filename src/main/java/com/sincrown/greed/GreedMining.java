@@ -61,7 +61,7 @@ final class GreedMining {
     private static boolean ore(BlockState state) {
         return state.is(Tags.Blocks.ORES) || state.is(com.sincrown.rift.MirrorRift.CRYSTAL)
                 || state.is(com.sincrown.treasury.SunkenTreasury.CRYSTAL)
-                || state.is(com.sincrown.fissure.CinderFissure.CRYSTAL);
+                || state.is(com.sincrown.fissure.CinderFissure.CRYSTAL) || state.is(com.sincrown.banquet.RotBanquet.CRYSTAL);
     }
 
     private static boolean stone(BlockState state) { return state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE); }

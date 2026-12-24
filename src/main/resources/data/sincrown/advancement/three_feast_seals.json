@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:feast_seal"
+    },
+    "title": {
+      "translate": "advancement.sincrown.three_feast_seals.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.three_feast_seals.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:enter_banquet",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sincrown:feast_seal",
+            "count": {
+              "min": 3
+            }
+          }
+        ]
+      }
+    }
+  }
+}

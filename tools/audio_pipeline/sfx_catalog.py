@@ -12,6 +12,8 @@ or self_test after adding, renaming or moving an event.
 """
 
 CATALOG = {
+    "banquet": {name: ("BANQUET",) for name in
+                "grub_idle grub_hurt grub_spit grub_burst attendant_idle attendant_hurt attendant_death attendant_gorge attendant_choke banquet_resonance".split()},
     "gluttony": {"gluttony_"+name: ("GLUTTONY",) for name in
                  ("bite", "stomp", "belch", "eclipse", "burst_maw", "gulp", "feast", "backlash", "release")},
     "altar": {
@@ -124,6 +126,8 @@ CATALOG = {
     "ambient": {
         "mirror_ambient": ("AMBIENT",),
         "treasury_ambient": ("AMBIENT",),
+        "banquet_ambient": ("AMBIENT",),
+        "banquet_ambient_addition": ("AMBIENT",),
         "fissure_ambient": ("AMBIENT",),
         "mirror_ambient_addition": ("AMBIENT",),
         "treasury_ambient_addition": ("AMBIENT",),

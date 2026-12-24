@@ -1,0 +1,20 @@
+{
+  "name": "饕渊狩猎与共鸣",
+  "category": "sincrown:origin",
+  "icon": "sincrown:honey_chitin",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "蜜囊蠕魔蓄力0.7秒后喷酸。用聚宝漩涡或巨躯震踏截弹，离开持续4秒的酸池。暴食在6秒内触碰星蜜余烬可补充胀体和饱食。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "饥颚侍者扑咬会吸走护盾或饱食。张口时举盾、震踏或战吼，令它噎住倒地2秒，承伤提高50%。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "咬碎镀金外壳可削甲，猛跃和焦焰带能烤熟腐蜜酸沼。附近的嫉妒分身会响应猛噬与震踏。嫉妒可轮换借取三种暴食技影。"
+    }
+  ]
+}

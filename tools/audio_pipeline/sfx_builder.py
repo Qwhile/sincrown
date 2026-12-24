@@ -322,6 +322,42 @@ def greed_cues():
         "金币洒落，财力分配", "Coins cascade, wealth assigned"
 
 
+def banquet_cues():
+    yield "banquet_ambient", sfx_themes.ambient_bed(
+        32, 2350, (37, 127), (92, 322), (380, 1500, .29),
+        [(48.99, .52), (73.42, .31), (98, .20), (293.66, .07)], 5.2
+    ), "腐蜜饕渊：巨胃搏动", "A vast stomach pulses", .55, .079
+    t = timeline(2.6)
+    drops = []
+    for i in range(2):
+        wave = filtered_noise(t, 85, 335, 2370+i)*envelope(t, .32, .58)
+        for delay in (.22, .4+i*.3, 1.31):
+            dt = np.maximum(0, t-delay)
+            wave += np.sin(tau*dt*(213+81*i+dt*1140))*envelope(dt, .008, .066)
+        drops.append(reverb(wave, 2380+i, .8))
+    yield "banquet_ambient_addition", drops, "腐蜜滴落", "Rotten honey drips"
+    for i, (key, length, pitch, bend, zh, en) in enumerate((
+        ("grub_idle", .85, 163, 40, "蜜囊蠕魔蠕动", "Grub squirms"),
+        ("grub_hurt", .54, 310, -145, "蜜囊蠕魔受伤", "Grub hurts"),
+        ("grub_spit", .81, 216, 180, "蜜囊蠕魔喷酸", "Grub spits acid"),
+        ("grub_burst", .94, 135, -64, "星蜜迸裂", "Star honey bursts"),
+        ("attendant_idle", 1.23, 68, 12, "饥颚侍者磨牙", "Attendant grinds its teeth"),
+        ("attendant_hurt", .61, 140, -53, "饥颚侍者受伤", "Attendant hurts"),
+        ("attendant_death", 1.56, 120, -84, "饥颚侍者倒下", "Attendant falls"),
+        ("attendant_gorge", .79, 89, 56, "饥颚侍者张口", "Attendant lunges"),
+        ("attendant_choke", 1.07, 176, -113, "饥颚侍者噎住", "Attendant chokes"),
+        ("banquet_resonance", 1.48, 98, 28, "星宴共鸣", "Star feast resonates"))):
+        t = timeline(length)
+        rumble = filtered_noise(t, 70, pitch*4, 2400+i)
+        phase = tau*t*(pitch + bend*t/(2*length)) + .7*np.sin(tau*t*(6+i))
+        voice = np.sin(phase) + .35*np.sin(phase*2.01)
+        if key.endswith("choke"):
+            voice *= np.maximum(0, np.sin(tau*t*3.5))
+        rasp = filtered_noise(t, 910, 7200, 2450+i)*envelope(t, .004, .11 if i!=2 else .36)
+        wave = (.5*voice + rumble)*envelope(t, .028, .36*length) + rasp*sfx_themes.BANQUET["rasp"]
+        yield key, reverb(np.tanh(wave), 2500+i, .36), zh, en
+
+
 def gluttony_cues():
     for i,(key,length,fall,crunch,zh,en) in enumerate((
         ('bite',.62,110,.8,'裂颚合拢','Jaws snap shut'),
@@ -827,6 +863,13 @@ def publish(assets, name, samples, zh, en, stream=False, volume=None, loop=False
 
 
 def build(assets=ASSETS):
+    for cue in banquet_cues():
+        if cue[0].endswith("_ambient"):
+            publish(assets, *cue[:4], stream=True, loop=True, volume=cue[4], peak=.36, target_rms=cue[5])
+        elif cue[0].endswith("_addition"):
+            publish(assets, *cue, volume=.40, peak=.32, target_rms=.044)
+        else:
+            publish(assets, *cue)
     for name, samples, zh, en, volume, level in ambient_cues():
         publish(assets, name, samples, zh, en, stream=True, volume=volume, loop=True, peak=.36, target_rms=level)
     for cue in ambient_additions():

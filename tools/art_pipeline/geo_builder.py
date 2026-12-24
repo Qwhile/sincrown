@@ -10,6 +10,8 @@ from PIL import Image, ImageColor
 from .common import save_png, write_json
 
 MATERIALS = {
+    "nectar": ("#51250C","#A2410E","#E88530","#FFAF39","#FFDE99","#FFF0B5"),
+    "chitin": ("#130E17","#1A110B","#39202A","#51250C","#93421D","#CC833A"),
     "coke": ("#09070C","#180F19","#31232C","#57434A","#896969","#B89588"),
     "sinew": ("#1C0B19","#46101E","#771823","#B42B2D","#E95D4D","#FFC7B2"),
     "bone": ("#4B282B","#8D5950","#CF9380","#ECBFA1","#FFF2CC","#FFFFE5"),
@@ -120,7 +122,7 @@ def _paint(atlas, glow, material, side, region, rng):
                 vein = (x + (y//2) + (y%3==0)) % 5 == 1 or (2*x-y)%9 == 0
                 index = (5 if left or top or (x+y)%3 else 4) if vein else min(3, index+1)
             atlas.putpixel((u+x, v+y), colors[index])
-            if (material in ("emerald", "amethyst", "boil") and index >= 4) or material in ("rime", "sunfire", "ruby","ember"):
+            if (material in ("emerald", "amethyst", "boil") and index >= 4) or material in ("rime", "sunfire", "ruby","ember","nectar"):
                 glow.putpixel((u+x, v+y), colors[index])
 
 

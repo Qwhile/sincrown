@@ -3,6 +3,7 @@ package com.sincrown.sin;
 import com.mojang.serialization.Codec;
 import com.sincrown.altar.AltarStructureValidator;
 import com.sincrown.data.SinData;
+import com.sincrown.banquet.RotBanquet;
 import com.sincrown.fissure.CinderFissure;
 import com.sincrown.network.GuidancePayload;
 import com.sincrown.registry.*;
@@ -33,7 +34,9 @@ public final class Guidance {
         TREASURY(SinType.GREED, SunkenTreasury.LEVEL, SunkenTreasury.KEY, SunkenTreasury.SEAL, GreedItems.REAPER,
                 GreedItems.MONOCLE, "sealed_vault_tower", "gilded_sanctum"),
         FISSURE(SinType.WRATH, CinderFissure.LEVEL, CinderFissure.KEY, CinderFissure.SEAL, WrathItems.AXE,
-                WrathItems.VAMBRACE, "slag_bastion", "anvil_sanctum");
+                WrathItems.VAMBRACE, "slag_bastion", "anvil_sanctum"),
+        BANQUET(SinType.GLUTTONY, RotBanquet.LEVEL, RotBanquet.KEY, RotBanquet.SEAL, GluttonyItems.CLEAVER,
+                GluttonyItems.SATCHEL, "banquet_cellar", "star_feast_sanctum");
         final SinType path;
         final ResourceKey<Level> dimension;
         final Supplier<Item> key, seal, weapon, relic;
@@ -96,7 +99,7 @@ public final class Guidance {
         int count = realm == null ? 0 : realm.count(p);
         int step, next = 0;
         if (realm != null) step = data.cleared(realm.path) ? 8 : count >= 3 ? 7 : 6;
-        else if (data.envyCleared() || data.greedCleared() || data.wrathCleared()) step = 8;
+        else if (data.envyCleared() || data.greedCleared() || data.wrathCleared() || data.gluttonyCleared()) step = 8;
         else if (path == null) step = (p.getData(FLAGS) & ALTAR) == 0 ? 1 : 2;
         else {
             var build = data.paths().get(path);
@@ -132,7 +135,7 @@ public final class Guidance {
         int flags = p.getData(FLAGS), reminders = 0;
         if ((flags & KARMA) == 0 && data.paths().values().stream().anyMatch(v -> v.karma() >= 100)) reminders |= KARMA;
         if ((flags & MARK) == 0 && (!data.marks().isEmpty() || has(p, EnvyItems.MARK) || has(p, GreedItems.MARK)
-                || has(p, WrathItems.MARK) || EnvyItems.equipped(p, EnvyItems.MARK) || GreedItems.equipped(p, GreedItems.MARK)
+                || has(p, GluttonyItems.MARK) || GluttonyItems.mark(p) || has(p, WrathItems.MARK) || EnvyItems.equipped(p, EnvyItems.MARK) || GreedItems.equipped(p, GreedItems.MARK)
                 || WrathItems.equipped(p, WrathItems.MARK))) reminders |= MARK;
         if (reminders == 0 && next.equals(state.last)) return null;
         if (reminders != 0) p.setData(FLAGS, flags | reminders);

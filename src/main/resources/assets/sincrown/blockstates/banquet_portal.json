@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "sincrown:block/banquet_portal"
+    },
+    "axis=z": {
+      "model": "sincrown:block/banquet_portal",
+      "y": 90
+    }
+  }
+}

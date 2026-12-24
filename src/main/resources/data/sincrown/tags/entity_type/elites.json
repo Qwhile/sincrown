@@ -9,6 +9,7 @@
     "minecraft:evoker",
     "minecraft:piglin_brute",
     "sincrown:vault_warden",
-    "sincrown:maw_stalker"
+    "sincrown:maw_stalker",
+    "sincrown:maw_attendant"
   ]
 }

@@ -16,6 +16,7 @@
     {
       "id": "apotheosis:mythic_material",
       "required": false
-    }
+    },
+    "sincrown:feast_seal"
   ]
 }

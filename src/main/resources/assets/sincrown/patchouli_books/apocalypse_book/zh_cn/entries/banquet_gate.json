@@ -1,0 +1,22 @@
+{
+  "name": "赴宴 · 腐蜜饕渊",
+  "category": "sincrown:origin",
+  "icon": "sincrown:banquet_key",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "text": "用十块焦骨餐框围出宽2格、高3格的竖直空洞，四角可省。",
+      "recipe": "sincrown:banquet_frame"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "右键焦骨餐框点火。循原门返回。避开黏蜜沟壑，备好方块搭桥。",
+      "recipe": "sincrown:banquet_key"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "在饕渊内潜行右键骨钥，循琥珀光束寻找残宴储窖。折返骨梯顶层的封胃窖箱必有一枚齿印。集齐三枚后，光束改指星宴巨皿，召唤台在四根巨柱之间。"
+    }
+  ]
+}

@@ -37,6 +37,7 @@
     {
       "id": "#c:storage_blocks/bronze",
       "required": false
-    }
+    },
+    "sincrown:honey_chitin"
   ]
 }

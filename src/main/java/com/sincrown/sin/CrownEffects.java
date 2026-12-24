@@ -105,6 +105,7 @@ public final class CrownEffects {
         s.path = path;
         s.until = p.level().getGameTime() + 240;
         if (path == SinType.GREED) s.suppress(p);
+        if (path == SinType.WRATH || path == SinType.GLUTTONY) CrossSkills.crown(p, path, s.until);
     }
     static void aim(ServerPlayer p, LivingEntity target) {
         if (!p.hasData(STATE)) return;
@@ -185,7 +186,7 @@ public final class CrownEffects {
         if (path == SinType.WRATH && now <= until && (recovery += 35) >= 100) {
             recovery -= 100;
             SinEngine.update(p, d -> {
-                for (var type : SinResonanceManager.TRIO) if (!d.paths().get(type).cooldowns().isEmpty())
+                for (var type : SinResonanceManager.PATHS) if (!d.paths().get(type).cooldowns().isEmpty())
                     d = d.update(type, d.paths().get(type).refund(now, 1, null));
                 return d;
             });
@@ -197,7 +198,7 @@ public final class CrownEffects {
         if (path == SinType.ENVY && refund) {
             refund = false;
             SinEngine.update(p, d -> {
-                for (var type : SinResonanceManager.TRIO) d = d.update(type, d.paths().get(type).shorten(now, .25));
+                for (var type : SinResonanceManager.PATHS) d = d.update(type, d.paths().get(type).shorten(now, .25));
                 return d;
             });
         }

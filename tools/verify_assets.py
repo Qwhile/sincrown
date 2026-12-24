@@ -263,7 +263,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             require(path not in files, f"duplicate sample: {name}")
             files.add(path)
 
-    durations = {"mirror_ambient": 32, "treasury_ambient": 34, "fissure_ambient": 32}
+    durations = {"mirror_ambient": 32, "treasury_ambient": 34, "fissure_ambient": 32, "banquet_ambient": 32}
 
     def sound_check(path):
         # check_ogg applies the builder's decoded seam checks to every *_ambient.ogg.
@@ -370,14 +370,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     recipes = catalog(data/"recipe")
     def check_registry():
         registration = "\n".join(source(f) for f in ("registry/ModBlocks", "registry/EnvyItems", "registry/GreedItems",
-                                                    "registry/WrathItems", "registry/GluttonyItems", "rift/MirrorRift", "treasury/SunkenTreasury", "fissure/CinderFissure"))
+                                                    "registry/WrathItems", "registry/GluttonyItems", "rift/MirrorRift", "treasury/SunkenTreasury", "fissure/CinderFissure", "banquet/RotBanquet"))
         blocks.update(re.findall(r'BLOCKS\.register(?:SimpleBlock)?\(\s*"(\w+)"', registration))
         items.update(re.findall(r'ITEMS\.register(?:SimpleItem)?\(\s*"(\w+)"', registration))
-        block_items = blocks - {"mirror_portal", "treasury_portal", "cinder_portal"}
+        block_items = blocks - {"mirror_portal", "treasury_portal", "cinder_portal", "banquet_portal"}
         items.update(block_items)
-        types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob") + source("treasury/TreasuryMob") + source("fissure/FissureMob")))
+        types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob") + source("treasury/TreasuryMob") + source("fissure/FissureMob") + source("banquet/BanquetMob")))
         mobs.update(types.values())
-        require(len(blocks) == 20 and len(items) == 55 and len(mobs) == 16, "v0.3 registry coverage changed")
+        require(len(blocks) == 26 and len(items) == 66 and len(mobs) == 18, "Banquet registry coverage changed")
         require(set(catalog(assets/"blockstates")) == set(catalog(assets/"models/block")) == blocks,
                 "blockstates or block models differ from registered blocks")
         require(set(catalog(assets/"models/item")) == items | {"apocalypse_book"},
@@ -385,7 +385,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         for block in sorted(blocks):
             require(f"block.sincrown.{block}" in en, f"untranslated block {block}")
             variants = parsed[assets/"blockstates"/(block+".json")]["variants"]
-            axes = {"mirror_pillar": "xyz", "mirror_portal": "xz", "treasury_pillar":"xyz", "treasury_portal":"xz", "fissure_pillar":"xyz", "cinder_portal":"xz"}.get(block)
+            axes = {"mirror_pillar": "xyz", "mirror_portal": "xz", "treasury_pillar":"xyz", "treasury_portal":"xz", "fissure_pillar":"xyz", "cinder_portal":"xz", "banquet_pillar":"xyz", "banquet_portal":"xz"}.get(block)
             require(set(variants) == ({f"axis={x}" for x in axes} if axes else {""}) and
                     all(v["model"] == "sincrown:block/"+block for v in variants.values()), f"{block}: invalid variants")
             model = parsed[assets/"models/block"/(block+".json")]
@@ -410,6 +410,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             owner = "TreasuryMob" if mob in ("gilded_taxman", "vault_warden", "gilded_sovereign") else "MirrorMob"
             if mob in ("blister_leech", "maw_stalker", "blood_furnace_behemoth", "boiling_vesicle", "flesh_pylon"):
                 owner="FissureMob"
+            if mob in ("honeycomb_grub", "maw_attendant"): owner="BanquetMob"
             require(f"registerEntityRenderer({owner}.{field}.get()," in client, f"missing renderer {mob}")
             rig = "shadow_mirror" if mob == "hostile_echo" else mob
             need(assets/"geo"/(rig+".geo.json"), mob)
@@ -420,7 +421,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         require(sounds == set(events), f"sound registry mismatch: {sounds ^ set(events)}")
         for biome, loop, chance in (("mirror_rift", "mirror_ambient", .009),
                                     ("sunken_treasury", "treasury_ambient", .008),
-                                    ("cinder_fissure", "fissure_ambient", .011)):
+                                    ("cinder_fissure", "fissure_ambient", .011), ("rot_banquet", "banquet_ambient", .008)):
             effects = parsed[data/f"worldgen/biome/{biome}.json"]["effects"]
             addition = loop + "_addition"
             require(loop in sounds and addition in sounds and effects["ambient_sound"] == f"sincrown:{loop}"
@@ -442,7 +443,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             entries = catalog(root/"entries")
             used, layout = set(), {}
             require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury", "fissure"} and len(entries) >= 17
-                    and {"roadmap", "synergy_guide", "treasury_ritual","sovereign_duel","wrath","fissure_gate","fissure_hunt","wrath_echo",
+                    and {"roadmap", "synergy_guide", "treasury_ritual","sovereign_duel","wrath","fissure_gate","fissure_hunt","wrath_echo","banquet_gate","banquet_hunt",
                          "gluttony","blood_ritual","behemoth_duel"} <= entries.keys()
                     and {local(e["category"]) for e in entries.values()} == set(categories),
                     f"{locale}: missing chapter, entry or category")
@@ -541,6 +542,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             "maw_cleaver": ("awaken_gluttony","maw_cleaver","recipe_crafted"),
             "bottomless_maw": ("awaken_gluttony","bottomless_maw","recipe_crafted"),
             "awaken_wrath": ("root","blood_cinder","impossible"),
+            "enter_banquet": ("awaken_gluttony","banquet_key","changed_dimension"),
+            "three_feast_seals": ("enter_banquet","feast_seal","inventory_changed"),
             "enter_fissure": ("awaken_wrath","fissure_key","changed_dimension"),
             "three_blood_seals": ("enter_fissure","blood_seal","inventory_changed"),
             "cinder_greataxe": ("awaken_wrath","cinder_greataxe","recipe_crafted"),
@@ -576,11 +579,12 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                     recipe = recipes[local(criterion["conditions"]["recipe_id"])]
                     require(recipe["result"]["id"] == ui["icon"]["id"], f"{key}: mismatched craft target")
                 elif trigger == "minecraft:changed_dimension":
-                    target = {"enter_rift":"mirror_rift", "enter_treasury":"sunken_treasury","enter_fissure":"cinder_fissure"}[key]
+                    target = {"enter_rift":"mirror_rift", "enter_treasury":"sunken_treasury","enter_fissure":"cinder_fissure","enter_banquet":"rot_banquet"}[key]
                     require(criterion["conditions"]["to"] == "sincrown:"+target, "wrong destination")
                 elif trigger == "minecraft:inventory_changed":
                     item, = criterion["conditions"]["items"]
                     require((key == "three_seals" and item["items"] == "sincrown:vault_seal" and item["count"] == {"min":3})
+                             or (key == "three_feast_seals" and item["items"] == "sincrown:feast_seal" and item["count"] == {"min":3})
                              or (key == "three_blood_seals" and item["items"] == "sincrown:blood_seal" and item["count"] == {"min":3})
                              or (key == "three_cores" and item["items"] == "sincrown:shattered_mirror_core"
                              and item["count"] == {"min":3}) or (key == "root" and item["items"] == "patchouli:guide_book"
@@ -592,7 +596,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 "invalid advancement root")
 
     def check_survival():
-        drops = blocks - {"mirror_portal", "mirror_summon_altar", "treasury_portal", "treasury_summon_altar", "cinder_portal", "blood_summon_altar"}
+        drops = blocks - {"mirror_portal", "mirror_summon_altar", "treasury_portal", "treasury_summon_altar", "cinder_portal", "blood_summon_altar", "banquet_portal", "feast_summon_altar"}
         pickaxe = parsed[resources/"data/minecraft/tags/block/mineable/pickaxe.json"]["values"]
         for block in drops:
             loot = parsed[data/"loot_table/blocks"/(block+".json")]
@@ -644,7 +648,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         require({"sincrown:sin_altar", "sincrown:ritual_pedestal", "patchouli:guide_book",
                  "sincrown:mirror_stone", "sincrown:mirror_rift_key",
                  "sincrown:gilded_blackstone_frame", "sincrown:treasury_key",
-                 "sincrown:cinder_frame", "sincrown:fissure_key"} <= accessible, "circular opening progression")
+                 "sincrown:cinder_frame", "sincrown:fissure_key", "sincrown:banquet_frame", "sincrown:banquet_key"} <= accessible, "circular opening progression")
         # Awakening pays coins before the player enters any dimension.
         accessible.add("sincrown:greed_coin")
         accessible.add("sincrown:blood_cinder")
@@ -667,10 +671,12 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         for name in ("gilded_blackstone_frame", "treasury_key"):
             require(all(group and all(item.startswith("minecraft:") for item in group) for group in inputs[name]),
                     "gate must use only overworld materials: "+name)
+        accessible.update(("sincrown:amber_honey_cluster","sincrown:banquet_bricks","sincrown:banquet_pillar"))
         accessible.update(("sincrown:blood_crystal_cluster","sincrown:fissure_bricks","sincrown:fissure_pillar"))
         accessible.add("sincrown:gilded_crystal_cluster")
         for table in ("entities/hollow_stalker", "entities/mirror_sentinel", "chests/mirror_watchtower",
                       "entities/gilded_taxman", "entities/vault_warden", "chests/sealed_vault_tower",
+                      "entities/honeycomb_grub", "entities/maw_attendant", "chests/banquet_cellar",
                       "entities/blister_leech", "entities/maw_stalker", "chests/slag_bastion"):
             accessible.update(s for s in strings(parsed[data/"loot_table"/(table+".json")]) if s.startswith("sincrown:"))
         pending = reachable()
@@ -679,7 +685,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         accessible.update(("sincrown:envy_core", "sincrown:mark_of_envy", "sincrown:rift_shard",
                            "sincrown:fractured_emerald_crystal"))
         require(not reachable(), "unreachable post-boss recipes")
-        required = {"sincrown:"+i for i in items if not i.endswith("_spawn_egg") and i not in ("mirror_summon_altar", "treasury_summon_altar", "blood_summon_altar")}
+        required = {"sincrown:"+i for i in items if not i.endswith("_spawn_egg") and i not in ("mirror_summon_altar", "treasury_summon_altar", "blood_summon_altar", "feast_summon_altar")}
         require("WrathItems.MARK, WrathItems.CORE" in source("fissure/BloodFurnaceBehemoth")
                 and "sincrown:blood_seal" in accessible, "missing Moloch offering or personal loot")
         accessible.update(("sincrown:mark_of_wrath","sincrown:wrath_core"))
@@ -934,6 +940,26 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 if width==16: require(np.all((frames[...,3]>0)&(frames[...,3]<255)), "portal alpha")
         return biome
 
+    def check_banquet():
+        biome = check_realm("rot_banquet", "banquet_bricks", "banquet_plateaus", "banquet_rifts",
+                "amber_honey_cluster", "amber_honey_crystals", "banquet_cellar", "star_feast_sanctum", "feast_seal",
+                {"sincrown:honey_chitin","sincrown:gilded_marrow_ingot"}, "banquet_portal",
+                (("block/banquet_portal",16),("item/banquet_key",32)), "banquet_ambient", "banquet_sky")
+        for name,price in (("feast_seal",120),("honey_chitin",36),("gilded_marrow_ingot",40)):
+            require("sincrown:"+name in parsed[data/"tags/item/greed"/f"value_{price}.json"]["values"], "valuation "+name)
+            with Image.open(assets/"textures/item"/(name+".png")) as im: require(im.size==(16,16),name)
+        spawns={s["type"] for s in biome["spawners"]["monster"] if s["weight"]>0}
+        for mob,drop,actions in (("honeycomb_grub","honey_chitin","crawl acid_spit honey_burst"),
+                                 ("maw_attendant","gilded_marrow_ingot","prowl gorge choke")):
+            require("sincrown:"+mob in spawns and "sincrown:"+drop in strings(parsed[data/"loot_table/entities"/(mob+".json")]), mob)
+            for ext in (".png","_glowmask.png"):
+                with Image.open(assets/"textures/entity"/(mob+ext)) as im: require(im.size==(64,64) and im.getbbox(),mob)
+            clips = parsed[assets/"animations"/(mob+".animation.json")]["animations"]
+            require(set(clips)=={f"animation.{mob}.{name}" for name in ("idle "+actions).split()},mob+" clips")
+        for cue in ("grub_idle grub_hurt grub_spit grub_burst attendant_idle attendant_hurt attendant_death "
+                    "attendant_gorge attendant_choke banquet_resonance banquet_ambient banquet_ambient_addition").split():
+            require(cue in events, "missing cue " + cue)
+
     def check_fissure():
         biome = check_realm("cinder_fissure", "fissure_bricks", "fissure_plateaus", "fissure_faults",
                 "blood_crystal_cluster", "blood_crystals", "slag_bastion", "anvil_sanctum", "blood_seal",
@@ -1076,6 +1102,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         check("Mirror Rift",check_rift)
         check("Sunken Treasury",check_treasury)
         check("Cinder Fissure",check_fissure)
+        check("Rot Banquet",check_banquet)
         check("Blood Furnace Behemoth",check_behemoth)
         check("Sanctum",check_sanctum)
         check("Gilded Sovereign",check_treasury_boss)

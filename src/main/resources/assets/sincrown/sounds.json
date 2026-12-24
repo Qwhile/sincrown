@@ -679,5 +679,88 @@
     "sounds": [
       "sincrown:gluttony_release"
     ]
+  },
+  "banquet_ambient": {
+    "subtitle": "subtitles.sincrown.banquet_ambient",
+    "sounds": [
+      {
+        "name": "sincrown:banquet_ambient",
+        "stream": true,
+        "volume": 0.55
+      }
+    ]
+  },
+  "banquet_ambient_addition": {
+    "subtitle": "subtitles.sincrown.banquet_ambient_addition",
+    "sounds": [
+      {
+        "name": "sincrown:banquet_ambient_addition_1",
+        "volume": 0.4
+      },
+      {
+        "name": "sincrown:banquet_ambient_addition_2",
+        "volume": 0.4
+      }
+    ]
+  },
+  "grub_idle": {
+    "subtitle": "subtitles.sincrown.grub_idle",
+    "sounds": [
+      "sincrown:grub_idle"
+    ]
+  },
+  "grub_hurt": {
+    "subtitle": "subtitles.sincrown.grub_hurt",
+    "sounds": [
+      "sincrown:grub_hurt"
+    ]
+  },
+  "grub_spit": {
+    "subtitle": "subtitles.sincrown.grub_spit",
+    "sounds": [
+      "sincrown:grub_spit"
+    ]
+  },
+  "grub_burst": {
+    "subtitle": "subtitles.sincrown.grub_burst",
+    "sounds": [
+      "sincrown:grub_burst"
+    ]
+  },
+  "attendant_idle": {
+    "subtitle": "subtitles.sincrown.attendant_idle",
+    "sounds": [
+      "sincrown:attendant_idle"
+    ]
+  },
+  "attendant_hurt": {
+    "subtitle": "subtitles.sincrown.attendant_hurt",
+    "sounds": [
+      "sincrown:attendant_hurt"
+    ]
+  },
+  "attendant_death": {
+    "subtitle": "subtitles.sincrown.attendant_death",
+    "sounds": [
+      "sincrown:attendant_death"
+    ]
+  },
+  "attendant_gorge": {
+    "subtitle": "subtitles.sincrown.attendant_gorge",
+    "sounds": [
+      "sincrown:attendant_gorge"
+    ]
+  },
+  "attendant_choke": {
+    "subtitle": "subtitles.sincrown.attendant_choke",
+    "sounds": [
+      "sincrown:attendant_choke"
+    ]
+  },
+  "banquet_resonance": {
+    "subtitle": "subtitles.sincrown.banquet_resonance",
+    "sounds": [
+      "sincrown:banquet_resonance"
+    ]
   }
 }

@@ -7,6 +7,8 @@ import com.sincrown.data.PathProgress;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.registry.WrathItems;
 import com.sincrown.fissure.FissureMob;
+import com.sincrown.banquet.BanquetMob;
+import com.sincrown.gluttony.*;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.data.SinData;
 import com.sincrown.greed.*;
@@ -816,6 +818,137 @@ public final class CrossPathTests {
                 t.assertTrue(SinEngine.cast(e,3) && EnvyCombat.ownsEcho(e,"blood_cleave")
                         && WrathState.bloodShield(w)==6 && w.getHealth()==hp,"friendly shield or health");
             } finally { board.removePlayerTeam(team); }
+        }
+        t.succeed();
+    }
+
+    private static void feast(GameTestHelper t, Duelist p) {
+        SinEngine.select(p,GLUTTONY);
+        SinEngine.karma(p,GLUTTONY,1100,false);
+        for (var id:List.of("gluttony_awakening","feast_cycle","devour_bite","titan_stomp","acid_belch"))
+            t.assertTrue(SinEngine.unlock(p,GLUTTONY,id),id);
+    }
+
+    @GameTest(template="bastion/mobs/empty",batch="feast_echo")
+    public static void feastEcho(GameTestHelper t) {
+        try (var pair=new Pair(t)) {
+            var e=pair.envy; var g=pair.greed;
+            feast(t,g);
+            GluttonyState.gain(g,60);
+            GluttonyState.refresh(g);
+            var power=GluttonyState.power(g);
+            t.assertTrue(SinEngine.cast(e,3) && EnvyCombat.ownsEcho(e,"devour_bite") && of(e).stolenSkillUntil==EnvyCombat.now(e)+240,"steal bite");
+            t.assertTrue(near(of(e).essence.attack,power.attack()/2) && near(of(e).essence.life,power.health()/2)
+                    && GluttonyState.power(g).equals(power) && !EnvyCombat.suppressed(g),"read-only giant");
+            g.setPos(e.position().add(9,0,0));
+            var target=pair.spawn(EntityType.RAVAGER);
+            t.assertTrue(SinEngine.cast(e,3) && target.getHealth()<100 && GluttonyState.mass(e)==0,"borrowed bite");
+            var m=pair.spawn(BanquetMob.ATTENDANT.get());
+            EnvyBenefits.pilfer(e,m);
+            t.assertTrue(EnvyCombat.suppressed(m) && EnvyCombat.ownsEcho(e,"titan_stomp"),"native loan");
+            EnvyEssence.release(e);
+            t.assertTrue(!EnvyCombat.suppressed(m),"stale loan");
+            var board=pair.level.getScoreboard(); var team=board.addPlayerTeam("feastEcho");
+            try {
+                board.addPlayerToTeam(e.getScoreboardName(),team);
+                board.addPlayerToTeam(g.getScoreboardName(),team);
+                EnvyBenefits.borrow(e,g).run();
+                t.assertTrue(EnvyCombat.ownsEcho(e,"acid_belch") && GluttonyState.shield(g)==6,"rivalry");
+            } finally { board.removePlayerTeam(team); }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty",batch="feast_pairs")
+    public static void feastPairs(GameTestHelper t) {
+        try (var pair=new Pair(t)) {
+            var p=new Duelist(pair.level,"Guest");
+            p.setPos(pair.envy.position().add(2,0,0)); pair.level.addNewPlayer(p);
+            try {
+                feast(t,p);
+                for (var path:List.of(ENVY,GREED,WRATH)) {
+                    var partner=path==GREED ? pair.greed : pair.envy;
+                    if (path==WRATH) wrath(t,partner);
+                    var mob=pair.spawn(EntityType.RAVAGER);
+                    float mass=GluttonyState.mass(p), shield=GluttonyState.shield(p);
+                    partner.setHealth(8);
+                    t.assertTrue(!SinResonanceManager.hit(p,mob) && SinResonanceManager.hit(partner,mob)
+                            && mob.getHealth()<100 && GluttonyState.mass(p)==mass+(path==WRATH ? 25 : 20)
+                            && GluttonyState.shield(p)==shield+4,"feast pair "+path);
+                    if (path==GREED) t.assertTrue(pair.count(Items.GOLD_NUGGET)==2,"nuggets");
+                    else t.assertTrue(partner.getHealth()==(path==WRATH ? 12 : 11),"heal "+path);
+                }
+                var target=pair.spawn(EntityType.RAVAGER);
+                SinResonanceManager.hit(pair.envy,target);
+                SinResonanceManager.hit(pair.greed,target);
+                int karma=p.getData(SinData.PLAYER).paths().get(GLUTTONY).karma();
+                t.assertTrue(SinResonanceManager.hit(p,target) && GluttonyState.mass(p)==90 && GluttonyState.shield(p)==20
+                        && p.getData(SinData.PLAYER).paths().get(GLUTTONY).karma()==karma+15,"wrath/greed/feast trinity");
+                long now=EnvyCombat.now(p);
+                CrossSkills.crown(p,GLUTTONY,now+240);
+                CrossSkills.crown(pair.envy,WRATH,now+240);
+                var dummy=pair.spawn(EntityType.RAVAGER);
+                SinResonanceManager.pierce(p,dummy,10);
+                t.assertTrue(near(dummy.getHealth(),88.5),"dual wrath and feast");
+            } finally { pair.level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED); }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty",batch="feast_crunch")
+    public static void crunch(GameTestHelper t) {
+        try (var pair=new Pair(t)) {
+            var p=pair.envy; var g=pair.greed;
+            feast(t,p);
+            var m=pair.spawn(EntityType.RAVAGER);
+            m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500); m.setHealth(500);
+            g.setPos(p.position());
+            t.assertTrue(SinEngine.unlock(g,GREED,"midas_touch") && SinEngine.cast(g,2),"shell");
+            g.setPos(p.position().add(-9,0,0));
+            long now=EnvyCombat.now(p);
+            t.assertTrue(SinEngine.cast(p,1) && GluttonyState.mass(p)>=30 && pair.count(GreedItems.COIN.get())>=2
+                    && m.getAttribute(Attributes.ARMOR).hasModifier(SinCrown.id("acid_armor"))
+                    && p.getData(SinData.PLAYER).paths().get(GLUTTONY).cooldowns().get("devour_bite")==now+80,"bite shatter");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty",batch="feast_roast")
+    public static void roast(GameTestHelper t) {
+        try (var pair=new Pair(t)) {
+            var p=pair.envy; var w=pair.greed;
+            feast(t,p); wrath(t,w);
+            w.setPos(p.position().add(-3,0,0));
+            var m=pair.spawn(EntityType.RAVAGER);
+            GluttonyState.gain(p,35);
+            t.assertTrue(SinEngine.cast(p,3) && GluttonyCombat.pools(pair.level,m.position(),7).size()==1,"acid swamp");
+            w.setHealth(6);
+            CrossSkills.ignite(w,m.position());
+            CrossSkills.ignite(w,m.position());
+            t.assertTrue(w.getHealth()==12 && m.isOnFire() && GluttonyState.mass(p)==50
+                    && GluttonyCombat.pools(pair.level,m.position(),7).isEmpty(),"roast consumption");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty",batch="feast_jaws")
+    public static void jaws(GameTestHelper t) {
+        try (var pair=new Pair(t)) {
+            var e=pair.envy; var p=pair.greed;
+            feast(t,p);
+            var floor=e.blockPosition().below().south(4);
+            var old=pair.level.getBlockState(floor);
+            pair.level.setBlockAndUpdate(floor,Blocks.STONE.defaultBlockState());
+            try {
+                t.assertTrue(SinEngine.cast(e,2),"mirror");
+                pair.spawned.add(EnvyCombat.mirror(e));
+                var target=pair.spawn(EntityType.RAVAGER);
+                p.setHealth(8); e.setHealth(8);
+                t.assertTrue(SinEngine.cast(p,2),"stomp");
+                float hp=target.getHealth();
+                CrossSkills.jaws(p,target);
+                t.assertTrue(p.getHealth()==11 && e.getHealth()==11 && hp==target.getHealth() && hp<80,"jaws and lock");
+            } finally { pair.level.setBlockAndUpdate(floor,old); }
         }
         t.succeed();
     }

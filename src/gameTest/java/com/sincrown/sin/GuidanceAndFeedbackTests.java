@@ -65,7 +65,7 @@ public final class GuidanceAndFeedbackTests {
             t.assertTrue(Guidance.progress(inside,realm).step()==6 && Guidance.progress(inside,realm).count()==2, "tower");
             inside.getInventory().add(new ItemStack(realm.seal.get()));
             t.assertTrue(Guidance.progress(inside,realm).step()==7, "sanctum");
-            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath());
+            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony());
             t.assertTrue(Guidance.progress(inside,realm).step()==8, "personal clear");
         }
         t.succeed();
@@ -91,6 +91,12 @@ public final class GuidanceAndFeedbackTests {
         var level = t.getLevel();
         var hand = InteractionHand.MAIN_HAND;
         var p = reader(level);
+        var feast = Guidance.Realm.BANQUET;
+        var guest = reader(level);
+        guest.setShiftKeyDown(true);
+        guest.setItemInHand(hand,new ItemStack(feast.key.get()));
+        t.assertTrue(feast.tower.equals("banquet_cellar") && feast.sanctum.equals("star_feast_sanctum")
+                && Wayfinding.pulse(guest,hand,feast), "banquet key");
         var realm = Guidance.Realm.RIFT;
         p.setItemInHand(hand,new ItemStack(MirrorRift.KEY.get()));
         t.assertTrue(!Wayfinding.pulse(p,hand,realm), "normal use hijacked");
@@ -179,7 +185,7 @@ public final class GuidanceAndFeedbackTests {
                 t.assertTrue(!formula.matcher(value).find(), "raw expression in " + key + ": " + value);
                 if (lang == zh && key.startsWith("detail.sincrown.term.")) t.assertTrue(value.length() <= 25, key);
             }
-            for (var path : SinResonanceManager.TRIO) for (var id : com.sincrown.skill.SkillTrees.get(path).keySet()) {
+            for (var path : SinResonanceManager.PATHS) for (var id : com.sincrown.skill.SkillTrees.get(path).keySet()) {
                 t.assertTrue(lang.has("detail.sincrown.live." + id) && lang.has("detail.sincrown.full." + id), "missing detail for " + id);
             }
         }

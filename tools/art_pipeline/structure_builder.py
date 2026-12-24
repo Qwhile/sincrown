@@ -35,6 +35,10 @@ BASALT, CHAIN, ANVIL = "minecraft:basalt", "minecraft:chain", "minecraft:anvil"
 FISSURE_INK = {CINDER:"#67363C", SLAG:"#804144", IRON:"#D87763", BLOOD:"#FF3829", FORGE:"#FF9F2B",
                BLACK:"#30202A", WALL:"#765F64", STAIR:"#FFC7B2", CHEST:"#FFF2CC", BASALT:"#47404A",
                CHAIN:"#A7A2AD", ANVIL:"#F3A03D"}
+B_FRAME, B_BRICK, B_PILLAR, B_CRYSTAL, B_ALTAR = ("sincrown:"+n for n in (
+    "banquet_frame", "banquet_bricks", "banquet_pillar", "amber_honey_cluster", "feast_summon_altar"))
+BANQUET_INK = {B_FRAME:"#51250C", B_BRICK:"#925525", B_PILLAR:"#FFDE99", B_CRYSTAL:"#E88530",
+               B_ALTAR:"#FFF0B5", BLACK:"#1A110B", STAIR:"#FFEBC8", CHEST:"#FF9810"}
 COVER = list(product((-6,6), repeat=2))
 
 
@@ -54,11 +58,14 @@ def spiral():
 class Island:
     def __init__(self, name, radius):
         self.name, self.r, self.blocks = name, radius, {}
+        self.banquet = name in ("banquet_cellar", "star_feast_sanctum")
         self.fissure = name in ("slag_bastion", "anvil_sanctum")
         self.gold = name in ("sealed_vault_tower", "gilded_sanctum")
 
     def put(self, x, y, z, block, **props):
         assert max(abs(x),abs(z)) <= self.r and y>=0
+        if self.banquet:
+            block = {STONE:B_BRICK,BRICK:B_FRAME}.get(block,block)
         if self.fissure:
             block = {STONE: SLAG, BRICK: BASALT}.get(block, block)
         if self.gold:
@@ -111,7 +118,7 @@ class Island:
         tag.write(buf)
         dest.write_bytes(gzip.compress(buf.getvalue(),mtime=0))
         cells=validate(dest)
-        floor_plans(cells,self.r,layers,FISSURE_INK if self.fissure else TREASURY_INK if self.gold else INK,PREVIEWS/(self.name+".png"))
+        floor_plans(cells,self.r,layers,BANQUET_INK if self.banquet else FISSURE_INK if self.fissure else TREASURY_INK if self.gold else INK,PREVIEWS/(self.name+".png"))
         self.worldgen()
 
     def worldgen(self):
@@ -122,16 +129,17 @@ class Island:
             "element_type":"minecraft:single_pool_element","location":n,"processors":{"processors":[]},
             "projection":"rigid"}}]})
         write_json(root/"structure"/(self.name+".json"),{"type":"minecraft:jigsaw",
-            "biomes":"sincrown:cinder_fissure" if self.fissure else "sincrown:sunken_treasury" if self.gold else "sincrown:mirror_rift","step":"surface_structures","spawn_overrides":{},
+            "biomes":"sincrown:rot_banquet" if self.banquet else "sincrown:cinder_fissure" if self.fissure else "sincrown:sunken_treasury" if self.gold else "sincrown:mirror_rift","step":"surface_structures","spawn_overrides":{},
             "terrain_adaptation":"none","start_pool":n,"size":1,"start_height":{"absolute":64},
             "max_distance_from_center":48,"use_expansion_hack":False})
-        tower=self.name in ("mirror_watchtower", "sealed_vault_tower", "slag_bastion")
+        tower=self.name in ("mirror_watchtower", "sealed_vault_tower", "slag_bastion", "banquet_cellar")
         placement={"type":"minecraft:random_spread","spacing":7 if tower else 13,"separation":4 if tower else 8,
                    "salt":6245117 if tower else 882751}
+        if self.banquet: placement["salt"] += 91337
         if self.fissure: placement["salt"] += 61879
         if self.gold: placement["salt"] += 30179
         if tower:
-            placement["exclusion_zone"]={"other_set":"sincrown:anvil_sanctum" if self.fissure else "sincrown:gilded_sanctum" if self.gold else "sincrown:mirror_sanctum","chunk_count":3}
+            placement["exclusion_zone"]={"other_set":"sincrown:star_feast_sanctum" if self.banquet else "sincrown:anvil_sanctum" if self.fissure else "sincrown:gilded_sanctum" if self.gold else "sincrown:mirror_sanctum","chunk_count":3}
         write_json(root/"structure_set"/(self.name+".json"),{
             "structures":[{"structure":n,"weight":1}],"placement":placement})
 
@@ -387,6 +395,54 @@ def anvil_sanctum():
     s.export([(0,3),(4,4),(5,5),(6,10),(11,14),(15,18)])
 
 
+def cellar_steps():
+    for i in range(24):
+        north = i//8 != 1
+        for lane in (2,3,4):
+            x,z = (-lane,3-i%8) if north else (lane,i%8-4)
+            yield x,5+i,z,"north" if north else "south"
+
+
+def banquet_cellar():
+    s = Island("banquet_cellar",13)
+    s.plinth(13)
+    for x,z in product(range(-9,10),repeat=2):
+        a,b = sorted((abs(x),abs(z)))
+        if b==9:
+            for y in range(5,33):
+                if a<=1 and y<=10 or 3<=a<=5 and y%8 in (0,1,2): continue
+                s.put(x,y,z,B_PILLAR if a in (2,6,9) else B_FRAME if y%8==4 else B_BRICK)
+            if a in (2,6,9): s.put(x,33,z,B_CRYSTAL)
+        elif not (-4<=x<=-2 and -4<=z<=3): s.put(x,28,z,B_BRICK)
+    for y,z0 in ((12,-7),(20,4)):
+        for x,z in product(range(-5,6),range(z0,z0+3)): s.put(x,y,z,B_BRICK)
+    for x,y,z,face in cellar_steps():
+        s.put(x,y,z,STAIR,facing=face,half="bottom",shape="straight",waterlogged="false")
+        s.put(x,y-1,z,B_FRAME)
+    for x,z in product((-7,7),repeat=2):
+        for y in range(5,35):s.put(x,y,z,B_PILLAR)
+        s.put(x,35,z,B_CRYSTAL)
+    s.put(0,29,0,CHEST,facing="north",type="single",waterlogged="false")
+    s.export([(4,4),(5,12),(13,20),(21,27),(28,28),(29,35)])
+
+
+def star_feast_sanctum():
+    s=Island("star_feast_sanctum",18)
+    s.plinth(18)
+    for x,z in product(range(-18,19),repeat=2):
+        radius=math.hypot(x,z)
+        if 15.5<radius<18.4 and min(abs(x),abs(z))>2:
+            h=round((radius-15.5)*2)
+            for y in range(5,5+h): s.put(x,y,z,B_FRAME if y==4+h else B_BRICK)
+            if h>=4 and (x+z)%6==0:s.put(x,5+h,z,B_CRYSTAL)
+    for x,z in COVER:
+        for i,k,y in product((-1,0,1),(-1,0,1),range(5,15)):
+            s.put(x+i,y,z+k,B_PILLAR if y!=13 else B_FRAME)
+        s.put(x,15,z,B_CRYSTAL)
+    s.put(0,5,0,B_ALTAR)
+    s.export([(4,4),(5,5),(6,12),(13,15)])
+
+
 def validate(path, registered=None):
     """Reject malformed templates before checking the traversable rooms."""
     def check(ok,why):
@@ -456,6 +512,20 @@ def validate(path, registered=None):
         for y,z in ((4,4),(12,-5),(20,4),(28,-5)):
             check(all((x,y,z) in cells and all((x,y+k,z) not in cells for k in (1,2,3)) for x in range(-3,4)),"landing")
         check(all((0,28,z) in cells and (0,29,z) not in cells and (0,30,z) not in cells for z in range(-5,0)),"chest path")
+    elif path.stem=="banquet_cellar":
+        check(cells.get((0,29,0))==CHEST and list(cells.values()).count(CHEST)==1 and (0,30,0) not in cells,"cellar chest")
+        for x,y,z,face in cellar_steps():
+            check(facing.get((x,y,z))==face and all((x,y+i,z) not in cells for i in range(1,6)),"stair headroom")
+        for y,z0 in ((12,-7),(20,4),(28,-7)):
+            for x,z in product(range(-4,5),range(z0,z0+3)):
+                check((x,y,z) in cells and all((x,y+i,z) not in cells for i in range(1,6)),"landing headroom")
+    elif path.stem=="star_feast_sanctum":
+        check(cells.get((0,5,0))==B_ALTAR and list(cells.values()).count(B_ALTAR)==1,"star altar")
+        for x,z in COVER:
+            check(all(cells.get((x+i,y,z+k))==B_PILLAR for i,k,y in product((-1,0,1),(-1,0,1),range(5,13))),"cover")
+        floor={(x,z) for x,y,z in cells if y==4 and all((x,h,z) not in cells for h in range(5,11))}
+        check(all((x,z) in floor for x,z in product(range(-15,16),repeat=2) if 10.5<=math.hypot(x,z)<=15),"raceway")
+        connected(floor,check)
     elif path.stem=="anvil_sanctum":
         check(size==(37,26,37) and cells.get((0,5,0))==FORGE and list(cells.values()).count(FORGE)==1,"arena focus")
         floor={(x,z) for x,y,z in cells if y==4 and all((x,h,z) not in cells for h in (5,6,7))}
@@ -505,3 +575,5 @@ def build():
     scales()
     slag_bastion()
     anvil_sanctum()
+    banquet_cellar()
+    star_feast_sanctum()

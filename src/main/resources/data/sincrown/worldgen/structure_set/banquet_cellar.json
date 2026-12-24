@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "sincrown:banquet_cellar",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 7,
+    "separation": 4,
+    "salt": 6336454,
+    "exclusion_zone": {
+      "other_set": "sincrown:star_feast_sanctum",
+      "chunk_count": 3
+    }
+  }
+}

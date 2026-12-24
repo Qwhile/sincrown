@@ -98,7 +98,7 @@ public final class CombatHud {
         // Loans, funded stats, rally and tempered edge are already in the attribute instance.
         var data = p.getData(com.sincrown.data.SinData.PLAYER);
         int branches = 0;
-        if (data.mastered()) for (var owner : SinResonanceManager.TRIO) if (owner != data.main().get()) {
+        if (data.mastered()) for (var owner : SinResonanceManager.PATHS) if (owner != data.main().get()) {
             for (var node : SkillTrees.get(owner).values()) if (node.slot() == 0 && data.hasSkill(owner, node.id())) branches++;
         }
         v.put(CROSS, (float)branches);

@@ -2,6 +2,9 @@ package com.sincrown.sin;
 
 import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
+import com.sincrown.gluttony.GluttonyState;
+import com.sincrown.gluttony.GluttonyCombat;
+import com.sincrown.gluttony.GluttonyDamage;
 import com.sincrown.envy.EnvyCombat;
 import com.sincrown.envy.ShadowMirror;
 import com.sincrown.greed.GreedCombat;
@@ -39,7 +42,7 @@ public final class CrossSkills {
     private static final Supplier<AttachmentType<Effects>> EFFECTS = SinData.TYPES.register("cross_skills",
             () -> AttachmentType.builder(Effects::new).build());
     private static final class Effects {
-        long shatter, fracture, ignition, slash, crown, dual, haste;
+        long shatter, fracture, ignition, slash, crown, dual, haste, crunch, roast, jaws;
         SinType path;
     }
 
@@ -96,7 +99,7 @@ public final class CrossSkills {
         s.haste = time + 5;
         // One extra tick of recovery every five ticks, including cooldowns started during the buff.
         SinEngine.update(p, data -> {
-            for (var type : TRIO) {
+            for (var type : PATHS) {
                 var path = data.paths().get(type);
                 if (!path.cooldowns().isEmpty()) data = data.update(type, path.refund(time, 1, null));
             }
@@ -118,30 +121,43 @@ public final class CrossSkills {
         long time = p.level().getGameTime();
         if (SinTargets.resonanceImmune(center)) return false;
         var state = center.getData(EFFECTS);
-        if (state.shatter > time) return false;
-        state.shatter = time + 80;
+        boolean bite = impact.skill.equals("devour_bite");
+        if ((bite ? state.crunch : state.shatter) > time) return false;
+        if (bite) state.crunch = time + 80;
+        else state.shatter = time + 80;
         var partner = p.serverLevel().getPlayerByUUID(caster);
         boolean solo = !(partner instanceof ServerPlayer ally) || partner == p || !friendly(p, ally);
         float amount = SkillPower.resonance(SkillPower.attack(p), solo) * com.sincrown.config.SinCrownConfig.RESONANCE_DAMAGE.get().floatValue();
         for (var e : enemies(p, center, 4.5)) {
-            if (e.getData(EFFECTS).fracture > time) continue;
-            e.getData(EFFECTS).fracture = time + 80;
-            var armor = e.getAttribute(Attributes.ARMOR);
-            if (armor != null) armor.addOrUpdateTransientModifier(FRACTURE);
+            if (bite) {
+                if (e != center && e.getData(EFFECTS).crunch > time) continue;
+                e.getData(EFFECTS).crunch = time + 80;
+                GluttonyDamage.corrode(e, 80);
+            } else {
+                if (e.getData(EFFECTS).fracture > time) continue;
+                e.getData(EFFECTS).fracture = time + 80;
+                var armor = e.getAttribute(Attributes.ARMOR);
+                if (armor != null) armor.addOrUpdateTransientModifier(FRACTURE);
+            }
             float before = e.getHealth();
             pierce(p, e, amount * CrownEffects.judgment(e));
             CombatHud.hit(p, e, "shatter", Math.max(0, before - e.getHealth()), 0xFFCA42);
         }
         GreedCombat.drop(p, center, new ItemStack(GreedItems.COIN.get(), SinTargets.isElite(center) ? 2 : 1));
         var main = p.getData(SinData.PLAYER).main().orElseThrow();
-        var source = impact.skill.equals("blood_cleave") ? SinType.WRATH : ENVY;
+        if (bite) {
+            GluttonyState.gain(p, 30);
+            GluttonyState.shield(p, 3);
+            GreedState.shield(p, 3);
+        }
+        var source = bite ? GLUTTONY : impact.skill.equals("blood_cleave") ? SinType.WRATH : ENVY;
         boolean stolen = main == ENVY && !p.getData(SinData.PLAYER).hasSkill(source, impact.skill);
         var owner = stolen ? main : source;
         String skill = stolen ? "pilfer_boon" : impact.skill;
         SinEngine.update(p, data -> data.update(owner, data.paths().get(owner).refund(time, 40, skill)));
         ring(center, 4.5, false, GOLD, JADE);
-        notify(p, "shatter");
-        if (!solo) notify((ServerPlayer)partner, "shatter");
+        notify(p, bite ? "crunch" : "shatter");
+        if (!solo) notify((ServerPlayer)partner, bite ? "crunch" : "shatter");
         ModSounds.envy(center, ModSounds.GOLD_SHATTER);
         return true;
     }
@@ -155,7 +171,60 @@ public final class CrossSkills {
         if (wears(p, WRATH)) ignite(p, p.position());
     }
 
+    static void roast(ServerPlayer caster, Vec3 point) {
+        var level = caster.serverLevel();
+        long time = level.getGameTime();
+        for (var pool : GluttonyCombat.pools(level, point, 7)) {
+            if (!(level.getPlayerByUUID(pool.owner()) instanceof ServerPlayer owner) || !friendly(caster, owner)
+                    || !GluttonyCombat.consume(level, pool)) continue;
+            Vec3 c = pool.center();
+            boolean cooked = false;
+            for (var e : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(c,c).inflate(5))) {
+                if (!e.isAlive() || e.distanceToSqr(c) > 25 || SinTargets.resonanceImmune(e) || !GreedCombat.hostile(owner,e)
+                        || !GreedCombat.hostile(caster,e) || e.getData(EFFECTS).roast > time) continue;
+                e.getData(EFFECTS).roast = time + 80;
+                e.igniteForSeconds(4);
+                pierce(owner, e, pool.damage() * 4);
+                cooked = true;
+            }
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, c.x, c.y+.5, c.z, 60, 1.4,.4,1.4,.08);
+            if (!cooked) continue;
+            level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM,
+                    new ItemStack(net.minecraft.world.item.Items.COOKED_BEEF)), c.x,c.y+1,c.z,14,.3,.25,.3,.09);
+            GluttonyState.gain(owner, 35);
+            caster.heal(6);
+            notify(owner, "roast");
+            if (owner != caster) notify(caster, "roast");
+            ModSounds.envy(owner, ModSounds.BANQUET_RESONANCE);
+        }
+    }
+
+    public static void jaws(ServerPlayer trigger, LivingEntity target) {
+        long now = trigger.level().getGameTime();
+        for (var owner : trigger.serverLevel().players()) {
+            if (!friendly(trigger, owner)) continue;
+            var mirror = EnvyCombat.mirror(owner);
+            if (mirror == null || mirror.distanceToSqr(target) > 64) continue;
+            boolean bit = false;
+            for (var e : enemies(owner, mirror, 4)) {
+                if (e.getData(EFFECTS).jaws > now || !GreedCombat.hostile(trigger, e) || !mirror.hasLineOfSight(e)) continue;
+                e.getData(EFFECTS).jaws = now + 80;
+                pierce(owner, e, SkillPower.resonance(SkillPower.attack(owner), owner == trigger)
+                        * com.sincrown.config.SinCrownConfig.RESONANCE_DAMAGE.get().floatValue());
+                bit = true;
+            }
+            if (!bit) continue;
+            mirror.triggerAnim("body", "slash");
+            ring(mirror, 4, true, JADE, GOLD);
+            owner.heal(3);
+            notify(owner, "jaws");
+            if (owner != trigger) { trigger.heal(3); notify(trigger, "jaws"); }
+            ModSounds.envy(mirror, ModSounds.BANQUET_RESONANCE);
+        }
+    }
+
     public static void ignite(ServerPlayer caster, Vec3 point) {
+        roast(caster, point);
         long now = caster.level().getGameTime();
         for (var center : caster.serverLevel().players()) {
             if (!GreedState.vortexActive(center) || center.distanceToSqr(point) > 64 || !friendly(caster, center)) continue;
@@ -229,16 +298,16 @@ public final class CrossSkills {
 
     private static void matchCrown(ServerPlayer p, Effects s, long now) {
         if (s.crown <= now || s.dual > now) return;
-        var other = s.path == ENVY ? GREED : ENVY;
+        if (!PATHS.contains(s.path)) return;
         for (var ally : p.serverLevel().players()) {
             if (ally == p || !friendly(p, ally) || p.distanceToSqr(ally) > 144 || !ally.hasData(EFFECTS)) continue;
             var candidate = ally.getData(EFFECTS);
-            if (candidate.path != other || candidate.crown <= now || candidate.dual > now) continue;
+            if (candidate.path == null || candidate.path == s.path || !PATHS.contains(candidate.path) || candidate.crown <= now || candidate.dual > now) continue;
             dual(ally, now);
             dual(p, now);
             return;
         }
-        if (wears(p, other)) dual(p, now);
+        if (PATHS.stream().anyMatch(other -> other != s.path && wears(p, other))) dual(p, now);
     }
 
     private static void dual(ServerPlayer p, long now) {

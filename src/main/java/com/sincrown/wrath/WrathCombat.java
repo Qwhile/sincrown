@@ -224,6 +224,8 @@ public final class WrathCombat {
                 .filter(effect -> effect.value().getCategory() == MobEffectCategory.HARMFUL).findFirst();
         debuff.ifPresent(p::removeEffect);
         s.counter = now(p) + 30;
+        for (var e : nearby(p, 6, false))
+            if (e instanceof com.sincrown.banquet.MawAttendant attendant) attendant.choke();
         s.retaliated = false;
         ring(p, 2, false);
         ModSounds.wrath(p, ModSounds.ROAR);
@@ -234,6 +236,7 @@ public final class WrathCombat {
         float total = 0;
         for (var e : nearby(p, 6, false)) {
             float before = e.getHealth();
+            if (e instanceof com.sincrown.banquet.MawAttendant attendant) attendant.choke();
             if (e instanceof com.sincrown.fissure.MawStalker maw) maw.lockJaw();
             if (strike(p, e, SkillPower.roar(SkillPower.attack(p)) * active(p, "crimson_roar"), false)) {
                 hit = true;

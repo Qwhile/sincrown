@@ -86,7 +86,8 @@ public final class GluttonyCombat {
                 float amount = SkillPower.bite(atk, scale, Math.max(0, p.getMaxHealth()-20))*factor;
                 for (var e : enemies(p, p.position(), 4.8*reach)) {
                     if (!facing(p,e.position()) || !p.hasLineOfSight(e)) continue;
-                    if (!GluttonyDamage.strike(p,e,amount,false,true)) continue;
+                    if (!GluttonyDamage.strike(p,e,amount,false,true,true)) continue;
+                    com.sincrown.sin.CrossSkills.jaws(p,e);
                     GluttonyDamage.bite(e);
                     meat = true;
                     rich |= SinTargets.isElite(e);
@@ -100,7 +101,9 @@ public final class GluttonyCombat {
             case "titan_stomp" -> {
                 double r = 4.5*reach;
                 for (var e : enemies(p,p.position(),r)) {
-                    GluttonyDamage.strike(p,e,SkillPower.stomp(atk,scale)*factor,false,true);
+                    if (e instanceof com.sincrown.banquet.MawAttendant attendant) attendant.choke();
+                    if (GluttonyDamage.strike(p,e,SkillPower.stomp(atk,scale)*factor,false,true))
+                        com.sincrown.sin.CrossSkills.jaws(p,e);
                     if (!SinTargets.isBoss(e)) e.push(0,.5,0);
                 }
                 int count = swallow(p,r,factor);

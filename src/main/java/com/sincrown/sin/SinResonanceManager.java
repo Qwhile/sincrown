@@ -3,6 +3,8 @@ package com.sincrown.sin;
 import com.sincrown.api.event.SinResonanceEvent;
 import com.sincrown.registry.Milestones;
 import com.sincrown.data.SinData;
+import com.sincrown.gluttony.GluttonyState;
+import com.sincrown.gluttony.GluttonyDamage;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.SinCrown;
@@ -45,7 +47,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class SinResonanceManager {
     private record Mark(UUID owner, SinType path, long expires) {}
     private static final int WINDOW = 120;
-    static final List<SinType> TRIO = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH);
+    static final List<SinType> PATHS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY);
     // Keep the legacy two-hit sequence separate: its 3s lock must never swallow the third player.
     private static final class Pool {
         final Map<SinType, Mark> mains = new EnumMap<>(SinType.class);
@@ -66,6 +68,9 @@ public final class SinResonanceManager {
         void apply(ServerPlayer attacker, ServerPlayer partner, LivingEntity target, float amount);
     }
     private static final Map<Pair, Reaction> REACTIONS = Map.of(
+            Pair.of(SinType.GLUTTONY, SinType.ENVY), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.ENVY),
+            Pair.of(SinType.GLUTTONY, SinType.GREED), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.GREED),
+            Pair.of(SinType.GLUTTONY, SinType.WRATH), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.WRATH),
             Pair.of(SinType.ENVY, SinType.GREED), SinResonanceManager::gilded,
             Pair.of(SinType.WRATH, SinType.ENVY), (p, ally, e, amount) -> forge(p, ally, e, amount, true),
             Pair.of(SinType.WRATH, SinType.GREED), (p, ally, e, amount) -> forge(p, ally, e, amount, false));
@@ -89,13 +94,14 @@ public final class SinResonanceManager {
         CrownEffects.aim(p, target);
         if (SinTargets.resonanceImmune(target)) return;
         var main = p.getData(SinData.PLAYER).main().orElse(null);
-        if (main == null || !TRIO.contains(main)) return;
+        if (main == null || !PATHS.contains(main)) return;
         var pool = target.getData(MARK);
         long time = target.level().getGameTime();
         var data = p.getData(SinData.PLAYER);
         boolean mixed = path != main && data.mastered() && data.carries(path);
         if (mixed) pool.mixed.put(path, new Mark(p.getUUID(), path, time + WINDOW));
         else if (path != main) imprint(p, target, path);
+        if (main == SinType.GLUTTONY && path == main) { hit(p, target); return; }
         if (recordHit(p, target, main, pool, time) || !mixed || time < pool.pairReady) return;
         pair(p, null, target, Pair.of(main, path), pool, time);
     }
@@ -171,6 +177,38 @@ public final class SinResonanceManager {
     static float damage(ServerPlayer p, LivingEntity target, boolean solo) {
         return SkillPower.resonance(SkillPower.attack(p), solo) * factor(p, target)
                 * SinCrownConfig.RESONANCE_DAMAGE.get().floatValue();
+    }
+
+    private static void feast(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
+        burst(p, target, amount, other == SinType.WRATH);
+        if (other == SinType.GREED) {
+            var recipient = collector(p, partner);
+            GreedCombat.drop(recipient, target, new ItemStack(Items.GOLD_NUGGET, 2));
+            if (SinTargets.isElite(target)) GreedCombat.drop(recipient, target, new ItemStack(GreedItems.COIN.get()));
+        }
+        for (var ally : partner == null ? List.of(p) : List.of(p, partner)) {
+            var main = ally.getData(SinData.PLAYER).main().orElseThrow();
+            if (main != SinType.GREED) SinEngine.karma(ally, main, partner == null ? 4 : 8, true);
+            switch (main) {
+                case GLUTTONY -> {
+                    GluttonyState.gain(ally, other == SinType.WRATH ? 25 : 20);
+                    GluttonyState.shield(ally, 4);
+                    if (other == SinType.WRATH && wears(ally, SinType.WRATH)) CrossSkills.roast(ally, target.position());
+                }
+                case ENVY -> EnvyCombat.banquet(ally);
+                case GREED -> GreedState.bolster(ally, 4, 10);
+                case WRATH -> {
+                    int stacks = WrathState.embers(ally, target);
+                    WrathState.resonate(ally, target, true);
+                    if (stacks > 0) pierce(ally, target, stacks * 4);
+                    ally.heal(4);
+                }
+                default -> throw new IllegalStateException("Unregistered feast path " + main);
+            }
+            ally.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "combo.sincrown.feast_" + other.getSerializedName()), true);
+        }
+        ModSounds.envy(target, ModSounds.BANQUET_RESONANCE);
     }
 
     private static void forge(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, boolean mirror) {
@@ -302,6 +340,7 @@ public final class SinResonanceManager {
 
     public static void onDamage(LivingDamageEvent.Post event) {
         if ((SinDamage.positive(event.getNewDamage()) || SinDamage.positive(event.getReduction(DamageContainer.Reduction.ABSORPTION)))
+                && !event.getSource().is(GluttonyDamage.MAW) && !event.getSource().is(GluttonyDamage.ACID)
                 && !event.getSource().is(EnvyCombat.SHADOW)
                 && !event.getSource().is(WrathCombat.PIERCE)
                 && event.getSource().getEntity() instanceof ServerPlayer player
@@ -329,26 +368,36 @@ public final class SinResonanceManager {
         pool.mixed.values().removeIf(mark -> mark.expires() <= now);
         pool.mains.put(sin, new Mark(p.getUUID(), sin, now + WINDOW));
         if (now < pool.trinityReady) return false;
-        if (pool.mains.size() == 3) {
-            var players = TRIO.stream().map(type -> owner(pool.mains.get(type), target, now))
-                    .filter(java.util.Objects::nonNull).distinct().toList();
-            if (players.size() == 3) return trinity(p, target, players, pool, now);
+        var paths = java.util.EnumSet.of(sin);
+        if (pool.mains.size() >= 3) {
+            var players = new java.util.ArrayList<ServerPlayer>();
+            players.add(p);
+            for (var type : PATHS) {
+                if (type == sin) continue;
+                var ally = owner(pool.mains.get(type), target, now);
+                if (ally == null || players.contains(ally)) continue;
+                players.add(ally);
+                paths.add(type);
+                if (players.size() == 3) return trinity(p, target, players, Set.copyOf(paths), pool, now);
+            }
+            paths.retainAll(Set.of(sin));
         }
         var data = p.getData(SinData.PLAYER);
         if (pool.echoes.size() + pool.mixed.size() < 2) return false;
-        boolean marksAllowed = TRIO.stream().filter(data::cleared).count() >= 2;
-        for (var type : TRIO) {
+        boolean marksAllowed = PATHS.stream().filter(data::cleared).count() >= 2;
+        for (var type : PATHS) {
             if (type == sin) continue;
             var cast = pool.mixed.get(type);
-            if (data.mastered() && cast != null && cast.owner().equals(p.getUUID())) continue;
-            if (!marksAllowed) return false;
             var echo = pool.echoes.get(type);
-            if (echo == null || !echo.owner().equals(p.getUUID()) || !wears(p, type)) return false;
+            if (data.mastered() && cast != null && cast.owner().equals(p.getUUID())
+                    || marksAllowed && echo != null && echo.owner().equals(p.getUUID()) && wears(p, type)) paths.add(type);
+            if (paths.size() == 3) return trinity(p, target, List.of(p), Set.copyOf(paths), pool, now);
         }
-        return trinity(p, target, List.of(p), pool, now);
+        return false;
     }
 
-    private static boolean trinity(ServerPlayer p, LivingEntity target, List<ServerPlayer> players, Pool pool, long now) {
+    private static boolean trinity(ServerPlayer p, LivingEntity target, List<ServerPlayer> players,
+                                   Set<SinType> paths, Pool pool, long now) {
         boolean solo = players.size() == 1;
         pool.trinityReady = now + 160;
         pool.pairReady = now + 60;
@@ -358,7 +407,6 @@ public final class SinResonanceManager {
         pool.relay = pool.proc = null;
         double attack = players.stream().mapToDouble(a -> a.getAttributeValue(Attributes.ATTACK_DAMAGE)).average().orElseThrow();
         double amount = (40 + attack * 1.4) * factor(p, target);
-        var paths = Set.copyOf(TRIO);
         var participants = Set.copyOf(players);
         var pre = event(SinResonanceEvent.Phase.PRE, p, target, paths, participants,
                 (float)(amount * (solo ? .7 : 1) * SinCrownConfig.RESONANCE_DAMAGE.get()));
@@ -370,12 +418,15 @@ public final class SinResonanceManager {
             Milestones.trinity(ally);
             CombatHud.resonance(ally, target, true, loss, ally == p);
             ally.heal(4);
-            CrossSkills.shield(ally, 8);
+            if (GluttonyState.main(ally)) {
+                GluttonyState.gain(ally, 25);
+                GluttonyState.shield(ally, 8);
+            } else CrossSkills.shield(ally, 8);
             if (GreedState.knows(ally, "greed_awakening"))
                 GreedCombat.drop(ally, target, new ItemStack(GreedItems.COIN.get()));
             SinEngine.update(ally, data -> {
                 var main = data.main().orElseThrow();
-                for (var type : TRIO) {
+                for (var type : PATHS) {
                     var path = data.paths().get(type).shorten(now, .25);
                     if (type == main && type != SinType.GREED)
                         path = path.withKarma(path.karma() + SinCrownConfig.karmaGain(solo ? 8 : 15));
@@ -393,7 +444,7 @@ public final class SinResonanceManager {
         if (SinTargets.resonanceImmune(target) || !valid(player, target)) return false;
         var level = player.serverLevel();
         var sin = player.getData(SinData.PLAYER).main().orElse(null);
-        if (sin == null || !TRIO.contains(sin)) return false;
+        if (sin == null || !PATHS.contains(sin)) return false;
         var pool = target.getData(MARK);
         var mark = pool.relay;
         long now = level.getGameTime();
@@ -402,6 +453,7 @@ public final class SinResonanceManager {
         boolean repeat = previous != null && previous.owner().equals(player.getUUID()) && previous.expires() > now;
         if (sin != SinType.WRATH && (repeat || player.getHealth() < player.getMaxHealth()))
             imprint(player, target, SinType.WRATH);
+        if (sin != SinType.GLUTTONY && repeat) imprint(player, target, SinType.GLUTTONY);
         if (recordHit(player, target, sin, pool, now)) return true;
         if (pool.pairReady > now) return false;
         var owner = owner(mark, target, now);
@@ -415,6 +467,11 @@ public final class SinResonanceManager {
             if (wears(player, SinType.ENVY)) echo = SinType.ENVY;
             else if (wears(player, SinType.GREED)) echo = SinType.GREED;
         } else if (ownMark && echo == null && wears(player, SinType.WRATH)) echo = SinType.WRATH;
+        if (ownMark && echo == null && sin != SinType.GLUTTONY && wears(player, SinType.GLUTTONY)) echo = SinType.GLUTTONY;
+        if (ownMark && echo == null && sin == SinType.GLUTTONY) {
+            if (wears(player, SinType.ENVY)) echo = SinType.ENVY;
+            else if (wears(player, SinType.GREED)) echo = SinType.GREED;
+        }
         if (echo != null && pair(player, null, target, Pair.of(sin, echo), pool, now)) return true;
         if (owner == null || owner == player) {
             pool.relay = pool.mains.get(sin);

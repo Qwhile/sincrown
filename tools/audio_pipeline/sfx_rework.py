@@ -75,6 +75,13 @@ PROFILES = {
         "tone": (-5.0, 5200, 2.2, 170),
         "wet": .12, "tail": .48, "fade_ms": 10,
     },
+    "BANQUET": {
+        "lead": ("air_low", .12, .08),
+        "accents": [("punch_dull", .26, .13), ("plate_low", .58, .07)],
+        "sub": (56, .18, .28),
+        "tone": (-3.5, 5800, 1.8, 210),
+        "wet": .13, "tail": .35, "fade_ms": 12,
+    },
     "GLUTTONY": {
         "lead": ("air_low", .12, .09),
         "accents": [("punch_dull", .42, .16), ("plate_low", .46, .10)],

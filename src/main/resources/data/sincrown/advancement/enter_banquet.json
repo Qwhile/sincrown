@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:banquet_key"
+    },
+    "title": {
+      "translate": "advancement.sincrown.enter_banquet.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.enter_banquet.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_gluttony",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "sincrown:rot_banquet"
+      }
+    }
+  }
+}

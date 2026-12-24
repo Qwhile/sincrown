@@ -1,0 +1,22 @@
+{
+  "name": "The Rot Banquet",
+  "category": "sincrown:origin",
+  "icon": "sincrown:banquet_key",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "text": "Use ten frames around a vertical 2 by 3 opening. Leave the corners empty.",
+      "recipe": "sincrown:banquet_frame"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "Use the key on the frame. Return through the gate. Pack blocks to bridge sticky ravines.",
+      "recipe": "sincrown:banquet_key"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Sneak-use the key here. Follow the amber beam up the cellar stairs for a guaranteed seal. With three seals, it points to the altar between four giant pillars."
+    }
+  ]
+}

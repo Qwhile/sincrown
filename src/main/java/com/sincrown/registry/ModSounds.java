@@ -97,6 +97,18 @@ public final class ModSounds {
 
     public static final Supplier<SoundEvent> FIRE_MIRROR = register("resonance_wrath_envy");
     public static final Supplier<SoundEvent> TEMPER = register("resonance_wrath_greed");
+    public static final Supplier<SoundEvent> GRUB_IDLE = register("grub_idle");
+    public static final Supplier<SoundEvent> GRUB_HURT = register("grub_hurt");
+    public static final Supplier<SoundEvent> GRUB_SPIT = register("grub_spit");
+    public static final Supplier<SoundEvent> GRUB_BURST = register("grub_burst");
+    public static final Supplier<SoundEvent> ATTENDANT_IDLE = register("attendant_idle");
+    public static final Supplier<SoundEvent> ATTENDANT_HURT = register("attendant_hurt");
+    public static final Supplier<SoundEvent> ATTENDANT_DEATH = register("attendant_death");
+    public static final Supplier<SoundEvent> ATTENDANT_GORGE = register("attendant_gorge");
+    public static final Supplier<SoundEvent> ATTENDANT_CHOKE = register("attendant_choke");
+    public static final Supplier<SoundEvent> BANQUET_RESONANCE = register("banquet_resonance");
+    public static final Supplier<SoundEvent> BANQUET_AMBIENT = register("banquet_ambient");
+    public static final Supplier<SoundEvent> BANQUET_AMBIENT_ADDITION = register("banquet_ambient_addition");
     public static final Supplier<SoundEvent> FISSURE = register("fissure_ambient");
     public static final Supplier<SoundEvent> FISSURE_ADDITION = register("fissure_ambient_addition");
     public static final Supplier<SoundEvent> LEECH_IDLE = register("blister_leech_idle");

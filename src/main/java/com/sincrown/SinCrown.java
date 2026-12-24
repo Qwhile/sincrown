@@ -58,6 +58,8 @@ public final class SinCrown {
         MirrorMob.register(modBus);
         ModBlocks.register(modBus);
         MirrorRift.register(modBus);
+        com.sincrown.banquet.RotBanquet.register(modBus);
+        com.sincrown.banquet.BanquetMob.register(modBus);
         com.sincrown.fissure.CinderFissure.register(modBus);
         com.sincrown.fissure.FissureMob.register(modBus);
         TreasuryMob.register(modBus);

@@ -1,0 +1,54 @@
+{
+  "carvers": {},
+  "has_precipitation": false,
+  "temperature": 2,
+  "downfall": 0,
+  "effects": {
+    "fog_color": 5317900,
+    "sky_color": 1708299,
+    "water_color": 15238448,
+    "water_fog_color": 5317900,
+    "ambient_sound": "sincrown:banquet_ambient",
+    "additions_sound": {
+      "sound": "sincrown:banquet_ambient_addition",
+      "tick_chance": 0.008
+    },
+    "particle": {
+      "probability": 0.007,
+      "options": {
+        "type": "minecraft:falling_honey"
+      }
+    }
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "sincrown:amber_honey_crystals"
+    ]
+  ],
+  "spawn_costs": {},
+  "spawners": {
+    "monster": [
+      {
+        "type": "sincrown:honeycomb_grub",
+        "minCount": 1,
+        "maxCount": 2,
+        "weight": 55
+      },
+      {
+        "type": "sincrown:maw_attendant",
+        "minCount": 1,
+        "maxCount": 2,
+        "weight": 45
+      }
+    ]
+  }
+}

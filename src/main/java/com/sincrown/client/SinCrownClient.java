@@ -9,6 +9,7 @@ import com.sincrown.network.SkillFeedbackS2CPayload;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.treasury.TreasuryMob;
+import com.sincrown.banquet.BanquetMob;
 import com.sincrown.fissure.FissureMob;
 import com.sincrown.network.EnvyHudPayload;
 import com.sincrown.network.GreedHudPayload;
@@ -68,6 +69,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) ->
         {
             e.register(SinCrown.id("mirror_rift"),new RiftSky());
+            e.register(SinCrown.id("rot_banquet"),new BanquetSky());
             e.register(SinCrown.id("cinder_fissure"),new FissureSky());
             e.register(SinCrown.id("sunken_treasury"),new TreasurySky());
         });
@@ -80,6 +82,8 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(ModBlocks.DISPLAY.get(), PedestalRenderer::new);
+            event.registerEntityRenderer(BanquetMob.GRUB.get(), NativeRenderer::new);
+            event.registerEntityRenderer(BanquetMob.ATTENDANT.get(), NativeRenderer::new);
             event.registerEntityRenderer(FissureMob.LEECH.get(), NativeRenderer::new);
             event.registerEntityRenderer(FissureMob.BEHEMOTH.get(), NativeRenderer::new);
             event.registerEntityRenderer(FissureMob.VESICLE.get(), NativeRenderer::new);

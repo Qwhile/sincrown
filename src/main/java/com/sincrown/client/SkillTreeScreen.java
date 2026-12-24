@@ -22,7 +22,7 @@ public final class SkillTreeScreen extends Screen {
     private boolean dragging, moved;
     private static final int HEAD = 46, FOOT = 40, SIDE = 86;
 
-    private static final List<SinType> TABS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH);
+    private static final List<SinType> TABS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY);
     private SinType viewed;
     private SkillNode pointed;
     private SinData data() { return SinCrownClient.player().data(); }
@@ -96,7 +96,7 @@ public final class SkillTreeScreen extends Screen {
         boolean ready = ready(progress, n);
         if (n.rank() == 4) draw(g, "ultimate", cx - side/2, cy - side/2, side, side);
         int frame = (int)Math.round(34 * zoom);
-        draw(g, known ? (path() == SinType.WRATH ? "wrath_learned" : "learned") : ready ? "available" : "locked",
+        draw(g, known ? (path() == SinType.WRATH ? "wrath_learned" : path() == SinType.GLUTTONY ? "greed_learned" : "learned") : ready ? "available" : "locked",
                 cx - frame/2, cy - frame/2, frame, frame);
         if (!known && !ready) g.setColor(.46f, .54f, .59f, 1);
         image(g, n.icon(), cx - icon/2, cy - icon/2, icon, icon);
@@ -166,7 +166,7 @@ public final class SkillTreeScreen extends Screen {
         g.disableScissor();
         draw(g, "tree_header", 0, 0, width, HEAD);
         pointed = hovered;
-        int tab = right()/3;
+        int tab = right()/TABS.size();
         for (int i = 0; i < TABS.size(); i++) {
             var type = TABS.get(i);
             int x = i * tab;
@@ -226,8 +226,8 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
-        if (button == 0 && y >= 3 && y < 24 && x >= 0 && x < right()/3*3) {
-            viewed = TABS.get((int)x / (right()/3));
+        if (button == 0 && y >= 3 && y < 24 && x >= 0 && x < right()/TABS.size()*TABS.size()) {
+            viewed = TABS.get((int)x / (right()/TABS.size()));
             pointed = null;
             init();
             click();

@@ -56,7 +56,11 @@ public final class GluttonyDamage {
         if (armor.getModifier(id) == null) armor.addTransientModifier(new AttributeModifier(id, -6, AttributeModifier.Operation.ADD_VALUE));
     }
     static boolean strike(ServerPlayer p, LivingEntity e, float damage, boolean acid, boolean skill) {
-        var source = new DamageSource(p.registryAccess().holderOrThrow(acid ? ACID : MAW), p);
+        return strike(p, e, damage, acid, skill, false);
+    }
+    static boolean strike(ServerPlayer p, LivingEntity e, float damage, boolean acid, boolean skill, boolean bite) {
+        var source = bite ? new com.sincrown.sin.CrossSkills.Impact(p, MAW, "devour_bite")
+                : new DamageSource(p.registryAccess().holderOrThrow(acid ? ACID : MAW), p);
         boolean hit = e instanceof EnderDragon d ? d.hurt(d.head, source, damage) : e.hurt(source, damage);
         if (hit && skill) SinResonanceManager.skill(p, e, GLUTTONY);
         return hit;

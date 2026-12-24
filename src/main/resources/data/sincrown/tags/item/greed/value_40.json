@@ -37,6 +37,7 @@
     {
       "id": "apotheosis:gem",
       "required": false
-    }
+    },
+    "sincrown:gilded_marrow_ingot"
   ]
 }

@@ -11,6 +11,7 @@ import static com.sincrown.sin.SinType.ENVY;
 
 import com.sincrown.SinCrown;
 import com.sincrown.wrath.WrathEcho;
+import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.wrath.WrathCombat;
 import com.sincrown.greed.GreedCombat;
@@ -448,9 +449,16 @@ public final class EnvyCombat {
         return loan != null && loan.until > now(p) ? loan.wrath : WrathState.NONE;
     }
 
+    public static void banquet(ServerPlayer p) {
+        EnvyBenefits.heat(p, 15);
+        var loan = of(p).essence;
+        if (loan != null && loan.until > now(p)) loan.until += 40;
+        p.heal(3);
+    }
+
     public static boolean suppressed(LivingEntity e) {
         return e.hasData(TARGET) && e.getData(TARGET).loans.values().stream()
-                .anyMatch(loan -> loan.wrath != WrathState.NONE && loan.until > e.level().getGameTime());
+                .anyMatch(loan -> (loan.wrath != WrathState.NONE || loan.feast != null) && loan.until > e.level().getGameTime());
     }
 
     public static boolean ownsEcho(ServerPlayer p, String action) {
@@ -458,7 +466,8 @@ public final class EnvyCombat {
     }
 
     public static boolean hasStolenGreed(ServerPlayer p) {
-        return hasStolenSkill(p) && !WrathEcho.SKILLS.contains(of(p).stolenSkill);
+        return hasStolenSkill(p) && !WrathEcho.SKILLS.contains(of(p).stolenSkill)
+                && !GluttonyEcho.SKILLS.contains(of(p).stolenSkill);
     }
 
     public static boolean hasStolenSkill(ServerPlayer p) {
@@ -469,7 +478,9 @@ public final class EnvyCombat {
         EnvyBenefits.expire(p);
         if (!hasStolenSkill(p) || !knows(p, "pilfer_boon")) return false;
         var s = of(p);
-        Runnable effect = WrathEcho.SKILLS.contains(s.stolenSkill) ? WrathCombat.echo(p, s.stolenSkill)
+        String key = s.stolenSkill;
+        Runnable effect = GluttonyEcho.SKILLS.contains(key) ? () -> com.sincrown.gluttony.GluttonyCombat.echo(p, key)
+                : WrathEcho.SKILLS.contains(key) ? WrathCombat.echo(p, s.stolenSkill)
                 : GreedCombat.echo(p, s.stolenSkill);
         if (effect == null) return false;
         if (s.stolenSkill.equals("plunder_hand")) s.recentPlunder = now(p) + 240;
@@ -500,7 +511,7 @@ public final class EnvyCombat {
                         ? borrow : () -> EnvyBenefits.pilfer(p, target);
             }
             case "omniscient_mimicry" -> {
-                var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho || castTarget instanceof WrathEcho)
+                var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho || castTarget instanceof WrathEcho || castTarget instanceof GluttonyEcho)
                         ? castTarget : nearby(p, p, 16).stream().max(Comparator.comparingDouble(EnvyCombat::power)).orElse(null);
                 yield strongest == null ? null : () -> EnvyBenefits.mimic(p, strongest);
             }

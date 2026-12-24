@@ -27,6 +27,7 @@ public final class Milestones {
             award(player, "gilded_sovereign");
         if (data.main().orElse(null) == SinType.GLUTTONY) award(player, "awaken_gluttony");
         if (data.main().orElse(null) == SinType.WRATH) award(player, "awaken_wrath");
+        if (player.level().dimension() == com.sincrown.banquet.RotBanquet.LEVEL) award(player, "enter_banquet");
         if (player.level().dimension() == com.sincrown.fissure.CinderFissure.LEVEL) award(player, "enter_fissure");
         if (data.wrathCleared() && data.paths().get(SinType.WRATH).hasGift(PathProgress.INCARNATE))
             award(player, "blood_furnace_behemoth");

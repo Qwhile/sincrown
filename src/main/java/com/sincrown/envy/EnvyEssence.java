@@ -11,6 +11,7 @@ import com.sincrown.SinCrown;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.wrath.WrathEcho;
+import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
 import com.sincrown.registry.GreedItems;
@@ -34,6 +35,7 @@ final class EnvyEssence {
     private final WeakReference<ServerPlayer> borrower;
     final double[] greed = new double[GreedStat.values().length];
     final WrathState.Power wrath;
+    final GluttonyEcho.FeastPower feast;
     long until;
     final double attack, toughness;
     final double armor;
@@ -52,6 +54,7 @@ final class EnvyEssence {
         this.source = new WeakReference<>(victim);
         this.borrower = new WeakReference<>(p);
         this.until = until;
+        feast = borrow && GluttonyEcho.source(victim) ? GluttonyEcho.sample(victim) : null;
         wrath = borrow ? WrathEcho.sample(victim) : WrathState.NONE;
         var share = ultimate ? ULTIMATE : masked ? MASKED : NORMAL;
         double power = original(victim, ATTACK_DAMAGE);
@@ -59,13 +62,13 @@ final class EnvyEssence {
         double hit = power > 0 ? power * share.attack : masked ? 3 : 2;
         int bonus = SinWorldData.get(p.server).tier() - 1;
         double scale = scale(p);
-        attack = Math.clamp(tenths(hit), ultimate ? 3 : 0.1, limit(bonus, masked, ultimate)) * scale;
-        armor = scale * Math.clamp(Math.round(original(victim, ARMOR) * share.defense),
+        attack = feast != null ? feast.attack() : Math.clamp(tenths(hit), ultimate ? 3 : 0.1, limit(bonus, masked, ultimate)) * scale;
+        armor = feast != null ? feast.armor() : scale * Math.clamp(Math.round(original(victim, ARMOR) * share.defense),
                 ultimate ? 4 : 0, share.maxArmor + bonus);
-        toughness = scale * Math.min(tenths(original(victim, ARMOR_TOUGHNESS) * share.defense), share.maxToughness + bonus * .5);
-        life = (float)(scale * Math.clamp(Math.round(original(victim, MAX_HEALTH) * share.hp), 1, share.maxGuard + bonus));
+        toughness = feast != null ? 0 : scale * Math.min(tenths(original(victim, ARMOR_TOUGHNESS) * share.defense), share.maxToughness + bonus * .5);
+        life = feast != null ? (float)feast.health() : (float)(scale * Math.clamp(Math.round(original(victim, MAX_HEALTH) * share.hp), 1, share.maxGuard + bonus));
         remaining = life;
-        if (!EnvyCombat.knows(p, "envy_awakening")) return;
+        if (feast != null || !EnvyCombat.knows(p, "envy_awakening")) return;
         if (victim instanceof ServerPlayer rival) {
             double[] funded = GreedState.effective(rival);
             for (int i = 0; i < greed.length; i++) greed[i] = Math.min(6, funded[i] * (ultimate ? .5 : masked ? .4 : .3));
@@ -118,7 +121,7 @@ final class EnvyEssence {
         }
         // Replacing a loan on the same victim is one change of ceiling, not a heal followed by a drain.
         release(p, victim);
-        var loan = new EnvyEssence(p, victim, time + (ultimate ? 240 : 200), masked, ultimate,
+        var loan = new EnvyEssence(p, victim, time + (ultimate || GluttonyEcho.source(victim) ? 240 : 200), masked, ultimate,
                 trigger != Trigger.PASSIVE && EnvyCombat.knows(p, "envy_awakening"));
         s.essence = loan;
         ProcFeed.emit(p, "essence", (float)loan.attack, loan.life);
@@ -131,7 +134,7 @@ final class EnvyEssence {
         attribute(p, ARMOR, KEY, loan.armor);
         attribute(p, ARMOR_TOUGHNESS, KEY, loan.toughness);
         EnvyBenefits.grantEssenceGuard(p, loan.life);
-        if (!SinTargets.isBoss(victim) && !(victim instanceof ServerPlayer && WrathEcho.source(victim))) {
+        if (!SinTargets.isBoss(victim) && !(victim instanceof ServerPlayer && (WrathEcho.source(victim) || GluttonyEcho.source(victim)))) {
             var t = victim.getData(TARGET);
             t.loans.put(p.getUUID(), loan);
             weaken(victim, t);
@@ -194,7 +197,7 @@ final class EnvyEssence {
 
     // Allies receive full independent bonuses, but only the strongest drain per stat affects the mob.
     private static void weaken(LivingEntity victim, Target t) {
-        if (victim instanceof WrathEcho) return; // Native suppression is read from live loans, never change the HP ceiling.
+        if (victim instanceof WrathEcho || victim instanceof GluttonyEcho) return;
         double attack = 0, toughness = 0;
         double armor = 0, life = 0;
         double[] drain = new double[GreedStat.values().length];

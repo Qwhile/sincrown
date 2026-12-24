@@ -365,9 +365,11 @@ def ambient_additions():
         "岩浆泡迸裂，熔隙泄压", "Magma bubbles burst and vents growl"
 
 
+BANQUET = {"rasp": .46}
 GLUTTONY = {"bubbles": 17}
 
 THEMES = {
+    "BANQUET": BANQUET,
     "GLUTTONY": GLUTTONY,
     "ENVY": ENVY,
     "RESONANCE": RESONANCE,

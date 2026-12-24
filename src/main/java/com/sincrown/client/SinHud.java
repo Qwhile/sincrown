@@ -97,8 +97,10 @@ final class SinHud {
             if (echo) ticks = 0;
             boolean blood = echo && com.sincrown.wrath.WrathEcho.SKILLS.contains(state.stolenSkill());
             if (slot == 4) draw(g, "ultimate", x - 3, 27, 32, 32);
-            draw(g, source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo
+            boolean feast = source == SinType.GLUTTONY || echo && com.sincrown.gluttony.GluttonyEcho.SKILLS.contains(state.stolenSkill());
+            draw(g, source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo || feast
                     ? "greed_learned" : "learned", x, 30, 26, 26);
+            if (feast) g.renderOutline(x + 2, 32, 22, 22, 0xFFE88530);
             if (ticks > 0) HudStyle.tint(g, .37f, .44f, .47f, 1f);
             image(g, echo ? com.sincrown.SinCrown.id("textures/skill/" + state.stolenSkill() + ".png") : n.icon(),
                     x + 6, 36, 14, 14);

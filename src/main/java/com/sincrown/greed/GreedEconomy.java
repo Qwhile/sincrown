@@ -264,7 +264,8 @@ final class GreedEconomy {
     }
 
     private static void pull(ServerPlayer p, int radius, boolean storm, boolean finish) {
-        if (storm && com.sincrown.fissure.BoilingBlood.intercept(p, radius) > 0) {
+        if (storm && com.sincrown.fissure.BoilingBlood.intercept(p, radius)
+                + com.sincrown.banquet.AmberAcid.intercept(p, radius) > 0) {
             ring(p, 1, 7);
             enemies(p, p, 12).stream().filter(p::hasLineOfSight).limit(3).forEach(m -> vortexHit(p, m));
         }
