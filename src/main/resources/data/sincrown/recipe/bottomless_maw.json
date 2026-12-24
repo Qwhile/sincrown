@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "minecraft:honey_block"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    }
+  ],
+  "result": {
+    "id": "sincrown:bottomless_maw"
+  }
+}

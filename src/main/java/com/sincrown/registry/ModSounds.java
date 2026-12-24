@@ -109,6 +109,22 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> MAW_LOCK = register("maw_stalker_lock");
     public static final Supplier<SoundEvent> MAW_DEATH = register("maw_stalker_death");
 
+    public static final Supplier<SoundEvent> MAW_BITE = register("gluttony_bite");
+    public static final Supplier<SoundEvent> STOMP = register("gluttony_stomp");
+    public static final Supplier<SoundEvent> BELCH = register("gluttony_belch");
+    public static final Supplier<SoundEvent> ECLIPSE = register("gluttony_eclipse");
+    public static final Supplier<SoundEvent> BURST_MAW = register("gluttony_burst_maw");
+    public static final Supplier<SoundEvent> GULP = register("gluttony_gulp");
+    public static final Supplier<SoundEvent> FEAST = register("gluttony_feast");
+    public static final Supplier<SoundEvent> BACKLASH = register("gluttony_backlash");
+    public static final Supplier<SoundEvent> RELEASE = register("gluttony_release");
+
+    public static void maw(ServerPlayer p, Supplier<SoundEvent> cue) {
+        layer(p.serverLevel(), p, cue.get(), .85f, 1);
+        layer(p.serverLevel(), p, cue == MAW_BITE || cue == GULP ? SoundEvents.PLAYER_BURP
+                : cue == ECLIPSE || cue == BURST_MAW ? SoundEvents.WARDEN_SONIC_BOOM : SoundEvents.HONEY_BLOCK_SLIDE, .33f, .8f);
+    }
+
     public static void wrath(ServerPlayer p, Supplier<SoundEvent> cue) {
         if (cue == HOLLOW) {
             p.playNotifySound(cue.get(), SoundSource.PLAYERS, .85f, 1);

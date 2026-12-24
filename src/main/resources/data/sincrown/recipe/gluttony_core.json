@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:diamond"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "minecraft:obsidian"
+    },
+    {
+      "item": "minecraft:obsidian"
+    },
+    {
+      "item": "minecraft:obsidian"
+    },
+    {
+      "item": "minecraft:obsidian"
+    }
+  ],
+  "result": {
+    "id": "sincrown:gluttony_core"
+  }
+}

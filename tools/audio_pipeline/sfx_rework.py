@@ -75,6 +75,13 @@ PROFILES = {
         "tone": (-5.0, 5200, 2.2, 170),
         "wet": .12, "tail": .48, "fade_ms": 10,
     },
+    "GLUTTONY": {
+        "lead": ("air_low", .12, .09),
+        "accents": [("punch_dull", .42, .16), ("plate_low", .46, .10)],
+        "sub": (49, .21, .24),
+        "tone": (-4.0, 5300, 1.6, 180),
+        "wet": .09, "tail": .31, "fade_ms": 12,
+    },
     "WRATH": {
         "lead": ("fire_whoosh", .16, .16),
         "accents": [("fire_crackle", .80, .16), ("sword_heavy", .50, .16),

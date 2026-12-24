@@ -49,6 +49,11 @@ public final class ModCreativeTabs {
                 out.accept(WrathItems.AXE.get());
                 out.accept(WrathItems.VAMBRACE.get());
                 out.accept(WrathItems.MARK.get());
+                out.accept(GluttonyItems.MARROW.get());
+                out.accept(GluttonyItems.CORE.get());
+                out.accept(GluttonyItems.CLEAVER.get());
+                out.accept(GluttonyItems.SATCHEL.get());
+                out.accept(GluttonyItems.MARK.get());
 
                 out.accept(CinderFissure.KEY.get());
                 out.accept(CinderFissure.FRAME.get());

@@ -28,7 +28,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     }
 
     public int rank() {
-        if (hasMimicryGift() || hasGift(SOVEREIGNTY) || hasGift(INCARNATE)) return 4;
+        if (hasMimicryGift() || hasGift(SOVEREIGNTY) || hasGift(INCARNATE) || hasGift(ECLIPSE_MAW)) return 4;
         return Math.min(4, 1 + karma / 100);
     }
 
@@ -36,10 +36,11 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
 
     public static final String SOVEREIGNTY = "golden_sovereignty";
 
+    public static final String ECLIPSE_MAW = "eclipse_maw";
     public static final String INCARNATE = "cataclysm_incarnate";
 
     public static boolean isCapstone(String id) {
-        return MIMICRY.equals(id) || SOVEREIGNTY.equals(id) || INCARNATE.equals(id);
+        return MIMICRY.equals(id) || SOVEREIGNTY.equals(id) || INCARNATE.equals(id) || ECLIPSE_MAW.equals(id);
     }
 
     public boolean hasGift(String id) {

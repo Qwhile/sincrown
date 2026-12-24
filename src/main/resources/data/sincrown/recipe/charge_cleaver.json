@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "sincrown:gluttony_core"
+  },
+  "base": {
+    "item": "sincrown:maw_cleaver"
+  },
+  "addition": {
+    "item": "sincrown:amber_marrow"
+  },
+  "result": {
+    "id": "sincrown:maw_cleaver",
+    "components": {
+      "sincrown:tooth_energy": 100
+    }
+  }
+}

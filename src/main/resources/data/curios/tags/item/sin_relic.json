@@ -1,1 +1,9 @@
-{"replace":false,"values":["sincrown:mask_of_hollow_envy","sincrown:gilded_monocle","sincrown:cinder_vambrace"]}
+{
+  "replace": false,
+  "values": [
+    "sincrown:mask_of_hollow_envy",
+    "sincrown:gilded_monocle",
+    "sincrown:cinder_vambrace",
+    "sincrown:bottomless_maw"
+  ]
+}

@@ -1,1 +1,16 @@
-{"nodes": []}
+{
+  "nodes": [
+    {"id":"gluttony_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/gluttony_awakening.png"},
+    {"id":"feast_cycle","branch":"trunk","x":0,"y":24,"prerequisites":["gluttony_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/feast_cycle.png"},
+    {"id":"devour_bite","branch":"jaw","x":-52,"y":48,"prerequisites":["feast_cycle"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/devour_bite.png","slot":1,"action":"devour_bite","cooldown":120},
+    {"id":"crushing_bulk","branch":"jaw","x":-52,"y":72,"prerequisites":["devour_bite"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/crushing_bulk.png"},
+    {"id":"apex_gorge","branch":"jaw","x":-52,"y":96,"prerequisites":["crushing_bulk"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/apex_gorge.png"},
+    {"id":"titan_stomp","branch":"gullet","x":0,"y":48,"prerequisites":["feast_cycle"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/titan_stomp.png","slot":2,"action":"titan_stomp","cooldown":160},
+    {"id":"iron_stomach","branch":"gullet","x":0,"y":72,"prerequisites":["titan_stomp"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/iron_stomach.png"},
+    {"id":"unstoppable_mass","branch":"gullet","x":0,"y":96,"prerequisites":["iron_stomach"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/unstoppable_mass.png"},
+    {"id":"acid_belch","branch":"bile","x":52,"y":48,"prerequisites":["feast_cycle"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/acid_belch.png","slot":3,"action":"acid_belch","cooldown":180},
+    {"id":"shared_banquet","branch":"bile","x":52,"y":72,"prerequisites":["acid_belch"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/shared_banquet.png"},
+    {"id":"digestive_surge","branch":"bile","x":52,"y":96,"prerequisites":["shared_banquet"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/digestive_surge.png"},
+    {"id":"eclipse_maw","branch":"trunk","x":0,"y":122,"prerequisites":["apex_gorge","unstoppable_mass","digestive_surge"],"karma":1100,"rank":4,"cost":1,"icon":"sincrown:textures/skill/eclipse_maw.png","slot":4,"action":"eclipse_maw","cooldown":1200}
+  ]
+}

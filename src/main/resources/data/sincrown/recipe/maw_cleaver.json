@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_sword"
+    },
+    {
+      "item": "minecraft:diamond"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    },
+    {
+      "item": "sincrown:amber_marrow"
+    }
+  ],
+  "result": {
+    "id": "sincrown:maw_cleaver"
+  }
+}

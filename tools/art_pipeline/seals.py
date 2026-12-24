@@ -49,6 +49,12 @@ def badge(name):
             y = 23 - abs(x-15)//2
             d.polygon([(x-1, y), (x+2, y), (x+1, y-5)], EDGE)
         d.line([(9, 6), (14, 3), (20, 5)], MED)
+        palette = {MED: '#E88530', EDGE: '#FFDE99', FLASH: '#FFF0B5', VOID: '#1A110B'}
+        from PIL import ImageColor
+        amber = {ImageColor.getcolor(k, 'RGBA'): ImageColor.getcolor(v, 'RGBA') for k,v in palette.items()}
+        im.putdata([amber.get(px, px) for px in im.getdata()])
+        d.polygon([(13,16),(16,12),(18,16),(16,20)], '#E88530', '#FFF0B5')
+        return outline(im, '#51250C')
     elif name == "sloth":
         for y in (4, 26):
             d.rectangle((5, y, 26, y+2), MED)

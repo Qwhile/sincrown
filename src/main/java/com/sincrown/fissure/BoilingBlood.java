@@ -53,7 +53,7 @@ public final class BoilingBlood {
     }
 
     /** Intercept only airborne shots, never an existing pool. */
-    public static int intercept(net.minecraft.server.level.ServerPlayer p, int radius) {
+    public static int intercept(net.minecraft.server.level.ServerPlayer p, double radius) {
         var level = p.serverLevel();
         if (!level.hasData(SHOTS)) return 0;
         var shots = level.getData(SHOTS);

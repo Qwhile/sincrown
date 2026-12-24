@@ -322,6 +322,31 @@ def greed_cues():
         "金币洒落，财力分配", "Coins cascade, wealth assigned"
 
 
+def gluttony_cues():
+    for i,(key,length,fall,crunch,zh,en) in enumerate((
+        ('bite',.62,110,.8,'裂颚合拢','Jaws snap shut'),
+        ('stomp',1.14,68,.55,'巨躯震踏','Titan stomps'),
+        ('belch',1.05,153,.18,'胃酸喷涌','Bile sprays'),
+        ('eclipse',2.05,48,.08,'巨胃鲸吞星光','Maw inhales starlight'),
+        ('burst_maw',1.63,80,.9,'星烬震爆','Star cinders detonate'),
+        ('gulp',.48,215,.1,'咕咚吞咽','Maw gulps'),
+        ('feast',1.22,95,.23,'过饱狂宴','Feast churns'),
+        ('backlash',.84,126,.4,'胀腹反噬','Stomach recoils'),
+        ('release',.91,178,.28,'完美泄压','Pressure vents'))):
+        t=timeline(length)
+        params=sfx_themes.GLUTTONY
+        low=filtered_noise(t,42,fall*2,1800+i)*envelope(t,.012,length*.31)
+        teeth=filtered_noise(t,1300,9300,1900+i)*envelope(t,.002,.041)*crunch
+        breath=filtered_noise(t,280,2450,2000+i)*envelope(t,length*.18,length*.25)
+        if key=='eclipse': breath=breath[::-1].copy()
+        wave=low+teeth+breath*(1-crunch)*.65
+        rng=np.random.default_rng(i+2100)
+        for _ in range(round(length*params['bubbles'])):
+            dt=np.maximum(0,t-rng.uniform(.01,length*.72))
+            wave += .24*np.sin(tau*(dt*rng.uniform(fall,fall*3)+dt**2*950))*envelope(dt,.004,.018)
+        yield key,reverb(np.tanh(wave),2200+i,.25),zh,en
+
+
 def wrath_cues():
     """The same iron shell resonates above a damped double pulse and hot slag."""
     beat = sfx_themes.wrath_beat
@@ -816,6 +841,8 @@ def build(assets=ASSETS):
         publish(assets, "envy_"+name, samples, zh, en)
     for name, samples, zh, en in greed_cues():
         publish(assets, "greed_"+name, samples, zh, en)
+    for name, samples, zh, en in gluttony_cues():
+        publish(assets, "gluttony_"+name, samples, zh, en)
     for name, samples, zh, en in wrath_cues():
         publish(assets, "wrath_"+name, samples, zh, en)
     for name, samples, zh, en in rift_cues():

@@ -26,6 +26,10 @@ public final class SinCrownConfig {
     public static final ModConfigSpec.DoubleValue GREED_WEALTH = SERVER_BUILDER
             .comment("Effective purchasing power: 2 halves wealth thresholds, 0 disables funding.")
             .defineInRange("greedWealthScale", 1.0, 0, 10);
+    public static final ModConfigSpec.DoubleValue GLUTTONY_POWER = SERVER_BUILDER
+            .defineInRange("gluttonyPowerScale", 1.0, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue GLUTTONY_MAX_SCALE = SERVER_BUILDER
+            .defineInRange("gluttonyMaxScale", 3.2, 1.5, 4.0);
     public static final ModConfigSpec.DoubleValue WRATH_POWER = SERVER_BUILDER
             .comment("Scales furnace bonuses. Damage reduction is limited to 90%.")
             .defineInRange("wrathPowerScale", 1.0, 0, 10);

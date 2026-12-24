@@ -125,7 +125,7 @@ public final class CrownEffects {
         if (!p.hasData(STATE)) return;
         var s = p.getData(STATE);
         long now = p.level().getGameTime();
-        if (now >= s.until || s.path == SinType.WRATH) return;
+        if (now >= s.until || s.path == SinType.WRATH || s.path == SinType.GLUTTONY) return;
         if (s.path == SinType.GREED) {
             for (var m : nearby(p, 12)) SinResonanceManager.pierce(p, m, 6);
             GreedCombat.drop(p, p, new ItemStack(GreedItems.COIN.get()));
@@ -153,6 +153,14 @@ public final class CrownEffects {
             }
             if (SinTargets.isBoss(e) && s.bossDamage.merge(e.getUUID(), event.getNewDamage(), Float::sum) >= e.getMaxHealth() * .15f)
                 s.refund = true;
+        } else if (s.path == SinType.GLUTTONY && (s.casting || SinDamage.weapon(event.getSource())
+                && event.getSource().getDirectEntity() == p)
+                && !(event.getSource() instanceof SinResonanceManager.ReactionDamage)) {
+            s.bursting = true;
+            try {
+                float power = com.sincrown.gluttony.GluttonyState.sizeMult(p);
+                for (var m : nearby(p, 5)) SinResonanceManager.pierce(p, m, 5 * power);
+            } finally { s.bursting = false; }
         } else if (s.path == SinType.WRATH) {
             s.total += Math.min(event.getNewDamage(), e.getMaxHealth());
             if (s.total < 40) return;

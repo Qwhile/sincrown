@@ -7,6 +7,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class SkillPower {
     private SkillPower() {}
     public static float attack(LivingEntity p) { return (float)p.getAttributeValue(Attributes.ATTACK_DAMAGE); }
+    public static float sizeMult(float scale) { return 1 + .45f * (scale - 1); }
+    public static float reachMult(float scale) { return 1 + .35f * (scale - 1); }
+    public static float bite(float atk, float scale, float extraHp) { return (10 + .85f * atk) * sizeMult(scale) + .25f * extraHp; }
+    public static float stomp(float atk, float scale) { return (11 + .8f * atk) * sizeMult(scale); }
+    public static float belch(float atk, float scale) { return (11 + .85f * atk) * sizeMult(scale); }
     public static float cleave(float atk, float paid) { return 16 + 1.1f * atk + 1.5f * paid; }
     public static float ember(float atk, boolean peak) { return (6 + .35f * atk) * (peak ? 1.5f : 1); }
     public static float leap(float atk) { return 14 + .9f * atk; }

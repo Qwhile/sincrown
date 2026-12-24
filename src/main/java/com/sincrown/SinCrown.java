@@ -51,6 +51,8 @@ public final class SinCrown {
         GreedItems.register(modBus);
         GreedVaultMenu.MENUS.register(modBus);
         GreedCombat.register();
+        com.sincrown.registry.GluttonyItems.register(modBus);
+        com.sincrown.gluttony.GluttonyCombat.register();
         WrathItems.register(modBus);
         WrathCombat.register();
         MirrorMob.register(modBus);

@@ -1,0 +1,46 @@
+{
+  "name": "Gluttony · Endless Maw",
+  "category": "sincrown:origin",
+  "icon": "sincrown:amber_marrow",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Choose Gluttony and awaken with $(k:key.sincrown.tree). First tastes earn karma. Eat every 45s. Each of 6 flavors adds 5% power and 10% conversion. Hunger or a lapse costs 8% mass each second."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Sneak through doors at full strength. Bite to eat, stomp to swallow shots and belch during a 6s frenzy. Missing the window costs 25% mass and 3 HP and slows you."
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "Bind bone and honeycomb with an amethyst shard.",
+      "recipe": "sincrown:amber_marrow"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "Melee gains 6 energy. Spend 20 to cleave and vent.",
+      "recipe": "sincrown:maw_cleaver"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "Wear for 120 mass, 8 flavors and 8s frenzy. Use to toggle safe feeding at 12 hunger or less.",
+      "recipe": "sincrown:bottomless_maw"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "Forge a core from diamond, obsidian and marrow.",
+      "recipe": "sincrown:gluttony_core"
+    },
+    {
+      "type": "patchouli:smithing",
+      "text": "Fully recharge the cleaver.",
+      "recipe": "sincrown:charge_cleaver"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Other paths may eat while full to gain Maw Ward.",
+      "item": "sincrown:mark_of_gluttony"
+    }
+  ]
+}

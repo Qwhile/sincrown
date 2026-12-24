@@ -12,6 +12,8 @@ or self_test after adding, renaming or moving an event.
 """
 
 CATALOG = {
+    "gluttony": {"gluttony_"+name: ("GLUTTONY",) for name in
+                 ("bite", "stomp", "belch", "eclipse", "burst_maw", "gulp", "feast", "backlash", "release")},
     "altar": {
         "mirror_cast": ("ENVY",),
         "resonance": ("RESONANCE",),

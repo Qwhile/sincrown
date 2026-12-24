@@ -47,6 +47,9 @@ public final class SinEngine {
             CombatHud.reset(player);
         } else if (!after.paths().get(SinType.WRATH).unlocked().keySet()
                 .containsAll(before.paths().get(SinType.WRATH).unlocked().keySet())) WrathState.clear(player);
+        if (changed || sealed || !after.paths().get(SinType.GLUTTONY).unlocked().keySet()
+                .containsAll(before.paths().get(SinType.GLUTTONY).unlocked().keySet()))
+            com.sincrown.gluttony.GluttonyState.clear(player);
         player.setData(SinData.PLAYER, after);
         if (changed) SinSlots.refresh(player);
         boolean mainKarma = after.main().isPresent() && before.paths().get(after.main().get()).karma()

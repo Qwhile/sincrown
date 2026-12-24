@@ -24,6 +24,7 @@ public final class SinNetwork {
         void accept(OpenAltarS2CPayload altar);
         void accept(EnvyHudPayload combat);
         void accept(GreedHudPayload greed);
+        void accept(GluttonyHudPayload data);
         void accept(WrathHudPayload wrath);
         void accept(PlayerStatsHudPayload msg);
         void accept(SkillFeedbackS2CPayload msg);
@@ -39,12 +40,13 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("9").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("10").executesOn(HandlerThread.MAIN);
         registrar.playToClient(ProcPayload.TYPE, ProcPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(RadarPayload.TYPE, RadarPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GuidancePayload.TYPE, GuidancePayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(SkillFeedbackS2CPayload.TYPE, SkillFeedbackS2CPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(PlayerStatsHudPayload.TYPE, PlayerStatsHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(GluttonyHudPayload.TYPE, GluttonyHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(WrathHudPayload.TYPE, WrathHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GreedHudPayload.TYPE, GreedHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToServer(OpenVaultC2SPayload.TYPE, OpenVaultC2SPayload.CODEC,

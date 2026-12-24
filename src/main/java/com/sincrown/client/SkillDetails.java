@@ -76,7 +76,20 @@ final class SkillDetails {
         }
         int marks = SinCrownClient.combat == null ? 0 : SinCrownClient.combat.stacks();
         float damage = a * factor;
+        float scale = cross ? 1.25f : Math.max(1, value(MAW_SCALE));
         float[] values = switch (node.id()) {
+            case "gluttony_awakening" -> new float[]{value(MASS), value(VARIETY)};
+            case "feast_cycle" -> new float[]{value(FEAST)};
+            case "devour_bite" -> new float[]{SkillPower.bite(atk, scale, Math.max(0,max-20))*damage, 4.8f*SkillPower.reachMult(scale)};
+            case "titan_stomp" -> new float[]{SkillPower.stomp(atk,scale)*damage, 4.5f*SkillPower.reachMult(scale)};
+            case "acid_belch" -> new float[]{SkillPower.belch(atk,scale)*damage, 6*SkillPower.reachMult(scale)};
+            case "crushing_bulk" -> new float[]{22*b,20*b};
+            case "apex_gorge" -> new float[]{30*b,15*b};
+            case "iron_stomach" -> new float[]{5*b,12*b};
+            case "unstoppable_mass" -> new float[]{Math.min(35,20*(cross ? .25f : value(MASS)/100)*kDefense)*b};
+            case "shared_banquet" -> new float[]{6*b,5*b};
+            case "digestive_surge" -> new float[]{20*b,2*b};
+            case "eclipse_maw" -> new float[]{scale, value(MAW_SHIELD)};
             case "envy_awakening" -> new float[]{value(CAP), mask ? 50 : 30};
             case "peering_eye" -> new float[]{mask ? 24 : 12, mask ? 6 : 3};
             case "pilfer_boon" -> new float[]{SkillPower.pilfer(atk, mask)*damage, cross ? 0 : value(CAP)};

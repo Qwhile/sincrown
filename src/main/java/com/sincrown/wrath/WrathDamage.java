@@ -173,6 +173,7 @@ final class WrathDamage {
                 counter(p, event.getSource().getEntity() instanceof LivingEntity attacker && enemy(p, attacker));
             }
         }
+        damage = com.sincrown.gluttony.GluttonyState.guard(p, damage);
         damage = s.absorb(damage, time);
         if (damage > 0) damage = share(p, event.getSource(), damage, time);
         // Vanilla consumes absorption just after this event. Do not spend a save on yellow hearts.

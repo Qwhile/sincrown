@@ -625,5 +625,59 @@
         "volume": 0.4
       }
     ]
+  },
+  "gluttony_bite": {
+    "subtitle": "subtitles.sincrown.gluttony_bite",
+    "sounds": [
+      "sincrown:gluttony_bite"
+    ]
+  },
+  "gluttony_stomp": {
+    "subtitle": "subtitles.sincrown.gluttony_stomp",
+    "sounds": [
+      "sincrown:gluttony_stomp"
+    ]
+  },
+  "gluttony_belch": {
+    "subtitle": "subtitles.sincrown.gluttony_belch",
+    "sounds": [
+      "sincrown:gluttony_belch"
+    ]
+  },
+  "gluttony_eclipse": {
+    "subtitle": "subtitles.sincrown.gluttony_eclipse",
+    "sounds": [
+      "sincrown:gluttony_eclipse"
+    ]
+  },
+  "gluttony_burst_maw": {
+    "subtitle": "subtitles.sincrown.gluttony_burst_maw",
+    "sounds": [
+      "sincrown:gluttony_burst_maw"
+    ]
+  },
+  "gluttony_gulp": {
+    "subtitle": "subtitles.sincrown.gluttony_gulp",
+    "sounds": [
+      "sincrown:gluttony_gulp"
+    ]
+  },
+  "gluttony_feast": {
+    "subtitle": "subtitles.sincrown.gluttony_feast",
+    "sounds": [
+      "sincrown:gluttony_feast"
+    ]
+  },
+  "gluttony_backlash": {
+    "subtitle": "subtitles.sincrown.gluttony_backlash",
+    "sounds": [
+      "sincrown:gluttony_backlash"
+    ]
+  },
+  "gluttony_release": {
+    "subtitle": "subtitles.sincrown.gluttony_release",
+    "sounds": [
+      "sincrown:gluttony_release"
+    ]
   }
 }

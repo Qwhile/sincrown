@@ -1,1 +1,11 @@
-{"replace":false,"values":["sincrown:reflection","sincrown:wrath_pierce","sincrown:wrath_flame","sincrown:vault_hit"]}
+{
+  "replace": false,
+  "values": [
+    "sincrown:reflection",
+    "sincrown:wrath_pierce",
+    "sincrown:wrath_flame",
+    "sincrown:vault_hit",
+    "sincrown:gluttony_maw",
+    "sincrown:gluttony_acid"
+  ]
+}

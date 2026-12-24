@@ -10,6 +10,8 @@ description='''罪冕：蚀天 / SinCrown: Eclipse'''
 
 [[mixins]]
 config="sincrown.mixins.json"
+[[mixins]]
+config="sincrown.common.mixins.json"
 
 [[dependencies.sincrown]]
 modId="minecraft"

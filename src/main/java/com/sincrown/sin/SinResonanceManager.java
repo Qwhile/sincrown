@@ -214,6 +214,7 @@ public final class SinResonanceManager {
         return switch (path) {
             case ENVY -> EnvyItems.equipped(p, EnvyItems.MARK);
             case GREED -> GreedItems.equipped(p, GreedItems.MARK);
+            case GLUTTONY -> com.sincrown.registry.GluttonyItems.mark(p);
             case WRATH -> WrathItems.equipped(p, WrathItems.MARK);
             default -> false;
         };
@@ -294,7 +295,7 @@ public final class SinResonanceManager {
     private static void onDefeat(LivingDeathEvent event) {
         if (event.getEntity() instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer player
                 && !player.isSpectator() && !player.isAlliedTo(event.getEntity())) {
-            player.getData(SinData.PLAYER).main().filter(sin -> sin != SinType.ENVY && sin != SinType.GREED && sin != SinType.WRATH && SinPath.get(sin).implemented())
+            player.getData(SinData.PLAYER).main().filter(sin -> sin != SinType.ENVY && sin != SinType.GREED && sin != SinType.WRATH && sin != SinType.GLUTTONY && SinPath.get(sin).implemented())
                     .ifPresent(sin -> SinEngine.karma(player, sin, 1, true));
         }
     }

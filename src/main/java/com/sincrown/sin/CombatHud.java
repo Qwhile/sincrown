@@ -3,6 +3,7 @@ package com.sincrown.sin;
 import com.sincrown.SinCrown;
 import com.sincrown.registry.EnvyItems;
 import com.sincrown.registry.GreedItems;
+import com.sincrown.gluttony.GluttonyState;
 import com.sincrown.registry.WrathItems;
 import com.sincrown.skill.SkillTrees;
 import com.sincrown.data.SinData;
@@ -93,7 +94,7 @@ public final class CombatHud {
         var power = WrathState.power(p);
         var borrowed = EnvyCombat.borrowedPower(p);
         double factor = (1 + power.attack()) * (1 + borrowed.attack()) * EnvyCombat.overloadFactor(p)
-                * GreedState.edgeFactor(p) * CrossSkills.damageFactor(p);
+                * GreedState.edgeFactor(p) * CrossSkills.damageFactor(p) * (GluttonyState.frenzy(p) ? 1.15 : 1);
         // Loans, funded stats, rally and tempered edge are already in the attribute instance.
         var data = p.getData(com.sincrown.data.SinData.PLAYER);
         int branches = 0;
@@ -119,11 +120,18 @@ public final class CombatHud {
         v.put(SPEED, round(p.getAttributeValue(Attributes.ATTACK_SPEED)));
         v.put(ARMOR, round(p.getAttributeValue(Attributes.ARMOR)));
         v.put(TOUGHNESS, round(p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)));
-        v.put(GUARD, round((1 - WrathState.incomingFactor(p)) * 100));
+        v.put(GUARD, round((1 - WrathState.incomingFactor(p) * (1 - GluttonyState.reduction(p))) * 100));
         v.put(ABSORPTION, round(p.getAbsorptionAmount())); // includes Envy essence
         v.put(GOLD, round(GreedState.goldShield(p)));
         v.put(BLOOD, round(WrathState.bloodShield(p)));
-        v.put(SHIELD, round(v.get(ABSORPTION) + v.get(GOLD) + v.get(BLOOD)));
+        v.put(MAW_SHIELD, round(GluttonyState.shield(p)));
+        v.put(MASS, round(GluttonyState.mass(p)));
+        v.put(VARIETY, (float)GluttonyState.variety(p));
+        v.put(MAW_SCALE, GluttonyState.targetScale(p));
+        v.put(FEAST, GluttonyState.frenzy(p) ? 1f : 0f);
+        v.put(ECLIPSE, GluttonyState.giant(p) ? 1f : 0f);
+        v.put(GLUTTONY_MARK, SinResonanceManager.wears(p, SinType.GLUTTONY) ? 1f : 0f);
+        v.put(SHIELD, round(v.get(ABSORPTION) + v.get(GOLD) + v.get(BLOOD) + v.get(MAW_SHIELD)));
         double base = p.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
         v.put(MOVE, base == 0 ? 0 : round((p.getAttributeValue(Attributes.MOVEMENT_SPEED) / base - 1) * 100));
         v.put(DAMAGE, round((factor - 1) * 100));

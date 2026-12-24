@@ -137,7 +137,7 @@ def check_tree(path, tree, actions):
         parents = node["prerequisites"]
         require(isinstance(parents, list) and len(set(parents)) == len(parents), f"{key}: bad prerequisites")
         graph[key] = parents
-        if path.stem in ("envy", "greed", "wrath"):
+        if path.stem in ("envy", "greed", "wrath", "gluttony"):
             require(node["icon"] == f"sincrown:textures/skill/{key}.png", f"{key}: wrong icon")
     visited = set()
 
@@ -370,14 +370,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     recipes = catalog(data/"recipe")
     def check_registry():
         registration = "\n".join(source(f) for f in ("registry/ModBlocks", "registry/EnvyItems", "registry/GreedItems",
-                                                    "registry/WrathItems", "rift/MirrorRift", "treasury/SunkenTreasury", "fissure/CinderFissure"))
+                                                    "registry/WrathItems", "registry/GluttonyItems", "rift/MirrorRift", "treasury/SunkenTreasury", "fissure/CinderFissure"))
         blocks.update(re.findall(r'BLOCKS\.register(?:SimpleBlock)?\(\s*"(\w+)"', registration))
         items.update(re.findall(r'ITEMS\.register(?:SimpleItem)?\(\s*"(\w+)"', registration))
         block_items = blocks - {"mirror_portal", "treasury_portal", "cinder_portal"}
         items.update(block_items)
         types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob") + source("treasury/TreasuryMob") + source("fissure/FissureMob")))
         mobs.update(types.values())
-        require(len(blocks) == 20 and len(items) == 50 and len(mobs) == 16, "v0.3 registry coverage changed")
+        require(len(blocks) == 20 and len(items) == 55 and len(mobs) == 16, "v0.3 registry coverage changed")
         require(set(catalog(assets/"blockstates")) == set(catalog(assets/"models/block")) == blocks,
                 "blockstates or block models differ from registered blocks")
         require(set(catalog(assets/"models/item")) == items | {"apocalypse_book"},
@@ -443,7 +443,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             used, layout = set(), {}
             require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury", "fissure"} and len(entries) >= 17
                     and {"roadmap", "synergy_guide", "treasury_ritual","sovereign_duel","wrath","fissure_gate","fissure_hunt","wrath_echo",
-                         "blood_ritual","behemoth_duel"} <= entries.keys()
+                         "gluttony","blood_ritual","behemoth_duel"} <= entries.keys()
                     and {local(e["category"]) for e in entries.values()} == set(categories),
                     f"{locale}: missing chapter, entry or category")
             for path, record in catalog(root).items():
@@ -537,6 +537,9 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             "gilded_reaper": ("awaken_greed","gilded_reaper","recipe_crafted"),
             "gilded_monocle": ("awaken_greed","gilded_monocle","recipe_crafted"),
             "gilded_sovereign": ("three_seals","greed_core","impossible"),
+            "awaken_gluttony": ("root","amber_marrow","impossible"),
+            "maw_cleaver": ("awaken_gluttony","maw_cleaver","recipe_crafted"),
+            "bottomless_maw": ("awaken_gluttony","bottomless_maw","recipe_crafted"),
             "awaken_wrath": ("root","blood_cinder","impossible"),
             "enter_fissure": ("awaken_wrath","fissure_key","changed_dimension"),
             "three_blood_seals": ("enter_fissure","blood_seal","inventory_changed"),
@@ -604,7 +607,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 "guide binding missing")
         require(recipes["charge_shardblade"]["result"]["components"]["sincrown:mirror_energy"] == 100,
                 "broken blade recharge")
-        materials = {"book", "charcoal", "cobbled_deepslate", "gold_ingot", "amethyst_shard",
+        materials = {"bone", "honey_block", "honeycomb", "leather", "book", "charcoal", "cobbled_deepslate", "gold_ingot", "amethyst_shard",
                      "iron_ingot", "iron_axe", "iron_sword", "diamond_sword", "obsidian", "diamond", "gold_block",
                      "magma_block", "blaze_rod", "iron_block", "deepslate_bricks", "magma_cream"}
         accessible = {"minecraft:"+item for item in materials}
@@ -680,7 +683,33 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         require("WrathItems.MARK, WrathItems.CORE" in source("fissure/BloodFurnaceBehemoth")
                 and "sincrown:blood_seal" in accessible, "missing Moloch offering or personal loot")
         accessible.update(("sincrown:mark_of_wrath","sincrown:wrath_core"))
+        require("GluttonyItems.MARK.get()" in source("command/SinCommands"), "missing debug mark reward")
+        accessible.add("sincrown:mark_of_gluttony")
         require(required <= accessible, f"unobtainable items: {required-accessible}")
+
+    def check_gluttony():
+        nodes = parsed[data/"skill_trees/gluttony.json"]["nodes"]
+        reference = parsed[data/"skill_trees/wrath.json"]["nodes"]
+        for n, ref in zip(nodes, reference, strict=True):
+            require(all(n.get(k)==ref.get(k) for k in ("x","y","rank","karma","slot")), n["id"]+": layout")
+            with Image.open(assets/"textures/skill"/(n["id"]+".png")) as image:
+                require(image.size==(16,16) and image.getbbox(), n["id"]+": icon")
+            for part in ("full", "live"):
+                require("detail.sincrown."+part+"."+n["id"] in en, n["id"]+": tooltip")
+        require([n["cooldown"] for n in nodes if n.get("slot")] == [120,160,180,1200], "Gluttony cooldowns")
+        for name in ("amber_marrow", "gluttony_core", "maw_cleaver", "bottomless_maw", "mark_of_gluttony"):
+            size = 16 if name in ("amber_marrow", "gluttony_core") else 32
+            with Image.open(assets/"textures/item"/(name+".png")) as image:
+                require(image.size==(size,size) and image.getbbox(), name+": item")
+        for slot,item in (("sin_relic","bottomless_maw"),("sin_mark","mark_of_gluttony")):
+            require("sincrown:"+item in parsed[data.parent/"curios/tags/item"/(slot+".json")]["values"],item)
+        require(recipes["charge_cleaver"]["result"]["components"]["sincrown:tooth_energy"]==100,"cleaver recharge")
+        for key in ("gluttony_maw","gluttony_acid"):
+            require(parsed[data/"damage_type"/(key+".json")]["scaling"]=="never",key)
+            for tag in ("bypasses_armor","bypasses_cooldown"):
+                values = parsed[data.parent/"minecraft/tags/damage_type"/(tag+".json")]["values"]
+                require(("sincrown:"+key in values)==(key=="gluttony_acid" or tag=="bypasses_cooldown"),tag+key)
+        require(sum(k.startswith("gluttony_") for k in events)==9,"Gluttony sounds")
 
     def check_wrath():
         nodes = parsed[data/"skill_trees/wrath.json"]["nodes"]
@@ -1042,6 +1071,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         check("survival", check_survival)
         check("Envy assets", check_envy)
         check("Greed assets", check_greed)
+        check("Gluttony assets", check_gluttony)
         check("Wrath assets", check_wrath)
         check("Mirror Rift",check_rift)
         check("Sunken Treasury",check_treasury)

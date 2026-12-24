@@ -1,0 +1,46 @@
+{
+  "name": "暴食 · 永饥巨胃",
+  "category": "sincrown:origin",
+  "icon": "sincrown:amber_marrow",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "在祭坛选择暴食，按 $(k:key.sincrown.tree) 觉醒。尝试新食物赚取业力。每45秒续宴，最多6味，每味提升5%属性与10%转化。饥饿或断宴时每秒流失8%胀体。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "潜行过门，体型压缩仍保留战力。猛噬撕肉续宴，震踏吞弹，狂宴6秒内反刍泄压。逾期损失25%胀体、3血并减速。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "用骨头、蜜脾与紫水晶碎片合成髓核。",
+      "recipe": "sincrown:amber_marrow"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "近战蓄6齿能，右键耗20重斩，可完美泄压。",
+      "recipe": "sincrown:maw_cleaver"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "佩戴后上限120胀体、8味、狂宴8秒。右键开启自动进食，饱食不高于12时触发。",
+      "recipe": "sincrown:bottomless_maw"
+    },
+    {
+      "type": "patchouli:crafting",
+      "text": "以钻石、黑曜石和髓核凝结核心。",
+      "recipe": "sincrown:gluttony_core"
+    },
+    {
+      "type": "patchouli:smithing",
+      "text": "锻造台充满齿能。",
+      "recipe": "sincrown:charge_cleaver"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "他途满饱食继续进食可转为暴食盾。",
+      "item": "sincrown:mark_of_gluttony"
+    }
+  ]
+}

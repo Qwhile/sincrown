@@ -14,7 +14,8 @@ public record PlayerStatsHudPayload(boolean reset, Map<Field, Float> values) imp
         ATTACK, SPEED, ARMOR, TOUGHNESS, GUARD, SHIELD, MOVE, DAMAGE, WEALTH,
         HEALTH, COST_R, COST_V, COST_Z, COST_B, CAP, ULT_CAP, FREE, BUDGET, COMBAT,
         OVERLOAD, RUSH, INCARNATE, ANVIL, CROWN, MIMICRY, DUAL, TRINITY, TEMPER, PAIR, VORTEX, ESSENCE,
-        BASE, BORROW, FURNACE, FUNDED, STOLEN, GOLD, BLOOD, ABSORPTION, CROSS, RAW_ATTACK, AFFINITY, MASK, LENS, BRACE, ENVY_MARK, GREED_MARK, WRATH_MARK, MAX_HP;
+        BASE, BORROW, FURNACE, FUNDED, STOLEN, GOLD, BLOOD, ABSORPTION, CROSS, RAW_ATTACK, AFFINITY, MASK, LENS, BRACE, ENVY_MARK, GREED_MARK, WRATH_MARK, MAX_HP, MAW_SHIELD, MASS, VARIETY, MAW_SCALE, FEAST, ECLIPSE, GLUTTONY_MARK;
+        static { if (values().length > 63) throw new IllegalStateException("HUD mask overlaps reset bit"); }
         public static final Field[] COSTS = {COST_R, COST_V, COST_Z, COST_B};
     }
     public PlayerStatsHudPayload { values = Map.copyOf(values); }

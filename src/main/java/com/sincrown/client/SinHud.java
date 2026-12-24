@@ -58,7 +58,8 @@ final class SinHud {
             HudStyle.pushScaleAround(g, 0, 0);
             try {
                 drawSlots(g, mc, snapshot, world, state, now, delta);
-                if (wrath) furnace(g, mc, p, now, snapshot.data().rank(sin));
+                if (sin == SinType.GLUTTONY) maw(g, mc, p, now, snapshot.data().rank(sin));
+                else if (wrath) furnace(g, mc, p, now, snapshot.data().rank(sin));
                 else if (greed) gold(g, mc, p, now, snapshot.data().rank(sin));
                 else envyMeter(g, mc, p, state, overload, now, snapshot.data().rank(sin));
             } finally {
@@ -177,6 +178,21 @@ final class SinHud {
         } finally {
             HudStyle.popScale(g);
         }
+    }
+
+    private static void maw(GuiGraphics g, Minecraft mc, PathProgress p, long now, int rank) {
+        draw(g, "gluttony_title", 11, 3, 110, 16);
+        centered(g, mc.font, Component.translatable("hud.sincrown.karma", p.karma(), rank), 66, 7, 94, 0xFFDE99);
+        var s = SinCrownClient.maw;
+        if (s == null) return;
+        draw(g, "gluttony_plate", 8, 68, 116, 32);
+        int fill = Math.clamp(Math.round(98*s.mass()/s.cap()), 0, 98);
+        if (fill > 0) g.blit(art("gluttony_flow"), 17, 82, 0, 0, fill, 4, 98, 4);
+        centered(g, mc.font, Component.translatable("hud.sincrown.mass", Math.round(s.mass()), s.cap(), s.variety()), 66, 72, 96, 0xFFF0B5);
+        centered(g, mc.font, Component.translatable("hud.sincrown.maw_scale", amount(s.target()), amount(s.applied())), 66, 88, 96, 0xFFDE99);
+        int line = timer(g, "eclipse", s.eclipse()-now, 102);
+        line = timer(g, "feast", s.feast()-now, line);
+        if (s.variety() > 0) timer(g, "variety", s.fresh()-now, line);
     }
 
     static void fireBar(GuiGraphics g, int x, int y, PathProgress p) {

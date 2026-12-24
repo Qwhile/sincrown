@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:maw_cleaver"
+    },
+    "title": {
+      "translate": "advancement.sincrown.maw_cleaver.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.maw_cleaver.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_gluttony",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:maw_cleaver"
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.network.SinNetwork;
 import com.sincrown.registry.WrathItems;
+import com.sincrown.registry.GluttonyItems;
 import com.sincrown.registry.GreedItems;
 import com.sincrown.registry.EnvyItems;
 import com.sincrown.registry.Milestones;
@@ -52,7 +53,7 @@ public final class SinCommands {
             reset.then(literal(id).executes(c -> reset(c, type)));
         }
         var victory = literal("clear");
-        for (var type : java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH)) {
+        for (var type : java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY)) {
             victory.then(literal(type.getSerializedName()).executes(c -> clear(self(c), type, false, c.getSource()))
                     .then(literal("sanctum").executes(c -> clear(self(c), type, true, c.getSource()))));
         }
@@ -131,6 +132,7 @@ public final class SinCommands {
                 case ENVY -> data.defeatEnvy();
                 case GREED -> data.defeatGreed();
                 case WRATH -> data.defeatWrath();
+                case GLUTTONY -> data.defeatGluttony();
                 default -> throw new IllegalArgumentException(type.toString());
             };
             var node = SkillTrees.get(type).get(SinData.capstoneId(type));
@@ -140,6 +142,7 @@ public final class SinCommands {
         var rewards = switch (type) {
             case ENVY -> java.util.List.of(EnvyItems.CORE.get(), EnvyItems.MARK.get());
             case GREED -> java.util.List.of(GreedItems.CORE.get(), GreedItems.MARK.get());
+            case GLUTTONY -> java.util.List.of(GluttonyItems.CORE.get(), GluttonyItems.MARK.get());
             case WRATH -> java.util.List.of(WrathItems.CORE.get(), WrathItems.MARK.get());
             default -> throw new IllegalArgumentException(type.toString());
         };

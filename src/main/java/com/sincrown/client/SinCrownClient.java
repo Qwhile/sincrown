@@ -12,6 +12,7 @@ import com.sincrown.treasury.TreasuryMob;
 import com.sincrown.fissure.FissureMob;
 import com.sincrown.network.EnvyHudPayload;
 import com.sincrown.network.GreedHudPayload;
+import com.sincrown.network.GluttonyHudPayload;
 import com.sincrown.network.WrathHudPayload;
 import com.sincrown.network.OpenVaultC2SPayload;
 import com.sincrown.greed.GreedVaultMenu;
@@ -56,6 +57,8 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     private static SyncSinWorldS2CPayload world;
     static EnvyHudPayload combat;
     static GreedHudPayload greed;
+    static GluttonyHudPayload maw;
+    public static boolean mawMark() { return maw != null && maw.mark(); }
     static WrathHudPayload wrath;
 
     public SinCrownClient(IEventBus modBus) {
@@ -110,6 +113,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             world = null;
             combat = null;
             greed = null;
+            maw = null;
             wrath = null;
         });
     }
@@ -171,11 +175,13 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         if (player != null && !player.data().main().equals(data.data().main())) {
             combat = null;
             greed = null;
+            maw = null;
             wrath = null;
             ProcOverlay.clear();
         }
         player = data;
     }
+    @Override public void accept(GluttonyHudPayload data) { maw = data; }
     @Override public void accept(WrathHudPayload data) { wrath = data; }
     @Override public void accept(EnvyHudPayload data) { combat = data; }
     @Override public void accept(GreedHudPayload data) { greed = data; }
