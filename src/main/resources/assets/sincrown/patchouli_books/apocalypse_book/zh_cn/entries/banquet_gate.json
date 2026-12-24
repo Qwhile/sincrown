@@ -1,8 +1,8 @@
 {
   "name": "赴宴 · 腐蜜饕渊",
-  "category": "sincrown:origin",
+  "category": "sincrown:banquet",
   "icon": "sincrown:banquet_key",
-  "sortnum": 8,
+  "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:crafting",

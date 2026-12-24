@@ -82,6 +82,9 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(ModBlocks.DISPLAY.get(), PedestalRenderer::new);
+            event.registerEntityRenderer(BanquetMob.BEELZEBUB.get(), NativeRenderer::new);
+            event.registerEntityRenderer(BanquetMob.GLAND.get(), NativeRenderer::new);
+            event.registerEntityRenderer(BanquetMob.MORSEL.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.GRUB.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.ATTENDANT.get(), NativeRenderer::new);
             event.registerEntityRenderer(FissureMob.LEECH.get(), NativeRenderer::new);

@@ -415,6 +415,7 @@ public final class GreedCombat {
                     SinResonanceManager.skill(p, target, SinType.GREED);
                     if (target instanceof com.sincrown.treasury.GildedSovereign boss) boss.fracture(p);
                     if (target instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
+                    com.sincrown.banquet.BanquetLink.intercept(p, target);
                     if (target instanceof com.sincrown.fissure.BloodLink link) link.brittle(p);
                     heat(p, 14);
                     ModSounds.greed(p, ModSounds.MIDAS);

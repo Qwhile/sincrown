@@ -1,0 +1,43 @@
+{
+  "name": "别西卜 · 终末蚀星",
+  "category": "sincrown:banquet",
+  "icon": "sincrown:gluttony_core",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Ⅰ · 开胃鲸吞$(br2)横咬前绕到身后，避开残留酸池。脚下出现蜜圈，一秒内跑出圈外。吸风时让餐柱挡在你和巨口之间，确认提示「已遮蔽」。"
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "六秒内击碎两团肉块。暴食震踏、贪婪点金、暴怒重劈和嫉妒剥甲可拦截。漏一团就会让它回血补盾。",
+      "entity": "sincrown:star_morsel",
+      "scale": 0.9
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "断食成功后，别西卜硬直4秒，承伤×1.4。前三次各掉一份甲壳。$(br2)Ⅱ · 65%生命时获得20%免伤。躲掉第一次扑击后，提防原路折返。",
+      "item": "sincrown:honey_chitin"
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "消化时免伤更高。六秒内拆三腺，或打掉最大生命的12%（含破盾）。反刍为全队回血、补食、加盾，五秒内承伤×1.5。",
+      "entity": "sincrown:gastric_gland",
+      "scale": 0.8
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "来不及时躲在柱后，确认「已遮蔽」再等沸爆。$(br2)Ⅲ · 30%以下免伤35%，节奏加快至4/3，沸爆只剩4.5秒。",
+      "item": "sincrown:banquet_pillar"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "终末蚀星$(br2)三连扑后露出星核，2.5秒内承伤×1.6。橙圈是倒计时，金圈才是攻击边界。收尽前撤到5.5格外。被咬会损失10点饱食，别西卜大量回血补盾。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "伤及本体、肉块或胃腺即可独得印记与核心。解封四阶和蚀星巨相，洗点保留。阵亡或掉线后复活、换维或重登补领。仅世界首胜推阶。",
+      "item": "sincrown:mark_of_gluttony"
+    }
+  ]
+}

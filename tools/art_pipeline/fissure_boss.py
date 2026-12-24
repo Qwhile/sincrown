@@ -192,6 +192,17 @@ def auxiliary(pylon):
 
 def check_motion(geometry, clips):
     """Transform inflated cuboids through every pivot; include both endpoints even for loops."""
+    pairs = [('rib_left','rib_right'), ('heart','anvil'), ('eye_left','eye_right'),
+             ('anvil','leg_0'), ('anvil','thorax'), ('leg_0','leg_2'), ('leg_1','leg_3'),
+             ('heart','rib_left'), ('heart','rib_right'), ('rib_left','anvil'), ('anvil','eye_left'),
+             ('leg_2','leg_3'), ('leg_0','leg_1'), ('flue','heart'), ('flue','pipe_1'),
+             ('pipe_0','pipe_1'), ('pipe_1','pipe_2')]
+    for i in range(3):
+        pairs += [(f'tendril_{i}',other) for other in ('heart','anvil','leg_1','rib_right')]
+    return sample_clearance(geometry, clips, pairs)
+
+
+def sample_clearance(geometry, clips, pairs):
     bones = geometry['bones']
     corners = {}
     for bone in bones:
@@ -202,13 +213,6 @@ def check_motion(geometry, clips):
             pts = np.indices((2,2,2)).reshape(3,8).T * (np.array(cube['size'])+2*pad) + cube['origin']-pad
             boxes.append(pts @ tx[:3,:3].T + tx[:3,3])
         corners[bone['name']] = np.array(boxes)
-    pairs = [('rib_left','rib_right'), ('heart','anvil'), ('eye_left','eye_right'),
-             ('anvil','leg_0'), ('anvil','thorax'), ('leg_0','leg_2'), ('leg_1','leg_3'),
-             ('heart','rib_left'), ('heart','rib_right'), ('rib_left','anvil'), ('anvil','eye_left'),
-             ('leg_2','leg_3'), ('leg_0','leg_1'), ('flue','heart'), ('flue','pipe_1'),
-             ('pipe_0','pipe_1'), ('pipe_1','pipe_2')]
-    for i in range(3):
-        pairs += [(f'tendril_{i}',other) for other in ('heart','anvil','leg_1','rib_right')]
     stats = {}
     for key,clip in clips.items():
         count = round(20*clip['animation_length'])+1

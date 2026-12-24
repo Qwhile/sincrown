@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:gluttony_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.star_eater_beelzebub.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.star_eater_beelzebub.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "sincrown:three_feast_seals",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

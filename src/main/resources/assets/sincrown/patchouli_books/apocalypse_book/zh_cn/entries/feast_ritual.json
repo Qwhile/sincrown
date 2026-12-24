@@ -1,0 +1,24 @@
+{
+  "name": "三印赴星宴",
+  "category": "sincrown:banquet",
+  "icon": "sincrown:feast_summon_altar",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "text": "先读$(l:sincrown:banquet_gate)赴宴路线$()。搜三座残宴储窖，取顶层箱中的齿印。叠好三枚，用骨钥寻找星宴巨皿。",
+      "item": "sincrown:feast_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "非和平难度，台上留出五格高度。周围48格内不能有别西卜。一人用主手或副手整叠献印，成功扣三枚，创造不扣。",
+      "item": "sincrown:feast_summon_altar"
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "先找四根巨骨餐柱。48格内无人参战会暂停。人数改变时保留血量比例。$(br)$(l:sincrown:beelzebub_duel)翻看三阶段攻略$()",
+      "entity": "sincrown:star_eater_beelzebub",
+      "scale": 0.52
+    }
+  ]
+}

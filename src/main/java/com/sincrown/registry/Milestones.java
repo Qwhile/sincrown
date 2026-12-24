@@ -29,6 +29,8 @@ public final class Milestones {
         if (data.main().orElse(null) == SinType.WRATH) award(player, "awaken_wrath");
         if (player.level().dimension() == com.sincrown.banquet.RotBanquet.LEVEL) award(player, "enter_banquet");
         if (player.level().dimension() == com.sincrown.fissure.CinderFissure.LEVEL) award(player, "enter_fissure");
+        if (data.gluttonyCleared() && data.paths().get(SinType.GLUTTONY).hasGift(PathProgress.ECLIPSE_MAW))
+            award(player, "star_eater_beelzebub");
         if (data.wrathCleared() && data.paths().get(SinType.WRATH).hasGift(PathProgress.INCARNATE))
             award(player, "blood_furnace_behemoth");
     }
@@ -37,7 +39,7 @@ public final class Milestones {
         var world = SinWorldData.get(player.server);
         var cleared = world.cleared();
         if (cleared.size() >= 2 && world.tier() >= 3) award(player, "two_crowns");
-        if (cleared.containsAll(java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH))) award(player, "three_crowns");
+        if (cleared.size() >= 3) award(player, "three_crowns");
     }
 
     public static void trinity(ServerPlayer player) { award(player, "tri_sin_resonance"); }

@@ -12,7 +12,7 @@
     {
       "type": "patchouli:text",
       "title": "03–04 · First skills",
-      "text": "Envy steals and hunts. Greed gathers wealth and funds stats with $(k:key.sincrown.greed_vault). Wrath takes hostile hits and fights back.$(br2)At 100 karma learn the rank II trunk. Earn another point for an active skill. Forge a path weapon or relic. G opens Curios."
+      "text": "Envy steals and hunts. Greed gathers wealth and funds stats with $(k:key.sincrown.greed_vault). Wrath retaliates. $(l:sincrown:gluttony)Gluttony$() tries new foods.$(br2)At 100 karma learn the rank II trunk. Earn another point for an active skill. Forge a path weapon or relic. G opens Curios."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "08 · Beyond",
-      "text": "Press G to equip a mark. Switch paths or team up to clear other realms and raise the world tier. Read the $(l:sincrown:synergy_guide)synergy guide$()."
+      "text": "Press G to equip a mark. Switch paths or team up to clear other realms and raise the world tier. See the $(l:sincrown:feast_ritual)Feast ritual$() and $(l:sincrown:synergy_guide)synergy guide$()."
     }
   ]
 }

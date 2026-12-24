@@ -322,6 +322,49 @@ def greed_cues():
         "金币洒落，财力分配", "Coins cascade, wealth assigned"
 
 
+def beelzebub_cues():
+    # The aspirated wind and the boiling double pulse share the full six-second cast.
+    t = timeline(6)
+    x = t / 6
+    breath = filtered_noise(t, 72, 1560, 2401)
+    fizz = filtered_noise(t, 1100, 5200, 2402)
+    swell = np.minimum(1, t*6) * (.4+.6*x) * np.minimum(1, (6-t)*30)
+    air = breath*(1+.24*np.sin(44*t)) + .21*fizz*x + .13*np.sin(tau*(37*t+6*t*t))
+    yield 'vacuum_feast', air*swell, '鲸吞吸风', 'draws in a gale'
+    phase = (t+7*x*x) % 1
+    pump = envelope(phase, .012, .105) + .64*envelope(np.maximum(0, phase-.27), .008, .084)
+    rumble = np.sin(tau*(62*t+1.4*t*t)) + .38*np.sin(tau*117*t) + 1.1*breath
+    bubbles = (.3*breath+.15*fizz)*(1+np.sin(93*t+4*np.sin(18*t)))
+    yield 'gastric_boil', (pump*rumble+bubbles)*swell, '胃腺沸腾，心跳加速', 'gastric heartbeat accelerates'
+    for i,(name,span,hz,zh,en) in enumerate((
+            ('summon',2.7,82,'破壳降临','bursts from its shell'),
+            ('bite_sweep',1.1,118,'巨颚横扫','sweeps its jaws'),
+            ('regurgitate',1.8,151,'反刍星核','spits out a star'),
+            ('bite',.94,63,'巨口咬合','snaps its maw shut'),
+            ('stagger',1.55,93,'饥饿倒地','collapses in hunger'),
+            ('rage',2.2,126,'狂暴蜕变','sheds its carapace'),
+            ('death',3.6,55,'星宴崩散','breaks apart'))):
+        t = timeline(span)
+        grit = filtered_noise(t, 125, 1650, 2410+i)
+        shell = filtered_noise(t, 1500, 8800, 2430+i)
+        u = np.maximum(0, t-(.26 if name=='bite_sweep' else .085))
+        jaw = (shell+.52*grit)*(envelope(u,.001,.055)+.47*envelope(np.maximum(0,u-.06),.002,.03))
+        thud = np.sin(tau*(46*u+3*(1-np.exp(-36*u))))*envelope(u,.004,.17)
+        bend = .26 if name=='rage' else -.37
+        phase = tau*hz*(t+bend*t*t/span)+1.2*np.sin(83*t)
+        growl = np.tanh(np.sin(phase)+.46*np.sin(phase*1.92)+grit)*(.47+grit)
+        if name in ('bite','bite_sweep'):
+            dry = 1.65*jaw+thud+grit*envelope(t,.1,.19)*(2.3 if name=='bite_sweep' else .6)
+        elif name=='regurgitate':
+            dry = (grit+.26*np.sin(phase+3*np.sin(134*t)))*envelope(t,.04,.5)+jaw
+            dry += .3*np.sin(tau*(370*u+134*u*u))*envelope(u,.012,.28)
+        else:
+            dry = growl*envelope(t,.07,span*.37)+.55*jaw+.35*thud
+            if name=='death': dry += (grit+.17*shell)*np.exp(-t)*(.5+.5*np.sin(63*t))
+            if name=='stagger': dry += .7*thud
+        yield name, reverb(dry, 2490+i, .56), zh, en
+
+
 def banquet_cues():
     yield "banquet_ambient", sfx_themes.ambient_bed(
         32, 2350, (37, 127), (92, 322), (380, 1500, .29),
@@ -853,16 +896,22 @@ def publish(assets, name, samples, zh, en, stream=False, volume=None, loop=False
     registry = assets / "sounds.json"
     events = read_json(registry) if registry.exists() else {}
     subtitle = "subtitles.sincrown." + name
-    events[name] = {"subtitle": subtitle, "sounds": sounds}
-    write_json(registry, events)
+    # Avoid reopening shared registry/locale files for writing on every unchanged cue.
+    record = {"subtitle": subtitle, "sounds": sounds}
+    if events.get(name) != record:
+        events[name] = record
+        write_json(registry, events)
     for locale, text in (("zh_cn", zh), ("en_us", en)):
         lang = assets / "lang" / f"{locale}.json"
         table = read_json(lang) if lang.exists() else {}
-        table[subtitle] = text
-        write_json(lang, table)
+        if table.get(subtitle) != text:
+            table[subtitle] = text
+            write_json(lang, table)
 
 
 def build(assets=ASSETS):
+    for name, wave, zh, en in beelzebub_cues():
+        publish(assets, 'beelzebub_'+name, wave, '别西卜：'+zh, 'Beelzebub: '+en)
     for cue in banquet_cues():
         if cue[0].endswith("_ambient"):
             publish(assets, *cue[:4], stream=True, loop=True, volume=cue[4], peak=.36, target_rms=cue[5])

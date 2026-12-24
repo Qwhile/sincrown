@@ -49,10 +49,7 @@ public final class RotBanquet {
             () -> new Block(stone().strength(-1, 3600000).noLootTable().noOcclusion().lightLevel(s -> 12)) {
                 @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
                         BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-                    if (player instanceof ServerPlayer p) {
-                        var offeringHand = !offering(stack) && offering(player.getOffhandItem()) ? InteractionHand.OFF_HAND : hand;
-                        summon(p, pos, offeringHand);
-                    }
+                    if (player instanceof ServerPlayer p) summon(p, pos, hand);
                     return ItemInteractionResult.sidedSuccess(level.isClientSide);
                 }
             });
@@ -83,9 +80,37 @@ public final class RotBanquet {
         if (!p.server.isSameThread() || level.dimension() != LEVEL || !level.getBlockState(pos).is(ALTAR)
                 || !p.isAlive() || p.isSpectator() || !p.mayBuild() || !level.mayInteract(p,pos)
                 || !p.canInteractWithBlock(pos, .5)) return false;
-        p.displayClientMessage(Component.translatable("banquet.sincrown.seals"), true);
-        ModSounds.pedestal(level, pos, false);
-        return false;
+        return kindle(p, pos, !offering(p.getItemInHand(hand)) && offering(p.getOffhandItem()) ? InteractionHand.OFF_HAND : hand);
+    }
+
+    static boolean kindle(ServerPlayer p, BlockPos pos, InteractionHand hand) {
+        var level = p.serverLevel();
+        if (!p.server.isSameThread() || !level.getBlockState(pos).is(ALTAR)) return false;
+        var seals = p.getItemInHand(hand);
+        if (!offering(seals) || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL ||
+                !level.getEntitiesOfClass(StarEaterBeelzebub.class, new net.minecraft.world.phys.AABB(pos).inflate(48),
+                        b -> b.isAlive() && b.nearAltar(pos)).isEmpty()) {
+            p.displayClientMessage(Component.translatable("banquet.sincrown.seals"), true);
+            ModSounds.pedestal(level, pos, false);
+            return false;
+        }
+        var boss = BanquetMob.BEELZEBUB.get().create(level);
+        if (boss == null) return false;
+        boss.moveTo(pos.getX()+.5, pos.getY()+1, pos.getZ()+.5, p.getYRot()+180, 0);
+        var box = boss.getBoundingBox();
+        var border = level.getWorldBorder();
+        if (!level.noCollision(boss) || !level.isUnobstructed(boss) || box.maxY > level.getMaxBuildHeight()
+                || box.minX < border.getMinX() || box.maxX > border.getMaxX()
+                || box.minZ < border.getMinZ() || box.maxZ > border.getMaxZ()) {
+            p.displayClientMessage(Component.translatable("envy.sincrown.space"), true);
+            return false;
+        }
+        boss.initialize(pos);
+        if (!level.addFreshEntity(boss)) return false;
+        if (!p.isCreative()) seals.shrink(3);
+        ModSounds.beelzebub(boss, ModSounds.BEELZEBUB_SUMMON);
+        boss.announce();
+        return true;
     }
 
     private static BlockBehaviour.Properties stone() {

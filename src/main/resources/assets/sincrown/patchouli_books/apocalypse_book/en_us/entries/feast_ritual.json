@@ -1,0 +1,24 @@
+{
+  "name": "A Table for Four",
+  "category": "sincrown:banquet",
+  "icon": "sincrown:feast_summon_altar",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "text": "Follow $(l:sincrown:banquet_gate)the gate guide$(). Loot the top chest of three cellars. Carry three seals and use the key to find the Star Feast Sanctum.",
+      "item": "sincrown:feast_seal"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "text": "Leave five blocks clear above the altar. No Peaceful or second boss within 48 blocks. Use one stack in either hand. Success costs three seals unless creative.",
+      "item": "sincrown:feast_summon_altar"
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "Locate four pillars. Empty arenas pause. Party changes preserve health percentage.$(br)$(l:sincrown:beelzebub_duel)Read the tactics$()",
+      "entity": "sincrown:star_eater_beelzebub",
+      "scale": 0.52
+    }
+  ]
+}

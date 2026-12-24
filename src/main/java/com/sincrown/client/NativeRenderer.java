@@ -15,6 +15,8 @@ final class NativeRenderer<T extends PathfinderMob & GeoEntity> extends GeoEntit
         super(context, new GeoModel<T>() {
             private String id(T entity) { return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath(); }
             @Override public void setCustomAnimations(T entity, long id, software.bernie.geckolib.animation.AnimationState<T> state) {
+                if (entity instanceof com.sincrown.banquet.StarEaterBeelzebub b)
+                    getBone("crown").ifPresent(bone -> bone.setHidden(b.phase() == 3));
                 if (entity instanceof com.sincrown.fissure.BloodFurnaceBehemoth b)
                     getBone("chains").ifPresent(bone -> bone.setHidden(b.phase() == 3));
             }

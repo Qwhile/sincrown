@@ -93,6 +93,7 @@ public final class SinCrown {
             FacelessMimic.claim(player);
             GildedSovereign.claim(player);
             com.sincrown.fissure.BloodFurnaceBehemoth.claim(player);
+            com.sincrown.banquet.StarEaterBeelzebub.claim(player);
             Milestones.refresh(player);
             SinNetwork.full(player);
         }

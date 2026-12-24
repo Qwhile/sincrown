@@ -1,5 +1,7 @@
 package com.sincrown.client;
 
+import com.sincrown.banquet.BanquetLink;
+import com.sincrown.banquet.StarEaterBeelzebub;
 import com.sincrown.envy.EnvyMirror;
 import com.sincrown.envy.FacelessMimic;
 import com.sincrown.fissure.BloodFurnaceBehemoth;
@@ -34,6 +36,16 @@ final class SanctumFx {
         if (!(e.level() instanceof ClientLevel l) || !e.isAlive()) return;
         int t = e.tickCount;
         Vec3 pos = e.position();
+        if (e instanceof StarEaterBeelzebub boss) banquet(l, boss, t);
+        if (e instanceof BanquetLink link && l.getEntity(link.ownerId()) instanceof StarEaterBeelzebub boss) {
+            var top = link.getBoundingBox().getCenter();
+            var mouth = boss.maw();
+            for (int i=0; i<24; i++) {
+                double f = i/24.;
+                var at = top.lerp(mouth, f).add(0, .35*Math.sin(Math.PI*f)*Math.cos(f*8-t*.24), 0);
+                l.addParticle((i-t/2)%8==0 ? SPARK : GOLD, at.x, at.y, at.z, 0, .003, 0);
+            }
+        }
         if (e instanceof BloodFurnaceBehemoth boss) furnace(l, boss, t);
         if (e instanceof BloodLink link && l.getEntity(link.ownerId()) instanceof BloodFurnaceBehemoth boss) {
             var top = pos.add(0, link.getBbHeight()*.75, 0);
@@ -68,6 +80,30 @@ final class SanctumFx {
                 mote(l, i%3 == 0 ? MINT : PURPLE, pos, h+t*.33, .23+.11*Math.sin(h*4), 3.7+h);
                 if (i%2==0) mote(l, JADE, pos, i*Math.PI/12+t*.048, 3.4, .12);
             }
+        }
+    }
+
+    private static final DustParticleOptions AMBER = dust(0xFF721A, 1.45f);
+
+    private static void banquet(ClientLevel l, StarEaterBeelzebub b, int t) {
+        if (b.phase()==3) for (int i=0; i<6; i++) mote(l, PURPLE, b.position(), t*.1+i*1.05, 1.35, 3.6);
+        switch (b.action()) {
+            case VACUUM_FEAST, GASTRIC_BOIL -> {
+                var p = Minecraft.getInstance().player;
+                if (p != null && t%4==0 && p.distanceToSqr(b)<=48*48 && !p.isSpectator() && !p.isCreative())
+                    p.displayClientMessage(Component.translatable(b.sheltered(p) ? "banquet.sincrown.sheltered"
+                            : "banquet.sincrown.uncovered", Math.ceil(b.ticksLeft()/2.)/10), true);
+            }
+            case EXPOSED_MAW -> {
+                double radius = StarEaterBeelzebub.BITE_RADIUS;
+                double fraction = Math.clamp(b.ticksLeft()/(double)StarEaterBeelzebub.MAW_TICKS, 0, 1);
+                for (int i=0; i<48; i++) {
+                    double a = (i+t%3/3.)*Math.PI/24;
+                    mote(l, i%3==0 ? SPARK : GOLD, b.position(), a, radius, .12);
+                    mote(l, AMBER, b.position(), -a, radius*fraction, .27);
+                }
+            }
+            default -> {}
         }
     }
 
