@@ -35,7 +35,12 @@ final class EnvyEssence {
     final WrathState.Power wrath;
     long until;
     final double attack, toughness;
-    final int armor, life;
+    final double armor;
+    final float life;
+
+    static double scale(ServerPlayer p) {
+        return SinCrownConfig.ENVY_ESSENCE.get() * com.sincrown.sin.KarmaScaling.primary(p, com.sincrown.sin.SinType.ENVY);
+    }
     float remaining;
 
     static double limit(int bonus, boolean masked, boolean ultimate) {
@@ -52,13 +57,12 @@ final class EnvyEssence {
         // Ranged mobs and ritual mirrors may have no attack attribute at all.
         double hit = power > 0 ? power * share.attack : masked ? 3 : 2;
         int bonus = SinWorldData.get(p.server).tier() - 1;
-        double scale = SinCrownConfig.ENVY_ESSENCE.get();
-        double cap = limit(bonus, masked, ultimate);
-        attack = Math.clamp(tenths(hit), ultimate ? 3 : 0.1, cap) * scale;
-        armor = (int)Math.round(scale * Math.clamp(Math.round(original(victim, ARMOR) * share.defense),
-                ultimate ? 4 : 0, share.maxArmor + bonus));
+        double scale = scale(p);
+        attack = Math.clamp(tenths(hit), ultimate ? 3 : 0.1, limit(bonus, masked, ultimate)) * scale;
+        armor = scale * Math.clamp(Math.round(original(victim, ARMOR) * share.defense),
+                ultimate ? 4 : 0, share.maxArmor + bonus);
         toughness = scale * Math.min(tenths(original(victim, ARMOR_TOUGHNESS) * share.defense), share.maxToughness + bonus * .5);
-        life = (int)Math.round(scale * Math.clamp(Math.round(original(victim, MAX_HEALTH) * share.hp), 1, share.maxGuard + bonus));
+        life = (float)(scale * Math.clamp(Math.round(original(victim, MAX_HEALTH) * share.hp), 1, share.maxGuard + bonus));
         remaining = life;
         if (!EnvyCombat.knows(p, "envy_awakening")) return;
         if (victim instanceof ServerPlayer rival) {
@@ -190,7 +194,7 @@ final class EnvyEssence {
     private static void weaken(LivingEntity victim, Target t) {
         if (victim instanceof WrathEcho) return; // Native suppression is read from live loans, never change the HP ceiling.
         double attack = 0, toughness = 0;
-        int armor = 0, life = 0;
+        double armor = 0, life = 0;
         double[] drain = new double[GreedStat.values().length];
         for (var loan : t.loans.values()) {
             for (int i = 0; i < drain.length; i++) drain[i] = Math.max(drain[i], loan.greed[i]);
@@ -202,7 +206,7 @@ final class EnvyEssence {
         var key = drainKey(victim);
         attribute(victim, ATTACK_DAMAGE, key, -Math.min(attack, original(victim, ATTACK_DAMAGE)));
         attribute(victim, ARMOR, key, -Math.min(armor, original(victim, ARMOR)));
-        attribute(victim, ARMOR_TOUGHNESS, key, -toughness);
+        attribute(victim, ARMOR_TOUGHNESS, key, -Math.min(toughness, original(victim, ARMOR_TOUGHNESS)));
         // Restore only HP actually displaced by the temporary ceiling, never damage taken in combat.
         float previousMax = victim.getMaxHealth();
         float previousHp = victim.getHealth();

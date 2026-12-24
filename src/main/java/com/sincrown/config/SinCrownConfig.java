@@ -11,6 +11,9 @@ public final class SinCrownConfig {
     public static final ModConfigSpec.DoubleValue KARMA = SERVER_BUILDER
             .comment("Scales positive karma gains. Absolute values and costs are unchanged.")
             .defineInRange("karmaMultiplier", 1.0, 0, 100);
+    public static final ModConfigSpec.DoubleValue KARMA_PASSIVE = SERVER_BUILDER
+            .comment("Scales the main path's passive karma bonus. Set to 0 to disable growth.")
+            .defineInRange("karmaPassiveScale", 1.0, 0, 5);
     public static final ModConfigSpec.DoubleValue BOSS_HEALTH = SERVER_BUILDER
             .defineInRange("bossHealthMultiplier", 1.0, .1, 100);
     public static final ModConfigSpec.DoubleValue BOSS_DAMAGE = SERVER_BUILDER

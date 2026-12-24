@@ -37,7 +37,7 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("7").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("8").executesOn(HandlerThread.MAIN);
         registrar.playToClient(GuidancePayload.TYPE, GuidancePayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(SkillFeedbackS2CPayload.TYPE, SkillFeedbackS2CPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(PlayerStatsHudPayload.TYPE, PlayerStatsHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));

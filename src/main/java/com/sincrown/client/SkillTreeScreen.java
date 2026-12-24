@@ -141,6 +141,7 @@ public final class SkillTreeScreen extends Screen {
         if (learned && n.slot() > 0 && n.slot() < 4) lines.add(text("equip", SinCrownClient.SLOTS.get(0).getTranslatedKeyMessage(),
                 SinCrownClient.SLOTS.get(1).getTranslatedKeyMessage(), SinCrownClient.SLOTS.get(2).getTranslatedKeyMessage()).copy().withStyle(ChatFormatting.AQUA));
         var live = visiting() && !learned ? null : LiveHud.tooltip(path(), n, p);
+        if (live != null) live = SkillDetails.core(data(), path(), n, live);
         if (live != null) font.getSplitter().splitLines(live, Math.min(width - 26, 235), live.getStyle())
                 .forEach(line -> lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GREEN)));
         g.renderComponentTooltip(font, lines, mx, my);

@@ -228,21 +228,21 @@ public final class WrathTests {
             float baseline = p.receive(source, 5);
             t.assertTrue(baseline < 5, "armor and enchantment ignored");
             p.setHealth(12);
-            near(t, p.receive(source, 5), baseline * .86, "final guard");
+            near(t, p.receive(source, 5), baseline * .832, "final guard");
             var mob = EntityType.RAVAGER.create(t.getLevel());
             try {
                 of(p).nextHit = now(p) + 80;
                 p.setHealth(12);
                 p.hit(mob, 10);
-                near(t, mob.getMaxHealth() - mob.getHealth(), 11.75, "half-power melee");
+                near(t, mob.getMaxHealth() - mob.getHealth(), 12.45, "half-power melee");
                 p.setHealth(3);
-                near(t, power(p).guard(), .28, "tier I cap");
+                near(t, power(p).guard(), .336, "tier I cap");
                 SinEngine.unlock(p, WRATH, TREE[1]);
-                near(t, power(p).attack(), .5, "tier II cap");
-                near(t, power(p).guard(), .38, "tier II guard");
+                near(t, power(p).attack(), .7, "tier II cap");
+                near(t, power(p).guard(), .456, "tier II guard");
                 p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
-                near(t, power(p).attack(), .65, "vambrace cap");
-                near(t, power(p).guard(), .45, "vambrace guard");
+                near(t, power(p).attack(), .91, "vambrace cap");
+                near(t, power(p).guard(), .54, "vambrace guard");
             } finally { mob.discard(); }
         }
         t.succeed();
@@ -284,7 +284,7 @@ public final class WrathTests {
             try {
                 var hud = of(p).last;
                 WrathHudPayload.CODEC.encode(buf, hud);
-                t.assertTrue(WrathHudPayload.CODEC.decode(buf).equals(hud) && hud.shield()==8 && hud.guard()==45, "HUD sync");
+                t.assertTrue(WrathHudPayload.CODEC.decode(buf).equals(hud) && hud.shield()==8 && hud.guard()==54, "HUD sync");
             } finally { buf.release(); }
         }
         t.succeed();
@@ -337,7 +337,7 @@ public final class WrathTests {
             p.setHealth(7);
             t.assertTrue(SinEngine.cast(p, 1), "cleave");
             near(t, p.getHealth(), 8.5, "three embers");
-            near(t, before - boss.getHealth(), 18.75, "peak 10 + piercing 2.5, both scaled");
+            near(t, before - boss.getHealth(), 21.25, "peak 10 + piercing 2.5, both scaled");
             near(t, back.getHealth(), back.getMaxHealth(), "hit behind");
             t.assertTrue(mob.getArmorValue()==6 && of(p).brands.get(mob).count(now(p))==0
                     && !of(p).brands.containsKey(boss) && p.path().karma()==1102, "melt or detonation");
@@ -379,7 +379,7 @@ public final class WrathTests {
             t.getLevel().addFreshEntity(mob);
             t.assertTrue(SinEngine.cast(p,3), "roar");
             p.receive(p.damageSources().mobAttack(mob), 8);
-            near(t,of(p).shield(now(p)),8-4*.905,"anvil + furnace");
+            near(t,of(p).shield(now(p)),8-4*(1-.095*com.sincrown.sin.KarmaScaling.defense(1118)),"anvil + furnace");
             t.assertTrue(mob.getHealth()<mob.getMaxHealth() && p.path().karma()==1118 &&
                     p.path().cooldowns().get("crimson_roar")==now(p)+120,"counter hit or refund");
             p.receive(p.damageSources().mobAttack(mob), 2);
@@ -409,7 +409,7 @@ public final class WrathTests {
             near(t,ally.getAttributeValue(Attributes.ATTACK_DAMAGE),1,"rally expiry");
             p.setHealth(12);
             near(t,ally.receive(ally.damageSources().generic(),8),6,"quarter share");
-            near(t,p.getHealth(),12-2*.81,"own resistance");
+            near(t,p.getHealth(),12-2*.772,"own resistance");
             near(t,of(ally).shield(now(p)),3,"ally shield");
             near(t,of(p).shield(now(p)),11,"oath shield");
             near(t,ally.receive(ally.damageSources().generic(),4),1,"oath ICD");
@@ -522,7 +522,7 @@ public final class WrathTests {
         try (var p = player(t,1)) {
             p.wear(SinSlots.MARK, new ItemStack(MARK.get()));
             p.setHealth(4);
-            near(t, power(p).attack(), .5, "own mark stacked");
+            near(t, power(p).attack(), .7, "own mark stacked");
             SinEngine.select(p, ENVY);
             var mob = EntityType.RAVAGER.create(t.getLevel());
             try {
@@ -584,10 +584,10 @@ public final class WrathTests {
                 s.nextHit = now(p)+80;
                 float hp = mob.getHealth();
                 p.hit(mob,4);
-                near(t,hp-mob.getHealth(),15,"three primed hits");
+                near(t,hp-mob.getHealth(),17,"three primed hits");
                 hp = mob.getHealth();
                 p.hit(mob,4);
-                near(t,hp-mob.getHealth(),6,"primed damage repeated");
+                near(t,hp-mob.getHealth(),6.8,"primed damage repeated");
             } finally { t.getLevel().setBlockAndUpdate(ground,previous); }
         } finally { mob.discard(); }
         t.succeed();

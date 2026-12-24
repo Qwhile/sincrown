@@ -157,8 +157,13 @@ public final class WrathState {
         boolean peak = present(p) && of(p).incarnate > now(p);
         if (peak) m = 1;
         else if (!knows(p, "wrath_awakening")) return NONE;
-        if (equipped(p, VAMBRACE)) return scaled(m, .65f, .45f);
-        return peak || knows(p, "blood_furnace") ? scaled(m, .5f, .38f) : scaled(m, .35f, .28f);
+        boolean braced = equipped(p, VAMBRACE);
+        boolean furnace = peak || knows(p, "blood_furnace");
+        float attack = m * (braced ? .65f : furnace ? .5f : .35f);
+        float guard = m * (braced ? .45f : furnace ? .38f : .28f);
+        attack *= com.sincrown.sin.KarmaScaling.primary(p, SinType.WRATH);
+        guard *= com.sincrown.sin.KarmaScaling.defense(p, SinType.WRATH);
+        return scaled(1, attack, Math.min(.75f, guard));
     }
 
     private static Power scaled(float missing, float attack, float guard) {

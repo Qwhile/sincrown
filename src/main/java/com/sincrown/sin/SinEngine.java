@@ -49,8 +49,11 @@ public final class SinEngine {
                 .containsAll(before.paths().get(SinType.WRATH).unlocked().keySet())) WrathState.clear(player);
         player.setData(SinData.PLAYER, after);
         if (changed) SinSlots.refresh(player);
+        boolean mainKarma = after.main().isPresent() && before.paths().get(after.main().get()).karma()
+                != after.paths().get(after.main().get()).karma();
         if (changed || sealed || !before.paths().get(SinType.GREED).unlocked()
                 .equals(after.paths().get(SinType.GREED).unlocked())) GreedState.refresh(player);
+        else if (mainKarma && after.main().get() == SinType.GREED) GreedState.refresh(player, false);
         if (!before.mastered() && after.mastered() && after.paths().entrySet().stream().anyMatch(e ->
                 e.getKey() != after.main().get() && (e.getValue().karma() > 0 || e.getValue().unlocked().keySet().stream().anyMatch(SinData::branch)))) {
             player.sendSystemMessage(Component.translatable("track.sincrown.convergence", after.chaoticKarma(),
@@ -59,7 +62,7 @@ public final class SinEngine {
             player.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING,
                     player.getX(), player.getY(.6), player.getZ(), 42, .55, .7, .55, .12);
         }
-        if (changed || sealed || before.mastered() != after.mastered()) CombatHud.refresh(player);
+        if (changed || sealed || mainKarma || before.mastered() != after.mastered()) CombatHud.refresh(player);
         SinNetwork.player(player);
         if (changed) NeoForge.EVENT_BUS.post(new SinPathChangeEvent(player, before.main().orElse(null), after.main().orElse(null)));
         return true;

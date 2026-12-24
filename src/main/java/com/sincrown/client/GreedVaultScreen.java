@@ -88,7 +88,7 @@ public final class GreedVaultScreen extends AbstractContainerScreen<GreedVaultMe
             int active = GreedVault.active(hud.plan(), budget, i);
             centered(g, font, text(stat.key(), active, hud.plan().get(i), stat.cap), 224, y, 81,
                     active < hud.plan().get(i) ? 0xFF8D80 : GOLD);
-            var amounts = stat.amounts(active * hud.multiplier(minecraft.level.getGameTime()));
+            var amounts = stat.amounts(active * hud.multiplier(minecraft.level.getGameTime(), SinCrownClient.player().data(), stat));
             centered(g, font, text(stat.key()+"_value", (Object[])amounts), 224, y+10, 81, PALE);
         }
     }

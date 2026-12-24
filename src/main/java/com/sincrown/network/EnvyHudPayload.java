@@ -13,12 +13,12 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record EnvyHudPayload(int heat, long danger, long ultimate, long swap, long bounty, long edge,
                              int target, int stacks, boolean masked, List<String> effects,
                              Essence essence, String stolenSkill, long stolenSkillUntil, List<Double> greedPoints) implements CustomPacketPayload {
-    public record Essence(long until, double attack, int armor, double toughness, float absorption) {
+    public record Essence(long until, double attack, double armor, double toughness, float absorption) {
         public static final Essence NONE = new Essence(0, 0, 0, 0, 0);
         private static final Codec<Essence> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.LONG.fieldOf("until").forGetter(Essence::until),
                 Codec.DOUBLE.fieldOf("attack").forGetter(Essence::attack),
-                Codec.INT.fieldOf("armor").forGetter(Essence::armor),
+                Codec.DOUBLE.fieldOf("armor").forGetter(Essence::armor),
                 Codec.DOUBLE.fieldOf("toughness").forGetter(Essence::toughness),
                 Codec.FLOAT.fieldOf("absorption").forGetter(Essence::absorption)
         ).apply(i, Essence::new));

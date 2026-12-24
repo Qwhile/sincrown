@@ -17,6 +17,12 @@ python -m venv .venv
 
 Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路径`。Windows 未指定 `JAVA_HOME` 时，启动脚本会优先使用 `PATH` 上的 `javac` 所属 JDK。构建会检查正式资产，产物位于 `build/libs/`。普通服开发入口为 `./gradlew runServer`。
 
+## 主途径被动（feat/karma-scaling）
+
+`KarmaScaling` 只读取当前主途径的业力。非负业力 k 的额外收益为 `0.40 × min(k,1100)/1100 + 0.35 × excess/(excess+2200)`，其中 `excess=max(0,k-1100)`。`karmaPassiveScale` 默认 1，范围 0～5，设 0 关闭；`primary` 加完整收益，`defense` 加半额。新主途径使用带 `SinType` 的重载；副罪继续使用 `markMultiplier`，混搭走原分支倍率。
+
+协议 8：精粹护甲改用 double 同步。贪婪按已同步的 SinData 和服务端配置计算分项收益，急速走防御倍率；里程碑先写 peakBudget 再授业，业力变动立即刷新属性与战力。暴怒按缺血比例和防御倍率计算免伤，再依次执行 75% 软顶、wrathPowerScale、90% 硬顶。回归见 `KarmaScalingTests`。
+
 ## 扩展接口
 
 - 技能树位于 `src/main/resources/data/sincrown/skill_trees/`，以 `envy.json` 为例。`/reload` 会校验七棵树和前置图，再同步在线玩家。坐标是树内相对坐标。`slot` 为 1～4，同一途径不可重复；省略 `slot` 和 `action` 是被动节点。`cooldown` 单位为游戏刻。新增主动效果须在 `SkillActions` 注册。
@@ -181,5 +187,5 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
 - `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
-- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。网络版本 7，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。该阶段网络版本为 7；业力成长分支使用协议 8，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
 - OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。

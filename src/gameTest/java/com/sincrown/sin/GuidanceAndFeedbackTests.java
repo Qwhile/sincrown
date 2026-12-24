@@ -124,10 +124,10 @@ public final class GuidanceAndFeedbackTests {
         for (String id : new String[]{"wrath_awakening","blood_furnace","crimson_roar"}) SinEngine.unlock(p, WRATH, id);
         p.setHealth(8);
         var before = CombatHud.snapshot(p);
-        t.assertTrue(before.get(GUARD)==28.5f && before.get(COST_Z)==4 && before.get(FURNACE)==37.5f, "cost and power");
+        t.assertTrue(before.get(GUARD)==30.05f && before.get(COST_Z)==4 && before.get(FURNACE)==41.59f, "cost and power");
         t.assertTrue(SinEngine.cast(p,3), "roar");
         var live = CombatHud.snapshot(p);
-        t.assertTrue(live.get(GUARD)==69 && live.get(ATTACK)==1.5f && live.get(SHIELD)==8 && live.get(ANVIL)==2,
+        t.assertTrue(live.get(GUARD)==70.04f && live.get(ATTACK)==1.55f && live.get(SHIELD)==8 && live.get(ANVIL)==2,
                 "anvil must multiply, not add");
         var buf = Unpooled.buffer();
         try {

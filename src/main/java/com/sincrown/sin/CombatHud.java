@@ -105,7 +105,7 @@ public final class CombatHud {
         double base = p.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
         v.put(MOVE, base == 0 ? 0 : round((p.getAttributeValue(Attributes.MOVEMENT_SPEED) / base - 1) * 100));
         v.put(DAMAGE, round((factor - 1) * 100));
-        v.put(WEALTH, greed == null ? 1 : round(greed.multiplier(now)));
+        v.put(WEALTH, greed == null ? 1 : round(greed.multiplier(now, data, com.sincrown.greed.GreedStat.MIGHT)));
         v.put(HEALTH, round(p.getHealth()));
         v.put(BUDGET, greed == null ? 0 : (float)greed.budget());
         v.put(FREE, greed == null ? 0 : (float)Math.max(0, greed.budget() - greed.used()));

@@ -261,16 +261,16 @@ public final class TreasuryTests {
             var shot=arrows.getFirst();
             for (int i=0;i<5 && shot.isAlive();i++) level.tickNonPassenger(shot);
             t.assertTrue(p.getHealth()<20 && tax.getAbsorptionAmount()==6 && tax.hasEffect(MobEffects.MOVEMENT_SPEED),"projectile impact");
-            t.assertTrue(GreedState.effective(p)[0]==2 && GreedState.vault(p).getItem(0).getCount()==14,"wrong tax amount");
+            t.assertTrue(Math.abs(GreedState.effective(p)[0]-2*com.sincrown.sin.KarmaScaling.primary(p,SinType.GREED))<.001 && GreedState.vault(p).getItem(0).getCount()==14,"wrong tax amount");
         } finally {
             level.getEntitiesOfClass(SpectralArrow.class,new AABB(pos).inflate(18),a->a.getOwner()==tax).forEach(Entity::discard);
             tax.discard();
         }
         t.runAfterDelay(61,()->{
             try {
-                t.assertTrue(GreedState.effective(p)[0]==3 && GreedState.vault(p).getItem(0).getCount()==14,"tax did not expire");
+                t.assertTrue(Math.abs(GreedState.effective(p)[0]-3*com.sincrown.sin.KarmaScaling.primary(p,SinType.GREED))<.001 && GreedState.vault(p).getItem(0).getCount()==14,"tax did not expire");
                 GreedState.vault(p).setItem(0,new ItemStack(Items.GOLD_INGOT,8));
-                t.assertTrue(GreedState.effective(p)[0]==2,"unrelated hold lost");
+                t.assertTrue(Math.abs(GreedState.effective(p)[0]-2*com.sincrown.sin.KarmaScaling.primary(p,SinType.GREED))<.001,"unrelated hold lost");
             } finally { level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED); channel.finishAndReleaseAll(); }
             t.succeed();
         });

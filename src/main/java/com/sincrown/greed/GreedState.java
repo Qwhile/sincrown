@@ -111,6 +111,11 @@ public final class GreedState {
         return p.hasData(STATE) && of(p).vortex > now(p);
     }
 
+    public static double affinity(SinData data, GreedStat stat) {
+        return stat == GreedStat.HASTE ? com.sincrown.sin.KarmaScaling.defense(data, SinType.GREED)
+                : com.sincrown.sin.KarmaScaling.primary(data, SinType.GREED);
+    }
+
     /** Current funded build, before any Envy drains. Never expose the mutable plan. */
     public static double[] effective(ServerPlayer p) {
         double[] points = new double[GreedStat.values().length];
@@ -118,7 +123,10 @@ public final class GreedState {
         var v = vault(p);
         int available = budget(p);
         double factor = GreedHudPayload.multiplier(v.rushUntil, of(p).crown, now(p));
-        for (int i = 0; i < points.length; i++) points[i] = GreedVault.active(v.allocation, available, i) * factor;
+        for (var stat : GreedStat.values()) {
+            int i = stat.ordinal();
+            points[i] = GreedVault.active(v.allocation, available, i) * (factor * affinity(p.getData(SinData.PLAYER), stat));
+        }
         return points;
     }
 
@@ -212,6 +220,10 @@ public final class GreedState {
     }
 
     public static void refresh(ServerPlayer p) {
+        refresh(p, true);
+    }
+
+    public static void refresh(ServerPlayer p, boolean awardMilestone) {
         boolean awakened = awake(p);
         boolean gifted = !awakened && p.isAlive() && !p.isSpectator() && knows(p, PathProgress.SOVEREIGNTY);
         if (!awakened && !gifted) {
@@ -226,10 +238,10 @@ public final class GreedState {
         var v = vault(p);
         var hud = new GreedHudPayload(v.total(p), seized(p), monocle(p), awakened ? List.copyOf(v.allocation) : List.of(), v.auto,
                 v.fever, v.rushUntil, s.crown, s.bountyUntil, s.target, s.rating, s.shield, s.shieldUntil);
-        if (awakened) milestone(p, hud.budget());
+        if (awakened && awardMilestone) milestone(p, hud.budget());
         if (awakened) for (var stat : GreedStat.values()) {
             int active = GreedVault.active(hud.plan(), hud.budget(), stat.ordinal());
-            double points = active * hud.multiplier(now(p));
+            double points = active * hud.multiplier(now(p), p.getData(SinData.PLAYER), stat);
             stat.apply(p, points);
             stat.drain(p, s.drain[stat.ordinal()], points);
         }

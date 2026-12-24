@@ -89,10 +89,18 @@ public final class EnvyCombat {
     }
 
     public static float pressure(ServerPlayer p, LivingEntity victim) {
+        return Math.min(1.05f, (float)(advantage(p, victim) * com.sincrown.sin.KarmaScaling.primary(p, ENVY)));
+    }
+
+    public static float guard(ServerPlayer p, LivingEntity attacker) {
+        return Math.min(.45f, (float)(advantage(p, attacker) * com.sincrown.sin.KarmaScaling.defense(p, ENVY)));
+    }
+
+    private static double advantage(ServerPlayer p, LivingEntity victim) {
         if (!knows(p, "envy_awakening") || !hostile(p, victim)) return 0;
         double gap = Math.max(original(victim, Attributes.MAX_HEALTH) / Math.max(1, original(p, Attributes.MAX_HEALTH)),
                 power(victim) / Math.max(1, power(p))) - 1;
-        return (float)Math.clamp(gap * .20, SinTargets.isBoss(victim) ? .12 : 0, .20);
+        return Math.clamp(gap * .20, SinTargets.isBoss(victim) ? .12 : 0, .20);
     }
 
     static boolean hostile(ServerPlayer p, LivingEntity e) {
@@ -128,7 +136,7 @@ public final class EnvyCombat {
     public static float cap(ServerPlayer p, boolean ultimate) {
         int bonus = com.sincrown.data.SinWorldData.get(p.server).tier() - 1;
         return (float)(EnvyEssence.limit(bonus, equipped(p, MASK), ultimate)
-                * com.sincrown.config.SinCrownConfig.ENVY_ESSENCE.get());
+                * EnvyEssence.scale(p));
     }
 
     private static double power(LivingEntity e) {

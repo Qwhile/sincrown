@@ -122,7 +122,7 @@ final class SinHud {
         if (essence.until() > now) {
             line = timer(g, state.ultimate() > now ? "ultimate" : "essence", essence.until() - now, line);
             centered(g, mc.font, Component.translatable("hud.sincrown.essence_attack",
-                    amount(essence.attack()), essence.armor()), 66, line, 110, JADE);
+                    amount(essence.attack()), amount(essence.armor())), 66, line, 110, JADE);
             centered(g, mc.font, Component.translatable("hud.sincrown.essence_guard",
                     amount(essence.toughness()), amount(essence.absorption())), 66, line + 11, 110, PALE);
             line += 22;
