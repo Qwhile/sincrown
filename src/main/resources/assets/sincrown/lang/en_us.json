@@ -615,7 +615,7 @@
   "advancement.sincrown.two_crowns.title": "Two Crowns",
   "advancement.sincrown.two_crowns.description": "Clear two realms and reach Sin Tier III as a world.",
   "advancement.sincrown.three_crowns.title": "Three Crowns",
-  "advancement.sincrown.three_crowns.description": "Clear the Mirror Rift, Sunken Treasury and Cinder Fissure as a world.",
+  "advancement.sincrown.three_crowns.description": "Clear any three different sin realms in the same world.",
   "advancement.sincrown.tri_sin_resonance.title": "Eclipse Trinity",
   "advancement.sincrown.tri_sin_resonance.description": "Take part in an Eclipse Trinity resonance.",
   "subtitles.sincrown.mirror_ambient_addition": "Distant mirror shards and crystals chime",
@@ -947,5 +947,9 @@
   "subtitles.sincrown.beelzebub_bite": "Beelzebub: snaps its maw shut",
   "subtitles.sincrown.beelzebub_stagger": "Beelzebub: collapses in hunger",
   "subtitles.sincrown.beelzebub_rage": "Beelzebub: sheds its carapace",
-  "subtitles.sincrown.beelzebub_death": "Beelzebub: breaks apart"
+  "subtitles.sincrown.beelzebub_death": "Beelzebub: breaks apart",
+  "hud.sincrown.sound_debug.title": "SinCrown audio debug · %s playing",
+  "hud.sincrown.sound_debug.none": "No SinCrown audio playing",
+  "command.sincrown.sound_debug.on": "Sound debug HUD enabled: playing sound IDs, names and Chinese titles now show above the inventory.",
+  "command.sincrown.sound_debug.off": "Sound debug HUD disabled."
 }

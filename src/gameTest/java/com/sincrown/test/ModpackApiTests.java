@@ -198,6 +198,17 @@ public final class ModpackApiTests {
 
     @GameTest(template=EMPTY, batch="pack_api")
     public static void worldCrownAdvancements(GameTestHelper t) {
+        checkThreeCrowns(t, GREED);
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="pack_api")
+    public static void gluttonyCountsForThreeCrowns(GameTestHelper t) {
+        checkThreeCrowns(t, GLUTTONY);
+        t.succeed();
+    }
+
+    private static void checkThreeCrowns(GameTestHelper t, com.sincrown.sin.SinType third) {
         var server = t.getLevel().getServer();
         var storage = server.overworld().getDataStorage();
         var previous = SinWorldData.get(server);
@@ -210,11 +221,10 @@ public final class ModpackApiTests {
             SinEngine.completeDimension(server, ENVY);
             Milestones.refresh(p);
             t.assertTrue(p.earned("two_crowns") && !p.earned("three_crowns"), "two realms");
-            SinEngine.completeDimension(server, GREED);
+            SinEngine.completeDimension(server, third);
             Milestones.refresh(p);
-            t.assertTrue(p.earned("three_crowns"), "all three realms");
+            t.assertTrue(p.earned("three_crowns"), "third realm: " + third);
         } finally { storage.set("sincrown_world", previous); }
-        t.succeed();
     }
 
     @GameTest(template=EMPTY, batch="pack_api")

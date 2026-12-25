@@ -122,6 +122,10 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 - 高频：原有 370/554/740/1109/1480/2218 Hz 六音粒按 45 ms 间隔依次触发，增益提高到 0.62，保证金色高频清晰；原噪声 crack 去掉。
 - 成品为 44.1 kHz 16-bit 单声道 OGG，约 1.7 s。
 
+### v0.5.0 发布整理
+
+协议 9 是业力成长开发阶段的中间版本。当前 `SinNetwork` 注册协议 10，联机两端使用 `sincrown-0.5.0.jar`。`Milestones.world` 按世界已通关的不同罪域数量判定三冕，`ModpackApiTests` 分别覆盖原三域与暴食作为第三域。
+
 ### v0.4.1 发布整理
 
 v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合并进发布分支：
@@ -129,7 +133,7 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 - `hud-display-options`：整套罪冕 HUD 的缩放（`hudScale` 0.5–1.5）、透明度（`hudOpacity` 0.2–1）与四类显示开关（`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled`）；光晕与世界飘字不受影响。实现集中在新的 `HudStyle` 及 `SinHud`/`LiveHud` 的锚点缩放、着色与脉冲分支，`SinCrownConfig` 新增对应客户端项。
 - `audio/family-motifs`：音频管线重构与实测层重置。`sfx_dsp.py` 收敛通用 DSP，`sfx_themes.py` 定义 15 个家族主题，`sfx_catalog.py`/`sfx_coverage.py` 建立事件—分组—主题清单与覆盖检查，`sfx_rework.py` 对 69 个非 Boss/非环境事件叠加实录层，`sfx_showcase.py` 导出按分组/家族/范围过滤的试听视频。
 - 版本元数据：`gradle.properties` 的 `mod_version` 升至 `0.4.1`；`README.md` 与 `MODPACK_INTEGRATION.md` 的版本号和 JAR 名同步更新。`build/libs/sincrown-0.4.1.jar` 由 `./gradlew build` 生成并通过 `verifyAssets`。
-- 构建与 `verifyAssets` 使用 JDK 21 与工作区 `.venv` 的 Python。网络协议升级为 9，保留 `f391ada` 的技能详解、跨途经鉴定、被动快报与矿物雷达。`SinHud` 在缩放前单独绘制暗角，`LiveHud` 为屏幕底部的快报留出空间。
+- 构建与 `verifyAssets` 使用 JDK 21 与工作区 `.venv` 的 Python。网络协议为 8，保留 `f391ada` 的技能详解、跨途经鉴定、被动快报与矿物雷达。`SinHud` 在缩放前单独绘制暗角，`LiveHud` 为屏幕底部的快报留出空间。
 
 
 ### v0.4.0 阶段二

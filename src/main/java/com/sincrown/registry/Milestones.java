@@ -39,7 +39,7 @@ public final class Milestones {
         var world = SinWorldData.get(player.server);
         var cleared = world.cleared();
         if (cleared.size() >= 2 && world.tier() >= 3) award(player, "two_crowns");
-        if (cleared.containsAll(java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH))) award(player, "three_crowns");
+        if (cleared.size() >= 3) award(player, "three_crowns");
     }
 
     public static void trinity(ServerPlayer player) { award(player, "tri_sin_resonance"); }

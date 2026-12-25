@@ -81,6 +81,9 @@ public final class SinCrown {
                 sync(event);
             }
         });
+        game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) SinCommands.logout(player);
+        });
         game.addListener((PlayerEvent.PlayerRespawnEvent event) -> sync(event));
         game.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> sync(event));
         game.addListener((OnDatapackSyncEvent event) -> {

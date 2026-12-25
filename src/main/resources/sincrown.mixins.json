@@ -3,5 +3,5 @@
   "minVersion": "0.8",
   "package": "com.sincrown.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SprintMixin", "MarkedMealMixin"]
+  "client": ["SprintMixin", "MarkedMealMixin", "SoundManagerAccessor", "SoundEngineAccessor"]
 }

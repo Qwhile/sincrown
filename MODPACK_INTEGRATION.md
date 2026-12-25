@@ -1,4 +1,6 @@
-# 罪冕：蚀天 v0.4.1 · 整合包接入指南
+# 罪冕：蚀天 v0.5.0 · 整合包接入指南
+
+联机协议 10，客户端与服务端同时替换为 `sincrown-0.5.0.jar`。
 
 Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21。双方只需罪冕及 Curios、GeckoLib、Patchouli。KubeJS、FTB Quests 与下文提到的内容模组均可缺省。建议先备份存档，在测试服用 `/reload` 验证数据包和日志，再推送整合包。
 
@@ -9,6 +11,9 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |服务端字段|默认值|范围与用途|
 |---|---:|---|
 |`karmaMultiplier`|1.0|0–100，正向业力获取；不改消耗和绝对设值|
+|`karmaPassiveScale`|1.0|0–5，主途径被动的业力成长，0 关闭|
+|`gluttonyPowerScale`|1.0|0–10，暴食能力倍率|
+|`gluttonyMaxScale`|3.2|1.5–4，暴食体型上限|
 |`bossHealthMultiplier`|1.0|0.1–100，人数、位阶缩放后应用|
 |`bossDamageMultiplier`|1.0|0–100，罪冕魔君攻击属性|
 |`bossHealthCap`|4096|整数 1–16384，罪冕魔君生命上限，不修改全局属性|
@@ -138,7 +143,7 @@ FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 
 |`sincrown:enter_banquet`|进入 `sincrown:rot_banquet`|
 |`sincrown:three_feast_seals`|背包中同一叠至少三枚 `sincrown:feast_seal`|
 |`sincrown:star_eater_beelzebub`|个人领取暴食圣殿战利品并获得免费蚀星巨相；支持补领|
-|`sincrown:three_crowns`|世界通关嫉妒、贪婪、暴怒，顺序不限|
+|`sincrown:three_crowns`|世界通关任意三个不同罪域，含暴食；只改位阶无效|
 |`sincrown:tri_sin_resonance`|参与一次单人或多人三罪蚀天；旁观不计|
 
 别西卜同时属于 `#c:bosses` 和 `#sincrown:bosses`。不要把 `sincrown:star_morsel` 与 `sincrown:gastric_gland` 标为 Boss。副罪印记和核心按有效参战者发放，不依赖击杀者或战利品表；勿用任务重复发奖。世界首胜监听 `SinDimensionClearEvent` 的 `GLUTTONY`，个人任务用下列进度。`bossHealthMultiplier`、`bossHealthCap` 和 `bossDamageMultiplier` 均适用。
