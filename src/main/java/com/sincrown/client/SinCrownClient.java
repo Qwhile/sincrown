@@ -30,6 +30,7 @@ import com.sincrown.network.SyncSinDataS2CPayload;
 import com.sincrown.network.SyncSinWorldS2CPayload;
 import com.sincrown.network.UnlockSkillC2SPayload;
 import com.sincrown.sin.SinType;
+import com.sincrown.seed.SinSeedRupture;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -83,6 +84,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             SLOTS.forEach(event::register);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
+            event.registerEntityRenderer(SinSeedRupture.TYPE.get(), SeedRenderer::new);
             event.registerBlockEntityRenderer(ModBlocks.DISPLAY.get(), PedestalRenderer::new);
             event.registerEntityRenderer(BanquetMob.BEELZEBUB.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.GLAND.get(), NativeRenderer::new);
@@ -113,7 +115,10 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             event.registerAboveAll(SinCrown.id("sound_debug"), SoundDebugOverlay::renderLayer);
         });
         NeoForge.EVENT_BUS.addListener(SinCrownClient::input);
+        NeoForge.EVENT_BUS.addListener(SeedRenderer::particles);
+        NeoForge.EVENT_BUS.addListener(SeedRenderer::tremor);
         NeoForge.EVENT_BUS.addListener(SanctumFx::tick);
+        NeoForge.EVENT_BUS.addListener(SanctumFx::render);
         NeoForge.EVENT_BUS.addListener(CombatFx::tick);
         NeoForge.EVENT_BUS.addListener(CombatFx::render);
         NeoForge.EVENT_BUS.addListener(ProcOverlay::render);

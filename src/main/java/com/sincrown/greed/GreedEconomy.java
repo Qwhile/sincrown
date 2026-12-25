@@ -108,7 +108,7 @@ final class GreedEconomy {
         });
         bus.addListener(EventPriority.LOWEST, (CriticalHitEvent e) -> {
             if (e.isCriticalHit() && e.getEntity() instanceof ServerPlayer p && e.getTarget() instanceof LivingEntity m
-                    && hostile(p, m)) dividends(p, true);
+                    && SinTargets.rewards(p, m)) dividends(p, true);
         });
         bus.addListener(GreedEconomy::pickedUp);
     }

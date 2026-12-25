@@ -2,7 +2,6 @@ package com.sincrown.gluttony;
 
 import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
-import com.sincrown.greed.GreedCombat;
 import com.sincrown.registry.GluttonyItems;
 import com.sincrown.sin.*;
 import java.util.function.Supplier;
@@ -59,6 +58,7 @@ public final class GluttonyDamage {
         return strike(p, e, damage, acid, skill, false);
     }
     static boolean strike(ServerPlayer p, LivingEntity e, float damage, boolean acid, boolean skill, boolean bite) {
+        if (!SinTargets.canTarget(p, e)) return false;
         var source = bite ? new com.sincrown.sin.CrossSkills.Impact(p, MAW, "devour_bite")
                 : new DamageSource(p.registryAccess().holderOrThrow(acid ? ACID : MAW), p);
         boolean hit = e instanceof EnderDragon d ? d.hurt(d.head, source, damage) : e.hurt(source, damage);
@@ -81,7 +81,7 @@ public final class GluttonyDamage {
                     mob.knockback(1, victim.getX()-mob.getX(), victim.getZ()-mob.getZ());
             }
         }
-        if (!(source.getEntity() instanceof ServerPlayer p) || !GreedCombat.hostile(p,e)) return;
+        if (!(source.getEntity() instanceof ServerPlayer p) || !SinTargets.canTarget(p,e)) return;
         of(p).combat = now(p)+120;
         if (frenzy(p)) event.setAmount(event.getAmount()*1.15f);
         if (source instanceof SinResonanceManager.ReactionDamage) return;
@@ -107,7 +107,7 @@ public final class GluttonyDamage {
     private static void hit(LivingDamageEvent.Post event) {
         var e = event.getEntity();
         var src = event.getSource();
-        if (!(src.getEntity() instanceof ServerPlayer p) || !GreedCombat.hostile(p,e) || !SinDamage.positive(event.getNewDamage())) return;
+        if (!(src.getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e) || !SinDamage.positive(event.getNewDamage())) return;
         if (SinTargets.isBoss(e) && knows(p,"apex_gorge")) {
             var t = e.getData(TARGET);
             int band = (int)Math.floor(10 * (1 - e.getHealth()/e.getMaxHealth()) + .00001);
@@ -127,7 +127,7 @@ public final class GluttonyDamage {
     private static void kill(LivingDeathEvent event) {
         var e = event.getEntity();
         if (e instanceof ServerPlayer dead) clear(dead);
-        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !GreedCombat.hostile(p,e)) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e)) return;
         if (!SinTargets.isBoss(e)) apex(p);
         if (awake(p) && SinTargets.isElite(e)) {
             GluttonyFood.meat(p,true);

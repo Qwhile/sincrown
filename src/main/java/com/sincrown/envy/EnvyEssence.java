@@ -109,7 +109,9 @@ final class EnvyEssence {
     enum Trigger { PASSIVE, PILFER, MIMICRY }
 
     static void take(ServerPlayer p, LivingEntity victim, Trigger trigger) {
-        if (!p.server.isSameThread() || victim instanceof ServerPlayer && !EnvyCombat.hostile(p, victim)) return;
+        // A lethal hit can still settle the essence of its already selected mob.
+        if (!p.server.isSameThread() || !SinTargets.eligible(p, victim)
+                || victim instanceof ServerPlayer && !victim.isAlive()) return;
         var s = of(p);
         long time = EnvyCombat.now(p);
         boolean ultimate = trigger == Trigger.MIMICRY;

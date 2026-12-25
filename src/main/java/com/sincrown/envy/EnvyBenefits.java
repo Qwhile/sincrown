@@ -1,5 +1,6 @@
 package com.sincrown.envy;
 
+import com.sincrown.sin.SinTargets;
 import com.sincrown.sin.SkillPower;
 import com.sincrown.sin.ProcFeed;
 import static com.sincrown.envy.EnvyCombat.*;
@@ -86,7 +87,7 @@ final class EnvyBenefits {
 
     static void stolen(ServerPlayer p, LivingEntity victim, int heat, boolean dealtDamage) {
         if (knows(p, "envy_awakening")) {
-            if (dealtDamage) SinEngine.karma(p, SinType.ENVY, equipped(p, MASK) ? 6 : 4, true);
+            if (dealtDamage && SinTargets.rewards(p, victim)) SinEngine.karma(p, SinType.ENVY, equipped(p, MASK) ? 6 : 4, true);
             heat(p, heat);
         }
         EnvyFx.arc(victim, p);

@@ -1,6 +1,6 @@
-# 罪冕：蚀天 v0.5.0 · 整合包接入指南
+# 罪冕：蚀天 v0.5.1 · 整合包接入指南
 
-联机协议 10，客户端与服务端同时替换为 `sincrown-0.5.0.jar`。
+联机协议 10，客户端与服务端同时替换为 `sincrown-0.5.1.jar`。
 
 Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21。双方只需罪冕及 Curios、GeckoLib、Patchouli。KubeJS、FTB Quests 与下文提到的内容模组均可缺省。建议先备份存档，在测试服用 `/reload` 验证数据包和日志，再推送整合包。
 
@@ -25,6 +25,13 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`chaoticKarmaPerPoint`|150|整数 10–10000，每点无序点所需无序之业，历史发放量不倒扣|
 |`crossPathPassiveScale`|0.45|0.10–1，跨途经被动基准倍率|
 |`crossPathActiveScale`|0.70|0.10–1，跨途经主动技基准倍率|
+|`sinSeedEnabled`|true|在非罪域维度启用罪种；村民、宠物和命名生物也参与|
+|`sinSeedChance`|0.80|0–1，首次判定的埋种率，调整后不重掷已有结果|
+|`sinSeedRadius`|16|整数 1–128，施法成功或业力增长时的唤醒半径（格）|
+|`sinSeedPrimeRadius`|20|整数 1–128，原罪冲击波半径（格），不受普通冷却和数量限制|
+|`sinSeedCooldownTicks`|80|整数 0–72000，玩家普通唤醒冷却（tick）|
+
+管理员使用 `/sincrown seed inspect <目标>` 查看，`/sincrown seed set <目标> <innocent/guilty/fallen/prime>` 指定等级，`/sincrown seed awaken <目标>` 强制唤醒。每次选择一个生物。各途径怪池见 `data/sincrown/tags/entity_type/sin_seed/<途径>.json`，仅填本模组非 Boss 普通怪或精英怪。
 
 |客户端字段|默认值|用途|
 |---|---|---|

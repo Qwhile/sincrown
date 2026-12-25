@@ -23,7 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -112,9 +111,9 @@ public final class CrossSkills {
                 && (p == other || p.isAlliedTo(other) || p.getTeam() == null && other.getTeam() == null);
     }
 
-    private static List<Mob> enemies(ServerPlayer p, LivingEntity center, double radius) {
-        return p.serverLevel().getEntitiesOfClass(Mob.class, center.getBoundingBox().inflate(radius),
-                e -> e.isAlive() && !SinTargets.resonanceImmune(e) && GreedCombat.hostile(p, e) && center.distanceToSqr(e) <= radius * radius);
+    private static List<LivingEntity> enemies(ServerPlayer p, LivingEntity center, double radius) {
+        return p.serverLevel().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(radius),
+                e -> e.isAlive() && !SinTargets.resonanceImmune(e) && SinTargets.canTarget(p, e) && center.distanceToSqr(e) <= radius * radius);
     }
 
     public static boolean shatter(ServerPlayer p, LivingEntity center, Impact impact, UUID caster) {
@@ -179,9 +178,9 @@ public final class CrossSkills {
                     || !GluttonyCombat.consume(level, pool)) continue;
             Vec3 c = pool.center();
             boolean cooked = false;
-            for (var e : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(c,c).inflate(5))) {
-                if (!e.isAlive() || e.distanceToSqr(c) > 25 || SinTargets.resonanceImmune(e) || !GreedCombat.hostile(owner,e)
-                        || !GreedCombat.hostile(caster,e) || e.getData(EFFECTS).roast > time) continue;
+            for (var e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c,c).inflate(5))) {
+                if (!e.isAlive() || e.distanceToSqr(c) > 25 || SinTargets.resonanceImmune(e) || !SinTargets.canTarget(owner,e)
+                        || !SinTargets.canTarget(caster,e) || e.getData(EFFECTS).roast > time) continue;
                 e.getData(EFFECTS).roast = time + 80;
                 e.igniteForSeconds(4);
                 pierce(owner, e, pool.damage() * 4);
@@ -207,7 +206,7 @@ public final class CrossSkills {
             if (mirror == null || mirror.distanceToSqr(target) > 64) continue;
             boolean bit = false;
             for (var e : enemies(owner, mirror, 4)) {
-                if (e.getData(EFFECTS).jaws > now || !GreedCombat.hostile(trigger, e) || !mirror.hasLineOfSight(e)) continue;
+                if (e.getData(EFFECTS).jaws > now || !SinTargets.canTarget(trigger, e) || !mirror.hasLineOfSight(e)) continue;
                 e.getData(EFFECTS).jaws = now + 80;
                 pierce(owner, e, SkillPower.resonance(SkillPower.attack(owner), owner == trigger)
                         * com.sincrown.config.SinCrownConfig.RESONANCE_DAMAGE.get().floatValue());
@@ -232,7 +231,7 @@ public final class CrossSkills {
             if (s.ignition > now) continue;
             s.ignition = now + 80;
             for (var e : enemies(center, center, 6)) {
-                if (SinTargets.isBoss(e) || !GreedCombat.hostile(caster, e)
+                if (SinTargets.isBoss(e) || !SinTargets.canTarget(caster, e)
                         || e.getData(EFFECTS).ignition > now) continue;
                 e.getData(EFFECTS).ignition = now + 80;
                 var pull = center.position().subtract(e.position()).normalize().scale(1.05);
@@ -271,7 +270,7 @@ public final class CrossSkills {
             mirror.triggerAnim("body", "slash");
             float amount = SkillPower.resonance(SkillPower.attack(owner), trigger == owner) * com.sincrown.config.SinCrownConfig.RESONANCE_DAMAGE.get().floatValue();
             for (var e : enemies(owner, mirror, 4)) {
-                if (!GreedCombat.hostile(trigger, e) || e.getData(EFFECTS).slash > now || !mirror.hasLineOfSight(e)) continue;
+                if (!SinTargets.canTarget(trigger, e) || e.getData(EFFECTS).slash > now || !mirror.hasLineOfSight(e)) continue;
                 e.getData(EFFECTS).slash = now + 80;
                 float before = e.getHealth();
                 pierce(owner, e, amount * CrownEffects.judgment(e));

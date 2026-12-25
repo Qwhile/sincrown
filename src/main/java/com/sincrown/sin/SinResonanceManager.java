@@ -34,7 +34,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.bus.api.EventPriority;
@@ -188,7 +187,7 @@ public final class SinResonanceManager {
         }
         for (var ally : partner == null ? List.of(p) : List.of(p, partner)) {
             var main = ally.getData(SinData.PLAYER).main().orElseThrow();
-            if (main != SinType.GREED) SinEngine.karma(ally, main, partner == null ? 4 : 8, true);
+            if (main != SinType.GREED && SinTargets.rewards(ally, target)) SinEngine.karma(ally, main, partner == null ? 4 : 8, true);
             switch (main) {
                 case GLUTTONY -> {
                     GluttonyState.gain(ally, other == SinType.WRATH ? 25 : 20);
@@ -214,9 +213,9 @@ public final class SinResonanceManager {
     private static void forge(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, boolean mirror) {
         burst(p, target, amount, true);
         if (mirror) {
-            p.serverLevel().getEntitiesOfClass(Mob.class, target.getBoundingBox().inflate(4), e -> e != target && !SinTargets.resonanceImmune(e)
-                    && e.isAlive() && target.distanceToSqr(e) <= 16 && GreedCombat.hostile(p, e)
-                    && (partner == null || GreedCombat.hostile(partner, e)) && target.hasLineOfSight(e)).stream()
+            p.serverLevel().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(4), e -> e != target && !SinTargets.resonanceImmune(e)
+                    && e.isAlive() && target.distanceToSqr(e) <= 16 && SinTargets.canTarget(p, e)
+                    && (partner == null || SinTargets.canTarget(partner, e)) && target.hasLineOfSight(e)).stream()
                     .sorted(java.util.Comparator.comparingDouble(e -> target.distanceToSqr(e))).limit(2)
                     .forEach(e -> { burst(p, e, amount, true); EnvyCombat.jadeRing(e); });
             EnvyCombat.jadeRing(target);
@@ -234,7 +233,7 @@ public final class SinResonanceManager {
 
     private static void forgeGrant(ServerPlayer p, LivingEntity target, boolean mirror, boolean solo) {
         var path = p.getData(SinData.PLAYER).main().orElseThrow();
-        if (path != SinType.GREED) SinEngine.karma(p, path, solo ? 4 : 8, true);
+        if (path != SinType.GREED && SinTargets.rewards(p, target)) SinEngine.karma(p, path, solo ? 4 : 8, true);
         switch (path) {
             case WRATH -> WrathState.resonate(p, target, mirror);
             case ENVY -> EnvyCombat.igniteMirror(p, target);
@@ -268,16 +267,16 @@ public final class SinResonanceManager {
         var recipient = collector(p, partner);
         GreedCombat.drop(recipient, target, new ItemStack(Items.GOLD_NUGGET, solo ? 1 : 2));
         if (!solo && SinTargets.isElite(target)) GreedCombat.drop(recipient, target, new ItemStack(GreedItems.COIN.get()));
-        grant(p, solo);
-        if (!solo) grant(partner, false);
+        grant(p, target, solo);
+        if (!solo) grant(partner, target, false);
         GreedCombat.ring(target, 1.3, 22);
         EnvyCombat.jadeRing(target);
         ModSounds.envy(target, ModSounds.GILDED);
     }
 
-    private static void grant(ServerPlayer p, boolean solo) {
+    private static void grant(ServerPlayer p, LivingEntity target, boolean solo) {
         var path = p.getData(SinData.PLAYER).main().orElseThrow();
-        if (path != SinType.GREED) SinEngine.karma(p, path, solo ? 4 : 8, true);
+        if (path != SinType.GREED && SinTargets.rewards(p, target)) SinEngine.karma(p, path, solo ? 4 : 8, true);
         if (path == SinType.ENVY) EnvyCombat.resonate(p, solo);
         else GreedState.bolster(p, solo ? 2 : 4, solo ? 5 : 10);
     }
@@ -344,7 +343,8 @@ public final class SinResonanceManager {
                 && !event.getSource().is(EnvyCombat.SHADOW)
                 && !event.getSource().is(WrathCombat.PIERCE)
                 && event.getSource().getEntity() instanceof ServerPlayer player
-                && event.getEntity() instanceof Mob mob && !player.isAlliedTo(mob)) {
+                && SinTargets.canTarget(player, event.getEntity())) {
+            var mob = event.getEntity();
             if (event.getNewDamage() > 0) hit(player, mob);
             else player.getData(SinData.PLAYER).main().ifPresent(path -> skill(player, mob, path));
         }
@@ -352,7 +352,7 @@ public final class SinResonanceManager {
 
     private static boolean valid(ServerPlayer player, LivingEntity target) {
         return player.server.isSameThread() && target.level() == player.level() && !player.isRemoved()
-                && !player.isSpectator() && player.isAlive() && target.isAlive() && GreedCombat.hostile(player, target);
+                && !player.isSpectator() && player.isAlive() && target.isAlive() && SinTargets.canTarget(player, target);
     }
 
     private static ServerPlayer owner(Mark mark, LivingEntity target, long now) {
@@ -428,7 +428,7 @@ public final class SinResonanceManager {
                 var main = data.main().orElseThrow();
                 for (var type : PATHS) {
                     var path = data.paths().get(type).shorten(now, .25);
-                    if (type == main && type != SinType.GREED)
+                    if (type == main && type != SinType.GREED && SinTargets.rewards(ally, target))
                         path = path.withKarma(path.karma() + SinCrownConfig.karmaGain(solo ? 8 : 15));
                     data = data.update(type, path);
                 }
@@ -479,8 +479,8 @@ public final class SinResonanceManager {
         }
         if (!owner.isAlliedTo(player) && sin == mark.path()) return false;
         pool.relay = null;
-        if (mark.path() != SinType.GREED) SinEngine.karma(owner, mark.path(), 1, true);
-        if (sin != SinType.GREED) SinEngine.karma(player, sin, 1, true);
+        if (mark.path() != SinType.GREED && SinTargets.rewards(owner, target)) SinEngine.karma(owner, mark.path(), 1, true);
+        if (sin != SinType.GREED && SinTargets.rewards(player, target)) SinEngine.karma(player, sin, 1, true);
         owner.heal(1);
         player.heal(1);
         level.sendParticles(ParticleTypes.GLOW, target.getX(), target.getY(0.6), target.getZ(), 18, .3, .4, .3, .02);

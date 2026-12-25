@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "I · Vacuum Feast$(br2)Circle behind the sweep. Avoid the acid left behind. You have one second to escape the slam marker. During suction, put a pillar between you and the maw until you see Sheltered."
+      "text": "I · Vacuum Feast$(br2)Dodge the red fan and lingering acid. Escape the slam before gold reaches red. Hide behind a green-ringed pillar until you see Sheltered. Gold beams mark morsels and glands."
     },
     {
       "type": "patchouli:entity",
@@ -16,7 +16,7 @@
     },
     {
       "type": "patchouli:spotlight",
-      "text": "A break gives 4s at 1.4× damage. The first three drop chitin.$(br2)II · At 65% HP, guard rises to 20%. Dodge the return leap too.",
+      "text": "A break gives 4s at 1.4× damage. The first three drop chitin.$(br2)II · At 65% HP, guard rises to 20%. Avoid the red circle at the end of each charge, including the return leap.",
       "item": "sincrown:honey_chitin"
     },
     {
@@ -32,7 +32,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Terminal Eclipse$(br2)After three lunges, punish the open maw for 2.5s at 1.6× damage. Orange counts down; gold marks the hit radius. Move beyond 5.5 blocks before it closes. A bite costs 10 food and restores boss health and shields."
+      "text": "Terminal Eclipse$(br2)After three lunges, punish the open maw for 2.5s at 1.6× damage. Gold counts down; red marks the hit radius. Move beyond 5.5 blocks before it closes. A bite costs 10 food and restores boss health and shields."
     },
     {
       "type": "patchouli:spotlight",

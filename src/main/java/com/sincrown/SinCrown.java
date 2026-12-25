@@ -68,6 +68,7 @@ public final class SinCrown {
         com.sincrown.sin.CrownEffects.register();
         com.sincrown.sin.Guidance.register();
         SinData.TYPES.register(modBus);
+        com.sincrown.seed.SinSeeds.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         modBus.addListener(SinNetwork::register);

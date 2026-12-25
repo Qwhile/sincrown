@@ -5,7 +5,6 @@ import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinTargets;
 import com.sincrown.SinCrown;
 import com.sincrown.data.PathProgress;
-import com.sincrown.greed.GreedCombat;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.CrossSkills;
@@ -68,7 +67,7 @@ public final class WrathCombat {
     static List<LivingEntity> nearby(ServerPlayer p, double radius, boolean frontal) {
         var facing = Vec3.directionFromRotation(0, p.getYRot());
         return p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
-                e -> e.isAlive() && GreedCombat.hostile(p, e) && p.distanceToSqr(e) <= radius * radius
+                e -> e.isAlive() && SinTargets.canTarget(p, e) && p.distanceToSqr(e) <= radius * radius
                         && (!frontal || facing.dot(e.position().subtract(p.position()).multiply(1, 0, 1).normalize()) >= .35)
                         && p.hasLineOfSight(e));
     }
@@ -175,6 +174,7 @@ public final class WrathCombat {
     private static void cleave(ServerPlayer p, boolean heavy, float price) {
         var s = of(p);
         long time = now(p);
+        boolean rewardedBurst = false;
         int burst = 0;
         float dealt = 0, pierced = 0;
         float attack = SkillPower.attack(p);
@@ -196,6 +196,7 @@ public final class WrathCombat {
             if (count > 0) {
                 b.stacks = 0;
                 burst += count;
+                rewardedBurst |= SinTargets.rewards(p, e);
                 float hp = e.getHealth();
                 strike(p, e, SkillPower.ember(attack, s.incarnate > time) * count * scale, true);
                 pierced += hp - e.getHealth();
@@ -208,7 +209,7 @@ public final class WrathCombat {
             float hp = p.getHealth();
             if (heavy) leech(p, Math.min(12, burst * (s.incarnate > time ? 4 : 3)) * active(p, "blood_cleave"));
             ProcFeed.emit(p, "detonate", pierced, p.getHealth() - hp);
-            if (main(p) && time >= s.nextBurst) {
+            if (rewardedBurst && main(p) && time >= s.nextBurst) {
                 s.nextBurst = time + 40;
                 SinEngine.karma(p, SinType.WRATH, 2, true);
             }
@@ -350,7 +351,7 @@ public final class WrathCombat {
             if (time % 5 == 0) p.serverLevel().sendParticles(ParticleTypes.SMALL_FLAME, v.x, v.y + .1, v.z,
                     2, .22, .05, .22, .005);
             if (time >= s.nextScorch) victims.addAll(p.serverLevel().getEntitiesOfClass(LivingEntity.class, area,
-                    e -> e.isAlive() && GreedCombat.hostile(p, e)));
+                    e -> e.isAlive() && SinTargets.canTarget(p, e)));
         }
         if (time < s.nextScorch) return;
         s.nextScorch = time + 10;

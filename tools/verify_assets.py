@@ -377,8 +377,9 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         items.update(block_items)
         types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob") + source("treasury/TreasuryMob") + source("fissure/FissureMob") + source("banquet/BanquetMob")))
         types.update(re.findall(r'(\w+)\s*=\s*link\("(\w+)"', source("banquet/BanquetMob")))
+        types.update(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("seed/SinSeedRupture")))
         mobs.update(types.values())
-        require(len(blocks) == 26 and len(items) == 66 and len(mobs) == 21, "Banquet registry coverage changed")
+        require(len(blocks) == 26 and len(items) == 66 and len(mobs) == 22, "registry coverage changed")
         require(set(catalog(assets/"blockstates")) == set(catalog(assets/"models/block")) == blocks,
                 "blockstates or block models differ from registered blocks")
         require(set(catalog(assets/"models/item")) == items | {"apocalypse_book"},
@@ -412,6 +413,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             if mob in ("blister_leech", "maw_stalker", "blood_furnace_behemoth", "boiling_vesicle", "flesh_pylon"):
                 owner="FissureMob"
             if mob in ("honeycomb_grub", "maw_attendant", "star_eater_beelzebub", "star_morsel", "gastric_gland"): owner="BanquetMob"
+            if mob == 'sin_seed_rupture': owner = 'SinSeedRupture'
             require(f"registerEntityRenderer({owner}.{field}.get()," in client, f"missing renderer {mob}")
             rig = "shadow_mirror" if mob == "hostile_echo" else mob
             need(assets/"geo"/(rig+".geo.json"), mob)
@@ -1121,10 +1123,26 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             need(assets/"sounds"/(cue+".ogg"),cue)
         require(check_ogg(assets/"sounds/greed_boss_heart_open.ogg").shape==(264600,1), "heart must last 6 s")
 
+    def check_seed():
+        name = 'sin_seed_rupture'
+        for suffix in ('', '_glowmask'):
+            with Image.open(assets/f'textures/entity/{name}{suffix}.png') as image:
+                require(image.size == (64, 64) and image.getbbox(), 'invalid seed texture')
+        clips = parsed[assets/f'animations/{name}.animation.json']['animations']
+        for action, ticks in (('rupture', 28), ('prime_rupture', 36)):
+            clip = clips[f'animation.{name}.{action}']
+            require(not clip['loop'] and clip['animation_length']*20 == ticks, 'seed wind-up mismatch')
+            require('core' in clip['bones'] and sum(b.startswith('claw_') for b in clip['bones']) == 4, 'seed shell')
+        for cue in ('sin_seed_crack', 'sin_seed_birth', 'sin_seed_prime'):
+            require(cue in events and check_ogg(assets/f'sounds/{cue}.ogg').shape[1] == 1, cue)
+        for lang in (zh, en):
+            require('%s' in lang['message.sincrown.sin_seed_prime'] and lang['entity.sincrown.sin_seed_rupture'], 'seed text')
+
     project = (code_root/"registry/GuideBook.java").exists() or (assets/"patchouli_books").exists()
     if project:
         errors.extend(sfx_coverage.audit(events, assets / "sounds", ROOT / "tools/audio_pipeline/sfx_builder.py"))
         check("registry", check_registry)
+        check("Sin Seed", check_seed)
         check("opening resources", check_opening)
         check("skill trees", check_skills)
         check("modpack tags", check_modpack_tags)

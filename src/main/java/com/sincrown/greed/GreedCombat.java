@@ -92,9 +92,7 @@ public final class GreedCombat {
     public static boolean elite(LivingEntity mob) { return SinTargets.isElite(mob); }
 
     public static boolean hostile(ServerPlayer p, LivingEntity e) {
-        return e instanceof Mob m && !(m instanceof com.sincrown.envy.ShadowMirror)
-                && !p.isAlliedTo(m) && !m.isAlliedTo(p) && !(m instanceof TamableAnimal pet && pet.isTame())
-                && (m instanceof Enemy || m.getTarget() == p || elite(e));
+        return SinTargets.canTarget(p, e);
     }
 
     static List<LivingEntity> enemies(ServerPlayer p, LivingEntity center, int radius) {
@@ -122,7 +120,7 @@ public final class GreedCombat {
     }
 
     static boolean strike(ServerPlayer p, LivingEntity e, float amount) {
-        if (!SinDamage.positive(amount)) return false;
+        if (!SinTargets.canTarget(p, e) || !SinDamage.positive(amount)) return false;
         var source = new SinDamage.VaultHit(p);
         return e instanceof EnderDragon d ? d.hurt(d.head, source, amount) : e.hurt(source, amount);
     }
@@ -141,6 +139,7 @@ public final class GreedCombat {
     }
 
     public static void drop(ServerPlayer p, LivingEntity e, ItemStack item) {
+        if (p != e && !SinTargets.rewards(p, e)) return;
         var loot = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.6), e.getZ(), item);
         fresh(loot);
         loot.setTarget(p.getUUID());
@@ -231,7 +230,7 @@ public final class GreedCombat {
                 && event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0;
         if (event.getSource() instanceof SinResonanceManager.ReactionDamage || event.getNewDamage() <= 0 && !shieldHit
                 || !(event.getSource().getEntity() instanceof ServerPlayer p)
-                || !p.isAlive() || p.isSpectator() || p.level() != e.level() || !hostile(p, e)) return;
+                || !SinTargets.eligible(p, e)) return;
         if (e instanceof com.sincrown.treasury.GildedSovereign boss) boss.contribute(p);
         var s = of(p);
         long time = now(p);
@@ -262,7 +261,7 @@ public final class GreedCombat {
                 && s.bountyHealth - e.getHealth() >= .2f * e.getMaxHealth()) claim(p, e);
         if (!SinDamage.weapon(event.getSource())) return;
         var blade = p.getMainHandItem();
-        if (blade.is(REAPER.get()) && time >= s.nextReaper) {
+        if (SinTargets.rewards(p, e) && blade.is(REAPER.get()) && time >= s.nextReaper) {
             s.nextReaper = time + 20;
             blade.set(ENERGY.get(), Math.min(100, blade.getOrDefault(ENERGY.get(), 0) + 4));
             drop(p, e, new ItemStack(Items.GOLD_NUGGET));
@@ -288,10 +287,10 @@ public final class GreedCombat {
         var e = event.getEntity();
         if (!(e.level() instanceof ServerLevel)) return;
         if (e instanceof Enemy || e instanceof Mob mob && !(mob instanceof com.sincrown.envy.ShadowMirror)
-                && (elite(mob) || mob.getTarget() instanceof ServerPlayer target && hostile(target, mob))) {
+                && (elite(mob) || mob.getTarget() instanceof ServerPlayer target && SinTargets.rewards(target, mob))) {
             event.getDrops().forEach(GreedCombat::fresh);
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !hostile(p, e) || p.isSpectator()) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e)) return;
         GreedEconomy.dividends(p, false);
         if (e.getUUID().equals(of(p).bounty) && of(p).bountyUntil > now(p)) claim(p, e);
         if (!knows(p, "bountiful_reap")) return;
@@ -337,14 +336,8 @@ public final class GreedCombat {
         return elite(e) ? Math.clamp((int)Math.floor((1 - e.getHealth() / (double)e.getMaxHealth()) / .15 + .00001), 0, 6) : 0;
     }
 
-    private static boolean valid(ServerPlayer p, LivingEntity e, boolean echo) {
-        return e != null && (hostile(p, e) || echo && e instanceof ServerPlayer other && other != p && other.isAlive()
-                && !other.isCreative() && !other.isSpectator() && !p.isAlliedTo(other) && !other.isAlliedTo(p)
-                && p.server.isPvpAllowed() && p.canHarmPlayer(other));
-    }
-
     private static Runnable plunder(ServerPlayer p, LivingEntity e, boolean echo) {
-        if (!valid(p, e, echo) || (!(e instanceof ServerPlayer) && band(e) <= e.getData(LOOTED))) return null;
+        if (!SinTargets.canTarget(p, e) || (!(e instanceof ServerPlayer) && band(e) <= e.getData(LOOTED))) return null;
         int band = band(e);
         return () -> {
             boolean bonus = envyBonus(p, e);
@@ -405,7 +398,7 @@ public final class GreedCombat {
             case "midas_touch" -> {
                 var target = aim(p, 8);
                 if (target == null) yield GreedMining.wave(p);
-                if (!valid(p, target, echo)) yield null;
+                if (!SinTargets.canTarget(p, target)) yield null;
                 yield () -> {
                     // Leave the next ally's hit eligible to break the freshly applied shell.
                     int immunity = target.invulnerableTime;
@@ -458,7 +451,7 @@ public final class GreedCombat {
         }
         if (time < s.nextBounty || !knows(p, "walking_vault")) return;
         s.nextBounty = time + (cross(p) ? 800 : 500);
-        enemies(p, p, 18).stream().max(Comparator.comparingInt((LivingEntity m) -> SinTargets.isBoss(m) ? 2 : elite(m) ? 1 : 0)
+        enemies(p, p, 18).stream().filter(e -> SinTargets.rewards(p, e)).max(Comparator.comparingInt((LivingEntity m) -> SinTargets.isBoss(m) ? 2 : elite(m) ? 1 : 0)
                 .thenComparingDouble(m -> m.getMaxHealth() + m.getArmorValue() * 2)).ifPresent(e -> {
                     s.bountyBonus = false;
                     s.bounty = e.getUUID();

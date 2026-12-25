@@ -12,6 +12,7 @@ or self_test after adding, renaming or moving an event.
 """
 
 CATALOG = {
+    "sin_seed": {"sin_seed_crack": ("RIFT",), "sin_seed_birth": ("ENVY",), "sin_seed_prime": ("ALTAR",)},
     "beelzebub": {"beelzebub_"+name: ("BANQUET", "BOSS") for name in
                   "summon bite_sweep vacuum_feast gastric_boil regurgitate bite stagger rage death".split()},
     "banquet": {name: ("BANQUET",) for name in

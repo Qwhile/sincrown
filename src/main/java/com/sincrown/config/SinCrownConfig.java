@@ -37,12 +37,25 @@ public final class SinCrownConfig {
             .defineInRange("resonanceDamageScale", 1.0, 0, 10);
     public static final ModConfigSpec.BooleanValue CROSS_MOD_ELITES = SERVER_BUILDER
             .define("allowCrossModElites", true);
+    public static final ModConfigSpec.BooleanValue ALLOW_SKILLS_HIT_VILLAGERS = SERVER_BUILDER
+            .comment("Allow skills to hit villagers and wandering traders.")
+            .define("allowSkillsHitVillagers", false);
     public static final ModConfigSpec.IntValue CHAOTIC_KARMA_PER_POINT = SERVER_BUILDER
             .defineInRange("chaoticKarmaPerPoint", 150, 10, 10000);
     public static final ModConfigSpec.DoubleValue CROSS_PASSIVE = SERVER_BUILDER
             .defineInRange("crossPathPassiveScale", .45, .10, 1);
     public static final ModConfigSpec.DoubleValue CROSS_ACTIVE = SERVER_BUILDER
             .defineInRange("crossPathActiveScale", .70, .10, 1);
+    public static final ModConfigSpec.BooleanValue SIN_SEED_ENABLED = SERVER_BUILDER
+            .define("sinSeedEnabled", true);
+    public static final ModConfigSpec.DoubleValue SIN_SEED_CHANCE = SERVER_BUILDER
+            .defineInRange("sinSeedChance", .80, 0, 1);
+    public static final ModConfigSpec.IntValue SIN_SEED_RADIUS = SERVER_BUILDER
+            .defineInRange("sinSeedRadius", 16, 1, 128);
+    public static final ModConfigSpec.IntValue SIN_SEED_PRIME_RADIUS = SERVER_BUILDER
+            .defineInRange("sinSeedPrimeRadius", 20, 1, 128);
+    public static final ModConfigSpec.IntValue SIN_SEED_COOLDOWN = SERVER_BUILDER
+            .defineInRange("sinSeedCooldownTicks", 80, 0, 72000);
     public static final ModConfigSpec SERVER = SERVER_BUILDER.build();
 
     private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();

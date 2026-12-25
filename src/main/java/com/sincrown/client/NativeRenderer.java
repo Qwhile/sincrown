@@ -2,7 +2,7 @@ package com.sincrown.client;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.sincrown.SinCrown;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Entity;
 import software.bernie.geckolib.animatable.GeoEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -10,7 +10,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-final class NativeRenderer<T extends PathfinderMob & GeoEntity> extends GeoEntityRenderer<T> {
+class NativeRenderer<T extends Entity & GeoEntity> extends GeoEntityRenderer<T> {
     NativeRenderer(EntityRendererProvider.Context context) {
         super(context, new GeoModel<T>() {
             private String id(T entity) { return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath(); }
