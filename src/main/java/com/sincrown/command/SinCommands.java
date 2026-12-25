@@ -17,6 +17,8 @@ import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.network.SinNetwork;
+import com.sincrown.network.SoundDebugPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.sincrown.registry.WrathItems;
 import com.sincrown.registry.GluttonyItems;
 import com.sincrown.registry.GreedItems;
@@ -36,6 +38,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class SinCommands {
+    private static final java.util.Set<java.util.UUID> SOUND_DEBUG = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private SinCommands() {}
 
     private static LiteralArgumentBuilder<CommandSourceStack> seedCommands() {
@@ -111,9 +115,26 @@ public final class SinCommands {
                                 stats(c.getSource(), EntityArgument.getPlayer(c, "player")))))
                 .then(literal("mark").then(mark))
                 .then(literal("skill").then(reset))
+                .then(literal("debug").then(literal("sound")
+                        .executes(c -> soundDebug(c.getSource(), self(c), null))
+                        .then(literal("on").executes(c -> soundDebug(c.getSource(), self(c), true)))
+                        .then(literal("off").executes(c -> soundDebug(c.getSource(), self(c), false)))))
                 .then(literal("info").executes(c -> info(c.getSource(), self(c)))
                         .then(argument("player", EntityArgument.player())
                                 .executes(c -> info(c.getSource(), EntityArgument.getPlayer(c, "player"))))));
+    }
+
+    private static int soundDebug(CommandSourceStack source, ServerPlayer player, Boolean enabled) {
+        boolean next = enabled != null ? enabled : !SOUND_DEBUG.contains(player.getUUID());
+        if (next) SOUND_DEBUG.add(player.getUUID());
+        else SOUND_DEBUG.remove(player.getUUID());
+        PacketDistributor.sendToPlayer(player, new SoundDebugPayload(next));
+        source.sendSuccess(() -> Component.translatable("command.sincrown.sound_debug." + (next ? "on" : "off")), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static void logout(ServerPlayer player) {
+        SOUND_DEBUG.remove(player.getUUID());
     }
 
     private static int tier(CommandSourceStack source, Integer value, boolean add) {

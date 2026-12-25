@@ -31,6 +31,7 @@ public final class SinNetwork {
         void accept(GuidancePayload msg);
         void accept(ProcPayload msg);
         void accept(RadarPayload msg);
+        void accept(SoundDebugPayload msg);
     }
 
     private static volatile Receiver receiver;
@@ -40,7 +41,8 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("10").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("11").executesOn(HandlerThread.MAIN);
+        registrar.playToClient(SoundDebugPayload.TYPE, SoundDebugPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(ProcPayload.TYPE, ProcPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(RadarPayload.TYPE, RadarPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GuidancePayload.TYPE, GuidancePayload.CODEC, (msg, ctx) -> receiver.accept(msg));
