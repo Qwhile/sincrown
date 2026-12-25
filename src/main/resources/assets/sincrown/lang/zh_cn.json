@@ -947,5 +947,11 @@
   "subtitles.sincrown.beelzebub_bite": "别西卜：巨口咬合",
   "subtitles.sincrown.beelzebub_stagger": "别西卜：饥饿倒地",
   "subtitles.sincrown.beelzebub_rage": "别西卜：狂暴蜕变",
-  "subtitles.sincrown.beelzebub_death": "别西卜：星宴崩散"
+  "subtitles.sincrown.beelzebub_death": "别西卜：星宴崩散",
+  "entity.sincrown.sin_seed_rupture": "罪种撕裂",
+  "message.sincrown.sin_seed_prime": "原罪破壳，%s 枚罪种被强行唤醒！",
+  "message.sincrown.sin_seed_invalid": "目标不可寄生、正在蜕变或没有休眠罪种。",
+  "subtitles.sincrown.sin_seed_crack": "罪种撕裂骨肉",
+  "subtitles.sincrown.sin_seed_birth": "罪裔破壳而出",
+  "subtitles.sincrown.sin_seed_prime": "原罪钟鸣，冲击波扩散"
 }

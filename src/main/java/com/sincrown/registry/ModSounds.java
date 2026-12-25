@@ -14,6 +14,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, SinCrown.MODID);
+    // BEGIN generated sin seed sounds
+    public static final Supplier<SoundEvent> SEED_CRACK = register("sin_seed_crack");
+    public static final Supplier<SoundEvent> SEED_BIRTH = register("sin_seed_birth");
+    public static final Supplier<SoundEvent> SEED_PRIME = register("sin_seed_prime");
+    // END generated sin seed sounds
     public static final Supplier<SoundEvent> WAYFIND = register("wayfinding_echo");
     public static final Supplier<SoundEvent> STAT_RISE = register("stat_rise");
     public static final Supplier<SoundEvent> MILESTONE = register("guide_milestone");

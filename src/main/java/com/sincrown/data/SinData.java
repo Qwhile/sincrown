@@ -1,6 +1,7 @@
 package com.sincrown.data;
 
 import com.sincrown.sin.SinPath;
+import com.sincrown.seed.SinSeed;
 import com.sincrown.config.SinCrownConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -45,6 +46,10 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, SinCrown.MODID);
     public static final Supplier<AttachmentType<SinData>> PLAYER = TYPES.register("player", () ->
             AttachmentType.builder(SinData::empty).serialize(CODEC).copyOnDeath().build());
+    public static final Supplier<AttachmentType<SinSeed>> SEED = TYPES.register("sin_seed", () ->
+            AttachmentType.builder(() -> SinSeed.UNROLLED).serialize(SinSeed.CODEC).build());
+    public static final Supplier<AttachmentType<Long>> SEED_READY = TYPES.register("sin_seed_ready", () ->
+            AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
 
     public SinData {
         var complete = new EnumMap<SinType, PathProgress>(SinType.class);

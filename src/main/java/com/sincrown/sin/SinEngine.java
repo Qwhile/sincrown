@@ -3,6 +3,7 @@ package com.sincrown.sin;
 import com.sincrown.api.event.SinDimensionClearEvent;
 import com.sincrown.api.event.SinPathChangeEvent;
 import com.sincrown.data.SinData;
+import com.sincrown.seed.SinSeeds;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinSlots;
 import com.sincrown.data.SinWorldData;
@@ -76,10 +77,12 @@ public final class SinEngine {
     }
 
     public static void karma(ServerPlayer player, SinType sin, int amount, boolean relative) {
-        update(player, data -> {
+        if (!player.server.isSameThread()) return;
+        int before = player.getData(SinData.PLAYER).paths().get(sin).karma();
+        if (update(player, data -> {
             var path = data.paths().get(sin);
             return data.update(sin, path.withKarma(relative ? path.karma() + SinCrownConfig.karmaGain(amount) : amount));
-        });
+        }) && player.getData(SinData.PLAYER).paths().get(sin).karma() > before) SinSeeds.trigger(player);
     }
 
     public static boolean unlock(ServerPlayer player, SinType sin, String id) {
@@ -111,6 +114,12 @@ public final class SinEngine {
     private enum Cast { SUCCESS, NOT_READY, REJECTED }
 
     private static Cast attempt(ServerPlayer player, int slot) {
+        var result = execute(player, slot);
+        if (result == Cast.SUCCESS) SinSeeds.trigger(player);
+        return result;
+    }
+
+    private static Cast execute(ServerPlayer player, int slot) {
         if (!player.server.isSameThread() || !ready(player) || slot < 1 || slot > SkillNode.MAX_SLOTS) return Cast.NOT_READY;
         var data = player.getData(SinData.PLAYER);
         var binding = data.binding(slot);

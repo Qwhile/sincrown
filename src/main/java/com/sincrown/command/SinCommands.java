@@ -24,6 +24,8 @@ import com.sincrown.registry.EnvyItems;
 import com.sincrown.registry.Milestones;
 import net.minecraft.world.item.ItemStack;
 import com.sincrown.sin.SinEngine;
+import com.sincrown.seed.SinSeed;
+import com.sincrown.seed.SinSeeds;
 import com.sincrown.sin.SinPath;
 import com.sincrown.sin.SinType;
 import com.sincrown.skill.SkillTrees;
@@ -35,6 +37,32 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class SinCommands {
     private SinCommands() {}
+
+    private static LiteralArgumentBuilder<CommandSourceStack> seedCommands() {
+        var set = argument("host", EntityArgument.entity());
+        for (var grade : SinSeed.Grade.values()) if (grade != SinSeed.Grade.NONE)
+            set.then(literal(grade.getSerializedName()).executes(c -> seed(c, grade, false)));
+        return literal("seed")
+                .then(literal("inspect").then(argument("host", EntityArgument.entity()).executes(c -> seed(c, null, false))))
+                .then(literal("set").then(set))
+                .then(literal("awaken").then(argument("host", EntityArgument.entity()).executes(c -> seed(c, null, true))));
+    }
+
+    private static int seed(CommandContext<CommandSourceStack> c, SinSeed.Grade grade, boolean awaken) throws CommandSyntaxException {
+        var source = c.getSource();
+        if (!(EntityArgument.getEntity(c, "host") instanceof net.minecraft.world.entity.LivingEntity host)
+                || !SinSeeds.eligible(host) || (grade != null && host.getData(SinData.SEED).hatch().isPresent())
+                || (awaken && !SinSeeds.awaken(host, source.getEntity() instanceof ServerPlayer p
+                        ? p.getData(SinData.PLAYER).main() : java.util.Optional.empty()))) {
+            source.sendFailure(Component.translatable("message.sincrown.sin_seed_invalid"));
+            return 0;
+        }
+        if (grade != null) host.setData(SinData.SEED, SinSeed.dormant(grade));
+        var state = host.getData(SinData.SEED);
+        source.sendSuccess(() -> Component.literal(host.getScoreboardName() + ": rolled=" + state.rolled()
+                + ", grade=" + state.grade() + ", awakened=" + state.awakened() + ", pending=" + state.hatch().isPresent()), false);
+        return 1;
+    }
 
     public static void register(RegisterCommandsEvent event) {
         var path = literal("set");
@@ -58,6 +86,7 @@ public final class SinCommands {
                     .then(literal("sanctum").executes(c -> clear(self(c), type, true, c.getSource()))));
         }
         event.getDispatcher().register(literal(SinCrown.MODID).requires(s -> s.hasPermission(2))
+                .then(seedCommands())
                 .then(literal("track").then(literal("info").executes(c -> track(c.getSource(), self(c)))
                         .then(argument("player", EntityArgument.player())
                                 .executes(c -> track(c.getSource(), EntityArgument.getPlayer(c, "player"))))))

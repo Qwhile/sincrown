@@ -10,7 +10,7 @@ import soundfile as sf
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from art_pipeline.common import ASSETS, read_json, write_json
+from art_pipeline.common import ASSETS, ROOT, read_json, write_json
 from audio_pipeline.sfx_dsp import (
     RATE, additive, circular_reverb, envelope, filtered_noise, loop_crossfade,
     periodic_noise, reverb, rms, snap_freq, stereo_ambient, timeline,
@@ -909,7 +909,48 @@ def publish(assets, name, samples, zh, en, stream=False, volume=None, loop=False
             write_json(lang, table)
 
 
+def seed_cues():
+    # Tightening membrane, accelerating dry snaps and short, low cartilage creaks.
+    t = timeline(1.4)
+    crack = .32 * filtered_noise(t, 130, 720, 721) * np.sin(np.pi*t/1.4)**2
+    for i, onset in enumerate((.01, .17, .46, .58, .79, .88, .96, 1.015, 1.05)):
+        u = np.maximum(t-onset, 0)
+        snap = filtered_noise(t, 1200, 8200, 722+i) * envelope(u, .0006, .016)
+        pull = np.sin(tau*(118*u - 1.4*np.exp(-80*u))) * envelope(u, .002, .048)
+        crack += (.48+.06*i) * (snap + .73*pull)
+    yield 'sin_seed_crack', reverb(crack, 732, .28), '罪种撕裂骨肉', 'A Sin Seed splits bone and flesh'
+
+    t = timeline(1.15)
+    thud = np.sin(tau*(48*t-3*np.exp(-38*t))) * envelope(t, .002, .14)
+    splinters = additive(t, 995, sfx_themes.ENVY['cast_glass_partials'])
+    tear = filtered_noise(t, 320, 4100, 733) * envelope(t, .003, .095)
+    yield 'sin_seed_birth', reverb(thud + .75*tear + .35*splinters, 734, .51), '罪裔破壳而出', 'A sinborn breaks free'
+
+    t = timeline(3.8)
+    bell = additive(t, 76, sfx_themes.ALTAR['awaken_bronze_partials'])
+    wave = np.sin(tau*(42*t-5*np.exp(-13*t))) * envelope(t, .007, .48)
+    wind = filtered_noise(t, 85, 1600, 735) * envelope(t, .14, .43)
+    yield 'sin_seed_prime', reverb(bell + .88*wave + .52*wind, 736, 1.4), '原罪钟鸣，冲击波扩散', 'Prime Sin tolls, sending out a shockwave'
+
+
+def publish_seeds(assets):
+    fields = []
+    for cue in seed_cues():
+        publish(assets, *cue)
+        field = cue[0].removeprefix('sin_').upper()
+        fields.append(f'    public static final Supplier<SoundEvent> {field} = register("{cue[0]}");')
+    if assets == ASSETS:
+        path = ROOT/'src/main/java/com/sincrown/registry/ModSounds.java'
+        original = path.read_text(encoding='utf-8')
+        start = original.index('\n', original.index('// BEGIN generated sin seed sounds'))
+        end = original.index('    // END generated sin seed sounds', start)
+        updated = original[:start] + '\n' + '\n'.join(fields) + '\n' + original[end:]
+        if updated != original:
+            path.write_text(updated, encoding='utf-8')
+
+
 def build(assets=ASSETS):
+    publish_seeds(assets)
     for name, wave, zh, en in beelzebub_cues():
         publish(assets, 'beelzebub_'+name, wave, '别西卜：'+zh, 'Beelzebub: '+en)
     for cue in banquet_cues():

@@ -816,5 +816,23 @@
     "sounds": [
       "sincrown:beelzebub_death"
     ]
+  },
+  "sin_seed_crack": {
+    "subtitle": "subtitles.sincrown.sin_seed_crack",
+    "sounds": [
+      "sincrown:sin_seed_crack"
+    ]
+  },
+  "sin_seed_birth": {
+    "subtitle": "subtitles.sincrown.sin_seed_birth",
+    "sounds": [
+      "sincrown:sin_seed_birth"
+    ]
+  },
+  "sin_seed_prime": {
+    "subtitle": "subtitles.sincrown.sin_seed_prime",
+    "sounds": [
+      "sincrown:sin_seed_prime"
+    ]
   }
 }

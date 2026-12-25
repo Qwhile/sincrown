@@ -3,7 +3,7 @@ import argparse
 
 from art_pipeline.common import ASSETS, PREVIEWS, save_png
 from art_pipeline import treasury_mobs, treasury_art, altar, gothic, seals, envy, greed, reflections, rift_mobs, structure_builder, rift_art, sanctum
-from art_pipeline import banquet_art, banquet_mobs, banquet_boss
+from art_pipeline import banquet_art, banquet_mobs, banquet_boss, sin_seed_rupture
 from art_pipeline import combat_preview, gluttony, treasury_boss, wrath, fissure_art, fissure_mobs, fissure_boss
 from art_pipeline.pixel_art import icon
 from art_pipeline.preview_renderer import sheet
@@ -40,6 +40,7 @@ def build():
     banquet_art.build()
     banquet_mobs.build()
     banquet_boss.build()
+    sin_seed_rupture.build()
     sfx_builder.build()
     print("PASS release:", verify())
 

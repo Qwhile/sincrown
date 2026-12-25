@@ -947,5 +947,11 @@
   "subtitles.sincrown.beelzebub_bite": "Beelzebub: snaps its maw shut",
   "subtitles.sincrown.beelzebub_stagger": "Beelzebub: collapses in hunger",
   "subtitles.sincrown.beelzebub_rage": "Beelzebub: sheds its carapace",
-  "subtitles.sincrown.beelzebub_death": "Beelzebub: breaks apart"
+  "subtitles.sincrown.beelzebub_death": "Beelzebub: breaks apart",
+  "entity.sincrown.sin_seed_rupture": "Sin Seed Rupture",
+  "message.sincrown.sin_seed_prime": "Prime Sin erupts! Seeds awakened: %s",
+  "message.sincrown.sin_seed_invalid": "Invalid host, transformation in progress or no dormant seed.",
+  "subtitles.sincrown.sin_seed_crack": "A Sin Seed splits bone and flesh",
+  "subtitles.sincrown.sin_seed_birth": "A sinborn breaks free",
+  "subtitles.sincrown.sin_seed_prime": "Prime Sin tolls, sending out a shockwave"
 }
