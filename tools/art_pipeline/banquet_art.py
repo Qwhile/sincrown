@@ -147,15 +147,11 @@ def sky():
     for blur,power in ((2,1.3),(8,1.8)):
         field+=np.asarray(sparks.filter(ImageFilter.GaussianBlur(blur)))*power
     field+=np.asarray(sparks)
-    u,v=(x-512)*.74,y-128
-    radius=np.hypot(u,v)
-    angle=np.arctan2(v,u)
-    plasma=np.exp(-((radius-54)/9)**2)*(.86+.14*np.sin(angle*10+radius*.55))
-    teeth=(radius<58)&(radius>43+8*(1+np.cos(24*angle+radius*.12))/2)&(np.cos(24*angle+radius*.12)<.35)
-    field+=plasma[...,None]*[255,129,34]+teeth[...,None]*[225,184,118]
-    field[radius<43]=[7,3,9]
-    disk=np.exp(-((v+.1*u)/(3+np.abs(u)*.012))**2-(u/104)**2)
-    field+=disk[...,None]*[250,150,50]
+    # Ember haze under the maw's celestial seat; the shader lenses it into the photon ring.
+    u,v=(x-512),(y-128)
+    seat=np.exp(-(u/150)**2-(v/92)**2)
+    swirl=np.maximum(0,dust+.25)
+    field+=seat[...,None]*(swirl[...,None]*[14,5,2]+[3,1,3])
     fog=np.exp(-((y-256)/42)**2)[...,None]
     field=field*(1-fog)+fog*[81,37,12]
     field[:28]=[17,8,15]+(field[:28]-[17,8,15])*(y[:28]/28)[...,None]
@@ -163,6 +159,48 @@ def sky():
     im=Image.fromarray(np.clip(field,0,255).astype('uint8'))
     save_png(im,ASSETS/'textures/environment/banquet_sky.png')
     save_png(im.crop((0,0,1024,288)),PREVIEWS/'banquet_sky.png')
+    maw_noise()
+    for name in ('banquet_sky', 'banquet_maw_noise'):
+        write_json(ASSETS/'textures/environment'/f'{name}.png.mcmeta',
+                   {'texture': {'blur': True, 'clamp': False}})
+
+
+def _periodic_value(size,cells,seed):
+    cy,cx=(cells,cells) if isinstance(cells,int) else cells
+    rng=np.random.default_rng(seed);g=rng.random((cy,cx))
+    ty=(np.arange(size)+.5)/size*cy;tx=(np.arange(size)+.5)/size*cx
+    y0=np.floor(ty).astype(int);x0=np.floor(tx).astype(int)
+    fy=ty-y0;fx=tx-x0;fy=fy*fy*(3-2*fy);fx=fx*fx*(3-2*fx)
+    y1=(y0+1)%cy;x1=(x0+1)%cx;y0%=cy;x0%=cx
+    a=g[np.ix_(y0,x0)];b=g[np.ix_(y0,x1)];c=g[np.ix_(y1,x0)];e=g[np.ix_(y1,x1)]
+    top=a+(b-a)*fx[None,:];bot=c+(e-c)*fx[None,:]
+    return top+(bot-top)*fy[:,None]
+
+
+def _fbm(size,base,octaves,seed,ridged=False,aspect=1):
+    total=np.zeros((size,size));amp=1.0;norm=0.0
+    for k in range(octaves):
+        n=_periodic_value(size,(base*2**k,base*2**k*aspect),seed+k*17)
+        if ridged:n=1.0-np.abs(2.0*n-1.0)
+        total+=n*amp;norm+=amp;amp*=0.5
+    return total/norm
+
+
+def maw_noise():
+    '''Tileable 256 RGBA noise for the maw shader: R clouds, G ridges, B grain, A slime strands.'''
+    size=256
+    ch=[_fbm(size,4,5,11),_fbm(size,3,4,23,ridged=True),_fbm(size,32,3,37),
+        .62*_fbm(size,3,3,51,aspect=7)+.38*_fbm(size,5,3,67,ridged=True,aspect=5)]
+    planes=[]
+    for c in ch:
+        lo,hi=np.percentile(c,1),np.percentile(c,99)
+        planes.append(np.clip((c-lo)/(hi-lo),0,1))
+    save_png(Image.fromarray((np.stack(planes,-1)*255).astype('uint8')),
+             ASSETS/'textures/environment/banquet_maw_noise.png')
+    board=Image.new('RGB',(size*4+36,size),(10,13,16))
+    for i,c in enumerate(planes):
+        board.paste(Image.fromarray((c*255).astype('uint8')).convert('RGB'),(i*(size+12),0))
+    save_png(board,PREVIEWS/'banquet_maw_noise.png')
 
 
 def build():

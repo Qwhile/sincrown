@@ -67,6 +67,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
 
     public SinCrownClient(IEventBus modBus) {
         SinNetwork.bind(this);
+        modBus.addListener(BanquetSky::registerShader);
         modBus.addListener((RegisterMenuScreensEvent event) ->
                 event.register(GreedVaultMenu.TYPE.get(), GreedVaultScreen::new));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) ->

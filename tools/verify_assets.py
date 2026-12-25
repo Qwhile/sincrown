@@ -949,7 +949,28 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 if width==16: require(np.all((frames[...,3]>0)&(frames[...,3]<255)), "portal alpha")
         return biome
 
+    def check_banquet_sky():
+        # Validate the bindings even on build hosts without a graphics context.
+        core = assets / "shaders/core"
+        program = parsed[core / "banquet_maw.json"]
+        for stage, suffix in (("vertex", "vsh"), ("fragment", "fsh")):
+            require(program[stage] == "sincrown:banquet_maw", f"maw {stage} namespace")
+            need(core / f"banquet_maw.{suffix}", "banquet_maw.json")
+        require([s["name"] for s in program["samplers"]] == ["Sampler0", "NoiseSampler"], "maw texture slots")
+        uniforms = {u["name"]: (u["type"], u["count"]) for u in program["uniforms"]}
+        require(uniforms.get("ModelViewMat") == uniforms.get("ProjMat") == ("matrix4x4", 16)
+                and uniforms.get("MawTime") == ("float", 1), "maw transform or clock")
+        env = assets / "textures/environment"
+        for name in ("banquet_sky", "banquet_maw_noise"):
+            texture_meta = parsed[env / f"{name}.png.mcmeta"]["texture"]
+            require(texture_meta.get("blur") is True and texture_meta.get("clamp", False) is False,
+                    f"{name} must use linear filtering and repeat")
+        with Image.open(env / "banquet_maw_noise.png") as im:
+            require(im.size == (256, 256) and im.mode == "RGBA" and all(lo < hi for lo, hi in im.getextrema()),
+                    "expected four nonconstant maw noise channels")
+
     def check_banquet():
+        check_banquet_sky()
         biome = check_realm("rot_banquet", "banquet_bricks", "banquet_plateaus", "banquet_rifts",
                 "amber_honey_cluster", "amber_honey_crystals", "banquet_cellar", "star_feast_sanctum", "feast_seal",
                 {"sincrown:honey_chitin","sincrown:gilded_marrow_ingot"}, "banquet_portal",
