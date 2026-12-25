@@ -2,7 +2,6 @@ package com.sincrown.gluttony;
 
 import com.sincrown.data.SinData;
 import com.sincrown.fissure.BoilingBlood;
-import com.sincrown.greed.GreedCombat;
 import com.sincrown.registry.GluttonyItems;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.*;
@@ -63,7 +62,7 @@ public final class GluttonyCombat {
     public static boolean consume(ServerLevel level, AcidPool pool) { return level.getData(POOLS).remove(pool); }
     static List<LivingEntity> enemies(ServerPlayer p, Vec3 center, double radius) {
         return p.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
-                e -> e.isAlive() && GreedCombat.hostile(p,e) && e.position().distanceToSqr(center) <= radius*radius);
+                e -> e.isAlive() && SinTargets.canTarget(p,e) && e.position().distanceToSqr(center) <= radius*radius);
     }
     private static boolean facing(ServerPlayer p, Vec3 point) {
         return p.getLookAngle().multiply(1,0,1).normalize().dot(point.subtract(p.position()).multiply(1,0,1).normalize()) >= .42;
@@ -89,7 +88,7 @@ public final class GluttonyCombat {
                     if (!GluttonyDamage.strike(p,e,amount,false,true,true)) continue;
                     com.sincrown.sin.CrossSkills.jaws(p,e);
                     GluttonyDamage.bite(e);
-                    meat = true;
+                    meat |= SinTargets.rewards(p, e);
                     rich |= SinTargets.isElite(e);
                 }
                 if (meat) {
@@ -212,7 +211,7 @@ public final class GluttonyCombat {
         int count = 0;
         for (var shot : level.getEntitiesOfClass(Projectile.class,p.getBoundingBox().inflate(radius))) {
             if (shot.onGround() || shot.getDeltaMovement().lengthSqr() < 1e-6 || shot.distanceToSqr(p) > radius*radius
-                    || !(shot.getOwner() instanceof LivingEntity enemy) || !GreedCombat.hostile(p,enemy)) continue;
+                    || !(shot.getOwner() instanceof LivingEntity enemy) || !SinTargets.canTarget(p,enemy)) continue;
             shot.discard();
             count++;
         }

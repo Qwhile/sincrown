@@ -37,6 +37,9 @@ public final class SinCrownConfig {
             .defineInRange("resonanceDamageScale", 1.0, 0, 10);
     public static final ModConfigSpec.BooleanValue CROSS_MOD_ELITES = SERVER_BUILDER
             .define("allowCrossModElites", true);
+    public static final ModConfigSpec.BooleanValue ALLOW_SKILLS_HIT_VILLAGERS = SERVER_BUILDER
+            .comment("Allow skills to hit villagers and wandering traders.")
+            .define("allowSkillsHitVillagers", false);
     public static final ModConfigSpec.IntValue CHAOTIC_KARMA_PER_POINT = SERVER_BUILDER
             .defineInRange("chaoticKarmaPerPoint", 150, 10, 10000);
     public static final ModConfigSpec.DoubleValue CROSS_PASSIVE = SERVER_BUILDER

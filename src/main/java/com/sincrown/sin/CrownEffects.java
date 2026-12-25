@@ -10,7 +10,6 @@ import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +32,7 @@ public final class CrownEffects {
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private record Replay(UUID target, long due, float amount) {}
     private final List<Replay> echoes = new ArrayList<>();
-    private final Set<Mob> field = new HashSet<>();
+    private final Set<LivingEntity> field = new HashSet<>();
     private final Map<UUID, Float> bossDamage = new HashMap<>();
     private SinType path;
     private LivingEntity primary;
@@ -61,7 +60,7 @@ public final class CrownEffects {
         bus.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) clear(p);
             if (e.getSource().getEntity() instanceof ServerPlayer p && p.hasData(STATE)
-                    && GreedCombat.hostile(p, e.getEntity()) && (SinTargets.isElite(e.getEntity())
+                    && SinTargets.rewards(p, e.getEntity()) && (SinTargets.isElite(e.getEntity())
                     || EnvyCombat.stronger(p, e.getEntity()))) p.getData(STATE).refund = true;
         });
     }
@@ -72,7 +71,7 @@ public final class CrownEffects {
         p.getData(STATE).field.forEach(m -> release(p, m));
         p.removeData(STATE);
     }
-    private static void release(ServerPlayer p, Mob m) {
+    private static void release(ServerPlayer p, LivingEntity m) {
         if (!m.hasData(DOMAIN) || !m.getData(DOMAIN).remove(p.getUUID()) || !m.getData(DOMAIN).isEmpty()) return;
         for (var key : List.of(Attributes.MOVEMENT_SPEED, Attributes.ATTACK_SPEED)) {
             var a = m.getAttribute(key);
@@ -80,9 +79,9 @@ public final class CrownEffects {
         }
         m.removeData(DOMAIN);
     }
-    private static List<Mob> nearby(ServerPlayer p, int radius) {
-        return p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(radius),
-                m -> m.isAlive() && p.distanceToSqr(m) <= radius * radius && GreedCombat.hostile(p, m));
+    private static List<LivingEntity> nearby(ServerPlayer p, int radius) {
+        return p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
+                m -> m.isAlive() && p.distanceToSqr(m) <= radius * radius && SinTargets.canTarget(p, m));
     }
     private void suppress(ServerPlayer p) {
         var inside = nearby(p, 12);
@@ -143,7 +142,7 @@ public final class CrownEffects {
     }
     private static void damage(LivingDamageEvent.Post event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !p.hasData(STATE)
-                || !SinDamage.positive(event.getNewDamage()) || !GreedCombat.hostile(p, event.getEntity())) return;
+                || !SinDamage.positive(event.getNewDamage()) || !SinTargets.eligible(p, event.getEntity())) return;
         var s = p.getData(STATE);
         if (p.level().getGameTime() >= s.until || s.bursting) return;
         var e = event.getEntity();

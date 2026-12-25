@@ -46,10 +46,13 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
     public enum Action { ENTRY, HUNT, BITE_SWEEP, ACID_SLAM, VACUUM_FEAST, GASTRIC_BOIL,
         ERUPTION, STAR_LUNGE, STAGGER, EXPOSED_MAW, BITE }
     public static final double BITE_RADIUS = 5.5;
+    public static final double SWEEP_COS = .4, SLAM_RADIUS = 3, LUNGE_RADIUS = 3.8;
     public static final int MAW_TICKS = 50;
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(StarEaterBeelzebub.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(StarEaterBeelzebub.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> END = SynchedEntityData.defineId(StarEaterBeelzebub.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<BlockPos> ANCHOR = SynchedEntityData.defineId(StarEaterBeelzebub.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<org.joml.Vector3f> OFFSET = SynchedEntityData.defineId(StarEaterBeelzebub.class, EntityDataSerializers.VECTOR3);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Set<UUID> links = new HashSet<>();
     private int cycle, chitinDrops, duration = 40;
@@ -85,6 +88,8 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         b.define(PHASE, 1);
         b.define(ACTION, ENTRY.ordinal());
         b.define(END, 0L);
+        b.define(ANCHOR, BlockPos.ZERO);
+        b.define(OFFSET, new org.joml.Vector3f());
     }
 
     public int phase() { return entityData.get(PHASE); }
@@ -94,6 +99,23 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         long end = entityData.get(END);
         return end < 0 ? -end : Math.max(0, end - level().getGameTime());
     }
+    // Send a unit direction for a sweep, or a block plus fractional offset for a locked landing.
+    // Splitting world coordinates preserves sub-block precision far from spawn.
+    private void syncWarning() {
+        if (action() == BITE_SWEEP) entityData.set(OFFSET, axis.toVector3f());
+        else if (action() == ACID_SLAM || action() == STAR_LUNGE) {
+            var block = BlockPos.containing(aim);
+            entityData.set(ANCHOR, block);
+            entityData.set(OFFSET, aim.subtract(Vec3.atLowerCornerOf(block)).toVector3f());
+        }
+    }
+    public Vec3 warningVector() {
+        var v = new Vec3(entityData.get(OFFSET));
+        return action() == BITE_SWEEP ? v.normalize() : Vec3.atLowerCornerOf(entityData.get(ANCHOR)).add(v);
+    }
+    public int impactTicks() { return tempo(20); }
+    public int windupTicks() { return tempo(8); }
+    public int recoveryTicks() { return tempo(action() == BITE_SWEEP ? 36 : 28) - impactTicks(); }
     private int boilTicks() { return phase() == 3 ? 90 : 120; }
     public Vec3 maw() { return position().add(0, 2.18, 0).add(Vec3.directionFromRotation(0, yBodyRot).scale(1.1)); }
     public boolean sheltered(LivingEntity player) {
@@ -181,6 +203,7 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         entityData.set(ACTION, next.ordinal());
         entityData.set(END, level().getGameTime() + ticks);
         remaining = duration = ticks;
+        syncWarning();
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
         updateCast();
@@ -193,10 +216,14 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
             case EXPOSED_MAW -> "exposed";
             default -> null;
         };
-        cast.setVisible(key != null);
-        if (key == null) return;
+        if (key == null || links.isEmpty() && action() != EXPOSED_MAW) {
+            cast.setVisible(false);
+            return;
+        }
+        cast.setColor(action() == GASTRIC_BOIL ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
         cast.setProgress(Math.clamp(remaining/(float)Math.max(1,duration), 0f, 1f));
         cast.setName(Component.translatable("banquet.sincrown."+key, Math.ceil(remaining/2.)/10, links.size()));
+        cast.setVisible(true);
     }
 
     private void updateBars() {
@@ -455,66 +482,69 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         if (--attackDelay > 0) return;
         aim = p.position();
         axis = aim.subtract(position()).multiply(1,0,1).normalize();
+        if (axis.lengthSqr() == 0) axis = Vec3.directionFromRotation(0, getYRot());
         int move = cycle++ % (phase() == 1 ? 2 : 3);
-        if (move == 2) enter(STAR_LUNGE, phase() == 3 ? 45 : 40);
+        if (move == 2) {
+            lockLunge();
+            enter(STAR_LUNGE, phase() == 3 ? 45 : 40);
+        }
         else if (move == 1 || distanceToSqr(p) > 36) enter(ACID_SLAM, tempo(28));
         else enter(BITE_SWEEP, tempo(36));
     }
 
     private void sweep(List<ServerPlayer> players, int t) {
-        int hit = tempo(20);
-        if (t > hit) return;
+        if (t != impactTicks()) return;
         var level = (ServerLevel)level();
-        for (int i=-6; i<=6; i++) {
-            var edge = position().add(axis.yRot(i*.19f).scale(5.5));
-            level.sendParticles(ParticleTypes.FALLING_HONEY, edge.x, edge.y+.2, edge.z, 1, .08,.05,.08,.01);
-        }
-        if (t != hit) return;
         beelzebub(this, BEELZEBUB_BITE_SWEEP);
         for (var p : players) {
             var d = p.position().subtract(position());
-            if (Math.abs(d.y)>3 || d.horizontalDistanceSqr()>5.5*5.5 || !hasLineOfSight(p)) continue;
-            if (d.dot(axis) >= .4*d.horizontalDistance()) p.hurt(damageSources().mobAttack(this), attack()*1.25f);
+            if (Math.abs(d.y)>3 || d.horizontalDistanceSqr()>BITE_RADIUS*BITE_RADIUS || !hasLineOfSight(p)) continue;
+            if (d.dot(axis) >= SWEEP_COS*d.horizontalDistance()) p.hurt(damageSources().mobAttack(this), attack()*1.25f);
         }
         for (int i=-1; i<=1; i++) AmberAcid.pool(level, this, position().add(axis.yRot(i*.72f).scale(3.6)), attack());
     }
 
     private void slam(List<ServerPlayer> players, int t) {
-        int hit = tempo(20);
-        if (t>hit || t%2!=0 && t!=hit) return;
-        var level = (ServerLevel)level();
-        for (int i=0; i<24; i++) {
-            double a = i*Math.PI/12;
-            level.sendParticles(t==hit ? ParticleTypes.FLAME : ParticleTypes.FALLING_HONEY,
-                    aim.x+3*Math.cos(a), aim.y+.12, aim.z+3*Math.sin(a), t==hit ? 6 : 1,.08,.12,.08,.02);
-        }
-        if (t != hit) return;
+        if (t != impactTicks()) return;
         beelzebub(this, BEELZEBUB_BITE);
-        for (var p : players) if (p.position().distanceToSqr(aim)<=9) {
+        for (var p : players) if (p.position().distanceToSqr(aim)<=SLAM_RADIUS*SLAM_RADIUS) {
             p.hurt(damageSources().mobAttack(this), attack()*1.4f);
             p.push(0,.64,0);
             p.hurtMarked = true;
         }
     }
 
+    private double lungeSpeed() { return phase() == 3 ? .78 : .58; }
+
+    private void lockLunge() {
+        setYRot((float)Math.toDegrees(Math.atan2(-axis.x, axis.z)));
+        setYBodyRot(getYRot());
+        aim = position();
+        for (int i = 0; i < impactTicks() - windupTicks() - 1; i++) {
+            var next = aim.add(axis.scale(lungeSpeed()));
+            if (next.distanceToSqr(arena.getCenter()) >= 14*14
+                    || !level().noCollision(this, getBoundingBox().move(next.subtract(position())))) break;
+            aim = next;
+        }
+    }
+
     private void pounce(List<ServerPlayer> players, ServerPlayer target, int t) {
-        int interval = tempo(20);
+        int interval = impactTicks();
         int step = (t-1)%interval;
-        if (step == 0) {
-            if (t == 1 || phase() == 3) axis = target.position().subtract(position()).multiply(1,0,1).normalize();
-            else axis = axis.reverse();
-            setYRot((float)Math.toDegrees(Math.atan2(-axis.x, axis.z)));
-            setYBodyRot(getYRot());
+        if (step == 0 && t > 1) {
+            var toward = target.position().subtract(position()).multiply(1,0,1).normalize();
+            axis = phase() == 3 && toward.lengthSqr() > 0 ? toward : axis.reverse();
+            lockLunge();
+            syncWarning();
         }
-        if (step < tempo(12)) {
-            var velocity = axis.scale(phase() == 3 ? .78 : .58);
-            if (position().add(velocity).distanceToSqr(arena.getCenter()) < 14*14)
-                setDeltaMovement(velocity.add(0, step == 0 ? .27 : getDeltaMovement().y, 0));
-            ((ServerLevel)level()).sendParticles(ParticleTypes.FALLING_HONEY, getX(), getY()+.7, getZ(), 12, 1,.5,1,.04);
-        }
+        // Reserve the last tick for damage at the actual landing, after movement has resolved.
+        double travel = step >= windupTicks() && step < interval-1
+                ? Math.clamp(aim.subtract(position()).dot(axis), 0, lungeSpeed()) : 0;
+        double vertical = step == windupTicks() && travel > 0 ? .27 : getDeltaMovement().y;
+        setDeltaMovement(axis.scale(travel).add(0, vertical, 0));
         if (step == interval-1) {
             beelzebub(this, BEELZEBUB_BITE_SWEEP);
-            for (var p : players) if (p.distanceToSqr(this) < 3.8*3.8 && hasLineOfSight(p))
+            for (var p : players) if (p.distanceToSqr(this) < LUNGE_RADIUS*LUNGE_RADIUS && hasLineOfSight(p))
                 p.hurt(damageSources().mobAttack(this), attack());
         }
         if (remaining > 0) return;
@@ -676,6 +706,7 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         catch (IllegalArgumentException ex) { saved = HUNT; }
         // A restored cast keeps its link UUIDs; do not re-enter and spawn a new wave.
         entityData.set(ACTION, saved.ordinal());
+        syncWarning();
         entityData.set(END, deserted > 0 ? -(long)remaining : level().getGameTime()+remaining);
         updateCast();
     }

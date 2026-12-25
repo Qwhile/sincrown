@@ -110,6 +110,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
                 event.registerAboveAll(SinCrown.id("karma"), SinHud::render));
         NeoForge.EVENT_BUS.addListener(SinCrownClient::input);
         NeoForge.EVENT_BUS.addListener(SanctumFx::tick);
+        NeoForge.EVENT_BUS.addListener(SanctumFx::render);
         NeoForge.EVENT_BUS.addListener(CombatFx::tick);
         NeoForge.EVENT_BUS.addListener(CombatFx::render);
         NeoForge.EVENT_BUS.addListener(ProcOverlay::render);

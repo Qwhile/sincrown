@@ -54,7 +54,7 @@ final class WrathDamage {
     }
 
     static boolean strike(ServerPlayer p, LivingEntity e, float amount, boolean piercing, boolean cleave) {
-        if (!SinDamage.positive(amount) || !e.isAlive()) return false;
+        if (!SinDamage.positive(amount) || !SinTargets.canTarget(p, e)) return false;
         var source = cleave ? new CrossSkills.Impact(p, FLAME, "blood_cleave")
                 : new DamageSource(p.registryAccess().holderOrThrow(piercing ? PIERCE : FLAME), p);
         return e instanceof EnderDragon d ? d.hurt(d.head, source, amount) : e.hurt(source, amount);
@@ -69,8 +69,7 @@ final class WrathDamage {
         var src = event.getSource();
         var e = event.getEntity();
         if (src instanceof com.sincrown.sin.SinResonanceManager.ReactionDamage) return;
-        if (!(src.getEntity() instanceof ServerPlayer p) || p == e || !p.isAlive() || p.isSpectator()
-                || p.level() != e.level() || p.isAlliedTo(e)) return;
+        if (!(src.getEntity() instanceof ServerPlayer p) || !SinTargets.canTarget(p, e)) return;
         float amount = event.getAmount();
         amount *= 1 + power(p).attack();
         if (knows(p, "execution_verdict") && e.getHealth() < e.getMaxHealth() * .35f) {
@@ -104,15 +103,9 @@ final class WrathDamage {
         }
     }
 
-    private static boolean duel(ServerPlayer attacker, ServerPlayer victim) {
-        return attacker != victim && attacker.level() == victim.level() && attacker.server.isPvpAllowed()
-                && !attacker.isSpectator() && !attacker.isCreative() && !victim.isSpectator() && !victim.isCreative()
-                && !attacker.isAlliedTo(victim) && !victim.isAlliedTo(attacker) && attacker.canHarmPlayer(victim);
-    }
-
     private static boolean enemy(ServerPlayer p, LivingEntity attacker) {
-        return attacker instanceof ServerPlayer other ? duel(other, p)
-                : attacker.level() == p.level() && GreedCombat.hostile(p, attacker);
+        return attacker instanceof ServerPlayer other ? !other.isCreative() && SinTargets.canTarget(other, p)
+                : SinTargets.rewards(p, attacker);
     }
 
     private static void wounded(ServerPlayer p, DamageSource source, float incoming, float damage, boolean shared) {
@@ -237,7 +230,7 @@ final class WrathDamage {
     private static void defeat(LivingDeathEvent event) {
         var e = event.getEntity();
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || p.isSpectator()
-                || !GreedCombat.hostile(p, e)) return;
+                || !SinTargets.rewards(p, e)) return;
         if (!SinTargets.isBoss(e) && knows(p, "execution_verdict")) verdict(p);
     }
 
@@ -246,9 +239,9 @@ final class WrathDamage {
         float dealt = event.getNewDamage();
         if (event.getSource() instanceof com.sincrown.sin.SinResonanceManager.ReactionDamage
                 || !(event.getSource().getEntity() instanceof ServerPlayer p)
-                || !p.isAlive() || p.isSpectator() || (e instanceof ServerPlayer other ? !duel(p, other) : !enemy(p, e))) return;
+                || !SinTargets.eligible(p, e)) return;
         // Passive thorns must not defeat the inactivity check in an unattended mob pit.
-        if (!event.getSource().is(DamageTypes.THORNS) && knows(p, "wrath_awakening")
+        if ((e instanceof ServerPlayer || SinTargets.rewards(p, e)) && !event.getSource().is(DamageTypes.THORNS) && knows(p, "wrath_awakening")
                 && (dealt > 0 || event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0))
             p.getData(WOUNDS).fight(now(p));
         if (dealt <= 0 || e instanceof ServerPlayer) return;
@@ -268,7 +261,7 @@ final class WrathDamage {
             return;
         }
         var stack = p.getMainHandItem();
-        if (stack.is(AXE.get())) stack.set(ENERGY.get(), Math.min(100, stack.getOrDefault(ENERGY.get(), 0) + 5));
+        if (SinTargets.rewards(p, e) && stack.is(AXE.get())) stack.set(ENERGY.get(), Math.min(100, stack.getOrDefault(ENERGY.get(), 0) + 5));
         if (!main(p) && !knows(p, "hemorrhage_edge") && !knows(p, "relentless_fury")) return;
         var s = of(p);
         long time = now(p);

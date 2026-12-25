@@ -1,6 +1,19 @@
 package com.sincrown.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.sincrown.banquet.RotBanquet;
 import com.sincrown.banquet.BanquetLink;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.WeakHashMap;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import static net.minecraft.client.renderer.RenderStateShard.*;
+import static com.sincrown.banquet.StarEaterBeelzebub.Action.*;
 import com.sincrown.banquet.StarEaterBeelzebub;
 import com.sincrown.envy.EnvyMirror;
 import com.sincrown.envy.FacelessMimic;
@@ -39,11 +52,13 @@ final class SanctumFx {
         if (e instanceof StarEaterBeelzebub boss) banquet(l, boss, t);
         if (e instanceof BanquetLink link && l.getEntity(link.ownerId()) instanceof StarEaterBeelzebub boss) {
             var top = link.getBoundingBox().getCenter();
-            var mouth = boss.maw();
-            for (int i=0; i<24; i++) {
-                double f = i/24.;
-                var at = top.lerp(mouth, f).add(0, .35*Math.sin(Math.PI*f)*Math.cos(f*8-t*.24), 0);
-                l.addParticle((i-t/2)%8==0 ? SPARK : GOLD, at.x, at.y, at.z, 0, .003, 0);
+            for (int i=0; i<14; i++) {
+                double y = (i + (t%4)*.25)*.39;
+                mote(l, i%3 == 0 ? SPARK : GOLD, top, i*1.8+t*.28, .15, y);
+            }
+            for (int i=0; i<5; i++) {
+                var at = top.lerp(boss.maw(), (i+t%12/12.)/5);
+                l.addParticle(GOLD, at.x, at.y, at.z, 0, .003, 0);
             }
         }
         if (e instanceof BloodFurnaceBehemoth boss) furnace(l, boss, t);
@@ -83,27 +98,171 @@ final class SanctumFx {
         }
     }
 
-    private static final DustParticleOptions AMBER = dust(0xFF721A, 1.45f);
+    private static final int RED = 0xFFFF303B, YELLOW = 0xFFFFD346, GREEN = 0xFF2AFFAD;
+    private static final RenderType WARNING = RenderType.create("sincrown_warning", DefaultVertexFormat.POSITION_COLOR_NORMAL,
+            VertexFormat.Mode.LINES, 16384, false, false, RenderType.CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LINES_SHADER).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL)
+                    .setLineState(new LineStateShard(java.util.OptionalDouble.of(4))).createCompositeState(false));
+    private static final class WarningState {
+        final List<Vec3> cover = new ArrayList<>();
+        final List<Integer> links = new ArrayList<>(3);
+        int nextScan;
+        boolean impactShown;
+    }
+    private static final WeakHashMap<StarEaterBeelzebub, WarningState> warnings = new WeakHashMap<>();
+
+    // Render continuous lines even on Minimal particles. All coordinates stay double until camera subtraction.
+    private record Lines(VertexConsumer vertices, PoseStack.Pose pose, Vec3 camera) {
+        void segment(Vec3 a, Vec3 b, int color) {
+            Vec3 delta = b.subtract(a).normalize();
+            if (delta.lengthSqr() == 0) return;
+            vertex(a, delta, color);
+            vertex(b, delta, color);
+        }
+        private void vertex(Vec3 point, Vec3 direction, int color) {
+            var v = point.subtract(camera);
+            vertices.addVertex(pose.pose(), (float)v.x, (float)v.y, (float)v.z).setColor(color)
+                    .setNormal(pose, (float)direction.x, (float)direction.y, (float)direction.z);
+        }
+        void arc(Vec3 center, Vec3 axis, double half, double radius, int color) {
+            if (radius <= .01) return;
+            int count = (int)Math.ceil(half*18);
+            Vec3 last = center.add(axis.yRot((float)-half).scale(radius));
+            for (int i=1; i<=count; i++) {
+                var next = center.add(axis.yRot((float)(half*(2.*i/count-1))).scale(radius));
+                segment(last, next, color);
+                last = next;
+            }
+        }
+        void circle(Vec3 center, double radius, int color) {
+            arc(center, new Vec3(1,0,0), Math.PI, radius, color);
+        }
+    }
+
+    static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || warnings.isEmpty()) return;
+        var mc = Minecraft.getInstance();
+        var camera = event.getCamera().getPosition();
+        var buffers = mc.renderBuffers().bufferSource();
+        var lines = new Lines(buffers.getBuffer(WARNING), event.getPoseStack().last(), camera);
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        warnings.forEach((boss, state) -> {
+            if (boss.level() == mc.level && boss.isAlive() && boss.distanceToSqr(camera) < 72*72)
+                warning(lines, boss, state, partial);
+        });
+        buffers.endBatch(WARNING);
+    }
+
+    private static void warning(Lines lines, StarEaterBeelzebub b, WarningState state, float partial) {
+        var origin = b.getPosition(partial).add(0,.1,0);
+        var vector = b.warningVector();
+        double left = b.ticksLeft() - partial;
+        switch (b.action()) {
+            case BITE_SWEEP, ACID_SLAM -> {
+                double charge = 1 - (left - b.recoveryTicks()) / b.impactTicks();
+                if (b.ticksLeft() < b.recoveryTicks()) return;
+                charge = Math.clamp(charge, 0, 1);
+                if (b.action() == BITE_SWEEP) {
+                    double half = Math.acos(StarEaterBeelzebub.SWEEP_COS), r = StarEaterBeelzebub.BITE_RADIUS;
+                    lines.segment(origin, origin.add(vector.yRot((float)half).scale(r)), RED);
+                    lines.segment(origin, origin.add(vector.yRot((float)-half).scale(r)), RED);
+                    lines.arc(origin, vector, half, r, RED);
+                    lines.arc(origin, vector, half, r*charge, YELLOW);
+                    lines.arc(origin, vector, half, r*charge-.14, RED);
+                } else {
+                    var point = vector.add(0,.1,0);
+                    lines.circle(point, StarEaterBeelzebub.SLAM_RADIUS, RED);
+                    lines.circle(point, StarEaterBeelzebub.SLAM_RADIUS*charge, YELLOW);
+                }
+            }
+            case STAR_LUNGE -> {
+                var end = vector.add(0,.1,0);
+                var side = end.subtract(origin).multiply(1,0,1).normalize().yRot(1.5708f).scale(.85);
+                lines.segment(origin.add(side), end.add(side), RED);
+                lines.segment(origin.subtract(side), end.subtract(side), RED);
+                lines.segment(origin, end, YELLOW);
+                lines.circle(end, StarEaterBeelzebub.LUNGE_RADIUS, RED);
+            }
+            case VACUUM_FEAST, GASTRIC_BOIL -> {
+                for (var at : state.cover) {
+                    lines.circle(at, .9, GREEN);
+                    lines.circle(at.add(0,1.3,0), .9, GREEN);
+                }
+                for (int id : state.links) {
+                    if (!(b.level().getEntity(id) instanceof BanquetLink link) || !link.isAlive()) continue;
+                    var base = link.getPosition(partial);
+                    lines.circle(base, .8, YELLOW);
+                    lines.segment(base, base.add(0,7,0), YELLOW);
+                }
+            }
+            case EXPOSED_MAW -> {
+                lines.circle(origin, StarEaterBeelzebub.BITE_RADIUS, RED);
+                lines.circle(origin, StarEaterBeelzebub.BITE_RADIUS*left/StarEaterBeelzebub.MAW_TICKS, YELLOW);
+            }
+            default -> {}
+        }
+    }
 
     private static void banquet(ClientLevel l, StarEaterBeelzebub b, int t) {
+        var p = Minecraft.getInstance().player;
+        if (p == null || p.distanceToSqr(b)>72*72) {
+            warnings.remove(b);
+            return;
+        }
         if (b.phase()==3) for (int i=0; i<6; i++) mote(l, PURPLE, b.position(), t*.1+i*1.05, 1.35, 3.6);
         switch (b.action()) {
+            case BITE_SWEEP, ACID_SLAM -> {
+                var state = warnings.computeIfAbsent(b, ignored -> new WarningState());
+                // A clock correction can step past the exact hit tick. Emit at most one burst.
+                if (b.ticksLeft() > b.recoveryTicks() || state.impactShown) return;
+                state.impactShown = true;
+                if (b.ticksLeft() < b.recoveryTicks()-2) return;
+                boolean sweep = b.action() == BITE_SWEEP;
+                var vector = b.warningVector();
+                for (int i=0; i<48; i++) {
+                    double angle = (2.*i/47-1)*(sweep ? Math.acos(StarEaterBeelzebub.SWEEP_COS) : Math.PI);
+                    var dir = (sweep ? vector : new Vec3(1,0,0)).yRot((float)angle);
+                    var at = sweep ? b.position().add(dir.scale(4.9)).add(0,1.1+angle*.65,0)
+                            : vector.add(dir.scale(StarEaterBeelzebub.SLAM_RADIUS)).add(0,.16,0);
+                    l.addParticle(sweep ? ParticleTypes.CRIT : ParticleTypes.FLAME, at.x,at.y,at.z,dir.x*.14,.08,dir.z*.14);
+                    mote(l, sweep ? SPARK : RUBY, at, angle, 0, .08);
+                }
+            }
             case VACUUM_FEAST, GASTRIC_BOIL -> {
-                var p = Minecraft.getInstance().player;
-                if (p != null && t%4==0 && p.distanceToSqr(b)<=48*48 && !p.isSpectator() && !p.isCreative())
+                var state = warnings.computeIfAbsent(b, ignored -> new WarningState());
+                state.links.clear();
+                for (var link : l.getEntitiesOfClass(BanquetLink.class, b.getBoundingBox().inflate(18),
+                        e -> e.isAlive() && e.ownerId() == b.getId())) state.links.add(link.getId());
+                var cover = state.cover;
+                boolean boil = b.action() == GASTRIC_BOIL;
+                for (int i=0; i<36; i++) {
+                    double f = ((t+i%12*2)%24)/24.;
+                    double a = i/12*2*Math.PI/3 + f*5 + t*.09;
+                    double r = boil ? 1.7+.45*Math.sin(9*f) : 8-7*f;
+                    mote(l, i%4==0 ? GOLD : RUBY, b.position(), a, r, boil ? .3+9*f : .15+2*f);
+                }
+                if (t >= state.nextScan) {
+                    state.nextScan = t + 10;
+                    cover.clear();
+                    // Sample only the eye-height slice, not the entire volume of the arena.
+                    var eye = BlockPos.containing(p.getEyePosition());
+                    for (var pos : BlockPos.betweenClosed(eye.offset(-14,0,-14), eye.offset(14,0,14))) {
+                        if (l.getBlockState(pos).is(RotBanquet.PILLAR)) cover.add(pos.getBottomCenter().add(0,-.75,0));
+                        if (cover.size() == 24) break;
+                    }
+                }
+                for (var at : cover) mote(l, JADE, at, t*.26, .85, (t%16)*.1);
+                if (t%4==0 && p.distanceToSqr(b)<=48*48 && !p.isSpectator() && !p.isCreative())
                     p.displayClientMessage(Component.translatable(b.sheltered(p) ? "banquet.sincrown.sheltered"
                             : "banquet.sincrown.uncovered", Math.ceil(b.ticksLeft()/2.)/10), true);
             }
             case EXPOSED_MAW -> {
-                double radius = StarEaterBeelzebub.BITE_RADIUS;
-                double fraction = Math.clamp(b.ticksLeft()/(double)StarEaterBeelzebub.MAW_TICKS, 0, 1);
-                for (int i=0; i<48; i++) {
-                    double a = (i+t%3/3.)*Math.PI/24;
-                    mote(l, i%3==0 ? SPARK : GOLD, b.position(), a, radius, .12);
-                    mote(l, AMBER, b.position(), -a, radius*fraction, .27);
-                }
+                warnings.computeIfAbsent(b, ignored -> new WarningState());
+                for (int i=0; i<10; i++) mote(l, i%2==0 ? SPARK : GOLD, b.maw(), t*.2+i*.63, .7, .45*Math.sin(i+t*.2));
             }
-            default -> {}
+            case STAR_LUNGE -> warnings.computeIfAbsent(b, ignored -> new WarningState());
+            default -> warnings.remove(b);
         }
     }
 

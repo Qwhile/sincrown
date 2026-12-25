@@ -8,6 +8,7 @@ import com.sincrown.data.SinSlots;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.network.WrathHudPayload;
 import com.sincrown.sin.SinEngine;
+import com.sincrown.sin.SinTargets;
 import com.sincrown.skill.SkillTrees;
 import io.netty.buffer.Unpooled;
 import java.util.UUID;
@@ -95,6 +96,42 @@ public final class WrathTests {
     }
 
     @GameTest(template = EMPTY, batch = "wrath_wounds")
+    public static void skillTargets(GameTestHelper t) {
+        var level = t.getLevel();
+        var cow = EntityType.COW.create(level);
+        var wolf = EntityType.WOLF.create(level);
+        var villager = EntityType.VILLAGER.create(level);
+        var trader = EntityType.WANDERING_TRADER.create(level);
+        var stand = EntityType.ARMOR_STAND.create(level);
+        var config = com.sincrown.config.SinCrownConfig.ALLOW_SKILLS_HIT_VILLAGERS;
+        boolean initial = config.get();
+        try (var p = player(t, 1, 2, 3, 4)) {
+            t.assertTrue(!SinTargets.canTarget(p, p) && !SinTargets.canTarget(p, stand), "self or decoration");
+            t.assertTrue(SinTargets.canTarget(p, wolf), "wild neutral target");
+            wolf.tame(p);
+            config.set(false);
+            for (var e : java.util.List.of(cow, wolf, villager, trader)) {
+                e.setPos(p.position().add(0, 0, 2));
+                level.addFreshEntity(e);
+            }
+            var targets = WrathCombat.nearby(p, 5.5, true);
+            t.assertTrue(targets.contains(cow) && !targets.contains(wolf) && !targets.contains(villager)
+                    && !targets.contains(trader), "cleave selection");
+            float hp = cow.getHealth();
+            t.assertTrue(SinEngine.cast(p, 1) && cow.getHealth() < hp && p.path().karma() == 1100, "animal hit or karma");
+            p.hit(cow, 200);
+            t.assertTrue(!SinTargets.canTarget(p, cow) && p.path().karma() == 1100, "passive execution reward");
+            config.set(true);
+            t.assertTrue(SinTargets.canTarget(p, villager) && SinTargets.canTarget(p, trader)
+                    && !SinTargets.canTarget(p, wolf), "villager opt-in affects pets");
+        } finally {
+            config.set(initial);
+            for (var e : java.util.List.of(cow, wolf, villager, trader, stand)) e.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath_wounds")
     public static void noFreeKarma(GameTestHelper t) {
         var enemy = EntityType.HUSK.create(t.getLevel());
         var animal = EntityType.COW.create(t.getLevel());
@@ -153,9 +190,11 @@ public final class WrathTests {
         }) {
             var source = p.damageSources().playerAttack(rival);
             server.setPvpAllowed(false);
+            t.assertTrue(!SinTargets.canTarget(rival, p), "skills bypassed PvP setting");
             p.receive(source, 4);
             t.assertTrue(p.path().karma() == 1100, "PvP disabled");
             server.setPvpAllowed(true);
+            t.assertTrue(SinTargets.canTarget(rival, p), "PvP target rejected");
             scale.set(2.0);
             p.setHealth(20);
             p.receive(source, 4);

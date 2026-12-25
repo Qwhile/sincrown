@@ -26,6 +26,7 @@ public final class BanquetLink extends PathfinderMob implements GeoEntity, Enemy
         super(type, level);
         setPersistenceRequired();
         setNoGravity(true);
+        setGlowingTag(true);
     }
 
     static AttributeSupplier attributes() {

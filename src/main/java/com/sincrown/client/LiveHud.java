@@ -43,6 +43,7 @@ final class LiveHud {
         changes.clear();
         toast = reminder = null;
         skill = null;
+        chimeAt = 0;
         guide = null;
         CombatFx.clear();
         ProcOverlay.clear();
@@ -64,7 +65,7 @@ final class LiveHud {
 
     private static void chime(boolean milestone) {
         if (!milestone && now() < chimeAt) return;
-        chimeAt = now() + 12;
+        chimeAt = now() + 60;
         var sound = Minecraft.getInstance().getSoundManager();
         sound.play(SimpleSoundInstance.forUI((milestone ? ModSounds.MILESTONE : ModSounds.STAT_RISE).get(), 1, .46f));
         sound.play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, milestone ? .95f : 1.45f, .25f));
@@ -93,19 +94,21 @@ final class LiveHud {
             stats.putAll(msg.values());
             return;
         }
-        boolean up = false, changed = false;
+        boolean recent = skill != null && now() - castAt <= 6;
+        boolean activated = STATES.stream().anyMatch(f -> value(f) == 0 && msg.get(f) > 0);
+        boolean surge = false, changed = false;
         for (var f : ROWS) {
             if (!msg.values().containsKey(f)) continue;
             float diff = msg.get(f) - value(f);
             if (Math.abs(diff) < .005f) continue;
             changes.put(f, new Change(diff, now()));
-            up |= diff > 0;
+            if (f != MOVE && f != SPEED && f != WEALTH)
+                surge |= diff >= 1 || diff >= .1f && value(f) > 0 && diff >= value(f) * .08f;
             changed |= f != MOVE || value(COMBAT) > 0;
         }
         stats.putAll(msg.values());
+        if (activated || recent && surge) chime(false);
         if (!changed) return;
-        boolean recent = skill != null && now() - castAt <= 6;
-        if (up && (recent || value(COMBAT) > 0)) chime(false);
         if ("trinity".equals(skill) && now() - castAt < 40) return;
         var line = (recent ? effect(skill) : text("stats")).copy();
         int shown = 0;

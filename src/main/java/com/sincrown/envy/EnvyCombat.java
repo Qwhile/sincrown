@@ -115,12 +115,7 @@ public final class EnvyCombat {
     }
 
     static boolean hostile(ServerPlayer p, LivingEntity e) {
-        if (e instanceof ServerPlayer other) return p != other && p.level() == other.level() && other.isAlive()
-                && !other.isSpectator() && !other.isCreative() && !p.isAlliedTo(other) && !other.isAlliedTo(p)
-                && p.server.isPvpAllowed() && p.canHarmPlayer(other);
-        return e instanceof Mob mob && e.level() == p.level() && e.isAlive() && !p.isAlliedTo(e)
-                && !e.isAlliedTo(p) && !(e instanceof ShadowMirror) && !(e instanceof TamableAnimal pet && pet.isTame())
-                && (e instanceof Enemy || mob.getTarget() == p || SinTargets.isElite(e) || e == p.getLastHurtMob());
+        return SinTargets.canTarget(p, e);
     }
 
     private static List<LivingEntity> nearby(ServerPlayer p, LivingEntity center, double radius) {
@@ -183,7 +178,7 @@ public final class EnvyCombat {
             event.setCanceled(true);
             return;
         }
-        if (!(victim instanceof Mob) && !hostile(p, victim) || p.isAlliedTo(victim) || victim instanceof ShadowMirror) return;
+        if (!SinTargets.canTarget(p, victim)) return;
         long now = now(p);
         float damage = event.getAmount() * (1 + borrowedPower(p).attack());
         if (SinTargets.isElite(victim) && equipped(p, MARK)) damage *= 1.12f;
@@ -208,8 +203,7 @@ public final class EnvyCombat {
         boolean dealtDamage = event.getNewDamage() > 0;
         if ((!dealtDamage && event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0)
                 || !(event.getSource().getEntity() instanceof ServerPlayer p)
-                || !p.isAlive() || p.isSpectator() || p.level() != level || p.isAlliedTo(victim)
-                || (!(victim instanceof Mob) && !hostile(p, victim)) || victim instanceof ShadowMirror) return;
+                || !SinTargets.eligible(p, victim)) return;
         if (dealtDamage && victim instanceof RiftEnemy rift) rift.participate(p);
         if (victim instanceof FacelessMimic boss) boss.contribute(p, event.getNewDamage());
         if (victim instanceof com.sincrown.treasury.GildedSovereign boss) boss.contribute(p);
@@ -221,7 +215,7 @@ public final class EnvyCombat {
             of(p).nextExtend = now(p) + 80;
         }
         if (event.getSource().is(SHADOW) || event.getSource() instanceof SinResonanceManager.ReactionDamage
-                || !victim.isAlive() || victim instanceof TamableAnimal pet && pet.isTame()) return;
+                || !victim.isAlive()) return;
         var s = of(p);
         long time = now(p);
         if (equipped(p, MARK) && meter(p).authority <= time) {
@@ -262,7 +256,7 @@ public final class EnvyCombat {
         if (knows(p, "envy_awakening") && s.bounty == null && time >= s.nextRoll) {
             s.nextRoll = time + 40;
             if (p.getRandom().nextFloat() < .09f) nearby(p, p, 18).stream()
-                    .filter(m -> original(m, Attributes.MAX_HEALTH) >= Math.max(24, p.getMaxHealth()))
+                    .filter(m -> SinTargets.rewards(p, m) && original(m, Attributes.MAX_HEALTH) >= Math.max(24, p.getMaxHealth()))
                     .max(Comparator.comparingDouble(m -> original(m, Attributes.MAX_HEALTH))).ifPresent(m -> {
                         s.bounty = m.getUUID();
                         s.bountyUntil = time + 400;
@@ -279,7 +273,7 @@ public final class EnvyCombat {
         if (victim instanceof RiftEnemy rift) rift.reward();
         if (victim instanceof EnvyMirror || victim instanceof HostileEcho) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || p.isSpectator() || p.isAlliedTo(victim)
-                || p.getData(SinData.PLAYER).main().orElse(null) != ENVY || victim instanceof TamableAnimal pet && pet.isTame()) return;
+                || p.getData(SinData.PLAYER).main().orElse(null) != ENVY || !SinTargets.rewards(p, victim)) return;
         double maxHealth = original(victim, Attributes.MAX_HEALTH);
         int hp = Math.max(0, (int)(maxHealth - original(p, Attributes.MAX_HEALTH)));
         int armor = Math.max(0, (int)original(victim, Attributes.ARMOR) - (int)original(p, Attributes.ARMOR));

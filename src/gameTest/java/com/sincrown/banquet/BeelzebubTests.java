@@ -300,7 +300,13 @@ public final class BeelzebubTests {
             t.assertTrue(near(a.shadow(a.p,10),6.5),"rage guard");
             float hp=b.getHealth();
             for (int i=0;i<3;i++) {
-                a.tick(15);
+                a.tick(1);
+                var landing = b.warningVector();
+                var start = b.position();
+                a.tick(b.windupTicks()-1);
+                t.assertTrue(b.warningVector().equals(landing) && b.position().subtract(start).horizontalDistanceSqr()<.001
+                        && b.getDeltaMovement().horizontalDistanceSqr()<.001, "lunge moved during warning "+i);
+                a.tick(15-b.windupTicks());
                 t.assertTrue(a.save().getInt("remaining")== (i==2 ? 50 : 30-15*i),"lunge tempo "+i);
             }
             t.assertTrue(b.action()==EXPOSED_MAW && near(a.shadow(a.p,4),6.4),"third lunge or vulnerability");
