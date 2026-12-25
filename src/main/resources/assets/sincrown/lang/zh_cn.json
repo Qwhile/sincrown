@@ -947,5 +947,9 @@
   "subtitles.sincrown.beelzebub_bite": "别西卜：巨口咬合",
   "subtitles.sincrown.beelzebub_stagger": "别西卜：饥饿倒地",
   "subtitles.sincrown.beelzebub_rage": "别西卜：狂暴蜕变",
-  "subtitles.sincrown.beelzebub_death": "别西卜：星宴崩散"
+  "subtitles.sincrown.beelzebub_death": "别西卜：星宴崩散",
+  "hud.sincrown.sound_debug.title": "模组音频调试 · 播放中 %s",
+  "hud.sincrown.sound_debug.none": "当前没有模组音频在播放",
+  "command.sincrown.sound_debug.on": "已开启模组音频调试显示：物品栏上方会实时显示当前播放音频的编号、名称与中文译名。",
+  "command.sincrown.sound_debug.off": "已关闭模组音频调试显示。"
 }

@@ -947,5 +947,9 @@
   "subtitles.sincrown.beelzebub_bite": "Beelzebub: snaps its maw shut",
   "subtitles.sincrown.beelzebub_stagger": "Beelzebub: collapses in hunger",
   "subtitles.sincrown.beelzebub_rage": "Beelzebub: sheds its carapace",
-  "subtitles.sincrown.beelzebub_death": "Beelzebub: breaks apart"
+  "subtitles.sincrown.beelzebub_death": "Beelzebub: breaks apart",
+  "hud.sincrown.sound_debug.title": "SinCrown audio debug · %s playing",
+  "hud.sincrown.sound_debug.none": "No SinCrown audio playing",
+  "command.sincrown.sound_debug.on": "Sound debug HUD enabled: playing sound IDs, names and Chinese titles now show above the inventory.",
+  "command.sincrown.sound_debug.off": "Sound debug HUD disabled."
 }

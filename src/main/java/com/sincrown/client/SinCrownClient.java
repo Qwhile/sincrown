@@ -6,6 +6,7 @@ import com.sincrown.network.ProcPayload;
 import com.sincrown.network.RadarPayload;
 import com.sincrown.network.PlayerStatsHudPayload;
 import com.sincrown.network.SkillFeedbackS2CPayload;
+import com.sincrown.network.SoundDebugPayload;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.treasury.TreasuryMob;
@@ -41,6 +42,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -106,16 +108,21 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         });
         modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
                 CuriosRendererRegistry.register(EnvyItems.MASK.get(), MaskRenderer::new)));
-        modBus.addListener((RegisterGuiLayersEvent event) ->
-                event.registerAboveAll(SinCrown.id("karma"), SinHud::render));
+        modBus.addListener((RegisterGuiLayersEvent event) -> {
+            event.registerAboveAll(SinCrown.id("karma"), SinHud::render);
+            event.registerAboveAll(SinCrown.id("sound_debug"), SoundDebugOverlay::renderLayer);
+        });
         NeoForge.EVENT_BUS.addListener(SinCrownClient::input);
         NeoForge.EVENT_BUS.addListener(SanctumFx::tick);
         NeoForge.EVENT_BUS.addListener(CombatFx::tick);
         NeoForge.EVENT_BUS.addListener(CombatFx::render);
         NeoForge.EVENT_BUS.addListener(ProcOverlay::render);
         NeoForge.EVENT_BUS.addListener(LiveHud::equipment);
+        NeoForge.EVENT_BUS.addListener(SoundDebugOverlay::tick);
+        NeoForge.EVENT_BUS.addListener(SoundDebugOverlay::renderScreen);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             LiveHud.clear();
+            SoundDebugOverlay.clear();
             player = null;
             world = null;
             combat = null;
@@ -193,6 +200,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     @Override public void accept(EnvyHudPayload data) { combat = data; }
     @Override public void accept(GreedHudPayload data) { greed = data; }
     @Override public void accept(SyncSinWorldS2CPayload data) { world = data; }
+    @Override public void accept(SoundDebugPayload msg) { SoundDebugOverlay.setEnabled(msg.enabled()); }
     @Override public void accept(OpenAltarS2CPayload data) {
         if (player != null && Minecraft.getInstance().player != null) {
             Minecraft.getInstance().setScreen(new SinAltarScreen(data.offered()));
