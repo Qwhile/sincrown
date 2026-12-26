@@ -5,6 +5,7 @@ import com.sincrown.altar.AltarStructureValidator;
 import com.sincrown.data.SinData;
 import com.sincrown.banquet.RotBanquet;
 import com.sincrown.slumber.SlumberRealm;
+import com.sincrown.slumber.Belphegor;
 import com.sincrown.fissure.CinderFissure;
 import com.sincrown.network.GuidancePayload;
 import com.sincrown.registry.*;
@@ -56,6 +57,10 @@ public final class Guidance {
             this.sanctum = sanctum;
         }
         int count(ServerPlayer p) { return p.getInventory().countItem(seal.get()); }
+        boolean encounterNearby(ServerPlayer p) {
+            return this == SLUMBER && !p.serverLevel().getEntitiesOfClass(Belphegor.class,
+                    p.getBoundingBox().inflate(49), b -> b.isAlive() && b.distanceToSqr(p) <= 49 * 49).isEmpty();
+        }
         static Realm current(ServerPlayer p) {
             for (var r : values()) if (r.dimension.equals(p.level().dimension())) return r;
             return null;
@@ -101,7 +106,7 @@ public final class Guidance {
         var path = data.main().orElse(null);
         int count = realm == null ? 0 : realm.count(p);
         int step, next = 0;
-        if (realm != null) step = data.cleared(realm.path) ? 8 : count >= 3 ? 7 : 6;
+        if (realm != null) step = data.cleared(realm.path) ? 8 : (count >= 3 || realm.encounterNearby(p)) ? 7 : 6;
         else if (data.envyCleared() || data.greedCleared() || data.wrathCleared() || data.gluttonyCleared()
                 || data.slothCleared()) step = 8;
         else if (path == null) step = (p.getData(FLAGS) & ALTAR) == 0 ? 1 : 2;

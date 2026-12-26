@@ -11,6 +11,11 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 class NativeRenderer<T extends Entity & GeoEntity> extends GeoEntityRenderer<T> {
+    @Override protected float getDeathMaxRotation(T entity) {
+        // The sleeper already collapses in the authored clip. Keep the divan level.
+        return entity instanceof com.sincrown.slumber.Belphegor ? 0 : super.getDeathMaxRotation(entity);
+    }
+
     NativeRenderer(EntityRendererProvider.Context context) {
         super(context, new GeoModel<T>() {
             private String id(T entity) { return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath(); }

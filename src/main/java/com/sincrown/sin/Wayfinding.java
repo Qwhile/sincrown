@@ -61,7 +61,7 @@ public final class Wayfinding {
         long now = p.server.overworld().getGameTime();
         if (p.getData(NEXT) > now) return true;
         p.setData(NEXT, now + 100);
-        boolean ready = realm.count(p) >= 3;
+        boolean ready = realm.count(p) >= 3 || realm.encounterNearby(p);
         String id = ready ? realm.sanctum : realm.tower;
         var target = locate(p.serverLevel(), p.position(), id, !ready);
         if (target.isEmpty()) {

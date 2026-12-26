@@ -10,7 +10,8 @@ import com.sincrown.slumber.DreamLink;
 import com.sincrown.banquet.BanquetLink;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.WeakHashMap;
+import java.util.Map;
+import com.google.common.collect.MapMaker;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -114,9 +115,18 @@ final class SanctumFx {
         int nextScan;
         boolean impactShown;
     }
-    private static final WeakHashMap<Belphegor, Boolean> sleepers = new WeakHashMap<>();
-    private static final WeakHashMap<DreamLink, Boolean> proxies = new WeakHashMap<>();
-    private static final WeakHashMap<StarEaterBeelzebub, WarningState> warnings = new WeakHashMap<>();
+    // Entity.equals compares network IDs. Re-tracking creates a new object with the same ID;
+    // weakKeys uses identity so a discarded client entity cannot mask its replacement.
+    private static final Map<Belphegor, Boolean> sleepers = new MapMaker().weakKeys().makeMap();
+    private static final Map<DreamLink, Boolean> proxies = new MapMaker().weakKeys().makeMap();
+    private static final Map<StarEaterBeelzebub, WarningState> warnings = new MapMaker().weakKeys().makeMap();
+
+    static boolean inBelfryFight(Minecraft mc) {
+        for (var boss : sleepers.keySet())
+            if (boss.level() == mc.level && boss.isAlive() && !boss.paused() && mc.player != null
+                    && boss.distanceToSqr(mc.player) <= 49 * 49) return true;
+        return false;
+    }
 
     // Render continuous lines even on Minimal particles. All coordinates stay double until camera subtraction.
     private record Lines(VertexConsumer vertices, PoseStack.Pose pose, Vec3 camera) {
