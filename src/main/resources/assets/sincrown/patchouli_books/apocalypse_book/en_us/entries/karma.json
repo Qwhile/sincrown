@@ -6,8 +6,8 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "Three Ways to Earn",
-      "text": "Learn your awakening. $(l:sincrown:envy)Envy$() steals and hunts stronger foes. $(l:sincrown:greed)Greed$() collects treasure. $(l:sincrown:wrath)Wrath$() takes hostile hits and fights back.$(br2)Gain one skill point at each new 100 karma. Ranks II and III open at 100 and 200."
+      "title": "Five Ways to Earn",
+      "text": "Learn Awakening. $(l:sincrown:envy)Envy$() steals and hunts. $(l:sincrown:greed)Greed$() gathers wealth. $(l:sincrown:wrath)Wrath$() retaliates. $(l:sincrown:gluttony)Gluttony$() tries new foods. $(l:sincrown:sloth)Sloth$() hits at 60+ Inertia.$(br2)Earn a point at each new 100 karma. Ranks II and III open at 100 and 200."
     },
     {
       "type": "patchouli:spotlight",

@@ -61,7 +61,7 @@ public final class Wayfinding {
         long now = p.server.overworld().getGameTime();
         if (p.getData(NEXT) > now) return true;
         p.setData(NEXT, now + 100);
-        boolean ready = realm.count(p) >= 3;
+        boolean ready = realm.count(p) >= 3 || realm.encounterNearby(p);
         String id = ready ? realm.sanctum : realm.tower;
         var target = locate(p.serverLevel(), p.position(), id, !ready);
         if (target.isEmpty()) {
@@ -82,7 +82,7 @@ public final class Wayfinding {
 
     static long deadline(ServerPlayer p) { return p.getData(NEXT); }
 
-    // All eight single-piece jigsaws use random-spread placement. Sort candidates first, then
+    // All single-piece jigsaws use random-spread placement. Sort candidates first, then
     // validate their real starts (including biome/exclusion rules), never generate terrain.
     static Optional<BlockPos> locate(ServerLevel level, Vec3 origin, String id, boolean tower) {
         if (!level.structureManager().shouldGenerateStructures()) return Optional.empty();
@@ -104,7 +104,7 @@ public final class Wayfinding {
         double best = 640;
         for (var pos : candidates.stream().sorted(Comparator.comparingDouble(c -> distance(origin, c.getMiddleBlockPosition(0))))
                 .limit(12).toList()) {
-            // Largest template is 37 wide; rotation can offset its centre from the start chunk.
+            // Largest template is 43 wide; rotation can offset its centre from the start chunk.
             if (distance(origin, pos.getMiddleBlockPosition(0)) > best + 48) break;
             var start = level.getChunk(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(entry.get().value());
             if (start == null || !start.isValid()) continue;

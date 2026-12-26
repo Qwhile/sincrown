@@ -834,5 +834,220 @@
     "sounds": [
       "sincrown:sin_seed_prime"
     ]
+  },
+  "sloth_stance": {
+    "subtitle": "subtitles.sincrown.sloth_stance",
+    "sounds": [
+      "sincrown:sloth_stance"
+    ]
+  },
+  "sloth_full": {
+    "subtitle": "subtitles.sincrown.sloth_full",
+    "sounds": [
+      "sincrown:sloth_full"
+    ]
+  },
+  "sloth_refund": {
+    "subtitle": "subtitles.sincrown.sloth_refund",
+    "sounds": [
+      "sincrown:sloth_refund"
+    ]
+  },
+  "sloth_slump": {
+    "subtitle": "subtitles.sincrown.sloth_slump",
+    "sounds": [
+      "sincrown:sloth_slump"
+    ]
+  },
+  "sloth_crush": {
+    "subtitle": "subtitles.sincrown.sloth_crush",
+    "sounds": [
+      "sincrown:sloth_crush"
+    ]
+  },
+  "sloth_blink": {
+    "subtitle": "subtitles.sincrown.sloth_blink",
+    "sounds": [
+      "sincrown:sloth_blink"
+    ]
+  },
+  "sloth_mist": {
+    "subtitle": "subtitles.sincrown.sloth_mist",
+    "sounds": [
+      "sincrown:sloth_mist"
+    ]
+  },
+  "sloth_veil": {
+    "subtitle": "subtitles.sincrown.sloth_veil",
+    "sounds": [
+      "sincrown:sloth_veil"
+    ]
+  },
+  "sloth_counter": {
+    "subtitle": "subtitles.sincrown.sloth_counter",
+    "sounds": [
+      "sincrown:sloth_counter"
+    ]
+  },
+  "sloth_slumber": {
+    "subtitle": "subtitles.sincrown.sloth_slumber",
+    "sounds": [
+      "sincrown:sloth_slumber"
+    ]
+  },
+  "sloth_finale": {
+    "subtitle": "subtitles.sincrown.sloth_finale",
+    "sounds": [
+      "sincrown:sloth_finale"
+    ]
+  },
+  "sloth_mark": {
+    "subtitle": "subtitles.sincrown.sloth_mark",
+    "sounds": [
+      "sincrown:sloth_mark"
+    ]
+  },
+  "slumber_ambient": {
+    "subtitle": "subtitles.sincrown.slumber_ambient",
+    "sounds": [
+      {
+        "name": "sincrown:slumber_ambient",
+        "stream": true,
+        "volume": 0.55
+      }
+    ]
+  },
+  "slumber_ambient_addition": {
+    "subtitle": "subtitles.sincrown.slumber_ambient_addition",
+    "sounds": [
+      {
+        "name": "sincrown:slumber_ambient_addition_1",
+        "volume": 0.4
+      },
+      {
+        "name": "sincrown:slumber_ambient_addition_2",
+        "volume": 0.4
+      }
+    ]
+  },
+  "slumber_cloud": {
+    "subtitle": "subtitles.sincrown.slumber_cloud",
+    "sounds": [
+      "sincrown:slumber_cloud"
+    ]
+  },
+  "slumber_lift": {
+    "subtitle": "subtitles.sincrown.slumber_lift",
+    "sounds": [
+      "sincrown:slumber_lift"
+    ]
+  },
+  "slumber_keeper_wind": {
+    "subtitle": "subtitles.sincrown.slumber_keeper_wind",
+    "sounds": [
+      "sincrown:slumber_keeper_wind"
+    ]
+  },
+  "slumber_keeper_slam": {
+    "subtitle": "subtitles.sincrown.slumber_keeper_slam",
+    "sounds": [
+      "sincrown:slumber_keeper_slam"
+    ]
+  },
+  "slumber_keeper_break": {
+    "subtitle": "subtitles.sincrown.slumber_keeper_break",
+    "sounds": [
+      "sincrown:slumber_keeper_break"
+    ]
+  },
+  "slumber_weaver_cast": {
+    "subtitle": "subtitles.sincrown.slumber_weaver_cast",
+    "sounds": [
+      "sincrown:slumber_weaver_cast"
+    ]
+  },
+  "slumber_bubble_pop": {
+    "subtitle": "subtitles.sincrown.slumber_bubble_pop",
+    "sounds": [
+      "sincrown:slumber_bubble_pop"
+    ]
+  },
+  "slumber_resonance": {
+    "subtitle": "subtitles.sincrown.slumber_resonance",
+    "sounds": [
+      "sincrown:slumber_resonance"
+    ]
+  },
+  "belphegor_summon": {
+    "subtitle": "subtitles.sincrown.belphegor_summon",
+    "sounds": [
+      "sincrown:belphegor_summon"
+    ]
+  },
+  "belphegor_press": {
+    "subtitle": "subtitles.sincrown.belphegor_press",
+    "sounds": [
+      "sincrown:belphegor_press"
+    ]
+  },
+  "belphegor_bubbles": {
+    "subtitle": "subtitles.sincrown.belphegor_bubbles",
+    "sounds": [
+      "sincrown:belphegor_bubbles"
+    ]
+  },
+  "belphegor_nap": {
+    "subtitle": "subtitles.sincrown.belphegor_nap",
+    "sounds": [
+      "sincrown:belphegor_nap"
+    ]
+  },
+  "belphegor_delegate": {
+    "subtitle": "subtitles.sincrown.belphegor_delegate",
+    "sounds": [
+      "sincrown:belphegor_delegate"
+    ]
+  },
+  "belphegor_break": {
+    "subtitle": "subtitles.sincrown.belphegor_break",
+    "sounds": [
+      "sincrown:belphegor_break"
+    ]
+  },
+  "belphegor_wake": {
+    "subtitle": "subtitles.sincrown.belphegor_wake",
+    "sounds": [
+      "sincrown:belphegor_wake"
+    ]
+  },
+  "belphegor_pressure": {
+    "subtitle": "subtitles.sincrown.belphegor_pressure",
+    "sounds": [
+      "sincrown:belphegor_pressure"
+    ]
+  },
+  "belphegor_smash": {
+    "subtitle": "subtitles.sincrown.belphegor_smash",
+    "sounds": [
+      "sincrown:belphegor_smash"
+    ]
+  },
+  "belphegor_exhausted": {
+    "subtitle": "subtitles.sincrown.belphegor_exhausted",
+    "sounds": [
+      "sincrown:belphegor_exhausted"
+    ]
+  },
+  "belphegor_roll": {
+    "subtitle": "subtitles.sincrown.belphegor_roll",
+    "sounds": [
+      "sincrown:belphegor_roll"
+    ]
+  },
+  "belphegor_death": {
+    "subtitle": "subtitles.sincrown.belphegor_death",
+    "sounds": [
+      "sincrown:belphegor_death"
+    ]
   }
 }

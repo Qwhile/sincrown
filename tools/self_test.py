@@ -13,7 +13,7 @@ from art_pipeline.common import ASSETS, PREVIEWS, ROOT, read_json, save_png, wri
 from art_pipeline.geo_builder import pack_uv
 from art_pipeline.reference import mirror_knight
 from audio_pipeline import sfx_builder, sfx_catalog, sfx_coverage, sfx_rework
-from verify_assets import verify
+from verify_assets import check_belphegor_motion, check_jar, release_jar, release_version, verify
 
 
 def expect_failure(operation, *fragments):
@@ -59,6 +59,69 @@ def pixel_test(assets):
                {"parent": "minecraft:block/cube_all", "textures": {"all": "sincrown:block/rift"}})
 
 
+def slumber_audio_test(events):
+    expected = {"slumber_" + key for key in (
+        "ambient ambient_addition cloud lift keeper_wind keeper_slam keeper_break weaver_cast bubble_pop resonance"
+    ).split()}
+    assert expected == set(sfx_catalog.events_in(themes=("SLUMBER",)))
+    assert expected == {name for name in events if name.startswith("slumber_")}
+    for name in expected:
+        assert not sfx_rework.applies(name), "Slumber must stay fully synthesized"
+        assert events[name]["subtitle"] == "subtitles.sincrown." + name
+        samples = events[name]["sounds"]
+        loop = name == "slumber_ambient"
+        variants = 2 if name == "slumber_ambient_addition" else 1
+        assert len(samples) == variants
+        for i, sample in enumerate(samples, 1):
+            key = name if variants == 1 else f"{name}_{i}"
+            entry = {"name": sample} if isinstance(sample, str) else sample
+            assert entry["name"] == "sincrown:" + key and entry.get("stream", False) is loop
+            pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{key}.ogg")
+            assert np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .01
+            if loop:
+                assert pcm.shape == (32*sfx_builder.RATE, 2)
+            else:
+                assert pcm.shape[1] == 1
+
+
+def belphegor_test(root):
+    assets = root / "motion"
+    for mob in ("slumber_lord_belphegor", "waking_core", "proxy_anchor"):
+        for path in (f"geo/{mob}.geo.json", f"animations/{mob}.animation.json"):
+            write_json(assets / path, read_json(ASSETS / path))
+    check_belphegor_motion(assets)
+    path = assets / "animations/slumber_lord_belphegor.animation.json"
+    motion = read_json(path)
+    idle = motion["animations"]["animation.slumber_lord_belphegor.idle"]["bones"]
+    # A single bad tick between the generator's 10 Hz keyframes must fail in this tree only.
+    idle["root"]["position"]["0.05"] = [0, -10, 0]
+    write_json(path, motion)
+    expect_failure(lambda: check_belphegor_motion(assets), "idle tick 1: floor")
+    del idle["root"]["position"]["0.05"]
+    idle["crown"] = {"position": {"0.0": [0, 0, 22]}}
+    write_json(path, motion)
+    expect_failure(lambda: check_belphegor_motion(assets), "gap head/crown")
+
+
+def release_test(root):
+    from zipfile import ZipFile
+
+    libs = root / "libs"
+    libs.mkdir()
+    pattern = libs / "sincrown-*.jar"
+    stale = libs / "sincrown-old.jar"
+    stale.touch()
+    version = release_version()
+    current = libs / f"sincrown-{version}.jar"
+    (libs / f"sincrown-{version}-sources.jar").touch()
+    expect_failure(lambda: release_jar([pattern]), "expected one current release")
+    with ZipFile(current, "w") as archive:
+        archive.writestr("META-INF/neoforge.mods.toml", '[[mods]]\nmodId="sincrown"\nversion="old"')
+    assert release_jar([pattern]) == release_jar([current, stale]) == current
+    expect_failure(lambda: release_jar([current, current]), "expected one current release")
+    expect_failure(lambda: check_jar(current, root / "resources"), "wrong JAR mod ID or version")
+
+
 def run(game_test=False):
     sandbox = (ROOT / "build").resolve()
     assert sandbox.parent == ROOT.resolve()
@@ -68,6 +131,8 @@ def run(game_test=False):
         assert root.parent == sandbox
         assets = root / "resources/assets/sincrown"
         java = root / "java"
+        release_test(root)
+        belphegor_test(root)
         geo = rig_test(assets)
         pixel_test(assets)
         mono = sfx_builder.mirror_cast()
@@ -92,7 +157,16 @@ def run(game_test=False):
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(sfx_rework.reworked_events()) == 82
+        assert len(project_events) == 166 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 171
+        boss_cues = set(sfx_catalog.events_in(groups=("belphegor",), themes=("BELPHEGOR",)))
+        assert len(boss_cues) == 12 and boss_cues == {key for key in project_events if key.startswith("belphegor_")}
+        slumber_audio_test(project_events)
+        assert len(sfx_rework.reworked_events()) == 94
+        sloth = sfx_catalog.events_in(groups=("sloth",), themes=("SLOTH",))
+        assert len(sloth) == 12 and all(sfx_rework.applies(name) for name in sloth)
+        for name in sloth:
+            assert project_events[name]["sounds"] == ["sincrown:" + name]
+            assert sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg").shape[1] == 1
         assert sfx_rework.applies("greed_coin") and not sfx_rework.applies("boss_slash")
         assert all(not sfx_rework.applies(name) for name in
                    ("ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"))
@@ -131,7 +205,8 @@ def run(game_test=False):
                        "orphan.geo.json", "client import in common code")
         ogg.unlink()
         expect_failure(lambda: verify(assets, java), "fixture.ogg")
-        print("PASS rejected: UV errors, corrupt/missing audio, missing textures, language drift, "
+        print("PASS rejected: wrong or ambiguous release, Belphegor floor/joint errors, "
+              "UV errors, corrupt/missing audio, missing textures, language drift, "
               "malformed JSON, orphan animation and common-side client reference")
     assert not root.exists(), "temporary files left behind"
 

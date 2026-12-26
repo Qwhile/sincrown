@@ -65,7 +65,7 @@ public final class GuidanceAndFeedbackTests {
             t.assertTrue(Guidance.progress(inside,realm).step()==6 && Guidance.progress(inside,realm).count()==2, "tower");
             inside.getInventory().add(new ItemStack(realm.seal.get()));
             t.assertTrue(Guidance.progress(inside,realm).step()==7, "sanctum");
-            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony());
+            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony().defeatSloth());
             t.assertTrue(Guidance.progress(inside,realm).step()==8, "personal clear");
         }
         t.succeed();
@@ -87,10 +87,37 @@ public final class GuidanceAndFeedbackTests {
     }
 
     @GameTest(template="bastion/mobs/empty", batch="guide_nav", timeoutTicks=120)
+    public static void offeredClockSeals(GameTestHelper t) {
+        var clock = Guidance.Realm.SLUMBER;
+        var p = reader(t.getLevel());
+        p.setPos(t.absolutePos(new BlockPos(2, 2, 2)).getCenter());
+        var boss = t.spawn(com.sincrown.slumber.SlumberMob.BOSS.get(), new BlockPos(3, 2, 3));
+        var active = Guidance.progress(p, clock);
+        t.assertTrue(active.step() == 7 && active.count() == 0, "spent seals reverted the active fight");
+        p.setPos(p.position().add(100, 0, 0));
+        t.assertTrue(Guidance.progress(p, clock).step() == 6, "unrelated distant boss skipped towers");
+        p.setPos(boss.position());
+        t.assertTrue(Guidance.progress(p, clock).step() == 7, "returning without seals lost the fight");
+        boss.discard();
+        t.assertTrue(Guidance.progress(p, clock).step() == 6, "removed boss still active");
+        p.discard();
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="guide_nav", timeoutTicks=120)
     public static void pulse(GameTestHelper t) {
         var level = t.getLevel();
         var hand = InteractionHand.MAIN_HAND;
         var p = reader(level);
+        var clock = Guidance.Realm.SLUMBER;
+        var sleeper = reader(level);
+        sleeper.setShiftKeyDown(true);
+        sleeper.setItemInHand(hand, new ItemStack(clock.key.get()));
+        t.assertTrue(clock.tower.equals("stopped_clocktower") && clock.sanctum.equals("eternal_belfry")
+                && Wayfinding.pulse(sleeper,hand,clock) && Wayfinding.deadline(sleeper)==level.getGameTime()+100, "clock key");
+        sleeper.getInventory().add(new ItemStack(clock.seal.get(),3));
+        t.assertTrue(Guidance.progress(sleeper,clock).step()==7 && Guidance.progress(sleeper,clock).realm().equals("sloth"), "clock altar");
+        sleeper.discard();
         var feast = Guidance.Realm.BANQUET;
         var guest = reader(level);
         guest.setShiftKeyDown(true);

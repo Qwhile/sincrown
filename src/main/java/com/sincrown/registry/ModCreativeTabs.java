@@ -4,6 +4,7 @@ import com.sincrown.SinCrown;
 import com.sincrown.rift.MirrorRift;
 import com.sincrown.treasury.SunkenTreasury;
 import com.sincrown.banquet.RotBanquet;
+import com.sincrown.slumber.SlumberRealm;
 import com.sincrown.fissure.CinderFissure;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -55,6 +56,23 @@ public final class ModCreativeTabs {
                 out.accept(GluttonyItems.CLEAVER.get());
                 out.accept(GluttonyItems.SATCHEL.get());
                 out.accept(GluttonyItems.MARK.get());
+                out.accept(SlothItems.CORE.get());
+                out.accept(SlothItems.HAMMER.get());
+                out.accept(SlothItems.CROWN.get());
+                out.accept(SlothItems.MARK.get());
+
+                out.accept(SlumberRealm.KEY.get());
+                out.accept(SlumberRealm.FRAME.get());
+                out.accept(SlumberRealm.STONE.get());
+                out.accept(SlumberRealm.BRICKS.get());
+                out.accept(SlumberRealm.PILLAR.get());
+                out.accept(SlumberRealm.CRYSTAL.get());
+                out.accept(SlumberRealm.CLOUD.get());
+                out.accept(SlumberRealm.LIFT.get());
+                out.accept(SlumberRealm.SEAL.get());
+                out.accept(SlumberRealm.ALTAR.get());
+                out.accept(SlumberRealm.KEEPER_EGG.get());
+                out.accept(SlumberRealm.WEAVER_EGG.get());
 
                 out.accept(RotBanquet.KEY.get());
                 out.accept(RotBanquet.FRAME.get());

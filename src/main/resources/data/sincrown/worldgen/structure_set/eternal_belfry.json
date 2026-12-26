@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "sincrown:eternal_belfry",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 14,
+    "separation": 9,
+    "salt": 815122
+  }
+}

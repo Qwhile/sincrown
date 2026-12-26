@@ -51,6 +51,10 @@ public final class SinEngine {
         if (changed || sealed || !after.paths().get(SinType.GLUTTONY).unlocked().keySet()
                 .containsAll(before.paths().get(SinType.GLUTTONY).unlocked().keySet()))
             com.sincrown.gluttony.GluttonyState.clear(player);
+        if (changed || sealed || !after.paths().get(SinType.SLOTH).unlocked().keySet()
+                .containsAll(before.paths().get(SinType.SLOTH).unlocked().keySet())
+                || before.hasSlumber() && !after.hasSlumber() || !before.loadouts().equals(after.loadouts()))
+            com.sincrown.sloth.SlothState.clear(player);
         player.setData(SinData.PLAYER, after);
         if (changed) SinSlots.refresh(player);
         boolean mainKarma = after.main().isPresent() && before.paths().get(after.main().get()).karma()
@@ -123,7 +127,7 @@ public final class SinEngine {
         if (!player.server.isSameThread() || !ready(player) || slot < 1 || slot > SkillNode.MAX_SLOTS) return Cast.NOT_READY;
         var data = player.getData(SinData.PLAYER);
         var binding = data.binding(slot);
-        if (binding == null) return Cast.NOT_READY;
+        if (binding == null || !com.sincrown.sloth.SlothInput.permits(player, slot)) return Cast.NOT_READY;
         var sin = binding.source();
         var id = binding.id();
         var path = data.paths().get(sin);
@@ -149,13 +153,14 @@ public final class SinEngine {
         // Commit before invoking effects so combat callbacks cannot bypass cooldown or lose rewards.
         if (!update(player, current -> current.update(sin, path.startCooldown(node, now)))) return Cast.NOT_READY;
         if (slot == 4) {
-            action.run();
+            com.sincrown.sloth.SlothCombat.cast(player, action);
             CrownEffects.start(player, sin);
-        } else CrownEffects.cast(player, action);
+        } else CrownEffects.cast(player, () -> com.sincrown.sloth.SlothCombat.cast(player, action));
         return feedback(player, node.action());
     }
 
     private static Cast feedback(ServerPlayer player, String id) {
+        com.sincrown.sloth.SlothState.activity(player);
         CombatHud.cast(player, id);
         return Cast.SUCCESS;
     }

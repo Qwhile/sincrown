@@ -13,14 +13,16 @@ public final class SkillActions {
     private static final Set<String> GREED = Set.of("plunder_hand", "midas_touch", "hoard_vortex", "golden_sovereignty");
     private static final Set<String> WRATH = Set.of("blood_cleave", "fissure_leap", "crimson_roar", "cataclysm_incarnate");
     private static final Set<String> GLUTTONY = Set.of("devour_bite", "titan_stomp", "acid_belch", "eclipse_maw");
+    private static final Set<String> SLOTH = Set.of("heavy_slump", "sloth_blink", "stasis_veil", "eternal_slumber");
     private SkillActions() {}
 
-    public static boolean supports(String key) { return ACTIONS.contains(key) || GREED.contains(key) || WRATH.contains(key) || GLUTTONY.contains(key); }
+    public static boolean supports(String key) { return ACTIONS.contains(key) || GREED.contains(key) || WRATH.contains(key) || GLUTTONY.contains(key) || SLOTH.contains(key); }
 
     public static Runnable prepare(ServerPlayer player, com.sincrown.data.SinData.Binding binding) {
         var path = binding.source();
         var action = binding.id();
         if (!player.getData(com.sincrown.data.SinData.PLAYER).hasSkill(path, action)) return null;
+        if (path == SinType.SLOTH && SLOTH.contains(action)) return com.sincrown.sloth.SlothCombat.prepare(player, action);
         if (path == SinType.GLUTTONY && GLUTTONY.contains(action)) return com.sincrown.gluttony.GluttonyCombat.prepare(player, action);
         if (path == SinType.WRATH && WRATH.contains(action)) return WrathCombat.prepare(player, action);
         if (path == SinType.GREED && GREED.contains(action)) return GreedCombat.prepare(player, action);

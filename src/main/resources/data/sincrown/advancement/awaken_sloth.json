@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:mark_of_sloth"
+    },
+    "title": {
+      "translate": "advancement.sincrown.awaken_sloth.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.awaken_sloth.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

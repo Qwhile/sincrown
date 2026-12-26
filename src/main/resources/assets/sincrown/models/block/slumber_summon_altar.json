@@ -1,0 +1,1168 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "slumber_crystal": "sincrown:block/slumber_crystal",
+    "slumber_pillar": "sincrown:block/slumber_pillar",
+    "slumber_pillar_top": "sincrown:block/slumber_pillar_top",
+    "slumber_summon_altar": "sincrown:block/slumber_summon_altar",
+    "particle": "sincrown:block/slumber_summon_altar"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        2,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        2,
+        1.0
+      ],
+      "to": [
+        15.0,
+        3,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        3,
+        1.0
+      ],
+      "to": [
+        4.0,
+        11,
+        4.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        3,
+        12.0
+      ],
+      "to": [
+        4.0,
+        11,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        12.0,
+        3,
+        1.0
+      ],
+      "to": [
+        15.0,
+        11,
+        4.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        12.0,
+        3,
+        12.0
+      ],
+      "to": [
+        15.0,
+        11,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.0,
+        3,
+        7.0
+      ],
+      "to": [
+        9.0,
+        5,
+        9.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.0,
+        5,
+        4.0
+      ],
+      "to": [
+        12.0,
+        6,
+        12.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        6,
+        4.5
+      ],
+      "to": [
+        11.5,
+        8,
+        11.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        8,
+        5.5
+      ],
+      "to": [
+        10.5,
+        10,
+        10.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        10,
+        6.5
+      ],
+      "to": [
+        9.5,
+        11,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            1,
+            4,
+            6,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        11,
+        1.0
+      ],
+      "to": [
+        15.0,
+        12,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            2,
+            6,
+            14,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        12,
+        0.0
+      ],
+      "to": [
+        16.0,
+        14,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_summon_altar",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#slumber_summon_altar",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#slumber_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        14,
+        0.0
+      ],
+      "to": [
+        2.0,
+        16,
+        2.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        14,
+        14.0
+      ],
+      "to": [
+        2.0,
+        16,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        14.0,
+        14,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16,
+        2.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        14.0,
+        14,
+        14.0
+      ],
+      "to": [
+        16.0,
+        16,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#slumber_crystal",
+          "uv": [
+            3,
+            6,
+            6,
+            9
+          ]
+        }
+      }
+    }
+  ]
+}

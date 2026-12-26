@@ -1,6 +1,7 @@
 package com.sincrown.registry;
 
 import com.sincrown.SinCrown;
+import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -140,6 +141,76 @@ public final class ModSounds {
         layer(p.serverLevel(), p, cue.get(), .85f, 1);
         layer(p.serverLevel(), p, cue == MAW_BITE || cue == GULP ? SoundEvents.PLAYER_BURP
                 : cue == ECLIPSE || cue == BURST_MAW ? SoundEvents.WARDEN_SONIC_BOOM : SoundEvents.HONEY_BLOCK_SLIDE, .33f, .8f);
+    }
+
+    private record SlothCue(Supplier<SoundEvent> sound, SoundEvent accent, float pitch) {}
+
+    private static final Map<String, SlothCue> SLOTH = Map.ofEntries(
+            Map.entry("stance", new SlothCue(register("sloth_stance"), SoundEvents.WARDEN_HEARTBEAT, .74f)),
+            Map.entry("full", new SlothCue(register("sloth_full"), SoundEvents.BELL_BLOCK, .84f)),
+            Map.entry("refund", new SlothCue(register("sloth_refund"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.28f)),
+            Map.entry("slump", new SlothCue(register("sloth_slump"), SoundEvents.WARDEN_HEARTBEAT, .58f)),
+            Map.entry("crush", new SlothCue(register("sloth_crush"), SoundEvents.ANVIL_LAND, .56f)),
+            Map.entry("blink", new SlothCue(register("sloth_blink"), SoundEvents.ENDERMAN_TELEPORT, 1.18f)),
+            Map.entry("mist", new SlothCue(register("sloth_mist"), SoundEvents.AMETHYST_BLOCK_CHIME, .68f)),
+            Map.entry("veil", new SlothCue(register("sloth_veil"), SoundEvents.BEACON_AMBIENT, .77f)),
+            Map.entry("counter", new SlothCue(register("sloth_counter"), SoundEvents.ANVIL_USE, .83f)),
+            Map.entry("slumber", new SlothCue(register("sloth_slumber"), SoundEvents.WARDEN_HEARTBEAT, .52f)),
+            Map.entry("finale", new SlothCue(register("sloth_finale"), SoundEvents.WARDEN_SONIC_BOOM, .61f)),
+            Map.entry("mark", new SlothCue(register("sloth_mark"), SoundEvents.AMETHYST_BLOCK_CHIME, .91f)));
+
+    public static void sloth(ServerPlayer p, String key) {
+        SlothCue cue = SLOTH.get(key);
+        if (cue == null) throw new IllegalArgumentException("Unknown sloth sound: " + key);
+        layer(p.serverLevel(), p, cue.sound().get(), .85f, 1);
+        layer(p.serverLevel(), p, cue.accent(), .28f, cue.pitch());
+    }
+
+    private static final Map<String, SlothCue> SLUMBER = Map.ofEntries(
+            Map.entry("ambient", new SlothCue(register("slumber_ambient"), SoundEvents.WARDEN_HEARTBEAT, .54f)),
+            Map.entry("ambient_addition", new SlothCue(register("slumber_ambient_addition"), SoundEvents.AMETHYST_BLOCK_CHIME, .57f)),
+            Map.entry("cloud", new SlothCue(register("slumber_cloud"), SoundEvents.BEACON_AMBIENT, .72f)),
+            Map.entry("lift", new SlothCue(register("slumber_lift"), SoundEvents.AMETHYST_BLOCK_CHIME, .86f)),
+            Map.entry("keeper_wind", new SlothCue(register("slumber_keeper_wind"), SoundEvents.CHAIN_HIT, .78f)),
+            Map.entry("keeper_slam", new SlothCue(register("slumber_keeper_slam"), SoundEvents.ANVIL_LAND, .58f)),
+            Map.entry("keeper_break", new SlothCue(register("slumber_keeper_break"), SoundEvents.CHAIN_BREAK, 1.24f)),
+            Map.entry("weaver_cast", new SlothCue(register("slumber_weaver_cast"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.18f)),
+            Map.entry("bubble_pop", new SlothCue(register("slumber_bubble_pop"), SoundEvents.SLIME_SQUISH, 1.56f)),
+            Map.entry("resonance", new SlothCue(register("slumber_resonance"), SoundEvents.BELL_BLOCK, .64f)));
+
+    public static void slumber(Entity source, String key) {
+        if (!(source.level() instanceof ServerLevel level)) return;
+        SlothCue cue = SLUMBER.get(key);
+        if (cue == null) throw new IllegalArgumentException("Unknown slumber sound: " + key);
+        SoundSource category = switch (key) {
+            case "ambient", "ambient_addition", "cloud", "lift" -> SoundSource.AMBIENT;
+            case "resonance" -> SoundSource.PLAYERS;
+            default -> SoundSource.HOSTILE;
+        };
+        level.playSound(null, source.blockPosition(), cue.sound().get(), category, .85f, 1);
+        level.playSound(null, source.blockPosition(), cue.accent(), category, .28f, cue.pitch());
+    }
+
+    private static final Map<String, SlothCue> BELPHEGOR = Map.ofEntries(
+            Map.entry("summon", new SlothCue(register("belphegor_summon"), SoundEvents.BELL_BLOCK, .53f)),
+            Map.entry("press", new SlothCue(register("belphegor_press"), SoundEvents.CHAIN_HIT, .63f)),
+            Map.entry("bubbles", new SlothCue(register("belphegor_bubbles"), SoundEvents.SLIME_SQUISH, 1.36f)),
+            Map.entry("nap", new SlothCue(register("belphegor_nap"), SoundEvents.WARDEN_HEARTBEAT, .54f)),
+            Map.entry("delegate", new SlothCue(register("belphegor_delegate"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.17f)),
+            Map.entry("break", new SlothCue(register("belphegor_break"), SoundEvents.GLASS_BREAK, .87f)),
+            Map.entry("wake", new SlothCue(register("belphegor_wake"), SoundEvents.RAVAGER_ROAR, .76f)),
+            Map.entry("pressure", new SlothCue(register("belphegor_pressure"), SoundEvents.WARDEN_HEARTBEAT, .84f)),
+            Map.entry("smash", new SlothCue(register("belphegor_smash"), SoundEvents.ANVIL_LAND, .57f)),
+            Map.entry("exhausted", new SlothCue(register("belphegor_exhausted"), SoundEvents.AMETHYST_BLOCK_CHIME, .68f)),
+            Map.entry("roll", new SlothCue(register("belphegor_roll"), SoundEvents.WARDEN_SONIC_BOOM, .61f)),
+            Map.entry("death", new SlothCue(register("belphegor_death"), SoundEvents.WARDEN_DEATH, .71f)));
+
+    public static void belphegor(Entity source, String key) {
+        if (!(source.level() instanceof ServerLevel level)) return;
+        SlothCue cue = BELPHEGOR.get(key);
+        if (cue == null) throw new IllegalArgumentException("Unknown Belphegor sound: " + key);
+        level.playSound(null, source.blockPosition(), cue.sound().get(), SoundSource.HOSTILE, 3, 1);
+        level.playSound(null, source.blockPosition(), cue.accent(), SoundSource.HOSTILE, .35f, cue.pitch());
     }
 
     public static void wrath(ServerPlayer p, Supplier<SoundEvent> cue) {

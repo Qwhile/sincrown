@@ -328,7 +328,7 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
                 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         float factor = b.damageFactor();
         float amount = event.getNewDamage()*factor;
-        if (b.phase() < 3) amount = Math.min(amount, Math.max(0, b.getHealth()-b.floor()) + b.getAbsorptionAmount());
+        if (b.phase() < 3) amount = com.sincrown.sloth.SlothDamage.limit(event, amount, b.floor());
         event.setNewDamage(amount);
     }
 

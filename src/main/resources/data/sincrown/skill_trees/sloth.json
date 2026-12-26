@@ -1,1 +1,16 @@
-{"nodes": []}
+{
+  "nodes": [
+    {"id":"sloth_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/sloth_awakening.png"},
+    {"id":"inert_poise","branch":"trunk","x":0,"y":24,"prerequisites":["sloth_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/inert_poise.png"},
+    {"id":"heavy_slump","branch":"weight","x":-52,"y":48,"prerequisites":["inert_poise"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/heavy_slump.png","slot":1,"action":"heavy_slump","cooldown":100},
+    {"id":"crushing_inertia","branch":"weight","x":-52,"y":72,"prerequisites":["heavy_slump"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/crushing_inertia.png"},
+    {"id":"lingering_weight","branch":"weight","x":-52,"y":96,"prerequisites":["crushing_inertia"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/lingering_weight.png"},
+    {"id":"sloth_blink","branch":"drift","x":0,"y":48,"prerequisites":["inert_poise"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/sloth_blink.png","slot":2,"action":"sloth_blink","cooldown":120},
+    {"id":"cloud_drift","branch":"drift","x":0,"y":72,"prerequisites":["sloth_blink"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/cloud_drift.png"},
+    {"id":"dream_anchor","branch":"drift","x":0,"y":96,"prerequisites":["cloud_drift"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/dream_anchor.png"},
+    {"id":"stasis_veil","branch":"stasis","x":52,"y":48,"prerequisites":["inert_poise"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/stasis_veil.png","slot":3,"action":"stasis_veil","cooldown":160},
+    {"id":"deferred_pain","branch":"stasis","x":52,"y":72,"prerequisites":["stasis_veil"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/deferred_pain.png"},
+    {"id":"shared_stillness","branch":"stasis","x":52,"y":96,"prerequisites":["deferred_pain"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/shared_stillness.png"},
+    {"id":"eternal_slumber","branch":"trunk","x":0,"y":122,"prerequisites":["lingering_weight","dream_anchor","shared_stillness"],"karma":1100,"rank":4,"cost":1,"icon":"sincrown:textures/skill/eternal_slumber.png","slot":4,"action":"eternal_slumber","cooldown":1200}
+  ]
+}

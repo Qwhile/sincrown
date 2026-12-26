@@ -12,6 +12,7 @@ import com.sincrown.greed.GreedState;
 import com.sincrown.registry.GreedItems;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.wrath.WrathState;
+import com.sincrown.sloth.SlothCombat;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -41,7 +42,7 @@ public final class CrossSkills {
     private static final Supplier<AttachmentType<Effects>> EFFECTS = SinData.TYPES.register("cross_skills",
             () -> AttachmentType.builder(Effects::new).build());
     private static final class Effects {
-        long shatter, fracture, ignition, slash, crown, dual, haste, crunch, roast, jaws;
+        long shatter, fracture, ignition, slash, crown, dual, haste, crunch, roast, jaws, shockwave;
         SinType path;
     }
 
@@ -255,6 +256,54 @@ public final class CrossSkills {
         slash(p, true);
     }
 
+    static void slumber(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
+        boolean solo = partner == null;
+        var players = solo ? List.of(p) : List.of(p, partner);
+        var caster = !solo && partner.getData(SinData.PLAYER).main().orElse(null) == other ? partner : p;
+        SlothCombat.still(p, target);
+        switch (other) {
+            case ENVY -> {
+                // A frozen reflection buys both participants time on their own active skills.
+                long now = p.server.overworld().getGameTime();
+                for (var ally : players) SinEngine.update(ally, data -> {
+                    var main = data.main().orElseThrow();
+                    return data.update(main, data.paths().get(main).refund(now, solo ? 15 : 30, null));
+                });
+                if (caster.getData(SinData.PLAYER).main().orElse(null) == ENVY) EnvyCombat.resonate(caster, solo);
+                else EnvyCombat.ward(caster, 2);
+            }
+            case GREED -> {
+                for (var ally : players) GreedState.shield(ally, solo ? 3 : 5);
+                GreedCombat.drop(caster, target, new ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, solo ? 1 : 2));
+                if (SinTargets.isElite(target)) GreedCombat.drop(caster, target, new ItemStack(GreedItems.COIN.get()));
+            }
+            case WRATH -> {
+                for (var ally : players) WrathState.ward(ally, solo ? 2 : 4);
+                // Overlapping casts can hit several primed mobs. One splash per bystander per pair window.
+                long now = target.level().getGameTime();
+                target.getData(EFFECTS).shockwave = now + 60;
+                for (var e : enemies(p, target, 4)) {
+                    if (e.getData(EFFECTS).shockwave > now || !target.hasLineOfSight(e)
+                            || !solo && !SinTargets.canTarget(partner, e)) continue;
+                    e.getData(EFFECTS).shockwave = now + 60;
+                    burstRaw(p, e, amount * .5f * CrownEffects.judgment(e), true);
+                    SlothCombat.still(p, e);
+                }
+            }
+            case GLUTTONY -> {
+                for (var ally : players) {
+                    ally.heal(solo ? 2 : 4);
+                    GluttonyState.shield(ally, solo ? 2 : 4);
+                }
+                GluttonyState.gain(caster, solo ? 12 : 20);
+            }
+            default -> throw new IllegalStateException("Unregistered slumber path " + other);
+        }
+        ring(target, other == WRATH ? 4 : 2, false, dust(SinPath.get(SLOTH).accent()), dust(SinPath.get(other).accent()));
+        for (var ally : players) notify(ally, "slumber_" + other.getSerializedName());
+        ModSounds.slumber(target, "resonance");
+    }
+
     static void resonated(ServerPlayer p, ServerPlayer partner) {
         slash(p, partner == null);
         if (partner != null) slash(partner, false);
@@ -288,7 +337,7 @@ public final class CrossSkills {
     }
 
     public static void crown(ServerPlayer p, SinType path, long until) {
-        if (p.getData(SinData.PLAYER).main().orElse(null) != path) return;
+        if (!p.server.isSameThread() || !friendly(p, p) || p.getData(SinData.PLAYER).main().orElse(null) != path) return;
         var state = p.getData(EFFECTS);
         state.path = path;
         state.crown = until;
@@ -297,11 +346,12 @@ public final class CrossSkills {
 
     private static void matchCrown(ServerPlayer p, Effects s, long now) {
         if (s.crown <= now || s.dual > now) return;
-        if (!PATHS.contains(s.path)) return;
+        if (!PATHS.contains(s.path) || p.getData(SinData.PLAYER).main().orElse(null) != s.path) return;
         for (var ally : p.serverLevel().players()) {
             if (ally == p || !friendly(p, ally) || p.distanceToSqr(ally) > 144 || !ally.hasData(EFFECTS)) continue;
             var candidate = ally.getData(EFFECTS);
-            if (candidate.path == null || candidate.path == s.path || !PATHS.contains(candidate.path) || candidate.crown <= now || candidate.dual > now) continue;
+            if (candidate.path == null || candidate.path == s.path || !PATHS.contains(candidate.path) || candidate.crown <= now
+                    || candidate.dual > now || ally.getData(SinData.PLAYER).main().orElse(null) != candidate.path) continue;
             dual(ally, now);
             dual(p, now);
             return;
@@ -317,7 +367,8 @@ public final class CrossSkills {
         CombatHud.cast(p, "dual");
         notify(p, "dual");
         ring(p, 2, false, JADE, GOLD);
-        ModSounds.envy(p, ModSounds.BLOOD_SHADOW);
+        if (s.path == SLOTH) ModSounds.slumber(p, "resonance");
+        else ModSounds.envy(p, ModSounds.BLOOD_SHADOW);
     }
 
     static void eclipse(LivingEntity target, List<ServerPlayer> players) {

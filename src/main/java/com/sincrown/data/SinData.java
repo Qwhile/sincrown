@@ -22,7 +22,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
-                      List<SinType> marks, boolean guideIssued, boolean envyCleared, boolean greedCleared, boolean wrathCleared, boolean gluttonyCleared,
+                      List<SinType> marks, boolean guideIssued, boolean envyCleared, boolean greedCleared, boolean wrathCleared,
+                      boolean gluttonyCleared, boolean slothCleared,
                       int chaoticPoints, int chaoticEarned, Set<String> chaoticUnlocked,
                       Map<SinType, Map<String, String>> loadouts) {
     private static final Codec<Integer> COUNT = Codec.intRange(0, Integer.MAX_VALUE);
@@ -35,6 +36,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
             Codec.BOOL.optionalFieldOf("greed_cleared", false).forGetter(SinData::greedCleared),
             Codec.BOOL.optionalFieldOf("wrath_cleared", false).forGetter(SinData::wrathCleared),
             Codec.BOOL.optionalFieldOf("gluttony_cleared", false).forGetter(SinData::gluttonyCleared),
+            Codec.BOOL.optionalFieldOf("sloth_cleared", false).forGetter(SinData::slothCleared),
             COUNT.optionalFieldOf("chaotic_points", 0).forGetter(SinData::chaoticPoints),
             COUNT.optionalFieldOf("chaotic_earned", 0).forGetter(SinData::chaoticEarned),
             Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf).optionalFieldOf("chaotic_unlocked", Set.of())
@@ -69,20 +71,28 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
         this(main, paths, marks, guideIssued, envyCleared, greedCleared, wrathCleared, false, 0, 0, Set.of(), Map.of());
     }
 
+    public SinData(Optional<SinType> main, Map<SinType, PathProgress> paths, List<SinType> marks,
+                   boolean guideIssued, boolean envyCleared, boolean greedCleared, boolean wrathCleared,
+                   boolean gluttonyCleared, int chaoticPoints, int chaoticEarned, Set<String> chaoticUnlocked,
+                   Map<SinType, Map<String, String>> loadouts) {
+        this(main, paths, marks, guideIssued, envyCleared, greedCleared, wrathCleared, gluttonyCleared,
+                false, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+    }
+
     public static SinData empty() {
         return new SinData(Optional.empty(), Map.of(), List.of(), false, false, false, false);
     }
 
     public SinData select(SinType type) {
         return new SinData(Optional.of(type), paths, marks, guideIssued, envyCleared, greedCleared, wrathCleared, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public SinData update(SinType type, PathProgress progress) {
         var copy = new EnumMap<>(paths);
         copy.put(type, progress);
         return new SinData(main, copy, marks, guideIssued, envyCleared, greedCleared, wrathCleared, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public SinData grant(SinType type) {
@@ -90,32 +100,37 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
         var copy = new ArrayList<>(marks);
         copy.add(type);
         return new SinData(main, paths, copy, guideIssued, envyCleared, greedCleared, wrathCleared, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public SinData withGuideIssued() {
         return new SinData(main, paths, marks, true, envyCleared, greedCleared, wrathCleared, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public SinData defeatEnvy() {
         return new SinData(main, paths, grant(SinType.ENVY).marks, guideIssued, true, greedCleared, wrathCleared, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public SinData defeatGreed() {
         return new SinData(main, paths, grant(SinType.GREED).marks, guideIssued, envyCleared, true, wrathCleared, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public SinData defeatWrath() {
         return new SinData(main, paths, grant(SinType.WRATH).marks, guideIssued, envyCleared, greedCleared, true, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public SinData defeatGluttony() {
         return new SinData(main, paths, grant(SinType.GLUTTONY).marks, guideIssued, envyCleared, greedCleared,
-                wrathCleared, true, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+                wrathCleared, true, slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
+    }
+
+    public SinData defeatSloth() {
+        return new SinData(main, paths, grant(SinType.SLOTH).marks, guideIssued, envyCleared, greedCleared,
+                wrathCleared, gluttonyCleared, true, chaoticPoints, chaoticEarned, chaoticUnlocked, loadouts);
     }
 
     public boolean cleared(SinType sin) {
@@ -124,17 +139,25 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
             case GREED -> greedCleared;
             case WRATH -> wrathCleared;
             case GLUTTONY -> gluttonyCleared;
+            case SLOTH -> slothCleared;
             default -> false;
         };
     }
 
+    public boolean hasSlumber() {
+        return slothCleared && paths.get(SinType.SLOTH).hasGift(PathProgress.ETERNAL_SLUMBER);
+    }
+
     public int rank(SinType sin) {
         int rank = paths.get(sin).rank();
+        if (sin == SinType.SLOTH) return hasSlumber() ? 4 : Math.min(3, rank);
         return (sin == SinType.ENVY || sin == SinType.GREED || sin == SinType.WRATH || sin == SinType.GLUTTONY) && !cleared(sin) ? Math.min(3, rank) : rank;
     }
 
     public boolean eligible(SinType sin, SkillNode node) {
-        return node != null && node.rank() <= rank(sin)
+        if (node == null) return false;
+        if (PathProgress.ETERNAL_SLUMBER.equals(node.id())) return sin == SinType.SLOTH && node.slot() == 4 && hasSlumber();
+        return node.rank() <= rank(sin)
                 && (!PathProgress.INCARNATE.equals(node.id()) || paths.get(sin).hasGift(node.id()))
                 && (!PathProgress.isCapstone(node.id()) || cleared(sin));
     }
@@ -142,7 +165,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
     public enum SkillMode { NONE, MAIN, CROSS }
     public record Binding(SinType source, String id) {}
     private static final Set<String> CORE = Set.of("envy_awakening", "peering_eye", "greed_awakening",
-            "wrath_awakening", "blood_furnace", "gluttony_awakening", "feast_cycle");
+            "wrath_awakening", "blood_furnace", "gluttony_awakening", "feast_cycle", "sloth_awakening", "inert_poise");
 
     public static String capstoneId(SinType sin) {
         return switch (sin) {
@@ -150,13 +173,14 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
             case GREED -> PathProgress.SOVEREIGNTY;
             case WRATH -> PathProgress.INCARNATE;
             case GLUTTONY -> PathProgress.ECLIPSE_MAW;
+            case SLOTH -> PathProgress.ETERNAL_SLUMBER;
             default -> "";
         };
     }
 
     public boolean isMastered(SinType sin) {
         return sin != null && SinPath.get(sin).implemented() && cleared(sin) && paths.get(sin).karma() >= 1100
-                && paths.get(sin).unlocked().containsKey(capstoneId(sin));
+                && (sin == SinType.SLOTH ? hasSlumber() : paths.get(sin).unlocked().containsKey(capstoneId(sin)));
     }
 
     public boolean mastered() { return isMastered(main.orElse(null)); }
@@ -167,6 +191,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
     private static String key(SinType type, String id) { return type.getSerializedName() + ":" + id; }
     public static boolean branch(String id) { return !CORE.contains(id) && !PathProgress.isCapstone(id); }
     public SkillMode skillMode(SinType owner, String id) {
+        if (PathProgress.ETERNAL_SLUMBER.equals(id) && (owner != SinType.SLOTH || !hasSlumber())) return SkillMode.NONE;
         boolean nativeSkill = paths.get(owner).unlocked().containsKey(id);
         if (main.orElse(null) == owner) return nativeSkill ? SkillMode.MAIN : SkillMode.NONE;
         return mastered() && SinPath.get(owner).implemented() && branch(id)
@@ -186,7 +211,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
 
     private SinData chaos(long balance, int earned, Set<String> bought) {
         return new SinData(main, paths, marks, guideIssued, envyCleared, greedCleared, wrathCleared, gluttonyCleared,
-                Math.clamp(balance, 0, Integer.MAX_VALUE), earned, bought, loadouts);
+                slothCleared, Math.clamp(balance, 0, Integer.MAX_VALUE), earned, bought, loadouts);
     }
     public SinData grantChaotic(int count) {
         return count <= 0 ? this : chaos((long)chaoticPoints + count, chaoticEarned, chaoticUnlocked);
@@ -238,7 +263,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
         slots.put(Integer.toString(slot), key(source, node.id()));
         plans.put(main.get(), slots);
         return new SinData(main, paths, marks, guideIssued, envyCleared, greedCleared, wrathCleared, gluttonyCleared,
-                chaoticPoints, chaoticEarned, chaoticUnlocked, plans);
+                slothCleared, chaoticPoints, chaoticEarned, chaoticUnlocked, plans);
     }
     public boolean carries(SinType source) {
         for (int slot = 1; slot <= 3; slot++) {

@@ -93,6 +93,11 @@ class Island:
             if deck!=DECK: continue
             for y in range(5,26):
                 self.blocks.setdefault((x,y,z),(AIR,()))
+        cells=self.write_template()
+        floor_plans(cells,self.r,layers,BANQUET_INK if self.banquet else FISSURE_INK if self.fissure else TREASURY_INK if self.gold else INK,PREVIEWS/(self.name+".png"))
+        self.worldgen()
+
+    def write_template(self):
         palette, entries = {}, []
         def ints(seq):
             return nb.List[nb.Int](map(nb.Int,seq))
@@ -117,9 +122,7 @@ class Island:
         buf=io.BytesIO()
         tag.write(buf)
         dest.write_bytes(gzip.compress(buf.getvalue(),mtime=0))
-        cells=validate(dest)
-        floor_plans(cells,self.r,layers,BANQUET_INK if self.banquet else FISSURE_INK if self.fissure else TREASURY_INK if self.gold else INK,PREVIEWS/(self.name+".png"))
-        self.worldgen()
+        return validate(dest)
 
     def worldgen(self):
         root=DATA/"worldgen"
@@ -486,7 +489,10 @@ def validate(path, registered=None):
         check((x,y,z) not in seen,"overlapping blocks")
         seen.add((x,y,z))
         if name!=AIR: cells[x-r,y,z-r]=name
-    if path.stem in ("mirror_watchtower", "sealed_vault_tower"):
+    if path.stem in ("stopped_clocktower", "eternal_belfry"):
+        from .slumber_structures import check_template
+        check_template(path.stem, size, cells, facing, check)
+    elif path.stem in ("mirror_watchtower", "sealed_vault_tower"):
         gold = path.stem == "sealed_vault_tower"
         check(list(cells.values()).count(CHEST)==1, "chest count")
         check(size==(19,41 if gold else 43,19),"tower dimensions")
@@ -577,3 +583,6 @@ def build():
     anvil_sanctum()
     banquet_cellar()
     star_feast_sanctum()
+    from .slumber_structures import stopped_clocktower, eternal_belfry
+    stopped_clocktower()
+    eternal_belfry()

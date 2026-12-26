@@ -1,0 +1,10 @@
+{
+  "type": "sincrown:slumber_realm",
+  "generator": {
+    "type": "sincrown:slumber_islands",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "sincrown:slumber_realm"
+    }
+  }
+}

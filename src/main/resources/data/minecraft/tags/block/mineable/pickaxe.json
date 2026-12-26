@@ -18,6 +18,11 @@
     "sincrown:banquet_frame",
     "sincrown:banquet_bricks",
     "sincrown:banquet_pillar",
-    "sincrown:amber_honey_cluster"
+    "sincrown:amber_honey_cluster",
+    "sincrown:slumber_frame",
+    "sincrown:slumber_bricks",
+    "sincrown:slumber_stone",
+    "sincrown:slumber_pillar",
+    "sincrown:slumber_crystal"
   ]
 }

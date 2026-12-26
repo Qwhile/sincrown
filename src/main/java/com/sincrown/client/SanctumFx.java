@@ -5,10 +5,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.sincrown.banquet.RotBanquet;
+import com.sincrown.slumber.Belphegor;
+import com.sincrown.slumber.DreamLink;
 import com.sincrown.banquet.BanquetLink;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.WeakHashMap;
+import java.util.Map;
+import com.google.common.collect.MapMaker;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -50,6 +53,8 @@ final class SanctumFx {
         int t = e.tickCount;
         Vec3 pos = e.position();
         if (e instanceof StarEaterBeelzebub boss) banquet(l, boss, t);
+        if (e instanceof Belphegor boss) sleepers.put(boss, true);
+        if (e instanceof DreamLink link && !link.core()) proxies.put(link, true);
         if (e instanceof BanquetLink link && l.getEntity(link.ownerId()) instanceof StarEaterBeelzebub boss) {
             var top = link.getBoundingBox().getCenter();
             for (int i=0; i<14; i++) {
@@ -110,7 +115,18 @@ final class SanctumFx {
         int nextScan;
         boolean impactShown;
     }
-    private static final WeakHashMap<StarEaterBeelzebub, WarningState> warnings = new WeakHashMap<>();
+    // Entity.equals compares network IDs. Re-tracking creates a new object with the same ID;
+    // weakKeys uses identity so a discarded client entity cannot mask its replacement.
+    private static final Map<Belphegor, Boolean> sleepers = new MapMaker().weakKeys().makeMap();
+    private static final Map<DreamLink, Boolean> proxies = new MapMaker().weakKeys().makeMap();
+    private static final Map<StarEaterBeelzebub, WarningState> warnings = new MapMaker().weakKeys().makeMap();
+
+    static boolean inBelfryFight(Minecraft mc) {
+        for (var boss : sleepers.keySet())
+            if (boss.level() == mc.level && boss.isAlive() && !boss.paused() && mc.player != null
+                    && boss.distanceToSqr(mc.player) <= 49 * 49) return true;
+        return false;
+    }
 
     // Render continuous lines even on Minimal particles. All coordinates stay double until camera subtraction.
     private record Lines(VertexConsumer vertices, PoseStack.Pose pose, Vec3 camera) {
@@ -135,13 +151,23 @@ final class SanctumFx {
                 last = next;
             }
         }
+        void rectangle(Vec3 center, double x, double z, int color) {
+            var a = center.add(-x,0,-z);
+            var b = center.add(x,0,-z);
+            var c = center.add(x,0,z);
+            var d = center.add(-x,0,z);
+            segment(a,b,color);
+            segment(b,c,color);
+            segment(c,d,color);
+            segment(d,a,color);
+        }
         void circle(Vec3 center, double radius, int color) {
             arc(center, new Vec3(1,0,0), Math.PI, radius, color);
         }
     }
 
     static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || warnings.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || warnings.isEmpty() && sleepers.isEmpty() && proxies.isEmpty()) return;
         var mc = Minecraft.getInstance();
         var camera = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
@@ -151,7 +177,43 @@ final class SanctumFx {
             if (boss.level() == mc.level && boss.isAlive() && boss.distanceToSqr(camera) < 72*72)
                 warning(lines, boss, state, partial);
         });
+        for (var boss : sleepers.keySet()) if (boss.level()==mc.level && boss.isAlive() && boss.distanceToSqr(camera)<72*72)
+            slumber(lines, boss, partial);
+        for (var link : proxies.keySet()) if (link.level()==mc.level && link.isAlive() && link.distanceToSqr(camera)<72*72)
+            lines.circle(link.position().add(0,-.32,0), Belphegor.FIELD_RADIUS, 0xFF9B7EDE);
         buffers.endBatch(WARNING);
+    }
+
+    private static void slumber(Lines lines, Belphegor boss, float partial) {
+        if (boss.paused()) return;
+        var center = boss.position().add(0,-.88,0);
+        var point = boss.warningPoint().add(0,.12,0);
+        double left = boss.remaining()-partial;
+        switch (boss.action()) {
+            case PRESS, SMASH -> {
+                double charge = (60-left)/Belphegor.PALM_IMPACT;
+                if (charge>1 || charge<0) return;
+                if (boss.action()==Belphegor.Action.PRESS) {
+                    lines.circle(point, Belphegor.PRESS_RADIUS, RED);
+                    lines.circle(point, Belphegor.PRESS_RADIUS*charge, YELLOW);
+                } else {
+                    double x = boss.halfX(), z = boss.halfZ();
+                    lines.rectangle(point, x, z, RED);
+                    lines.rectangle(point, x*charge, z*charge, YELLOW);
+                    for (int i=-2; i<=2; i++)
+                        lines.segment(point.add(-x,0,z*i/3), point.add(x,0,z*i/3), 0x88FF303B);
+                }
+            }
+            case EXHAUSTED, ROLL -> {
+                if (boss.phase()!=3) return;
+                double until = boss.action()==Belphegor.Action.EXHAUSTED ? left+Belphegor.ROLL_IMPACT
+                        : left-(40-Belphegor.ROLL_IMPACT);
+                if (until<0) return;
+                lines.circle(center, Belphegor.ROLL_RADIUS, YELLOW);
+                lines.circle(center, Belphegor.ROLL_RADIUS*until/(50+Belphegor.ROLL_IMPACT), RED);
+            }
+            default -> { }
+        }
     }
 
     private static void warning(Lines lines, StarEaterBeelzebub b, WarningState state, float partial) {

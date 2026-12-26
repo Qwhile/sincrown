@@ -279,7 +279,7 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
         float factor = b.vulnerable() ? b.vulnerability : 1 - b.innatePower().guard();
         if (b.brittle > 0 && !b.vulnerable()) factor *= 1.2f;
         float amount = event.getNewDamage()*factor;
-        if (b.phase() < 3) amount = Math.min(amount, Math.max(0, b.getHealth()-b.floor()) + b.getAbsorptionAmount());
+        if (b.phase() < 3) amount = com.sincrown.sloth.SlothDamage.limit(event, amount, b.floor());
         event.setNewDamage(amount);
     }
 

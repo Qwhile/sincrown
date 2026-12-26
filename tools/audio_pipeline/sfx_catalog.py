@@ -19,6 +19,12 @@ CATALOG = {
                 "grub_idle grub_hurt grub_spit grub_burst attendant_idle attendant_hurt attendant_death attendant_gorge attendant_choke banquet_resonance".split()},
     "gluttony": {"gluttony_"+name: ("GLUTTONY",) for name in
                  ("bite", "stomp", "belch", "eclipse", "burst_maw", "gulp", "feast", "backlash", "release")},
+    "sloth": {"sloth_"+name: ("SLOTH",) for name in
+              "stance full refund slump crush blink mist veil counter slumber finale mark".split()},
+    "slumber": {"slumber_"+name: ("SLUMBER",) for name in
+                "cloud lift keeper_wind keeper_slam keeper_break weaver_cast bubble_pop resonance".split()},
+    "belphegor": {"belphegor_"+name: ("BELPHEGOR",) for name in
+                  "summon press bubbles nap delegate break wake pressure smash exhausted roll death".split()},
     "altar": {
         "mirror_cast": ("ENVY",),
         "resonance": ("RESONANCE",),
@@ -131,6 +137,8 @@ CATALOG = {
         "treasury_ambient": ("AMBIENT",),
         "banquet_ambient": ("AMBIENT",),
         "banquet_ambient_addition": ("AMBIENT",),
+        "slumber_ambient": ("AMBIENT", "SLUMBER"),
+        "slumber_ambient_addition": ("AMBIENT", "SLUMBER"),
         "fissure_ambient": ("AMBIENT",),
         "mirror_ambient_addition": ("AMBIENT",),
         "treasury_ambient_addition": ("AMBIENT",),

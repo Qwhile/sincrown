@@ -8,6 +8,7 @@ import com.sincrown.data.SinSlots;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinType;
+import com.sincrown.sloth.SlothInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +27,7 @@ public final class SinNetwork {
         void accept(GreedHudPayload greed);
         void accept(GluttonyHudPayload data);
         void accept(WrathHudPayload wrath);
+        void accept(SlothHudPayload sloth);
         void accept(PlayerStatsHudPayload msg);
         void accept(SkillFeedbackS2CPayload msg);
         void accept(GuidancePayload msg);
@@ -50,6 +52,7 @@ public final class SinNetwork {
         registrar.playToClient(PlayerStatsHudPayload.TYPE, PlayerStatsHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GluttonyHudPayload.TYPE, GluttonyHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(WrathHudPayload.TYPE, WrathHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(SlothHudPayload.TYPE, SlothHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GreedHudPayload.TYPE, GreedHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToServer(OpenVaultC2SPayload.TYPE, OpenVaultC2SPayload.CODEC,
                 (msg, ctx) -> GreedVaultMenu.open((ServerPlayer)ctx.player()));
@@ -75,8 +78,14 @@ public final class SinNetwork {
             var player = (ServerPlayer)ctx.player();
             if (SinEngine.equip(player, msg.slot(), msg.sourcePath(), msg.skillId())) ModSounds.unlock(player);
         });
+        registrar.playToServer(SkillPressC2SPayload.TYPE, SkillPressC2SPayload.CODEC,
+                (msg, ctx) -> SlothInput.press((ServerPlayer) ctx.player(), msg.slot(), msg.sequence()));
+        registrar.playToServer(SkillReleaseC2SPayload.TYPE, SkillReleaseC2SPayload.CODEC,
+                (msg, ctx) -> SlothInput.release((ServerPlayer) ctx.player(), msg.slot(), msg.sequence(), msg.cancel()));
         registrar.playToServer(CastSkillC2SPayload.TYPE, CastSkillC2SPayload.CODEC, (msg, ctx) -> {
             var player = (ServerPlayer) ctx.player();
+            var binding = player.getData(SinData.PLAYER).binding(msg.slot());
+            if (binding != null && binding.source() == SinType.SLOTH) return;
             SinEngine.castWithFeedback(player, msg.slot());
         });
     }

@@ -141,14 +141,19 @@ public abstract class FramedPortal extends Block implements Portal {
         return null;
     }
 
+    protected BlockPos arrival(ServerLevel level, BlockPos source) { return source; }
+    protected int gateFloor() { return 65; }
+    protected boolean suitableGate(ServerLevel level, BlockPos base) { return true; }
+    protected int[] gateOffsets() { return new int[]{0, 8, -8, 16, -16}; }
+
     /** Place a dry landing only in free space. Never carve an exit through a build or chest. */
     private BlockPos platform(ServerLevel level, BlockPos anchor, ServerPlayer p, boolean gate) {
-        for (int offset : new int[]{0, 8, -8, 16, -16}) {
+        for (int offset : gate ? gateOffsets() : new int[]{0, 8, -8, 16, -16}) {
             var column = anchor.east(offset);
             if (!level.getWorldBorder().isWithinBounds(column)) continue;
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ());
             // Reuse the gate before looking for a second unobstructed site.
-            if (gate) for (int y=65; y<=Math.min(top, level.getMaxBuildHeight()-4); y++) {
+            if (gate) for (int y=gateFloor(); y<=Math.min(top, level.getMaxBuildHeight()-4); y++) {
                 Frame old = active(level,column.atY(y));
                 if (old != null) {
                     var pos = exit(level,old,p);
@@ -156,9 +161,10 @@ public abstract class FramedPortal extends Block implements Portal {
                 }
             }
             // Try the main island band first even if a second island hangs above it.
-            int start = gate ? 65 : Math.max(level.getMinBuildHeight()+2, top+1);
+            int start = gate ? gateFloor() : Math.max(level.getMinBuildHeight()+2, top+1);
             for (int y = start; y < level.getMaxBuildHeight()-4 && y < start+90; y++) {
                 BlockPos base = column.atY(y);
+                if (gate && !suitableGate(level, base)) continue;
                 var low = base.offset(-2,-1,-2);
                 var high = base.offset(3,3,2);
                 if (!level.getWorldBorder().isWithinBounds(low) || !level.getWorldBorder().isWithinBounds(high)) continue;
@@ -199,7 +205,7 @@ public abstract class FramedPortal extends Block implements Portal {
         var back = p.getExistingData(returnPoint).orElse(null);
         var target = p.server.getLevel(entering ? destination : back == null ? Level.OVERWORLD : back.dimension());
         if (target == null || target == source) return null;
-        var seed = entering ? frame.base : back == null ? target.getSharedSpawnPos() : back.pos();
+        var seed = entering ? arrival(target, frame.base) : back == null ? target.getSharedSpawnPos() : back.pos();
         var anchor = target.getWorldBorder().clampToBounds(seed);
         target.getChunkAt(anchor);
         var dest = entering ? platform(target,anchor,p,true) : home(target,anchor,p);

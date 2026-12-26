@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:sloth_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.eternal_slumber.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.eternal_slumber.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "sincrown:defeat_belphegor",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

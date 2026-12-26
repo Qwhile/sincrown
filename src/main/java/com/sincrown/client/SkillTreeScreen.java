@@ -22,7 +22,7 @@ public final class SkillTreeScreen extends Screen {
     private boolean dragging, moved;
     private static final int HEAD = 46, FOOT = 40, SIDE = 86;
 
-    private static final List<SinType> TABS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY);
+    private static final List<SinType> TABS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH);
     private SinType viewed;
     private SkillNode pointed;
     private SinData data() { return SinCrownClient.player().data(); }
@@ -116,6 +116,7 @@ public final class SkillTreeScreen extends Screen {
         font.getSplitter().splitLines(description, Math.min(width - 26, 210), description.getStyle())
                 .forEach(line -> lines.add(Component.literal(line.getString())));
         boolean learned = data().hasSkill(path(), n.id());
+        boolean slumber = PathProgress.ETERNAL_SLUMBER.equals(n.id());
         boolean exclusive = !SinData.branch(n.id()) || n.branch().equals("trunk");
         if (visiting()) {
             var state = exclusive ? "exclusive" : !data().mastered() ? "sealed" : learned ? "restored"
@@ -127,12 +128,13 @@ public final class SkillTreeScreen extends Screen {
                         : com.sincrown.config.SinCrownConfig.CROSS_ACTIVE).get())));
             }
         } else {
-            lines.add(p.hasGift(n.id()) ? text("gift") : PathProgress.INCARNATE.equals(n.id()) ? text("wrath_gift")
+            lines.add(slumber ? text(learned ? "gift" : "sloth_gift")
+                    : p.hasGift(n.id()) ? text("gift") : PathProgress.INCARNATE.equals(n.id()) ? text("wrath_gift")
                     : text("cost", n.karma(), n.rank(), n.cost()));
-            if (n.rank() == 4) lines.add(boss().copy().withStyle(data().cleared(path()) ? ChatFormatting.GREEN : ChatFormatting.RED));
+            if (n.rank() == 4 && !slumber) lines.add(boss().copy().withStyle(data().cleared(path()) ? ChatFormatting.GREEN : ChatFormatting.RED));
             lines.add(text(learned ? "learned" : ready(p,n) ? "unlock" : "locked").copy().withStyle(ChatFormatting.GOLD));
         }
-        if (!p.hasGift(n.id()) && !PathProgress.INCARNATE.equals(n.id())) for (var id : n.prerequisites()) {
+        if (!slumber && !p.hasGift(n.id()) && !PathProgress.INCARNATE.equals(n.id())) for (var id : n.prerequisites()) {
             if (visiting() && (exclusive || !SinData.branch(id))) continue;
             lines.add(text("requires", name(id)).copy().withStyle(data().hasSkill(path(), id) ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
@@ -211,7 +213,9 @@ public final class SkillTreeScreen extends Screen {
         if (markHover != null) g.renderTooltip(font, Component.translatable(SinPath.get(markHover).translationKey()), mx, my);
     }
 
-    private Component boss() { return text("boss", Component.translatable(SinPath.get(path()).translationKey())); }
+    private Component boss() {
+        return path() == SinType.SLOTH ? text("sloth_gift") : text("boss", Component.translatable(SinPath.get(path()).translationKey()));
+    }
     private boolean vaultHit(double x, double y) {
         return x >= right()+8 && x < right()+78 && y >= bottom()-25 && y < bottom()-7;
     }

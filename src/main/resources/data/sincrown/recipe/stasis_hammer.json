@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["DID", "PCP", " O "],
+  "key": {
+    "D": {"item":"minecraft:diamond"},
+    "I": {"item":"minecraft:iron_block"},
+    "P": {"item":"minecraft:packed_ice"},
+    "C": {"item":"minecraft:clock"},
+    "O": {"item":"minecraft:obsidian"}
+  },
+  "result": {"id":"sincrown:stasis_hammer"}
+}

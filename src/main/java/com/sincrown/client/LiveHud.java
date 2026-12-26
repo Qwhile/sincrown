@@ -135,7 +135,8 @@ final class LiveHud {
     static void render(GuiGraphics g, Minecraft mc, DeltaTracker delta) {
         int w = g.guiWidth(), h = g.guiHeight();
         ProcOverlay.draw(g, mc, delta.getGameTimeDeltaPartialTick(false));
-        boolean track = guide != null && SinCrownConfig.GUIDANCE_TRACKER.get();
+        boolean belfry = SanctumFx.inBelfryFight(mc);
+        boolean track = guide != null && SinCrownConfig.GUIDANCE_TRACKER.get() && !belfry;
         if (track) {
             HudStyle.pushScaleAround(g, 0, 0);
             try {
@@ -146,6 +147,8 @@ final class LiveHud {
                 var head = Component.literal(guide.step() + "/8  ").append(text("stage" + guide.step())).append("  [")
                         .append(SinCrownClient.GUIDE.getTranslatedKeyMessage()).append("]");
                 var task = text("task" + guide.step(), SinCrownClient.TREE.getTranslatedKeyMessage(), guide.count());
+                if (main == SinType.SLOTH && guide.step() == 5) task = text("task5_sloth");
+                if (guide.realm().equals("sloth") && guide.step() == 7) task = text("task7_sloth");
                 if (guide.step() == 3) {
                     task = guide.nextKarma() == 0 ? text("task3", SinCrownClient.TREE.getTranslatedKeyMessage())
                             : text("earn_" + (main == null ? "envy" : main.getSerializedName()), guide.nextKarma(),
@@ -163,7 +166,7 @@ final class LiveHud {
         if (!stats.isEmpty() && (mode == SinCrownConfig.StatPanelMode.ALWAYS || mode == SinCrownConfig.StatPanelMode.COMBAT_ONLY
                 && (value(COMBAT) > 0 || STATES.stream().anyMatch(f -> value(f) > 0)))) panel(g, mc, w, h);
         if (SinCrownConfig.HUD_BANNERS.get()) {
-            int top = track ? (int)Math.ceil(41 * HudStyle.scale()) + 4 : 8;
+            int top = belfry ? 48 : track ? (int)Math.ceil(41 * HudStyle.scale()) + 4 : 8;
             boolean compact = h/2 + 25 + 17 * HudStyle.scale() > h - ProcOverlay.reservedHeight(w);
             if (reminder != null && now()-reminderAt < 90 && !(compact && bursting()))
                 banner(g, mc, reminder, w, top);

@@ -1,0 +1,65 @@
+{
+  "name": "停摆之主·贝尔芬格",
+  "category": "sincrown:slumber",
+  "icon": "sincrown:sloth_core",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "在$(l:sincrown:slumber_realm)永眠钟殿$()献上 3 枚停摆发条印，唤醒停摆之主·贝尔芬格。$(br2)先分配两枚醒梦核，再各自挑好外圈厚柱。独行时留一招速破，打完第一枚就转身找另一枚。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:slumber_lord_belphegor",
+      "scale": 0.5,
+      "text": "一 · 浅眠敷衍$(br)100%～65%。走出慢圈，横移躲梦泡。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:waking_core",
+      "scale": 0.85,
+      "text": "6 秒内击破两枚。点按 $(k:key.sincrown.slot_1) 施放沉坠重击，别蓄力。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "打断浅眠",
+      "text": "暴怒重劈、贪婪点石成金、嫉妒剥甲也能速破。两核都碎后，立即集火本体：4 秒内承伤 1.4 倍。前三次成功另掉材料。$(br2)漏掉任何一枚，他都会回血、补盾并震退你。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:proxy_anchor",
+      "scale": 0.8,
+      "text": "二 · 委派代劳$(br)65%～30%，常态免伤 20%。限时 6 秒。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "拆锚或集火",
+      "text": "全队选一条路：6 秒内拆掉 3 个代劳锚点，或让本体实际损失达到最大生命的 12%。打掉的护盾也算，别把打在锚点上的伤害加进去。$(br2)成功后全队回血、得盾，本体 5 秒内承伤 1.5 倍。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:slumber_pillar",
+      "text": "来不及就停手，躲沉睡重压。跑到外圈四根厚柱之一的背面，让柱子挡在你和首领之间。$(br2)贴着柱侧不算稳妥。看到「已遮蔽」再停，等重压过去。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "三 · 起床气",
+      "text": "30% 以下，常态免伤 35%，动作并不加速。看地面大矩形预警，横移出去。第一记慢拍落下后别急着回头，还有第二记。$(br2)两拍都落下才是力竭。接下来 2.5 秒承伤 1.6 倍。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "红环计时，金线定界",
+      "text": "力竭时先看固定金线，再出招。红环向内收缩，只表示剩余时间。$(br2)红环收尽前，所有人都要越过金线，离他超过 5.5 格。别追着红环往里走！翻身命中会让他回血补盾。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "谁能领取奖励",
+      "text": "亲自让本体、醒梦核或代劳锚点实际掉血或损盾即可贡献。无需抢最后一击。$(br2)奖励按 UUID 记录。阵亡或离线者可在复活或重新登录后补领。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_sloth",
+      "text": "每位贡献者独得怠眠权柄和懒惰核心，免费永久获得四阶$(l:sincrown:sloth)永眠终章$()，洗点保留。$(br2)仅世界首胜推进堕落位阶，重打不会再升。"
+    }
+  ]
+}

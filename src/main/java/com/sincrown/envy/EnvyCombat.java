@@ -12,6 +12,7 @@ import static com.sincrown.sin.SinType.ENVY;
 import com.sincrown.SinCrown;
 import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
+import com.sincrown.sloth.SlothEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.wrath.WrathCombat;
 import com.sincrown.greed.GreedCombat;
@@ -118,7 +119,7 @@ public final class EnvyCombat {
         return SinTargets.canTarget(p, e);
     }
 
-    private static List<LivingEntity> nearby(ServerPlayer p, LivingEntity center, double radius) {
+    static List<LivingEntity> nearby(ServerPlayer p, LivingEntity center, double radius) {
         return p.serverLevel().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(radius),
                 m -> center != m && hostile(p, m) && center.distanceToSqr(m) <= radius*radius && center.hasLineOfSight(m));
     }
@@ -440,7 +441,7 @@ public final class EnvyCombat {
 
     public static WrathState.Power borrowedPower(ServerPlayer p) {
         var loan = of(p).essence;
-        return loan != null && loan.until > now(p) ? loan.wrath : WrathState.NONE;
+        return loan != null && loan.until > now(p) ? loan.power : WrathState.NONE;
     }
 
     public static void banquet(ServerPlayer p) {
@@ -452,7 +453,7 @@ public final class EnvyCombat {
 
     public static boolean suppressed(LivingEntity e) {
         return e.hasData(TARGET) && e.getData(TARGET).loans.values().stream()
-                .anyMatch(loan -> (loan.wrath != WrathState.NONE || loan.feast != null) && loan.until > e.level().getGameTime());
+                .anyMatch(loan -> (loan.power != WrathState.NONE || loan.feast != null) && loan.until > e.level().getGameTime());
     }
 
     public static boolean ownsEcho(ServerPlayer p, String action) {
@@ -461,7 +462,7 @@ public final class EnvyCombat {
 
     public static boolean hasStolenGreed(ServerPlayer p) {
         return hasStolenSkill(p) && !WrathEcho.SKILLS.contains(of(p).stolenSkill)
-                && !GluttonyEcho.SKILLS.contains(of(p).stolenSkill);
+                && !GluttonyEcho.SKILLS.contains(of(p).stolenSkill) && !SlothEcho.SKILLS.contains(of(p).stolenSkill);
     }
 
     public static boolean hasStolenSkill(ServerPlayer p) {
@@ -469,11 +470,13 @@ public final class EnvyCombat {
     }
 
     public static boolean castStolenSkill(ServerPlayer p) {
+        if (!p.server.isSameThread()) return false;
         EnvyBenefits.expire(p);
-        if (!hasStolenSkill(p) || !knows(p, "pilfer_boon")) return false;
+        if (!p.isAlive() || p.isRemoved() || p.isSpectator() || !hasStolenSkill(p) || !knows(p, "pilfer_boon")) return false;
         var s = of(p);
         String key = s.stolenSkill;
-        Runnable effect = GluttonyEcho.SKILLS.contains(key) ? () -> com.sincrown.gluttony.GluttonyCombat.echo(p, key)
+        Runnable effect = SlothEcho.SKILLS.contains(key) ? SlothReflection.prepare(p, key)
+                : GluttonyEcho.SKILLS.contains(key) ? () -> com.sincrown.gluttony.GluttonyCombat.echo(p, key)
                 : WrathEcho.SKILLS.contains(key) ? WrathCombat.echo(p, s.stolenSkill)
                 : GreedCombat.echo(p, s.stolenSkill);
         if (effect == null) return false;
@@ -505,7 +508,8 @@ public final class EnvyCombat {
                         ? borrow : () -> EnvyBenefits.pilfer(p, target);
             }
             case "omniscient_mimicry" -> {
-                var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho || castTarget instanceof WrathEcho || castTarget instanceof GluttonyEcho)
+                var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho || castTarget instanceof WrathEcho
+                        || castTarget instanceof GluttonyEcho || SlothEcho.source(castTarget))
                         ? castTarget : nearby(p, p, 16).stream().max(Comparator.comparingDouble(EnvyCombat::power)).orElse(null);
                 yield strongest == null ? null : () -> EnvyBenefits.mimic(p, strongest);
             }
