@@ -1,0 +1,59 @@
+name: Test release with required mods
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download the matching stable JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          [[ -z "$RELEASE_TAG" || "$RELEASE_TAG" == "$tag" ]]
+          [[ $(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease') == false ]]
+          jar="sincrown-$version.jar"
+          gh release download "$tag" --pattern "$jar" --dir build/stable
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name == \"$jar\") | .digest")
+          echo "${sha#sha256:}  build/stable/$jar" | sha256sum -c -
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Verify and package the four mods
+        run: ./gradlew testRelease -PpublishedJar="build/stable/sincrown-$VERSION.jar"
+      - name: Publish a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="build/distributions/sincrown-$VERSION-test.zip"
+          unzip -q "$zip" -d build/check-test
+          (cd build/check-test && sha256sum -c SHA256SUMS.txt)
+          cmp "build/stable/sincrown-$VERSION.jar" "build/check-test/mods/sincrown-$VERSION.jar"
+          neo=$(sed -n 's/^neo_version=//p' gradle.properties)
+          cat > build/notes.md <<EOF
+          **联机测试包**：与 v$VERSION 正式版相同的 SinCrown JAR，已附带 Curios API、GeckoLib 和 Patchouli。
+
+          先安装 Java 21、Minecraft 1.21.1 和 NeoForge $neo。备份存档并移除旧版，解压附件，将 mods 文件夹合并到实例根目录。服务端与客户端安装同一份，勿重复安装正式版。
+
+          ZIP SHA-256: $(sha256sum "$zip" | cut -d' ' -f1)
+          EOF
+          gh release create "v$VERSION-test" "$zip" --target "$GITHUB_SHA" \
+            --title "SinCrown v$VERSION TEST · 含全部前置模组" \
+            --prerelease --latest=false --notes-file build/notes.md

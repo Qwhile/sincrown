@@ -8,6 +8,8 @@
 
 联机协议 **12**。升级前请备份世界，客户端与服务端同时替换旧版 JAR。
 
+想直接联机测试，可到 [Releases](https://github.com/yemingchenxin/sincrown/releases) 下载对应版本的 `sincrown-版本号-test.zip`。测试包包含正式版模组和 Curios API、GeckoLib、Patchouli 三个前置。先安装 Java 21、Minecraft 1.21.1 和 NeoForge 21.1.268，再将解压后的 `mods` 目录合并到客户端和服务端根目录，移除同名模组的旧版本。
+
 - 懒惰大招改为可提前引爆的随身领域。折跃支持远距瞄准与落地震爆，巨锤可通过战斗或静立回能。同步提亮技能、装备和祭坛沙漏印徽。
 - 新增 `/sincrown debug cooldown [on|off]`，可按玩家切换技能树无冷却调试模式。
 

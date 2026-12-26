@@ -49,6 +49,12 @@ python -m venv .venv
 
 Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路径`。Windows 未指定 `JAVA_HOME` 时，启动脚本会优先使用 `PATH` 上的 `javac` 所属 JDK。构建会检查正式资产，产物位于 `build/libs/`。普通服开发入口为 `./gradlew runServer`。
 
+### 联机测试包发布
+
+`./gradlew build` 同时生成 `build/distributions/sincrown-<版本>-test.zip`；只打测试包可运行 `./gradlew testRelease`。`verifyTestMods` 核对四个模组的 ID 和版本，并生成 SHA-256 清单。前置来自 `requiredMods` 的直接依赖，版本随 `gradle.properties` 更新。包内使用正式 JAR，不包含 GameTest 类、游戏本体或加载器。
+
+发布正式版时先将 `sincrown-<版本>.jar` 上传到 `v<版本>` 草稿，再发布。GitHub Actions 的 `Test release with required mods` 会下载并校验该附件，自动发布独立的 `v<版本>-test` 预发布版，保留正式版 Latest。若需补发，在 Actions 中选择对应版本的分支或标签，手动运行该工作流。已存在的测试版不会被覆盖。
+
 ## 主途径被动（feat/karma-scaling）
 
 `KarmaScaling` 只读取当前主途径的业力。非负业力 k 的额外收益为 `0.40 × min(k,1100)/1100 + 0.35 × excess/(excess+2200)`，其中 `excess=max(0,k-1100)`。`karmaPassiveScale` 默认 1，范围 0～5，设 0 关闭；`primary` 加完整收益，`defense` 加半额。新主途径使用带 `SinType` 的重载；副罪继续使用 `markMultiplier`，混搭走原分支倍率。

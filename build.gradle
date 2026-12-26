@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.jar.JarFile
+
 plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.150'
@@ -103,11 +106,67 @@ tasks.named('runGameTestServer') {
 }
 check.dependsOn gameTestClasses, 'verifyAssets'
 
-dependencies {
-    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
-    implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version}"
-    implementation "vazkii.patchouli:Patchouli:${patchouli_version}"
+// Only the three standalone runtime mods belong in the test distribution.
+configurations {
+    requiredMods {
+        canBeConsumed = false
+        transitive = false
+    }
+    implementation.extendsFrom(requiredMods)
 }
+dependencies {
+    requiredMods "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    requiredMods "software.bernie.geckolib:geckolib-neoforge-1.21.1:${geckolib_version}"
+    requiredMods "vazkii.patchouli:Patchouli:${patchouli_version}"
+}
+
+// On GitHub, reuse the exact release asset instead of rebuilding it.
+def publishedJar = providers.gradleProperty('publishedJar').orNull
+def testJars = files(publishedJar ? file(publishedJar) : tasks.named('jar').flatMap { it.archiveFile },
+                     configurations.requiredMods)
+def modVersions = [sincrown: mod_version, curios: curios_version,
+                   geckolib: geckolib_version, patchouli: patchouli_version]
+def checksums = layout.buildDirectory.file('test-release/SHA256SUMS.txt')
+tasks.register('verifyTestMods') {
+    inputs.files(testJars)
+    inputs.properties(modVersions)
+    outputs.file(checksums)
+    doLast {
+        def remaining = modVersions.clone()
+        def lines = testJars.files.sort { it.name }.collect { jar ->
+            new JarFile(jar).withCloseable { archive ->
+                def text = archive.getInputStream(archive.getJarEntry('META-INF/neoforge.mods.toml')).getText('UTF-8')
+                def id = (text =~ /(?m)^\s*modId\s*=\s*"([^"]+)"/)[0][1]
+                def actual = (text =~ /(?m)^\s*version\s*=\s*"([^"]+)"/)[0][1]
+                if (actual == '${file.jarVersion}') actual = archive.manifest.mainAttributes.getValue('Implementation-Version')
+                if (!remaining.containsKey(id) || remaining.remove(id) != actual) {
+                    throw new GradleException("Unexpected mod in test release: ${id} ${actual} (${jar.name})")
+                }
+            }
+            MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString() + "  mods/${jar.name}\n"
+        }
+        if (remaining) throw new GradleException("Missing test release mods: ${remaining.keySet()}")
+        checksums.get().asFile.setText(lines.join(''), 'UTF-8')
+    }
+}
+tasks.register('testRelease', Zip) {
+    group = 'distribution'
+    description = 'Bundle the shipping mod and its required NeoForge mods for playtesting.'
+    archiveClassifier = 'test'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    def metadata = modVersions + [neo: neo_version]
+    inputs.properties(metadata)
+    from(testJars) { into 'mods' }
+    from(tasks.named('verifyTestMods'))
+    from('tools/test-release/README.txt') {
+        filteringCharset = 'UTF-8'
+        expand(metadata)
+    }
+}
+assemble.dependsOn 'testRelease'
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
