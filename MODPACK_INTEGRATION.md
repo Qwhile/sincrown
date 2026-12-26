@@ -1,6 +1,8 @@
 # 罪冕：蚀天 v0.5.1 · 整合包接入指南
 
-联机协议 10，客户端与服务端同时替换为 `sincrown-0.5.1.jar`。
+联机协议 **11**。客户端与服务端同时替换为同一构建的 `sincrown-0.5.1.jar`。懒惰需要 `skill_press`、`skill_release` 和 `sloth_hud` 三个通道，不要混用缺少这些通道的同号旧包。
+
+嫉妒、贪婪、暴怒、暴食、懒惰五条途径均可参与双罪共鸣与三罪蚀天。倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域五域平行开放。任务线若要保留自由顺序，请按不同罪域的通关数量解锁后续目标，不要强制指定主途径。
 
 Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21。双方只需罪冕及 Curios、GeckoLib、Patchouli。KubeJS、FTB Quests 与下文提到的内容模组均可缺省。建议先备份存档，在测试服用 `/reload` 验证数据包和日志，再推送整合包。
 
@@ -14,6 +16,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`karmaPassiveScale`|1.0|0–5，主途径被动的业力成长，0 关闭|
 |`gluttonyPowerScale`|1.0|0–10，暴食能力倍率|
 |`gluttonyMaxScale`|3.2|1.5–4，暴食体型上限|
+|`slothPowerScale`|1.0|0–10，懒惰技能、怠势加成与防护倍率；设为 0 不降低武器基础伤害|
 |`bossHealthMultiplier`|1.0|0.1–100，人数、位阶缩放后应用|
 |`bossDamageMultiplier`|1.0|0–100，罪冕魔君攻击属性|
 |`bossHealthCap`|4096|整数 1–16384，罪冕魔君生命上限，不修改全局属性|
@@ -40,6 +43,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`vignetteIntensity`|0.65|0–1，边缘光晕强度，0 关闭|
 |`floatingFeedbackEnabled`|true|世界飘字和对应战斗特效|
 |`procFeedEnabled`|true|被动触发快报，独立于雷达与横幅|
+|`slumberStarsEnabled`|true|沉眠钟域镜头附近的上升星尘，不影响服务端机制|
 |`hudScale`|1.0|0.5–1.5，整套罪冕 HUD 按锚点缩放；世界飘字不参与|
 |`hudOpacity`|1.0|0.2–1，整套罪冕 HUD 不透明度；光晕与飘字不受影响|
 |`hudSkillBarEnabled`|true|左上技能槽、业力条、途经计量与计时|
@@ -79,7 +83,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 {"replace":false,"values":[{"id":"cataclysm:ignis","required":false},{"id":"#example:raid_bosses","required":false}]}
 ```
 
-Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和四大魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
+Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和五域魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
 
 ```json
 {"replace":false,"values":[{"id":"twilightforest:minoshroom","required":false},"minecraft:vindicator"]}
@@ -97,7 +101,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和四大魔君
 {"replace":false,"values":[{"id":"example:wand_bolt","required":false}]}
 ```
 
-**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json`、`wrath.json` 或 `gluttony.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
+**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json`、`wrath.json`、`gluttony.json` 或 `sloth.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
 
 ```json
 {
@@ -120,6 +124,17 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和四大魔君
 
 `rank` 为 1–4；`cost` 为点数；`karma` 为业力门槛。被动默认 `slot=0, action=passive`。主动槽 1–4 对应 R/V/Z/B，每槽唯一，`cooldown` 为 1–72000 刻。节点名限小写英文、数字和下划线，前置必须存在且无环。数据包可调整已有行为的参数；新增行为仍需 Java 实现。`/reload` 后用 K 检查新树。
 
+**懒惰绑定。** `sloth.json` 的 `heavy_slump`、`sloth_blink`、`stasis_veil`、`eternal_slumber` 依次占槽 1–4，默认冷却 100 / 120 / 160 / 1200 刻。混搭懒惰技能也须走按下、释放配对；只发 `cast_skill` 不会触发。服务器计时，5 刻进入架势、40 刻自动释放。降低终章的 `karma` 或 `cost` 不能替代个人通关和槽 4 免费赠礼。
+
+## 沉眠钟域接入
+
+以下注册 ID 省略 `sincrown:`。修改世界生成、配方或任务奖励时，保留这条生存路线：
+
+- `slumber_frame` 围成内空 2×3 的竖门，用 `slumber_key` 点亮，进入 `slumber_realm`。潜行使用钟钥先寻 `stopped_clocktower`，携三印后改寻 `eternal_belfry`。不要移除塔顶箱的 `clockwork_seal` 或钟殿外圈四根遮蔽柱。
+- 由一人持同一叠 3 枚 `clockwork_seal` 右键 `slumber_summon_altar`，不用任务脚本另扣印或直接生成实体。`slumber_lord_belphegor` 属于 `#c:bosses`；不要把 `waking_core`、`proxy_anchor` 标为 Boss。`sin_seed/sloth.json` 默认只有 `clockwork_dreamkeeper`、`veil_dreamweaver`，不含机关和投射物 `dream_bubble`。
+- 贝尔芬格生命按 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))` 计算，再乘 `bossHealthMultiplier`，最后受 `bossHealthCap` 限制；攻击属性使用 `bossDamageMultiplier`。保留 65% / 30% 锁血。委派打断所需的 12% 按本体实际损血与破盾计算，不能用锚点伤害或攻击面板代替。
+- 本体、醒梦核和代劳锚点任一实际掉血或损盾即可记个人贡献。`sloth_rewards` 按 UUID 补发 `mark_of_sloth`、`sloth_core` 和永久赠礼，不依赖最后一击或实体战利品表。`charge_hammer` 用核心、`stasis_hammer`、紫水晶碎片把 `sincrown:sloth_energy` 充至 100。不要用任务重复发奖或重置玩家的待领奖励。
+
 ## 指令、记分板与 FTB Quests
 
 均需权限等级 2。命令方块、服务端函数和任务奖励执行时去掉开头的 `/`。无玩家上下文时为 `[player]` 指定一个在线玩家，或用 `execute as <玩家> run ...`。同一任务若会按队员重复发奖，请勿为每人执行一次世界位阶增量。
@@ -131,6 +146,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和四大魔君
 |`/sincrown tier set <1..6>`|覆盖当前位阶，返回新值；下一次新罪域世界首通后恢复自然位阶|
 |`/sincrown guidance reset [player]`|清除持久提醒与指引缓存，按真实进度重算；不清业力或技能|
 |`/sincrown stats [player]`|主途经与其业力、HUD 同源攻防、韧性、百分比免伤、总盾及个人通关|
+|`/sincrown boss clear sloth [sanctum]`|记录模拟通关并发核心、印记，首次可推进世界位阶；加 `sanctum` 同时免费赐予永眠终章。仅供测试，不要用作任务奖励或世界首胜判据|
 
 ```mcfunction
 # 仅初始化一次
@@ -150,12 +166,18 @@ FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 
 |`sincrown:enter_banquet`|进入 `sincrown:rot_banquet`|
 |`sincrown:three_feast_seals`|背包中同一叠至少三枚 `sincrown:feast_seal`|
 |`sincrown:star_eater_beelzebub`|个人领取暴食圣殿战利品并获得免费蚀星巨相；支持补领|
-|`sincrown:three_crowns`|世界通关任意三个不同罪域，含暴食；只改位阶无效|
+|`sincrown:awaken_sloth`|选择懒惰主途径|
+|`sincrown:stasis_hammer` / `sincrown:veil_crown`|分别通过对应配方制作停摆巨锤 / 垂幕眠冠|
+|`sincrown:enter_slumber`|进入 `sincrown:slumber_realm`|
+|`sincrown:three_clockwork_seals`|背包中同一叠至少三枚 `sincrown:clockwork_seal`|
+|`sincrown:defeat_belphegor`|个人结算贝尔芬格战果时授予，补领时也会触发；不是世界首胜信号|
+|`sincrown:eternal_slumber`|懒惰个人通关并获得免费永眠终章，支持补领；不要求懒惰为当前主途径|
+|`sincrown:three_crowns`|世界通关任意三个不同罪域，含暴食、懒惰；只改位阶无效|
 |`sincrown:tri_sin_resonance`|参与一次单人或多人三罪蚀天；旁观不计|
 
-别西卜同时属于 `#c:bosses` 和 `#sincrown:bosses`。不要把 `sincrown:star_morsel` 与 `sincrown:gastric_gland` 标为 Boss。副罪印记和核心按有效参战者发放，不依赖击杀者或战利品表；勿用任务重复发奖。世界首胜监听 `SinDimensionClearEvent` 的 `GLUTTONY`，个人任务用下列进度。`bossHealthMultiplier`、`bossHealthCap` 和 `bossDamageMultiplier` 均适用。
+别西卜同时属于 `#c:bosses` 和 `#sincrown:bosses`。不要把 `sincrown:star_morsel` 与 `sincrown:gastric_gland` 标为 Boss。副罪印记和核心按有效参战者发放，不依赖击杀者或战利品表；勿用任务重复发奖。世界首胜监听 `SinDimensionClearEvent` 的 `GLUTTONY`，个人任务用上表进度。`bossHealthMultiplier`、`bossHealthCap` 和 `bossDamageMultiplier` 均适用。
 
-个人魔君进度可选 `sincrown:faceless_mimic`、`sincrown:gilded_sovereign`、`sincrown:blood_furnace_behemoth`、`sincrown:star_eater_beelzebub`。任务是否跨队员共享由整合包决定。
+个人魔君进度可选 `sincrown:faceless_mimic`、`sincrown:gilded_sovereign`、`sincrown:blood_furnace_behemoth`、`sincrown:star_eater_beelzebub`、`sincrown:defeat_belphegor`。任务是否跨队员共享由整合包决定。
 
 ## NeoForge API
 
@@ -165,6 +187,8 @@ FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 
 - `SinTierChangeEvent`：`getServer()`、`getOldTier()`、`getNewTier()`。世界首通或管理员修改导致实际数值变化时派发，同值不发。
 - `SinDimensionClearEvent`：世界首通或本次存在新个人首通时每场一次，发生在世界提交之后、个人战利品发放之前。`getServer()`、`getPath()`、`isWorldFirst()`、`getOldTier()`、`getNewTier()`；个人首通可能不变阶。`getPlayers()` 是在线参战者，`getContributorIds()` 是全部 UUID，`getFirstClearIds()` 只含本次个人首通 UUID。补领不重复触发；旧档无历史 UUID 表时以在线玩家已有通关记录辅助判定，无法还原离线历史。管理员模拟个人通关不等于世界首通。
 - `SinResonanceEvent`：双罪（含混搭）和三罪各派发一次 `PRE` 与一次 `POST`，不为每个溅射目标重复派发。`getPhase()`、`getTrigger()`、`getPlayers()`、`getPaths()`、`getTarget()`、`isTrinity()`。PRE 的 `getDamage()` 已包含配置倍率，尚未施加目标领域等倍率；只在此阶段可 `setDamage(float)`，忽略负数、非有限值和 POST 写入。0 只取消伤害，仍消耗冷却并结算奖励。POST 返回主目标实际生命损失，不含护盾消耗。
+
+**钟域首胜与个人任务。** `SinDimensionClearEvent` 中筛选 `getPath() == SinType.SLOTH` 且 `isWorldFirst()`，不要只看位阶变化。按人统计首通用 `getFirstClearIds()`，按人确认赠礼到账用 `sincrown:eternal_slumber` 进度；`sincrown:slumber_lord_belphegor` 是实体 ID。下方 KubeJS 示例若改为钟域门禁，将 `Path.ENVY` 换为 `Path.SLOTH` 并同步修改提示，保留原位阶条件时仍需达到 III。
 
 ## KubeJS 2101（NeoForge 1.21.1）示例：暮色森林入口
 

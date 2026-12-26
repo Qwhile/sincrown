@@ -368,9 +368,114 @@ def ambient_additions():
 BANQUET = {"rasp": .46}
 GLUTTONY = {"bubbles": 17}
 
+
+# ---------------------------------------------------------------- 懒惰 · 停摆
+SLOTH = {
+    "pendulum_partials": ((1, .76, .21), (2.04, .32, .11), (5.71, .19, .048), (13.2, .15, .017)),
+    "chime_partials": ((1, .48, .55), (1.006, .23, .48), (2.76, .17, .37), (5.39, .08, .19)),
+    "spring_partials": ((1, .35, .032), (2.31, .21, .019), (3.87, .13, .013)),
+    "pressure_cutoff": 285,
+    "rumble_band": (33, 109),
+}
+
+
+def sloth_pendulum(t, hz, period, beats):
+    # The escapement alternates between two differently weighted stops.
+    return sum(.76**i * additive(np.maximum(t - period*i, 0), hz * (1 if i % 2 == 0 else .84),
+                                SLOTH["pendulum_partials"]) for i in range(beats))
+
+
+def sloth_chimes(t, strikes):
+    return sum(additive(np.maximum(t - at, 0), hz, SLOTH["chime_partials"]) for at, hz in strikes)
+
+
+def sloth_spring(t, span, teeth):
+    # Tighter spring tension shortens the ratchet interval and raises its pitch.
+    wave = np.zeros_like(t)
+    for progress in np.linspace(0, 1, teeth):
+        at = span * (1.48*progress - .48*progress**2)
+        u = np.maximum(t - at, 0)
+        wave += additive(u, 480 + 390*progress, SLOTH["spring_partials"])
+        wave += .28 * np.sin(tau * (160 + 85*progress) * u) * envelope(u, .001, .024)
+    return wave
+
+
+def sloth_pressure(t, hz, seed):
+    drop = np.sin(tau * (hz*t - 3.2*np.exp(-24*t)))
+    grit = filtered_noise(t, 43, SLOTH["pressure_cutoff"], seed)
+    return (drop + 3.2*grit) * envelope(t, .008, .24)
+
+
+def sloth_rumble(t, seed):
+    bed = filtered_noise(t, *SLOTH["rumble_band"], seed)
+    return 5 * bed * (1 + .3*np.sin(tau*2.1*t)) * envelope(t, .08, t[-1]*.43)
+
+
+# --------------------------------------------------------------- 沉眠钟域
+SLUMBER = {
+    "stops": (88, 73),
+    "tick_partials": ((1, .86, .17), (2.03, .43, .09), (7.61, .31, .028), (16.8, .26, .013)),
+    "tube_partials": ((1, .58, .97), (1.007, .31, .83), (2.71, .21, .58), (5.32, .12, .29)),
+    "bubble_bend": .96,
+}
+
+
+def slumber_tick(t, side):
+    hz = SLUMBER["stops"][side]
+    latch = filtered_noise(t, 690, 3700, 2600 + side) * envelope(t, .001, .012)
+    return additive(t, hz, SLUMBER["tick_partials"]) + 1.2*latch
+
+
+def slumber_tubes(t, strikes):
+    # Detuned tube pairs beat slowly as the shorter upper modes die away.
+    return sum(additive(np.maximum(t - at, 0), hz, SLUMBER["tube_partials"])
+               for at, hz in strikes)
+
+
+def slumber_bubbles(t, pops):
+    wave = np.zeros_like(t)
+    for at, hz, gain in pops:
+        u = np.maximum(t - at, 0)
+        # As the cavity collapses, its resonant frequency rises toward a ceiling.
+        phase = tau * hz * (u + SLUMBER["bubble_bend"] * (u + .029*np.expm1(-u/.029)))
+        wave += gain * (np.sin(phase) + .22*np.sin(2.05*phase)) * envelope(u, .002, .046)
+    return wave
+
+
+# --------------------------------------------------------------- Belphegor
+BELPHEGOR = {
+    "stops": (65, 51),
+    "pendulum_partials": ((1, .84, .39), (2.01, .49, .24), (3.13, .32, .14),
+                          (8.47, .28, .065), (19.8, .19, .024)),
+    "pressure_cutoff": 210,
+    "roll_band": (36, 152),
+}
+
+
+def belphegor_pendulum(t, strikes):
+    # The two bronze stops ring at different depths, even as the beat slows.
+    return sum(gain * additive(np.maximum(t-at, 0), BELPHEGOR["stops"][i % 2],
+                               BELPHEGOR["pendulum_partials"])
+               for i, (at, gain) in enumerate(strikes))
+
+
+def belphegor_heave(t, seed):
+    # A heavy body rocks up, creaks, and sinks back onto the ground.
+    progress = t / t[-1]
+    swell = np.sin(np.pi * progress)**2
+    phase = tau * (43*t + 26*t[-1]*(progress**2 - 2*progress**3/3))
+    creak = np.sin(2.07*phase + .63*np.sin(tau*5*t))
+    friction = filtered_noise(t, *BELPHEGOR["roll_band"], seed)
+    scrape = filtered_noise(t, 230, 930, seed+1) * (1 + .48*np.cos(5*phase))
+    return swell * (np.sin(phase) + .58*creak + 6*friction + 1.65*scrape)
+
+
 THEMES = {
     "BANQUET": BANQUET,
     "GLUTTONY": GLUTTONY,
+    "SLOTH": SLOTH,
+    "SLUMBER": SLUMBER,
+    "BELPHEGOR": BELPHEGOR,
     "ENVY": ENVY,
     "RESONANCE": RESONANCE,
     "ALTAR": ALTAR,

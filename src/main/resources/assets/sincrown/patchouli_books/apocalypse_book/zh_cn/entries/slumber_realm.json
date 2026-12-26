@@ -1,0 +1,94 @@
+{
+  "name": "沉眠钟域 · 三印寻钟",
+  "category": "sincrown:slumber",
+  "icon": "sincrown:slumber_key",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "走哪条途径都能来钟域。带镐、火把和搭桥石料，先造门，再用钟钥寻塔。$(br2)听见风铃却看不见路时，先看脚下的云。学过$(l:sincrown:sloth)懒步折跃$()也要找好落点，别朝虚空闪。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:slumber_frame",
+      "text": "每批 4 块。合成三批，取 10 块竖起外宽 4 格、高 5 格的门框。四角可省。"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "眠钟门框",
+      "enable_visualize": true,
+      "multiblock": {
+        "pattern": [
+          [
+            "_FF_"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "_0F_"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:slumber_frame",
+          "F": "sincrown:slumber_frame"
+        },
+        "symmetrical": false
+      },
+      "text": "开启虚影，对准地面。中间宽 2 高 3，只留空气。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:slumber_key",
+      "text": "持钥右键门框，站入门内片刻。钥匙可反复用。记下回程门，原路返回各自的来处。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:sleep_cloud",
+      "text": "眠云接住落下的旅人，轻轻弹起。按住潜行就能站稳。$(br2)懒惰在云上短暂无运动损耗，每秒还多积 3 怠势。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:rising_cloud",
+      "text": "升腾云弹得更高。朝下一段云路走，起跳后用方向键修正，落地前潜行站稳。$(br2)弹起不代表能安全跌进更深的裂口。看不到落脚处，就先搭桥。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:clockwork_dreamkeeper",
+      "scale": 0.76,
+      "text": "挨打才醒。蓄力时点按沉坠重击，或用快武器打断。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:veil_dreamweaver",
+      "scale": 0.8,
+      "text": "追梦泡会转弯。折跃甩脱追踪，或用停摆庇护清弹。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "齿轮与梦泡",
+      "text": "守梦人蓄力 1.2 秒。攻速至少 1.5 的近战命中可打断，让它在 1.5 秒内承伤 1.6 倍。没赶上就绕到侧面。掉落铜锭，偶尔掉钟。$(br2)织梦者起手 0.75 秒后放七枚梦泡。先绕柱断视线。掉落线，偶尔掉幻翼膜。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:clockwork_seal",
+      "text": "在钟域潜行右键钟钥，每 5 秒可寻路一次。沿光束找停摆钟塔。绕钟摆爬三段宽梯，顶层中央箱必有一枚停摆发条印。$(br2)找三座未开箱的塔，把三枚印交给拿钥匙的人。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:slumber_pillar",
+      "text": "带齐三印再寻路，光束改指永眠钟殿。巨钟下是召唤台。外圈四根厚柱各占 3×3 格。$(br2)别拆柱子！从场心跑到柱子背后试一次，记住最近的退路。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:slumber_summon_altar",
+      "text": "全队选好掩体，先读$(l:sincrown:belphegor)贝尔芬格战法$()。由一人持同一叠 3 枚停摆发条印，右键永眠召唤台。"
+    }
+  ]
+}

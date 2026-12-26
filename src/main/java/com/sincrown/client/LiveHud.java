@@ -146,6 +146,8 @@ final class LiveHud {
                 var head = Component.literal(guide.step() + "/8  ").append(text("stage" + guide.step())).append("  [")
                         .append(SinCrownClient.GUIDE.getTranslatedKeyMessage()).append("]");
                 var task = text("task" + guide.step(), SinCrownClient.TREE.getTranslatedKeyMessage(), guide.count());
+                if (main == SinType.SLOTH && guide.step() == 5) task = text("task5_sloth");
+                if (guide.realm().equals("sloth") && guide.step() == 7) task = text("task7_sloth");
                 if (guide.step() == 3) {
                     task = guide.nextKarma() == 0 ? text("task3", SinCrownClient.TREE.getTranslatedKeyMessage())
                             : text("earn_" + (main == null ? "envy" : main.getSerializedName()), guide.nextKarma(),

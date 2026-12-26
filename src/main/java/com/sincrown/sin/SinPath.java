@@ -7,7 +7,7 @@ import java.util.Map;
 public record SinPath(SinType type, boolean implemented, int shadow, int accent, int highlight) {
     private static final Map<SinType, SinPath> REGISTRY = register(
             new SinPath(SinType.GLUTTONY, true, 0x51250C, 0xE88530, 0xFFDE99),
-            new SinPath(SinType.SLOTH, false, 0x182955, 0x609AE8, 0xC8EAFF),
+            new SinPath(SinType.SLOTH, true, 0x1E3A5F, 0x6EC6FF, 0xD6E4F0),
             new SinPath(SinType.GREED, true, 0x58400A, 0xEDBF38, 0xFFF6B0),
             new SinPath(SinType.LUST, false, 0x591735, 0xEF528A, 0xFFCCD9),
             new SinPath(SinType.ENVY, true, 0x0F5C42, 0x2AD69F, 0xB8FFF0),

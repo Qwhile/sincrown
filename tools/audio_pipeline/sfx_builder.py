@@ -426,6 +426,191 @@ def gluttony_cues():
         yield key,reverb(np.tanh(wave),2200+i,.25),zh,en
 
 
+def sloth_cues():
+    swing = sfx_themes.sloth_pendulum
+    chimes = sfx_themes.sloth_chimes
+    wind = sfx_themes.sloth_spring
+    press = sfx_themes.sloth_pressure
+    rumble = sfx_themes.sloth_rumble
+
+    t = timeline(1.24)
+    yield 'stance', swing(t, 94, .56, 2) + .55*wind(t, .33, 5), '沉钟起摆', 'A heavy pendulum starts swinging'
+    t = timeline(1.52)
+    wave = wind(t, .42, 8) + chimes(t, ((.43, 476), (.68, 714)))
+    yield 'full', wave, '发条绷紧，风铃轻响', 'A spring winds tight and chimes ring'
+    t = timeline(.65)
+    yield 'refund', wind(t, .17, 4) + .67*swing(t, 146, .19, 2), '发条回弹', 'A spring snaps back'
+
+    t = timeline(1.05)
+    yield 'slump', swing(t, 86, .36, 2) + .75*press(t, 61, 2301), '钟摆沉坠', 'A pendulum sinks'
+    t = timeline(1.4)
+    yield 'crush', press(t, 49, 2302) + 1.7*rumble(t, 2303), '重压轰然落下', 'Crushing weight crashes down'
+    t = timeline(.74)
+    wave = filtered_noise(t, 95, 1800, 2304) * envelope(t, .045, .11)
+    yield 'blink', 2*wave + wind(t, .12, 3) + .6*chimes(t, ((.14, 822),)), '一瞬跳摆', 'The pendulum skips a beat'
+
+    t = timeline(1.95)
+    air = filtered_noise(t, 130, 1400, 2305) * envelope(t, .2, .64)
+    yield 'mist', 2*air + chimes(t, ((0, 537), (.48, 416), (.91, 362))), '雾中风铃渐远', 'Wind chimes fade into mist'
+    t = timeline(1.62)
+    wave = rumble(t, 2306) + .62*chimes(t, ((0, 327), (.39, 334)))
+    yield 'veil', wave, '低鸣织成帷幕', 'A humming veil settles'
+    t = timeline(.98)
+    wave = wind(t, .14, 4) + press(np.maximum(t - .15, 0), 79, 2307)
+    yield 'counter', wave, '发条反震', 'Clockwork recoils'
+
+    t = timeline(2.52)
+    wave = swing(t, 72, .81, 3) + .52*chimes(t, ((.19, 385), (1.05, 288))) + rumble(t, 2308)
+    yield 'slumber', wave, '钟摆渐息，万物沉眠', 'The pendulum slows into slumber'
+    t = timeline(2.84)
+    wave = wind(t, .53, 9) + swing(t, 82, .49, 2) + press(np.maximum(t - .57, 0), 43, 2309)
+    wave += 2.1*rumble(t, 2310) + .85*chimes(t, ((.6, 220), (1.26, 329)))
+    yield 'finale', wave, '终钟轰鸣，时摆骤停', 'The last bell thunders and the pendulum stops'
+    t = timeline(.86)
+    yield 'mark', swing(t, 121, .24, 2) + .67*chimes(t, ((.02, 615),)), '懒惰印记轻鸣', 'The Sloth mark chimes'
+
+
+def slumber_cues():
+    tick = sfx_themes.slumber_tick
+    tubes = sfx_themes.slumber_tubes
+    bubbles = sfx_themes.slumber_bubbles
+    spring = sfx_themes.sloth_spring
+
+    bed = sfx_themes.ambient_bed(32, 2610, (41, 102), (105, 269), (410, 1330, .23),
+                                 [(55, .60), (82.4, .36), (165, .18), (247, .09)], 4.7)
+    # Sixteen alternating stops, with the room response wrapping through the loop seam.
+    t = timeline(1)
+    stops = [tick(t, side) * np.minimum(1, (1-t)*12) for side in (0, 1)]
+    clock = np.zeros_like(bed)
+    for beat in range(16):
+        start = (2*beat + 1)*RATE
+        pan = (1, .73) if beat % 2 == 0 else (.73, 1)
+        clock[start:start+RATE] = stops[beat % 2][:, None] * pan
+    bed += 3.1*circular_reverb(clock, 2620, 3.2, .27)
+    yield "slumber_ambient", bed, "沉眠钟域：钟摆低鸣", "A deep pendulum ticks", .55, .076
+
+    t = timeline(4.8)
+    distant = tubes(t, ((0, 225), (.86, 172), (1.97, 143)))
+    drifting = tubes(t, ((.11, 191), (1.53, 131))) + .54*bubbles(t, ((.62, 264, 1), (.78, 350, .61)))
+    yield "slumber_ambient_addition", [reverb(distant, 2621, 1.8), reverb(drifting, 2622, 2)], \
+        "远处风铃缓缓低鸣", "Distant wind chimes ring slowly"
+
+    t = timeline(1.55)
+    mist = filtered_noise(t, 135, 1190, 2623) * envelope(t, .12, .39)
+    mist += .21*bubbles(t, ((.08, 182, .83), (.25, 236, .57), (.57, 305, .4)))
+    yield "slumber_cloud", reverb(mist, 2624, .55), "眠云轻涌", "Dream clouds billow"
+
+    t = timeline(1.62)
+    rise = np.sin(tau*(81*t + 96*t**2)) * envelope(t, .085, .35)
+    rise += .47*tubes(t, ((.08, 222), (.51, 332))) + .35*spring(t, .36, 5)
+    yield "slumber_lift", reverb(rise, 2625, .68), "升腾云托举", "A cloud lift rises"
+
+    t = timeline(1.54)
+    winding = spring(t, .93, 12) + tick(np.maximum(t - .98, 0), 0)
+    winding += .32*np.sin(tau*(97*t + 63*t**2)) * np.sin(np.pi*np.minimum(t/.98, 1))**2
+    yield "slumber_keeper_wind", reverb(winding, 2626, .36), "守梦人拧紧发条", "The keeper winds a spring"
+
+    t = timeline(1.82)
+    impact = sfx_themes.sloth_pressure(t, 54, 2627) + .83*tick(t, 1) + .57*tubes(t, ((.03, 113),))
+    yield "slumber_keeper_slam", reverb(impact, 2628, .78), "守梦人重砸地面", "The keeper slams the ground"
+
+    t = timeline(1.47)
+    snap = filtered_noise(t, 560, 6100, 2629) * envelope(t, .002, .073)
+    snap += spring(t, .47, 8) + .55*tubes(t, ((.03, 443), (.17, 268), (.38, 157)))
+    yield "slumber_keeper_break", reverb(snap, 2630, .56), "守梦人的发条崩断", "The keeper's spring snaps"
+
+    t = timeline(1.65)
+    weave = bubbles(t, ((.02, 165, .56), (.19, 228, .74), (.33, 282, .91), (.44, 349, 1)))
+    weave += .49*tubes(t, ((.17, 296), (.46, 303)))
+    yield "slumber_weaver_cast", reverb(weave, 2631, .77), "织梦者凝聚梦泡", "The weaver conjures dream bubbles"
+
+    t = timeline(.52)
+    pop = bubbles(t, ((0, 278, 1), (.078, 492, .36)))
+    pop += .67*filtered_noise(t, 970, 5100, 2632) * envelope(t, .001, .022)
+    yield "slumber_bubble_pop", reverb(pop, 2633, .26), "梦泡破裂", "A dream bubble pops"
+
+    t = timeline(2.95)
+    toll = tick(t, 0) + .82*tick(np.maximum(t - .68, 0), 1)
+    toll += tubes(t, ((.04, 110), (.38, 221), (.72, 165))) + .83*sfx_themes.sloth_rumble(t, 2634)
+    yield "slumber_resonance", reverb(toll, 2635, 1.1), "沉眠之钟共鸣", "The slumber bell resonates"
+
+
+def belphegor_cues():
+    def room(wave, seed, tail):
+        return reverb(sfx_layers.fade(wave, .001, .085), seed, tail)
+
+    swing = sfx_themes.belphegor_pendulum
+    tubes = sfx_themes.slumber_tubes
+    press = sfx_themes.sloth_pressure
+    cutoff = sfx_themes.BELPHEGOR["pressure_cutoff"]
+
+    t = timeline(3.55)
+    toll = swing(t, ((0, 1), (.81, .92), (1.62, .83)))
+    toll += .68*tubes(t, ((.08, 131), (.9, 97), (1.7, 196))) + 1.4*sfx_themes.sloth_rumble(t, 2700)
+    yield "belphegor_summon", room(toll, 2701, 1.45), "沉钟三响，魔王降临", "Three tolls herald Belphegor"
+
+    t = timeline(1.48)
+    plunge = np.sin(tau*(52*t - 16*np.exp(-6*t))) * envelope(t, .056, .28)
+    plunge += press(np.maximum(t-.32, 0), 47, 2702) + .55*swing(t, ((0, 1),))
+    yield "belphegor_press", room(sfx_layers.lowpass(plunge, cutoff), 2703, .46), "钟摆沉沉压下", "The pendulum bears down"
+
+    t = timeline(1.44)
+    foam = sfx_themes.slumber_bubbles(t, ((0, 129, 1), (.09, 317, .6), (.28, 183, .95),
+                                         (.36, 380, .65), (.41, 234, .8), (.66, 460, .64)))
+    foam += .34*tubes(t, ((.16, 491), (.57, 744)))
+    yield "belphegor_bubbles", room(foam, 2704, .57), "成群梦泡涌出", "Dream bubbles swarm"
+
+    t = timeline(2.4)
+    snore = filtered_noise(t, 95, 770, 2705) * (1 + .68*np.sin(tau*23*t))
+    snore = (3*snore + np.sin(tau*(78*t - 6*t**2))) * envelope(t, .17, .54)
+    snore += .55*swing(t, ((0, 1), (1.03, .57))) + .24*tubes(t, ((.56, 216),))
+    yield "belphegor_nap", room(snore, 2706, .69), "魔王打起鼾来", "Belphegor starts snoring"
+
+    t = timeline(1.85)
+    call = tubes(t, ((0, 397), (.12, 592), (.49, 467), (.6, 711)))
+    call += .46*sfx_themes.sloth_spring(t, .42, 6)
+    yield "belphegor_delegate", room(call, 2707, .74), "风铃呼唤代劳者", "Wind chimes call for help"
+
+    t = timeline(1.26)
+    crack = filtered_noise(t, 1130, 8400, 2708)*envelope(t, .001, .056)
+    crack += .64*tubes(t, ((0, 860), (.063, 1172), (.14, 637), (.27, 431)))
+    yield "belphegor_break", room(crack, 2709, .44), "梦境碎裂", "The dream shatters"
+
+    t = timeline(1.6)
+    alarm = swing(t, ((0, .7), (.27, .9), (.44, 1.2)))
+    alarm += np.sin(tau*(96*t + 232*t**2)) * envelope(t, .21, .29)
+    alarm += .8*tubes(t, ((.44, 317), (.45, 332)))
+    yield "belphegor_wake", room(alarm, 2710, .69), "魔王惊醒", "Belphegor jolts awake"
+
+    t = timeline(1.92)
+    strikes = ((0, .55), (.45, .73), (.8, .91), (1.06, 1))
+    weight = 1.9*sfx_themes.sloth_rumble(t, 2711) + swing(t, strikes)
+    weight += .61*np.sin(tau*84*t)*envelope(t, .35, .63)
+    weight += .64*sfx_themes.sloth_chimes(t, strikes=[(at, 184) for at, _ in strikes])
+    weight = sfx_layers.lowpass(weight, cutoff)
+    yield "belphegor_pressure", room(weight, 2712, .54), "重压步步逼近", "Crushing pressure builds"
+
+    t = timeline(1.83)
+    slam = press(t, 42, 2713) + .67*press(np.maximum(t-.14, 0), 62, 2714)
+    slam += 2.4*filtered_noise(t, 210, 3700, 2715)*envelope(t, .001, .06) + .47*tubes(t, ((.018, 146),))
+    yield "belphegor_smash", room(slam, 2716, .88), "魔王重砸地面", "Belphegor smashes the ground"
+
+    t = timeline(2.08)
+    sigh = 3.6*filtered_noise(t, 230, 1600, 2717) * envelope(t, .068, .37)
+    sigh += .57*tubes(t, ((0, 351), (.39, 263), (.95, 174)))
+    yield "belphegor_exhausted", room(sigh, 2718, .61), "魔王力竭喘息", "Belphegor pants in exhaustion"
+
+    t = timeline(1.8)
+    roll = sfx_themes.belphegor_heave(t, 2719) + .6*swing(t, ((0, 1), (.36, .86)))
+    roll += 1.23*press(np.maximum(t-1.11, 0), 49, 2720)
+    yield "belphegor_roll", room(roll, 2721, .61), "魔王翻身，地面震颤", "The ground shakes as Belphegor rolls over"
+
+    t = timeline(4.2)
+    stop = swing(t, ((0, 1), (.59, .87), (1.47, .57), (2.76, .25)))
+    stop += .78*tubes(t, ((0, 213), (.64, 158), (1.52, 99))) + 1.3*sfx_themes.sloth_rumble(t, 2722)
+    yield "belphegor_death", room(stop, 2723, 1.56), "魔王殒命，钟摆停歇", "Belphegor dies and the pendulum stops"
+
+
 def wrath_cues():
     """The same iron shell resonates above a damped double pulse and hot slag."""
     beat = sfx_themes.wrath_beat
@@ -949,17 +1134,23 @@ def publish_seeds(assets):
             path.write_text(updated, encoding='utf-8')
 
 
-def build(assets=ASSETS):
-    publish_seeds(assets)
-    for name, wave, zh, en in beelzebub_cues():
-        publish(assets, 'beelzebub_'+name, wave, '别西卜：'+zh, 'Beelzebub: '+en)
-    for cue in banquet_cues():
+def publish_realm(assets, cues):
+    for cue in cues:
         if cue[0].endswith("_ambient"):
             publish(assets, *cue[:4], stream=True, loop=True, volume=cue[4], peak=.36, target_rms=cue[5])
         elif cue[0].endswith("_addition"):
             publish(assets, *cue, volume=.40, peak=.32, target_rms=.044)
         else:
             publish(assets, *cue)
+
+
+def build(assets=ASSETS):
+    publish_seeds(assets)
+    for name, wave, zh, en in beelzebub_cues():
+        publish(assets, 'beelzebub_'+name, wave, '别西卜：'+zh, 'Beelzebub: '+en)
+    publish_realm(assets, banquet_cues())
+    publish_realm(assets, slumber_cues())
+    publish_realm(assets, belphegor_cues())
     for name, samples, zh, en, volume, level in ambient_cues():
         publish(assets, name, samples, zh, en, stream=True, volume=volume, loop=True, peak=.36, target_rms=level)
     for cue in ambient_additions():
@@ -976,6 +1167,8 @@ def build(assets=ASSETS):
         publish(assets, "greed_"+name, samples, zh, en)
     for name, samples, zh, en in gluttony_cues():
         publish(assets, "gluttony_"+name, samples, zh, en)
+    for name, samples, zh, en in sloth_cues():
+        publish(assets, "sloth_"+name, samples, zh, en)
     for name, samples, zh, en in wrath_cues():
         publish(assets, "wrath_"+name, samples, zh, en)
     for name, samples, zh, en in rift_cues():

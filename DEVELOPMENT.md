@@ -4,6 +4,38 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 整合包作者请参阅 [整合包接入指南](MODPACK_INTEGRATION.md)：配置、估值与怪物标签、技能树、指令返回值、FTB Quests 进度和 KubeJS 事件示例。
 
+## 五途径与五罪域 · 协议 11
+
+`envy`、`greed`、`wrath`、`gluttony`、`sloth` 各开放 12 个节点，对应倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域。五域平行开放，不以主途径或既有通关顺序设门槛。七树校验和傲慢的 2/4/6 阶梯仍保留。`Milestones.world` 按不同罪域的世界通关数判定三冕，不按位阶或个人击杀数推算。
+
+### 懒惰 · 输入、伤害与共鸣
+
+- `SinNetwork` 保留 `cast_skill` 给非懒惰绑定。懒惰原生与混搭都走 `skill_press` / `skill_release`，只上传槽位、配对序号和释放时的取消标志。`SlothInput` 按服务端游戏刻计时，5 刻入架势、40 刻自动释放；释放时复核绑定、资格与冷却。主手巨锤直接进入重击架势，校验同一物品栈，施放成功才扣 20 点 `sincrown:sloth_energy`。服务端在关键事件和差量采样时下发 `sloth_hud`（架势中每 2 刻、平时每 5 刻比较）。三个通道均必需，同协议号的旧构建也不能混用。
+- `SlothState` 分开保存怠势和本次架势的有效值，预紧不回写。`SlothPower.curve` 在 50 / 75 / 100 点时提供 15% / 50% / 200% 基础增伤；`slothPowerScale` 默认 1，范围 0～10，不缩放武器基础伤害。`sloth_karma` 的滚动窗口跨死亡保留；怠势、架势、独立盾和终章计时不存档。
+- `SlothDamage` 在主手发射时标记投射物，同一轮共享扣费与奖励。`LivingIncomingDamageEvent` 处理增伤与穿甲，五域首领在 `LivingDamageEvent.Pre` 经 `SlothDamage.limit` 保留阶段倍率之后、锁血之前的金额；`Post` 只按生命与吸收的实际损失结算。击杀或触及阶段线的溢出返还取单次攻击中的最高值，不逐目标叠加。
+- `SinResonanceManager.PATHS` 覆盖五途径。`CrossSkills.slumber` 按另一途径分派冷却返还、金盾掉宝、血盾震荡或治疗护盾；`SlothCombat.still` 将无法减速的目标转为易伤。`SlothEcho` 读取攻防快照，`SlothReflection` 只重施单次点按技影，不模拟长按、不转移怠势。`sin_seed/sloth.json` 只收发条守梦人与垂幕织梦者。
+
+### 沉眠钟域 · 停摆之主贝尔芬格
+
+`SlumberRealm.LEVEL` 为 `sincrown:slumber_realm`。`SlumberIslands` 提供浮岛地形，`SlumberPortal` 复用 `FramedPortal` 并独立保存 `slumber_return`。`SleepCloud` 在服务端处理弹起、潜行停留和运动豁免；`slumberStarsEnabled` 只控制客户端星尘。`Guidance` 与 `Wayfinding` 用 `slumber_key`、`clockwork_seal` 在 `stopped_clocktower` 和 `eternal_belfry` 之间切换指引。
+
+玩家持同一叠 3 枚发条印交互 `slumber_summon_altar`，由服务端校验召唤，成功后才扣印。`slumber_lord_belphegor` 的基础生命为 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再乘 `bossHealthMultiplier`，最后按 `bossHealthCap` 封顶。阶段分别锁血于 65% 和 30%，不能用过量伤害跳过机制。
+
+| 阶段 | 服务端判定（20 刻/秒） |
+| --- | --- |
+| 浅眠敷衍 | 压圈与梦泡。120 刻内击破两枚 `waking_core`，本体 80 刻承伤 ×1.4，前三次成功掉材料。超时回血、补盾、震退。 |
+| 委派代劳 | 常态免伤 20%。120 刻内拆三个 `proxy_anchor`，或本体实际损失（含破盾）≥ 最大生命的 12%。成功全队治疗、得盾，本体 100 刻承伤 ×1.5。失败结算沉睡重压，四柱遮蔽判定对应「已遮蔽」提示。 |
+| 起床气 | 常态免伤 35%，不加速。两次慢拍后力竭 50 刻，承伤 ×1.6。收缩红环只计时；翻身安全距离严格大于固定金线半径 5.5 格，命中回血补盾。 |
+
+本体、醒梦核或代劳锚点的实际生命或吸收损失均可登记个人贡献，机关损失不计入本体的 12% 阈值。`SinEngine.completeDimension` 提交世界战果，仅首胜推阶。`sloth_rewards` 按 UUID 记录待领份数，阵亡或离线不丢失奖励；补领不再提交通关。个人结算发放 `mark_of_sloth` 与 `sloth_core`，并将 `eternal_slumber` 作为第 4 槽零价永久赠礼，洗点保留。`SinData.hasSlumber()` 同时要求 `sloth_cleared`（旧档默认 false）和赠礼；树上 1100 业力不是购买入口。
+
+### 懒惰资源与回归入口
+
+- [sloth.py](tools/art_pipeline/sloth.py) 生成装备、技能图标和 HUD；[slumber_art.py](tools/art_pipeline/slumber_art.py)、[slumber_mobs.py](tools/art_pipeline/slumber_mobs.py) 负责钟域方块、天空与原生怪。[slumber_structures.py](tools/art_pipeline/slumber_structures.py) 回读 NBT，检查四向入口、塔梯与中心箱可达性、钟殿四根厚柱和环形退路。
+- [slumber_boss.py](tools/art_pipeline/slumber_boss.py) 生成 24 骨九动作的 128×128 魔君、两套 64×64 机关及发光层。[图集](tools/previews/slumber_boss_atlas.png)与各动作四视图用于人工复查。`validate()` 从落盘几何与动画按 20 Hz 采样，包含首尾帧，核对地面净空、关节间隙、部件重叠和外廓。全模组按 28 种实体、26 套骨架核对，实体数与骨架数分开统计。
+- `sfx_builder.py` 中 `sloth_cues()`、`slumber_cues()`、`belphegor_cues()` 对应技能、钟域与魔君。12 项 `belphegor_*` 事件使用 44.1 kHz 单声道 Vorbis，由 `ModSounds` 叠加原版音效。全量按 166 个声音事件、171 个 OGG 文件核对 `sounds.json`、中英文字幕、注册与实际解码；环境变体不能只按事件数统计。Patchouli 的 `slumber` 分类含双语 `sloth`、`slumber_realm`、`belphegor` 三篇，检查门框虚影、实体页及合成、锻造引用。
+- 逻辑回归入口见 `SlothTests`、`SlothEchoTests`、`sin.CrossPathTests`、`SlumberTests` 和 `DreamMobTests`。`BelphegorTests` 覆盖召唤失败不扣印、多人缩放、阶段锁、两种委派打断、遮蔽与金线边界、离线补领和重复击败。自然生成、实际往返、多人读条与客户端视听需在游戏内单独验收。
+
 ## 构建与运行
 
 安装 JDK 21 和 Python 3.10～3.13。首次检出后在根目录执行（Windows PowerShell）：
@@ -46,21 +78,21 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 .\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-*.jar
 ```
 
-`generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先在临时目录测试导出、解码和错误检测，再更新发布资源与 `tools/previews/`。`--game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
+`generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先更新发布资源与 `tools/previews/` 并校验，再运行独立夹具测试导出、解码和错误检测。`tools/self_test.py --game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
 
-如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。当前阶段报告在 `build/reports/v0.4-phase2/`，执行 `clean` 前先将验收日志暂存到 `out/`。
+如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。执行 `clean` 前先将验收日志暂存到 `out/`。
 
 ### 音频家族母题（分支 `audio/family-motifs`）
 
 目标：把“改一类音效”的入口从分散的 cue 函数收拢到家族主题。`sfx_builder.py` 只保留编排（何时触发、用哪些音、叠加与响度），`sfx_themes.py` 保存每类声音的泛音配方、脉冲/噪声单元与技能界面主题；改一处主题即可让同类所有 cue 换音色或动机。通用 DSP 抽到 `sfx_dsp.py`，并保持 `sfx_builder` 既可作模块导入，也可直接执行。
 
 - `sfx_dsp.py`：`RATE`、`timeline`、`envelope`、`additive`、`filtered_noise`、`rms`、`periodic_noise`、`circular_reverb`、`loop_crossfade`、`stereo_ambient`、`reverb`。
-- `sfx_themes.py`：15 个主题——`ENVY`（碎镜玻璃）、`RESONANCE`（原罪共鸣）、`ALTAR`（祭坛青铜与基座晶石）、`GREED`（金币敲击）、`WRATH`（铁/心跳/炉渣）、`RIFT`（门、金属、气流）、`BOSS`（D–A–Eb 玻璃、合唱、裂纹、下沉）、`TREASURY`（黄铜/重铁泛音表）、`SOVEREIGN`（玛门钟声）、`FISSURE`（矿鸣/沸泡）、`MOLOCH`（血炉金属/冲击）、`GUIDANCE`（指引钟声）、`CROSS`（碎金/坠击）、`SKILL_UI`（技能解锁四音、石键主体、财力加点音粒）、`AMBIENT`（三条环境循环与三组变体）。各家族的 cue 在函数入口以别名接入，例如 `envy_cues` 的 `glass = sfx_themes.envy_glass`。
-- `sfx_catalog.py`：事件到用途分组到主题的清单。8 个用途分组为 `altar`、`skill_ui`、`exploration`、`envy`、`greed`、`wrath`、`cross`、`ambient`；一个 cue 可绑定多个主题，例如 `greed_allocate` 使用 `SKILL_UI` 音粒与 `GREED` 敲击音色。
-- `sfx_coverage.py`：覆盖检查。校验 `sounds.json` 与清单事件一一对应、102 个 OGG 全部登记、每个事件的主题都存在于 `sfx_themes.THEMES`、每个主题都有事件使用，扫描 `sfx_builder.py` 禁止 `additive()` 接收内联泛音表，并核对每个非排除事件都有 AnyAudio rework profile、所有引用的 bank 层存在。`verify_assets.py` 在项目资源上调用它，`self_test.py` 另做缺事件的反例。
+- `sfx_themes.py`：主题包括 `ENVY`（碎镜玻璃）、`RESONANCE`（原罪共鸣）、`ALTAR`（祭坛青铜与基座晶石）、`GREED`（金币敲击）、`WRATH`（铁/心跳/炉渣）、`RIFT`（门、金属、气流）、`BOSS`（D–A–Eb 玻璃、合唱、裂纹、下沉）、`TREASURY`（黄铜/重铁泛音表）、`SOVEREIGN`（玛门钟声）、`FISSURE`（矿鸣/沸泡）、`MOLOCH`（血炉金属/冲击）、`GUIDANCE`（指引钟声）、`CROSS`（碎金/坠击）、`SKILL_UI`（技能解锁四音、石键主体、财力加点音粒）、`AMBIENT`（环境循环与变体），以及 `GLUTTONY`、`BANQUET`、`SLOTH`、`SLUMBER`、`BELPHEGOR`。各家族的 cue 在函数入口以别名接入，例如 `envy_cues` 的 `glass = sfx_themes.envy_glass`。
+- `sfx_catalog.py`：事件到用途分组到主题的清单。用途分组包括 `altar`、`skill_ui`、`exploration`、`envy`、`greed`、`wrath`、`cross`、`ambient`、`sin_seed`、`gluttony`、`banquet`、`beelzebub`、`sloth`、`slumber`、`belphegor`；一个 cue 可绑定多个主题，例如 `greed_allocate` 使用 `SKILL_UI` 音粒与 `GREED` 敲击音色。
+- `sfx_coverage.py`：覆盖检查。校验 `sounds.json` 与清单事件一一对应、所有 OGG 均登记、每个事件的主题都存在于 `sfx_themes.THEMES`、每个主题都有事件使用，扫描 `sfx_builder.py` 禁止 `additive()` 接收内联泛音表，并核对每个非排除事件都有 AnyAudio rework profile、所有引用的 bank 层存在。`verify_assets.py` 在项目资源上调用它，`self_test.py` 另做缺事件的反例。
 - `sfx_showcase.py`：黑底深红字幕试听视频，支持 `--group`、`--family`、`--event`、`--scope`（all/reworked/unchanged）过滤和 `--list` 查看分组；过滤后的视频保留原全局编号以对应全量视频。脚本依赖 `Pillow` 与 `imageio-ffmpeg`（已写入 `tools/requirements.txt`）。
 - 技能加点的可调点集中在 `SKILL_UI` 的专用 bank 层规格（`unlock_layers`、`click_layers`、`allocate_choir`、`allocate_coins`、`allocate_heart`、`stat_rise_layers`）；`greed_allocate` 的敲击音色由 `GREED["strike_partials"]` 决定，`guide_milestone` 仍在 `GUIDANCE` 主题下。
-- 覆盖状态：99 个事件、102 个文件全部归入清单与主题；顶层单发、环境循环与变体、此前 6 处内联层（`envy_ultimate`、`envy_resonance`、`portal_open`、`greed_boss_heart_open`、`wrath_boss_death`、`eclipse_trinity`）均已上提到主题，`sfx_builder.py` 不再有内联泛音表。
+- 初版迁移记录：当时的 99 个事件、102 个文件全部归入清单与主题；顶层单发、环境循环与变体、此前 6 处内联层（`envy_ultimate`、`envy_resonance`、`portal_open`、`greed_boss_heart_open`、`wrath_boss_death`、`eclipse_trinity`）均已上提到主题，`sfx_builder.py` 不再有内联泛音表。
 
 常用命令：
 
@@ -73,7 +105,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 .venv/Scripts/python.exe tools/audio_pipeline/sfx_showcase.py --scope reworked
 ```
 
-实施步骤与验收：
+以下为 v0.4.1 音频迁移与验收记录，数量仅对应当时版本。当前清单以 `sfx_coverage.py` 和 `verify_assets.py` 为准。
 
 1. 从 `main` 建分支 `audio/family-motifs`；第一阶段抽 DSP 与家族主题，第二阶段补目录、覆盖检查与试听过滤。
 2. 每次改动前对全部 102 个 `.ogg` 解码并记录 PCM SHA-256 作为基线。
@@ -124,7 +156,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 
 ### v0.5.0 发布整理
 
-协议 9 是业力成长开发阶段的中间版本。当前 `SinNetwork` 注册协议 10，联机两端使用 `sincrown-0.5.0.jar`。`Milestones.world` 按世界已通关的不同罪域数量判定三冕，`ModpackApiTests` 分别覆盖原三域与暴食作为第三域。
+协议 9 是业力成长开发阶段的中间版本。暴食发布时 `SinNetwork` 注册协议 10，联机两端使用 `sincrown-0.5.0.jar`。`Milestones.world` 按世界已通关的不同罪域数量判定三冕，`ModpackApiTests` 分别覆盖原三域与暴食作为第三域。
 
 ### v0.4.1 发布整理
 
@@ -181,11 +213,11 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 嫉妒装备和图标由 [envy.py](tools/art_pipeline/envy.py) 绘制；三种实体及其骨骼动画见 [reflections.py](tools/art_pipeline/reflections.py)。`GeoBuilder` 以模型像素为单位接收中心点、尺寸与旋转轴，自动排布 Box UV。`Animation` 曲线参数为归一化时间，采样结果为秒、角度和模型像素。`preview_renderer.py` 接受 `模型.geo.json 贴图.png 发光层.png --animation 动画.animation.json --clip 片段全名 --time 秒数`。交付前打开预览检查轮廓、关节、发光区域和材质对比度。
 
-贪婪装备、技能图标、私库与计量条由 [greed.py](tools/art_pipeline/greed.py) 生成，见 `tools/previews/greed_*.png`。估值通过 `data/sincrown/tags/item/greed/value_<分值>.json` 扩展，同一物品只取匹配的最高档。`GreedState.setSeizedWealth(player, amount)` 在服务端调整临时扣押，传 `0` 释放。`/sincrown boss clear greed [sanctum]` 测试个人通关与免费赐予，不模拟维度通关。
+贪婪装备、技能图标、私库与计量条由 [greed.py](tools/art_pipeline/greed.py) 生成，见 `tools/previews/greed_*.png`。估值通过 `data/sincrown/tags/item/greed/value_<分值>.json` 扩展，同一物品只取匹配的最高档。`GreedState.setSeizedWealth(player, amount)` 在服务端调整临时扣押，传 `0` 释放。`/sincrown boss clear greed [sanctum]` 测试通关与免费赐予，请使用测试存档。
 
-圣库方块、物品和天穹由 [treasury_art.py](tools/art_pipeline/treasury_art.py) 生成；[treasury_mobs.py](tools/art_pipeline/treasury_mobs.py) 输出两种原生怪和各四组动作。`structure_builder.py` 回读两座建筑的 NBT，检查阶梯净空、回廊和环形通道。三个维度共用 `FramedPortal`，回程附件独立。
+圣库方块、物品和天穹由 [treasury_art.py](tools/art_pipeline/treasury_art.py) 生成；[treasury_mobs.py](tools/art_pipeline/treasury_mobs.py) 输出两种原生怪和各四组动作。`structure_builder.py` 回读两座建筑的 NBT，检查阶梯净空、回廊和环形通道。五个罪域共用 `FramedPortal`，回程附件独立。
 
-`SunkenTreasury.summon` 检查交互手上的三枚金印，成功加入世界后才扣除。`GildedSovereign` 负责阶段、锁血、参战登记和奖励；`TreasurySeizure` 管理扣押和枷锁的生命周期，与税吏分开计时。未领取的战利品按 UUID 记入 `greed_rewards`。四人 Tier 6 按原公式为 1032.5，显式封顶 1024。
+`SunkenTreasury.summon` 检查交互手上的三枚金印，成功加入世界后才扣除。`GildedSovereign` 负责阶段、锁血、参战登记和奖励；`TreasurySeizure` 管理扣押和枷锁的生命周期，与税吏分开计时。未领取的战利品按 UUID 记入 `greed_rewards`。四人 Tier 6 按原公式为 1032.5，再应用服务端倍率与生命上限。
 
 [treasury_boss.py](tools/art_pipeline/treasury_boss.py) 生成玛门、24 骨骼和九段动作，复用 20 Hz 净空检查。`heart_open` 与音效 `greed_boss_heart_open` 均长 6 秒，狂暴时使用 4.5 秒窗口。客户端按同步的合闸时刻绘制收缩波纹与固定安全线。
 
@@ -199,5 +231,5 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
 - `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
-- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。网络版本 8，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。当前网络协议 11，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
 - OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。

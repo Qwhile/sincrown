@@ -22,12 +22,12 @@
     {
       "type": "patchouli:text",
       "title": "Without a core",
-      "text": "Off-path skills are weaker. No Envy essence or Greed Rush, but Treasure Sense still works. Wrath still costs health. Hover for estimates. Chain paths for $(l:sincrown:synergy_guide)Trinity$()."
+      "text": "Off-path skills are weaker. No Envy essence or Greed Rush, but Treasure Sense works. Wrath still costs health. Sloth can prime by holding but builds no passive Inertia. Hover for estimates. See $(l:sincrown:synergy_guide)Trinity$()."
     },
     {
       "type": "patchouli:text",
       "title": "Crowned casts",
-      "text": "Mimicry replays casts. Sovereignty answers with a golden wave and a coin. Incarnation locks peak Fury and strengthens drain and Ember bursts. Ranged hits and spells also benefit."
+      "text": "Mimicry replays casts. Sovereignty answers with a gold wave and coin. Incarnation locks peak Fury.$(br2)Eclipse Maw locks Mass and ends in a team ward. $(l:sincrown:sloth)Eternal Slumber$() lets you move freely and ends in a personal ward."
     }
   ]
 }

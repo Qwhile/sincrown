@@ -9,6 +9,7 @@ import com.sincrown.seed.SinSeed.Grade;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinTargets;
 import com.sincrown.sin.SinType;
+import com.sincrown.slumber.SlumberMob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -85,7 +87,9 @@ public final class SinSeedTests {
 
     private static FakePlayer player(GameTestHelper t, int height) {
         var p = new FakePlayer(t.getLevel(), new GameProfile(UUID.randomUUID(), "SeedTest"));
-        p.setPos(t.absolutePos(new BlockPos(1, height, 1)).getBottomCenter());
+        // Only the 1x1 template's chunk is guaranteed to tick. Keep hosts and adjacent spawns inside it.
+        var origin = t.absolutePos(new BlockPos(0, height, 0));
+        p.setPos(new ChunkPos(origin).getMiddleBlockPosition(origin.getY()).getBottomCenter());
         SinEngine.select(p, SinType.WRATH);
         return p;
     }
@@ -116,6 +120,8 @@ public final class SinSeedTests {
             t.assertTrue(loaded.getData(SinData.SEED).equals(SinSeed.dormant(Grade.NONE)), "miss rerolled on load");
             loaded.discard();
             t.assertTrue(!SinSeeds.eligible(p) && !SinSeeds.eligible(EntityType.WITHER.create(t.getLevel()))
+                    && !SinSeeds.eligible(SlumberMob.KEEPER.get().create(t.getLevel()))
+                    && !SinSeeds.eligible(SlumberMob.WEAVER.get().create(t.getLevel()))
                     && !SinSeeds.eligible(MirrorMob.MIRROR.get().create(t.getLevel()))
                     && !SinSeeds.eligible(MirrorMob.STALKER.get().create(t.getLevel())), "technical exclusions");
         } finally { chance.set(old); }
@@ -125,6 +131,8 @@ public final class SinSeedTests {
     @GameTest(template = EMPTY, batch = "seed_cast")
     public static void castAndFallen(GameTestHelper t) {
         var p = player(t, 50);
+        // The 30-block query can include the previous batch's arena. Count only new births.
+        var existing = natives(p).stream().map(Entity::getUUID).collect(java.util.stream.Collectors.toSet());
         SinEngine.karma(p, SinType.WRATH, 1100, false);
         for (var id : List.of("wrath_awakening", "blood_furnace", "blood_cleave"))
             t.assertTrue(SinEngine.unlock(p, SinType.WRATH, id), id);
@@ -151,8 +159,9 @@ public final class SinSeedTests {
             t.assertTrue(!trader.isAlive() && !villager.isAlive() && safe.getData(SinData.SEED).sleeping(), "ordinary grades");
             t.assertTrue(restored.isAlive() && !restored.isInvulnerable() && restored.hasEffect(MobEffects.DAMAGE_BOOST)
                     && !SinSeeds.awaken(restored, Optional.empty()), "fallen did not survive exactly once");
-            var spawns = natives(p);
-            t.assertTrue(spawns.size() == 3 && spawns.stream().noneMatch(e -> SinTargets.isBoss(e) || e.hasData(SinData.SEED)), "native count or recursion");
+            var spawns = natives(p).stream().filter(e -> !existing.contains(e.getUUID())).toList();
+            t.assertTrue(spawns.size() == 3, "expected three births, got " + spawns);
+            t.assertTrue(spawns.stream().noneMatch(e -> SinTargets.isBoss(e) || e.hasData(SinData.SEED)), "boss or recursive seed: " + spawns);
             spawns.forEach(Entity::discard);
             List.of(restored, late, safe).forEach(Entity::discard);
             t.succeed();

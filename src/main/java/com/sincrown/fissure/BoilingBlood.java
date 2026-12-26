@@ -53,6 +53,21 @@ public final class BoilingBlood {
     }
 
     /** Intercept only airborne shots, never an existing pool. */
+    /** Preserve boss projectiles and already splashed ground hazards. */
+    public static boolean stasis(net.minecraft.server.level.ServerPlayer p, double radius) {
+        var level = p.serverLevel();
+        if (!level.hasData(SHOTS)) return false;
+        boolean boss = false;
+        var it = level.getData(SHOTS).iterator();
+        while (it.hasNext()) {
+            var shot = it.next();
+            if (shot.pool != 0 || shot.splashed || shot.pos.distanceToSqr(p.position()) > radius*radius
+                    || !vulnerable(shot.owner, p)) continue;
+            if (com.sincrown.sin.SinTargets.isBoss(shot.owner)) boss = true; else it.remove();
+        }
+        return boss;
+    }
+
     public static int intercept(net.minecraft.server.level.ServerPlayer p, double radius) {
         var level = p.serverLevel();
         if (!level.hasData(SHOTS)) return 0;

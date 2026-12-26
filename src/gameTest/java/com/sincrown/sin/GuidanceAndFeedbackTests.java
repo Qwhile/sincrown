@@ -65,7 +65,7 @@ public final class GuidanceAndFeedbackTests {
             t.assertTrue(Guidance.progress(inside,realm).step()==6 && Guidance.progress(inside,realm).count()==2, "tower");
             inside.getInventory().add(new ItemStack(realm.seal.get()));
             t.assertTrue(Guidance.progress(inside,realm).step()==7, "sanctum");
-            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony());
+            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony().defeatSloth());
             t.assertTrue(Guidance.progress(inside,realm).step()==8, "personal clear");
         }
         t.succeed();
@@ -91,6 +91,15 @@ public final class GuidanceAndFeedbackTests {
         var level = t.getLevel();
         var hand = InteractionHand.MAIN_HAND;
         var p = reader(level);
+        var clock = Guidance.Realm.SLUMBER;
+        var sleeper = reader(level);
+        sleeper.setShiftKeyDown(true);
+        sleeper.setItemInHand(hand, new ItemStack(clock.key.get()));
+        t.assertTrue(clock.tower.equals("stopped_clocktower") && clock.sanctum.equals("eternal_belfry")
+                && Wayfinding.pulse(sleeper,hand,clock) && Wayfinding.deadline(sleeper)==level.getGameTime()+100, "clock key");
+        sleeper.getInventory().add(new ItemStack(clock.seal.get(),3));
+        t.assertTrue(Guidance.progress(sleeper,clock).step()==7 && Guidance.progress(sleeper,clock).realm().equals("sloth"), "clock altar");
+        sleeper.discard();
         var feast = Guidance.Realm.BANQUET;
         var guest = reader(level);
         guest.setShiftKeyDown(true);

@@ -1,5 +1,5 @@
 {
-  "name": "Synergy and Live Stats",
+  "name": "Five Paths and Stats",
   "category": "sincrown:origin",
   "icon": "minecraft:echo_shard",
   "sortnum": -1,
@@ -12,12 +12,12 @@
     {
       "type": "patchouli:text",
       "title": "Cross your skills",
-      "text": "Break Midas shells with Shatter or Cleave. Fracture helps the whole team. Leap ignites Vortex and mirrors answer Roar. Cast Mimicry and Sovereignty close together for Twin Crowns.Any two different paths using ultimates within 12 blocks, or one with another path’s mark, trigger Dual Crown for 8s."
+      "text": "Shatter or Cleave a Midas shell to help the whole team. Leap ignites Vortex. Mirrors answer Roar.$(br2)For 8s of Twin Crowns, cast two paths’ ultimates within 12 blocks or cast yours wearing another path’s mark."
     },
     {
       "type": "patchouli:text",
       "title": "Eclipse Trinity",
-      "text": "Chain all three paths on one target. Solo, clear two realms and combine two marks with active skills. The foe becomes vulnerable while participants heal, gain ward and recover cooldowns."
+      "text": "Chain any three of five paths on one foe within 6s. Solo, clear two realms and trigger two other marks with your main path. The foe takes more damage. You heal, gain ward and cut cooldowns.$(br2)See $(l:sincrown:sloth)Sloth$() for its four pairs."
     }
   ]
 }

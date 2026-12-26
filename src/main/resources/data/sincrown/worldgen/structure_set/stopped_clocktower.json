@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "sincrown:stopped_clocktower",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 8,
+    "separation": 5,
+    "salt": 6182154,
+    "exclusion_zone": {
+      "other_set": "sincrown:eternal_belfry",
+      "chunk_count": 5
+    }
+  }
+}

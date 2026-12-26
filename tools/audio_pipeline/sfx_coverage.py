@@ -11,8 +11,8 @@ if __name__ == "__main__":
 from audio_pipeline import sfx_catalog, sfx_rework, sfx_themes
 
 BUILDER = Path(__file__).with_name("sfx_builder.py")
-REWORK_EXCLUSION_BASELINE = ({"ambient"}, {"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH"})
-REWORK_EVENT_BASELINE = 82
+REWORK_EXCLUSION_BASELINE = ({"ambient"}, {"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH", "SLUMBER", "BELPHEGOR"})
+REWORK_EVENT_BASELINE = 94
 
 
 def inline_partials(path=BUILDER):

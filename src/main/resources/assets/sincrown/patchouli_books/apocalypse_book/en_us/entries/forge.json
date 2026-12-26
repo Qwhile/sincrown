@@ -34,6 +34,11 @@
       "type": "patchouli:smithing",
       "recipe": "sincrown:forge_shardblade",
       "recipe2": "sincrown:charge_shardblade"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Belfry smithing",
+      "text": "See $(l:sincrown:sloth)Sloth$() to craft the Stasis Hammer and Veil Crown or recharge the hammer.$(br2)Project the $(l:sincrown:slumber_realm)Slumber Frame$(). Defeat $(l:sincrown:belphegor)Belphegor$() for a Sloth Core. Save Clockwork Seals for the altar."
     }
   ]
 }

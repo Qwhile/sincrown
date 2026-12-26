@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "sincrown:block/slumber_portal"
+    },
+    "axis=z": {
+      "model": "sincrown:block/slumber_portal",
+      "y": 90
+    }
+  }
+}

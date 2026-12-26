@@ -120,7 +120,8 @@ public final class CombatHud {
         v.put(SPEED, round(p.getAttributeValue(Attributes.ATTACK_SPEED)));
         v.put(ARMOR, round(p.getAttributeValue(Attributes.ARMOR)));
         v.put(TOUGHNESS, round(p.getAttributeValue(Attributes.ARMOR_TOUGHNESS)));
-        v.put(GUARD, round((1 - WrathState.incomingFactor(p) * (1 - GluttonyState.reduction(p))) * 100));
+        v.put(GUARD, round((1 - WrathState.incomingFactor(p) * (1 - GluttonyState.reduction(p))
+                * (1 - com.sincrown.sloth.SlothState.reduction(p))) * 100));
         v.put(ABSORPTION, round(p.getAbsorptionAmount())); // includes Envy essence
         v.put(GOLD, round(GreedState.goldShield(p)));
         v.put(BLOOD, round(WrathState.bloodShield(p)));
@@ -131,7 +132,7 @@ public final class CombatHud {
         v.put(FEAST, GluttonyState.frenzy(p) ? 1f : 0f);
         v.put(ECLIPSE, GluttonyState.giant(p) ? 1f : 0f);
         v.put(GLUTTONY_MARK, SinResonanceManager.wears(p, SinType.GLUTTONY) ? 1f : 0f);
-        v.put(SHIELD, round(v.get(ABSORPTION) + v.get(GOLD) + v.get(BLOOD) + v.get(MAW_SHIELD)));
+        v.put(SHIELD, round(v.get(ABSORPTION) + v.get(GOLD) + v.get(BLOOD) + v.get(MAW_SHIELD) + com.sincrown.sloth.SlothState.shield(p)));
         double base = p.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
         v.put(MOVE, base == 0 ? 0 : round((p.getAttributeValue(Attributes.MOVEMENT_SPEED) / base - 1) * 100));
         v.put(DAMAGE, round((factor - 1) * 100));

@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:veil_crown"
+    },
+    "title": {
+      "translate": "advancement.sincrown.veil_crown.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.veil_crown.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_sloth",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:veil_crown"
+      }
+    }
+  }
+}

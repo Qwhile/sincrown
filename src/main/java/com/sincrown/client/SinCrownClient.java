@@ -11,11 +11,13 @@ import com.sincrown.config.SinCrownConfig;
 import com.sincrown.envy.MirrorMob;
 import com.sincrown.treasury.TreasuryMob;
 import com.sincrown.banquet.BanquetMob;
+import com.sincrown.slumber.SlumberMob;
 import com.sincrown.fissure.FissureMob;
 import com.sincrown.network.EnvyHudPayload;
 import com.sincrown.network.GreedHudPayload;
 import com.sincrown.network.GluttonyHudPayload;
 import com.sincrown.network.WrathHudPayload;
+import com.sincrown.network.SlothHudPayload;
 import com.sincrown.network.OpenVaultC2SPayload;
 import com.sincrown.greed.GreedVaultMenu;
 import com.sincrown.registry.EnvyItems;
@@ -74,6 +76,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         {
             e.register(SinCrown.id("mirror_rift"),new RiftSky());
             e.register(SinCrown.id("rot_banquet"),new BanquetSky());
+            e.register(SinCrown.id("slumber_realm"), new RiftSky("slumber_sky"));
             e.register(SinCrown.id("cinder_fissure"),new FissureSky());
             e.register(SinCrown.id("sunken_treasury"),new TreasurySky());
         });
@@ -87,6 +90,12 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerEntityRenderer(SinSeedRupture.TYPE.get(), SeedRenderer::new);
             event.registerBlockEntityRenderer(ModBlocks.DISPLAY.get(), PedestalRenderer::new);
+            event.registerEntityRenderer(SlumberMob.KEEPER.get(), NativeRenderer::new);
+            event.registerEntityRenderer(SlumberMob.WEAVER.get(), NativeRenderer::new);
+            event.registerEntityRenderer(SlumberMob.BUBBLE.get(), DreamBubbleRenderer::new);
+            event.registerEntityRenderer(SlumberMob.BOSS.get(), NativeRenderer::new);
+            event.registerEntityRenderer(SlumberMob.CORE.get(), NativeRenderer::new);
+            event.registerEntityRenderer(SlumberMob.PROXY.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.BEELZEBUB.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.GLAND.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.MORSEL.get(), NativeRenderer::new);
@@ -115,9 +124,13 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             event.registerAboveAll(SinCrown.id("karma"), SinHud::render);
             event.registerAboveAll(SinCrown.id("sound_debug"), SoundDebugOverlay::renderLayer);
         });
+        NeoForge.EVENT_BUS.addListener(SlothKeys::key);
+        NeoForge.EVENT_BUS.addListener(SlothKeys::mouse);
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening event) -> SlothKeys.cancel());
         NeoForge.EVENT_BUS.addListener(SinCrownClient::input);
         NeoForge.EVENT_BUS.addListener(SeedRenderer::particles);
         NeoForge.EVENT_BUS.addListener(SeedRenderer::tremor);
+        NeoForge.EVENT_BUS.addListener(SlumberStars::emit);
         NeoForge.EVENT_BUS.addListener(SanctumFx::tick);
         NeoForge.EVENT_BUS.addListener(SanctumFx::render);
         NeoForge.EVENT_BUS.addListener(CombatFx::tick);
@@ -127,6 +140,8 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         NeoForge.EVENT_BUS.addListener(SoundDebugOverlay::tick);
         NeoForge.EVENT_BUS.addListener(SoundDebugOverlay::renderScreen);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            SlothKeys.clear();
+            SlothHud.clear();
             LiveHud.clear();
             SoundDebugOverlay.clear();
             player = null;
@@ -144,6 +159,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
 
     private static void input(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
+        SlothKeys.tick(mc);
         if (mc.player == null || mc.screen != null || mc.isPaused() || player == null || world == null) return;
         while (STATS.consumeClick()) {
             var modes = SinCrownConfig.StatPanelMode.values();
@@ -197,12 +213,15 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             greed = null;
             maw = null;
             wrath = null;
+            SlothKeys.cancel();
+            SlothHud.clear();
             ProcOverlay.clear();
         }
         player = data;
     }
     @Override public void accept(GluttonyHudPayload data) { maw = data; }
     @Override public void accept(WrathHudPayload data) { wrath = data; }
+    @Override public void accept(SlothHudPayload data) { SlothHud.update(data); }
     @Override public void accept(EnvyHudPayload data) { combat = data; }
     @Override public void accept(GreedHudPayload data) { greed = data; }
     @Override public void accept(SyncSinWorldS2CPayload data) { world = data; }
@@ -234,6 +253,8 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     }
 
     public static void cast(int slot) {
-        PacketDistributor.sendToServer(new CastSkillC2SPayload(slot));
+        var binding = player == null ? null : player.data().binding(slot);
+        if (binding == null || binding.source() != SinType.SLOTH)
+            PacketDistributor.sendToServer(new CastSkillC2SPayload(slot));
     }
 }

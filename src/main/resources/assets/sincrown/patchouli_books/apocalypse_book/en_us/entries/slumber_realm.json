@@ -1,0 +1,94 @@
+{
+  "name": "Slumber Realm",
+  "category": "sincrown:slumber",
+  "icon": "sincrown:slumber_key",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Any path can visit. Pack a pick, torches and bridge blocks. Build the gate and keep the key to find towers.$(br2)When the path ends, look for clouds below. Even $(l:sincrown:sloth)Sloth Blink$() needs a safe landing."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:slumber_frame",
+      "text": "Craft three batches of four. Use 10 blocks for an upright frame 4 wide and 5 tall. Skip the corners."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Slumber Frame",
+      "enable_visualize": true,
+      "multiblock": {
+        "pattern": [
+          [
+            "_FF_"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "_0F_"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:slumber_frame",
+          "F": "sincrown:slumber_frame"
+        },
+        "symmetrical": false
+      },
+      "text": "Project onto the ground. Leave the 2 by 3 opening clear."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:slumber_key",
+      "text": "Use the key on the frame and stand inside briefly. Keep the key. Mark the return gate: it remembers each traveler’s origin."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:sleep_cloud",
+      "text": "Sleep Clouds cushion falls and give a small bounce. Sneak to stay put.$(br2)Sloth briefly ignores movement loss and builds 3 extra Inertia per second."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:rising_cloud",
+      "text": "Rising Clouds launch you higher. Walk toward the next ledge and steer, then sneak before landing.$(br2)A launch does not protect you from a deeper drop. Bridge blind gaps."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:clockwork_dreamkeeper",
+      "scale": 0.76,
+      "text": "Wakes when hit. Tap Heavy Slump or use a fast melee hit during windup."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:veil_dreamweaver",
+      "scale": 0.8,
+      "text": "Bubbles turn. Blink to break the lock or clear them with Stasis Veil."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Gears and bubbles",
+      "text": "Interrupt the keeper’s 1.2s windup at attack speed 1.5+ for 1.6× damage over 1.5s, or sidestep. Loot: copper, sometimes a clock.$(br2)Break sight before the weaver fires seven bubbles at 0.75s. Loot: string, sometimes a phantom membrane."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:clockwork_seal",
+      "text": "Sneak-use the key every 5s to find a Stopped Clocktower. Climb three flights to the roof chest for a Clockwork Seal.$(br2)Loot three towers. Give all seals to the key bearer."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:slumber_pillar",
+      "text": "Pulse with three seals to find the Eternal Belfry. Four thick 3 by 3 pillars ring the altar under the bell.$(br2)Keep them intact. Practice running behind one."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:slumber_summon_altar",
+      "text": "Pick cover first. Read the $(l:sincrown:belphegor)Belphegor guide$(). Have one player use a stack of three Clockwork Seals on the Eternal Slumber Altar."
+    }
+  ]
+}

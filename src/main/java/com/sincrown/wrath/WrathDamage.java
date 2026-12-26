@@ -166,6 +166,7 @@ final class WrathDamage {
                 counter(p, event.getSource().getEntity() instanceof LivingEntity attacker && enemy(p, attacker));
             }
         }
+        damage = com.sincrown.sloth.SlothDamage.guard(p, event.getSource(), damage, event.getNewDamage());
         damage = com.sincrown.gluttony.GluttonyState.guard(p, damage);
         damage = s.absorb(damage, time);
         if (damage > 0) damage = share(p, event.getSource(), damage, time);

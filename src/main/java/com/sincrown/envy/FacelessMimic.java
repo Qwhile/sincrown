@@ -172,7 +172,7 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
         float damage = event.getNewDamage() * (boss.action() == Action.DOWN ? 1.5f : 1);
         if (boss.phase() < 3) {
             float floor = boss.getMaxHealth() * (boss.phase() == 1 ? .65f : .30f);
-            damage = Math.min(damage, Math.max(0, boss.getHealth() - floor) + boss.getAbsorptionAmount());
+            damage = com.sincrown.sloth.SlothDamage.limit(event, damage, floor);
         }
         event.setNewDamage(damage);
     }

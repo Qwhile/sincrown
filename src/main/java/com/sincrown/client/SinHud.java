@@ -58,10 +58,11 @@ final class SinHud {
             HudStyle.pushScaleAround(g, 0, 0);
             try {
                 drawSlots(g, mc, snapshot, world, state, now, delta);
+                SlothHud.drawMeter(g, mc, snapshot.data());
                 if (sin == SinType.GLUTTONY) maw(g, mc, p, now, snapshot.data().rank(sin));
                 else if (wrath) furnace(g, mc, p, now, snapshot.data().rank(sin));
                 else if (greed) gold(g, mc, p, now, snapshot.data().rank(sin));
-                else envyMeter(g, mc, p, state, overload, now, snapshot.data().rank(sin));
+                else if (sin != SinType.SLOTH) envyMeter(g, mc, p, state, overload, now, snapshot.data().rank(sin));
             } finally {
                 HudStyle.popScale(g);
             }
@@ -308,7 +309,8 @@ final class SinHud {
             case "envy_phantom" -> mirror != null && mirror.swap() > now;
             case "blood_cleave" -> wrath != null && wrath.embers() > 0;
             case "plunder_hand" -> gold != null && gold.bounty() > now;
-            default -> source == SinType.GREED && gold != null && gold.rush() > now
+            default -> source == SinType.SLOTH && SlothHud.holding(slot)
+                    || source == SinType.GREED && gold != null && gold.rush() > now
                     || source == SinType.ENVY && mirror != null && mirror.danger() > now;
         };
         if (ticks <= 0 && (special || now < pulseUntil[i])) {

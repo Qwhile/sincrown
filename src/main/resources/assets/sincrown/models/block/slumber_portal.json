@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "slumber_portal": "sincrown:block/slumber_portal",
+    "particle": "sincrown:block/slumber_portal"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0,
+        7.0
+      ],
+      "to": [
+        16.0,
+        16,
+        9.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#slumber_portal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#slumber_portal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false
+}

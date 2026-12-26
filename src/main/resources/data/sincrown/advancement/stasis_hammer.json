@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:stasis_hammer"
+    },
+    "title": {
+      "translate": "advancement.sincrown.stasis_hammer.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.stasis_hammer.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_sloth",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:stasis_hammer"
+      }
+    }
+  }
+}

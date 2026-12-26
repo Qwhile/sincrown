@@ -282,7 +282,7 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
         float damage = event.getNewDamage()*factor;
         if (b.phase() < 3) {
             float floor = b.getMaxHealth()*(b.phase()==1 ? .65f : .3f);
-            damage = Math.min(damage, Math.max(0, b.getHealth()-floor) + b.getAbsorptionAmount());
+            damage = com.sincrown.sloth.SlothDamage.limit(event, damage, floor);
         }
         event.setNewDamage(damage);
     }

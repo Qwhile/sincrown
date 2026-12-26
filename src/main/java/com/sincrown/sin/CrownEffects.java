@@ -104,7 +104,7 @@ public final class CrownEffects {
         s.path = path;
         s.until = p.level().getGameTime() + 240;
         if (path == SinType.GREED) s.suppress(p);
-        if (path == SinType.WRATH || path == SinType.GLUTTONY) CrossSkills.crown(p, path, s.until);
+        if (path == SinType.WRATH || path == SinType.GLUTTONY || path == SinType.SLOTH) CrossSkills.crown(p, path, s.until);
     }
     static void aim(ServerPlayer p, LivingEntity target) {
         if (!p.hasData(STATE)) return;
@@ -125,7 +125,7 @@ public final class CrownEffects {
         if (!p.hasData(STATE)) return;
         var s = p.getData(STATE);
         long now = p.level().getGameTime();
-        if (now >= s.until || s.path == SinType.WRATH || s.path == SinType.GLUTTONY) return;
+        if (now >= s.until || s.path == SinType.WRATH || s.path == SinType.GLUTTONY || s.path == SinType.SLOTH) return;
         if (s.path == SinType.GREED) {
             for (var m : nearby(p, 12)) SinResonanceManager.pierce(p, m, 6);
             GreedCombat.drop(p, p, new ItemStack(GreedItems.COIN.get()));

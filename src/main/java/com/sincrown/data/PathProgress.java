@@ -28,7 +28,8 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     }
 
     public int rank() {
-        if (hasMimicryGift() || hasGift(SOVEREIGNTY) || hasGift(INCARNATE) || hasGift(ECLIPSE_MAW)) return 4;
+        if (hasMimicryGift() || hasGift(SOVEREIGNTY) || hasGift(INCARNATE) || hasGift(ECLIPSE_MAW)
+                || hasGift(ETERNAL_SLUMBER)) return 4;
         return Math.min(4, 1 + karma / 100);
     }
 
@@ -38,13 +39,16 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
 
     public static final String ECLIPSE_MAW = "eclipse_maw";
     public static final String INCARNATE = "cataclysm_incarnate";
+    public static final String ETERNAL_SLUMBER = "eternal_slumber";
 
     public static boolean isCapstone(String id) {
-        return MIMICRY.equals(id) || SOVEREIGNTY.equals(id) || INCARNATE.equals(id) || ECLIPSE_MAW.equals(id);
+        return MIMICRY.equals(id) || SOVEREIGNTY.equals(id) || INCARNATE.equals(id) || ECLIPSE_MAW.equals(id)
+                || ETERNAL_SLUMBER.equals(id);
     }
 
     public boolean hasGift(String id) {
-        return isCapstone(id) && unlocked.getOrDefault(id, -1) == 0;
+        return isCapstone(id) && unlocked.getOrDefault(id, -1) == 0
+                && (!ETERNAL_SLUMBER.equals(id) || id.equals(activeSlots.get("4")));
     }
 
     /** The sanctum grants the capstone directly. Its zero purchase price survives respecs. */
@@ -53,7 +57,8 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     }
 
     public PathProgress grantCapstone(String id, int slot) {
-        if (!isCapstone(id) || slot < 1 || slot > SkillNode.MAX_SLOTS) throw new IllegalArgumentException(id);
+        if (!isCapstone(id) || slot < 1 || slot > SkillNode.MAX_SLOTS || ETERNAL_SLUMBER.equals(id) && slot != 4)
+            throw new IllegalArgumentException(id);
         var skills = new HashMap<>(unlocked);
         var slots = new HashMap<>(activeSlots);
         int refund = skills.getOrDefault(id, 0);
@@ -103,7 +108,8 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     }
 
     public boolean canUnlock(SkillNode node) {
-        return node != null && !unlocked.containsKey(node.id()) && karma >= node.karma() && rank() >= node.rank()
+        return node != null && !ETERNAL_SLUMBER.equals(node.id()) && !unlocked.containsKey(node.id())
+                && karma >= node.karma() && rank() >= node.rank()
                 && points >= node.cost() && unlocked.keySet().containsAll(node.prerequisites());
     }
 
@@ -119,6 +125,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     public boolean canCast(SkillNode node, int slot, long now) {
         return node != null && slot >= 1 && node.slot() == slot && unlocked.containsKey(node.id())
                 && node.id().equals(activeSlots.get(Integer.toString(slot)))
+                && (!ETERNAL_SLUMBER.equals(node.id()) || slot == 4 && hasGift(node.id()))
                 && (hasGift(node.id()) ||
                     (karma >= node.karma() && rank() >= node.rank() && unlocked.keySet().containsAll(node.prerequisites())))
                 && cooldowns.getOrDefault(node.id(), 0L) <= now;
@@ -141,6 +148,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     public PathProgress reset() {
         var reset = new PathProgress(karma, earned, earned, Map.of(), cooldowns, Map.of());
         for (var slot : activeSlots.entrySet()) {
+            if (ETERNAL_SLUMBER.equals(slot.getValue()) && !slot.getKey().equals("4")) continue;
             if (hasGift(slot.getValue())) reset = reset.grantCapstone(slot.getValue(), Integer.parseInt(slot.getKey()));
         }
         return reset;

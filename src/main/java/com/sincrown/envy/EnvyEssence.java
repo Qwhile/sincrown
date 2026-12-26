@@ -12,6 +12,8 @@ import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
+import com.sincrown.sloth.SlothEcho;
+import com.sincrown.slumber.SlumberMob;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
 import com.sincrown.registry.GreedItems;
@@ -34,7 +36,7 @@ final class EnvyEssence {
     private final WeakReference<LivingEntity> source;
     private final WeakReference<ServerPlayer> borrower;
     final double[] greed = new double[GreedStat.values().length];
-    final WrathState.Power wrath;
+    final WrathState.Power power;
     final GluttonyEcho.FeastPower feast;
     long until;
     final double attack, toughness;
@@ -55,11 +57,11 @@ final class EnvyEssence {
         this.borrower = new WeakReference<>(p);
         this.until = until;
         feast = borrow && GluttonyEcho.source(victim) ? GluttonyEcho.sample(victim) : null;
-        wrath = borrow ? WrathEcho.sample(victim) : WrathState.NONE;
+        power = !borrow ? WrathState.NONE : SlothEcho.source(victim) ? SlothEcho.sample(victim) : WrathEcho.sample(victim);
         var share = ultimate ? ULTIMATE : masked ? MASKED : NORMAL;
-        double power = original(victim, ATTACK_DAMAGE);
+        double baseAttack = original(victim, ATTACK_DAMAGE);
         // Ranged mobs and ritual mirrors may have no attack attribute at all.
-        double hit = power > 0 ? power * share.attack : masked ? 3 : 2;
+        double hit = baseAttack > 0 ? baseAttack * share.attack : masked ? 3 : 2;
         int bonus = SinWorldData.get(p.server).tier() - 1;
         double scale = scale(p);
         attack = feast != null ? feast.attack() : Math.clamp(tenths(hit), ultimate ? 3 : 0.1, limit(bonus, masked, ultimate)) * scale;
@@ -123,7 +125,7 @@ final class EnvyEssence {
         }
         // Replacing a loan on the same victim is one change of ceiling, not a heal followed by a drain.
         release(p, victim);
-        var loan = new EnvyEssence(p, victim, time + (ultimate || GluttonyEcho.source(victim) ? 240 : 200), masked, ultimate,
+        var loan = new EnvyEssence(p, victim, time + (ultimate || GluttonyEcho.source(victim) || SlothEcho.source(victim) ? 240 : 200), masked, ultimate,
                 trigger != Trigger.PASSIVE && EnvyCombat.knows(p, "envy_awakening"));
         s.essence = loan;
         ProcFeed.emit(p, "essence", (float)loan.attack, loan.life);
@@ -136,7 +138,8 @@ final class EnvyEssence {
         attribute(p, ARMOR, KEY, loan.armor);
         attribute(p, ARMOR_TOUGHNESS, KEY, loan.toughness);
         EnvyBenefits.grantEssenceGuard(p, loan.life);
-        if (!SinTargets.isBoss(victim) && !(victim instanceof ServerPlayer && (WrathEcho.source(victim) || GluttonyEcho.source(victim)))) {
+        if (!SinTargets.isBoss(victim) && !(victim instanceof ServerPlayer
+                && (WrathEcho.source(victim) || GluttonyEcho.source(victim) || SlothEcho.source(victim)))) {
             var t = victim.getData(TARGET);
             t.loans.put(p.getUUID(), loan);
             weaken(victim, t);
@@ -199,7 +202,7 @@ final class EnvyEssence {
 
     // Allies receive full independent bonuses, but only the strongest drain per stat affects the mob.
     private static void weaken(LivingEntity victim, Target t) {
-        if (victim instanceof WrathEcho || victim instanceof GluttonyEcho) return;
+        if (victim instanceof WrathEcho || victim instanceof GluttonyEcho || victim instanceof SlumberMob) return;
         double attack = 0, toughness = 0;
         double armor = 0, life = 0;
         double[] drain = new double[GreedStat.values().length];

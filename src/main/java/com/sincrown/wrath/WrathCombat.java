@@ -190,6 +190,7 @@ public final class WrathCombat {
             if (heavy && e.isAlive()) {
                 if (e instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
                 com.sincrown.banquet.BanquetLink.intercept(p, e);
+                com.sincrown.slumber.DreamLink.intercept(p, e);
                 if (immune) strike(p, e, base * .25f, true);
                 else s.melt(p, e);
             }

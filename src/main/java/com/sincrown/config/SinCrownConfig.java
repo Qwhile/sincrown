@@ -30,6 +30,8 @@ public final class SinCrownConfig {
             .defineInRange("gluttonyPowerScale", 1.0, 0.0, 10.0);
     public static final ModConfigSpec.DoubleValue GLUTTONY_MAX_SCALE = SERVER_BUILDER
             .defineInRange("gluttonyMaxScale", 3.2, 1.5, 4.0);
+    public static final ModConfigSpec.DoubleValue SLOTH_POWER = SERVER_BUILDER
+            .defineInRange("slothPowerScale", 1.0, 0, 10);
     public static final ModConfigSpec.DoubleValue WRATH_POWER = SERVER_BUILDER
             .comment("Scales furnace bonuses. Damage reduction is limited to 90%.")
             .defineInRange("wrathPowerScale", 1.0, 0, 10);
@@ -86,6 +88,9 @@ public final class SinCrownConfig {
     public static final ModConfigSpec.BooleanValue HUD_PULSE_ANIMATIONS = CLIENT_BUILDER
             .comment("Animate HUD warning pulses. Disable for steady colours.")
             .define("hudPulseAnimationsEnabled", true);
+    public static final ModConfigSpec.BooleanValue SLUMBER_STARS = CLIENT_BUILDER
+            .comment("Draw rising stardust near the camera in the Slumber Realm.")
+            .define("slumberStarsEnabled", true);
     public static final ModConfigSpec CLIENT = CLIENT_BUILDER.build();
 
     private SinCrownConfig() {}

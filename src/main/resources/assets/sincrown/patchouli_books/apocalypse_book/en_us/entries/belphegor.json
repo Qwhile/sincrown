@@ -1,0 +1,65 @@
+{
+  "name": "Belphegor",
+  "category": "sincrown:slumber",
+  "icon": "sincrown:sloth_core",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Offer three Clockwork Seals at the $(l:sincrown:slumber_realm)Eternal Belfry$() to wake Belphegor, Lord of Stillness.$(br2)Split the two Waking Cores between fighters. Pick a thick pillar each. Solo, save a quick break for the second core."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:slumber_lord_belphegor",
+      "scale": 0.5,
+      "text": "I · Light Sleep$(br)100–65%: leave slow zones and sidestep dream bubbles."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:waking_core",
+      "scale": 0.85,
+      "text": "Break both in 6s. Tap $(k:key.sincrown.slot_1) for Heavy Slump. Do not hold."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Break the dream",
+      "text": "Blood Cleave, Midas Touch and Strip Armour also break cores quickly. Once both shatter, focus Belphegor for 4s at 1.4× damage. The first three successes drop materials.$(br2)Miss one and he heals, regains shield and knocks you back."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:proxy_anchor",
+      "scale": 0.8,
+      "text": "II · Delegation$(br)65–30%: 20% normal guard. You have 6s."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Anchors or body",
+      "text": "In 6s break all three Proxy Anchors OR deal 12% of max HP to Belphegor himself. Count actual health and shield loss, not hits on anchors.$(br2)Success heals and shields the party. He takes 1.5× damage for 5s."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:slumber_pillar",
+      "text": "If time runs short, put one of the four thick outer pillars between you and the boss.$(br2)Wait for “Sheltered”. Stay until Slumber Pressure passes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "III · Rude Awakening",
+      "text": "Below 30% he gains 35% normal guard but does not speed up. Sidestep the large warning rectangle. Wait for a second slow slam and dodge its rectangle too.$(br2)Only then is he exhausted: 2.5s at 1.6× damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Red timer, gold line",
+      "text": "Find the fixed gold line before striking. The shrinking red ring shows time, not safety.$(br2)Before red closes, cross the gold line and get more than 5.5 blocks away. If his roll connects, he heals and regains shield."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who gets credit?",
+      "text": "You must personally damage Belphegor, a Waking Core or a Proxy Anchor. Only actual health or shield loss counts. No last hit needed.$(br2)If you die or disconnect, your UUID keeps your claim for respawn or login."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_sloth",
+      "text": "Each contributor gets a Mark of Sloth and a Sloth Core. Rank IV $(l:sincrown:sloth)Eternal Slumber$() is free and survives respecs.$(br2)Only the world’s first victory raises Sin Tier."
+    }
+  ]
+}

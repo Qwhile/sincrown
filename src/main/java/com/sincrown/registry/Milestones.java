@@ -25,6 +25,12 @@ public final class Milestones {
         if (player.level().dimension() == SunkenTreasury.LEVEL) award(player, "enter_treasury");
         if (data.greedCleared() && data.paths().get(SinType.GREED).hasGift(PathProgress.SOVEREIGNTY))
             award(player, "gilded_sovereign");
+        if (data.main().orElse(null) == SinType.SLOTH) award(player, "awaken_sloth");
+        if (player.level().dimension() == com.sincrown.slumber.SlumberRealm.LEVEL) award(player, "enter_slumber");
+        if (data.hasSlumber()) {
+            award(player, "defeat_belphegor");
+            award(player, "eternal_slumber");
+        }
         if (data.main().orElse(null) == SinType.GLUTTONY) award(player, "awaken_gluttony");
         if (data.main().orElse(null) == SinType.WRATH) award(player, "awaken_wrath");
         if (player.level().dimension() == com.sincrown.banquet.RotBanquet.LEVEL) award(player, "enter_banquet");

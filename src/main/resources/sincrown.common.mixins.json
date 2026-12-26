@@ -3,5 +3,5 @@
   "minVersion": "0.8",
   "package": "com.sincrown.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["FoodDataMixin", "ItemEntityMixin", "PlayerFoodMixin"]
+  "mixins": ["FoodDataMixin", "ItemEntityMixin", "PlayerFoodMixin", "SlothSwingMixin", "SlothProjectileMixin"]
 }

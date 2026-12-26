@@ -121,6 +121,30 @@ public final class BeelzebubTests {
         }
     }
 
+    @GameTest(template="bastion/mobs/empty", batch="sloth_floor")
+    public static void slothFloorRefund(GameTestHelper t) {
+        try (var a = new Arena(t, 1, 1)) {
+            var p = a.p;
+            a.learn(p, SLOTH, "sloth_awakening");
+            SinEngine.karma(p, SLOTH, 0, false);
+            p.setOnGround(true);
+            for (int i = 0; i < 168; i++)
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            t.assertTrue(near(com.sincrown.sloth.SlothState.charge(p), 100), "missing full charge");
+            var b = a.boss;
+            b.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
+            b.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION).setBaseValue(10);
+            float floor = b.getMaxHealth() * .65f;
+            b.setHealth(floor + 15);
+            b.setAbsorptionAmount(5);
+            b.hurt(p.damageSources().playerAttack(p), 20);
+            t.assertTrue(near(b.getHealth(), floor) && near(b.getAbsorptionAmount(), 0), "phase floor moved");
+            float remaining = com.sincrown.sloth.SlothState.charge(p);
+            t.assertTrue(near(remaining, 80.0/3), "expected 26.67 after 15 HP and 5 absorption, got " + remaining);
+        }
+        t.succeed();
+    }
+
     private static boolean near(double a,double b) { return Math.abs(a-b)<.001; }
     @GameTest(template="bastion/mobs/empty",batch="beelzebub_scale")
     public static void fourBySix(GameTestHelper t) {

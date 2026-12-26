@@ -1,0 +1,97 @@
+{
+  "name": "Sloth and Inertia",
+  "category": "sincrown:slumber",
+  "icon": "sincrown:stasis_hammer",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Choose Sloth at the altar. Press $(k:key.sincrown.tree) to learn Sloth Awakening.$(br2)Rest 0.6s after a swing or cast. Gain 12 Inertia per second standing still or 6 walking, up to 100. Sprinting costs 16 per second. A single jump costs 5."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wait for the chime",
+      "text": "A melee hit or arrow that deals damage spends your meter. At 50, 75 and 100 Inertia the base bonuses are +15%, +50% and +200%. Full charge also pierces armor.$(br2)Wait for the chime before striking."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Make each hit count",
+      "text": "Hit at 60+ Inertia for 3 karma, or 5 at full. A kill adds 3. Finish a fresh foe in one or two consecutive hits for 4 more. A Veil counter after taking a hit earns 5.$(br2)Per rolling minute: full to 35, then half, capped at 50."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Inert Poise",
+      "text": "At 100 karma learn Inert Poise. Stand still 2s for 4 ward every 6s. Save another point for an active.$(br2)Tap to spend a fraction. Hold 5 ticks to brace: slow steps, less damage and knockback. Release to spend all. Auto-cast at 40 ticks."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Prime and refund",
+      "text": "Purple Prime counts for this cast only. It adds to stored Inertia up to 100. Canceling does not bank it.$(br2)At 60+, overkill or excess at a boss phase gate refunds up to 40% spent. Only the largest overflow per attack counts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Heavy Slump",
+      "text": "Tap $(k:key.sincrown.slot_1) for 25% to hit foes up to 4.5 blocks ahead. Hold to slam within 7, piercing 35% of armor reduction or 60% at full. Cooldown: 5s.$(br2)Crushing Inertia boosts full hits and pierce. Lingering Weight adds 1 block and improves refunds."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Sloth Blink",
+      "text": "Tap $(k:key.sincrown.slot_2) for 20% to blink up to 6.5 blocks. Hold to slow foes within 4.5. Release to blast the origin and blink up to 11.5. Cooldown: 6s.$(br2)Aim along clear ground. Mist exposes bosses instead of slowing them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "After landing",
+      "text": "Movement costs no Inertia for 0.6s after a blink. Cloud Drift extends this to 1.2s and cuts normal movement loss by 30%.$(br2)Dream Anchor grants 6 ward and 2s of knockback resistance. Turn and brace for the next hit."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stasis Veil",
+      "text": "Tap $(k:key.sincrown.slot_3) for 30%: gain 8 ward, slow foes and clear ordinary shots within 6 blocks. Cooldown: 8s.$(br2)Hold to prime 1.5 per damage taken from foes. Release to heal and strike within 8. Deferred Pain raises this rate to 2.25."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shared Stillness",
+      "text": "Veil cannot erase boss shots. Catch a boss or its shot to guard yourself and allies within 10 blocks for 3s and recover 2s of cooldown.$(br2)Shared Stillness shares the tap ward and exposes bosses for +10% damage."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:stasis_hammer",
+      "text": "Equip Heavy Slump. Hold use with the hammer in your main hand. Starts at 40 energy. Slams cost 20 and share its cooldown."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:veil_crown",
+      "text": "Equip as a relic. Lose 25% less Inertia in motion, build it 20% faster and gain 15% more bonus damage at full charge."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_hammer",
+      "text": "Smith a Sloth Core from $(l:sincrown:belphegor)Belphegor$(), your hammer and an amethyst shard to keep its properties and restore 100 energy."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eternal Slumber",
+      "text": "A $(l:sincrown:slumber_realm)Slumber Realm$() gift, not for sale. As Sloth, tap $(k:key.sincrown.slot_4) for free or hold to spend all on the finale. Cooldown: 60s.$(br2)For 12s movement is free, natural gain is 2.5× and half of each spend returns."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where the bell falls",
+      "text": "Inertia spent during Slumber also fuels the finale. End near foes: the blast reaches 8 blocks. Gain 20% of actual damage as ward, capped at 20.$(br2)Envy can borrow power and rotating tap skills, not the Inertia meter."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_sloth",
+      "text": "On another path, equip this mark and rest 3s. Your next weapon or skill hit adds piercing damage.$(br2)Solo Sloth can wear another path’s mark and hit the same foe twice for resonance."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mirror and gold",
+      "text": "Chain hits on one foe in 6s. All four pairs pierce and slow, exposing bosses instead.$(br)Envy: Frozen Reflection cuts main cooldowns by 1.5s, solo 0.75s.$(br)Greed: Gilded Moment drops 2 nuggets and gives 5 ward each. Solo: 1 and 3. Elites add a coin."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Thunder and rest",
+      "text": "Wrath: Silent Thunder grants 4 ward each, solo 2. Half the burst hits visible foes within 4 blocks.$(br2)Gluttony: Sated Slumber heals 4 and grants 4 ward, solo 2 each. Gluttony gains 20 Mass, solo 12.$(br)See $(l:sincrown:synergy_guide)Trinity$()."
+    }
+  ]
+}

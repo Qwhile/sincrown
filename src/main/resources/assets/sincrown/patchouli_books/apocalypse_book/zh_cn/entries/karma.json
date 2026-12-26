@@ -6,8 +6,8 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "三条积业之路",
-      "text": "$(l:sincrown:envy)嫉妒$()靠窃取与弑强，$(l:sincrown:greed)贪婪$()靠积财和获取新战利品，$(l:sincrown:wrath)暴怒$()靠承受敌袭并还击。先在技能树学会主途径的觉醒。$(br2)每首次跨过整百刻度得 1 技能点。二、三阶分别需要 100、200 业力。"
+      "title": "五条积业之路",
+      "text": "先学觉醒。$(l:sincrown:envy)嫉妒$()窃取弑强，$(l:sincrown:greed)贪婪$()积财，$(l:sincrown:wrath)暴怒$()受创还击，$(l:sincrown:gluttony)暴食$()尝鲜，$(l:sincrown:sloth)懒惰$()积到 60 怠势再命中。$(br2)每首次跨过整百刻度得 1 技能点。二、三阶分别需要 100、200 业力。"
     },
     {
       "type": "patchouli:spotlight",

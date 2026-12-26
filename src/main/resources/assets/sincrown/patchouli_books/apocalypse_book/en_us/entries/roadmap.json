@@ -12,12 +12,12 @@
     {
       "type": "patchouli:text",
       "title": "03–04 · First skills",
-      "text": "Envy steals and hunts. Greed gathers wealth and funds stats with $(k:key.sincrown.greed_vault). Wrath retaliates. $(l:sincrown:gluttony)Gluttony$() tries new foods.$(br2)At 100 karma learn the rank II trunk. Earn another point for an active skill. Forge a path weapon or relic. G opens Curios."
+      "text": "Envy steals. Greed invests with $(k:key.sincrown.greed_vault). Wrath retaliates. $(l:sincrown:gluttony)Gluttony$() tries new foods. $(l:sincrown:sloth)Sloth$() charges hits.$(br2)At 100 karma learn the rank II trunk. Save one more point for an active. Forge a weapon or relic. G opens Curios."
     },
     {
       "type": "patchouli:text",
       "title": "05–07 · Expedition",
-      "text": "Light a portal with its key. Inside, sneak and use the key to trace a four-second beam to a tower. Pulse every five seconds. With three matching cores or seals the beam finds a sanctum. Use all three on the summoning altar."
+      "text": "Light a gate with its key. Inside, sneak-use it every 5s for a 4s beam to a tower. Carry three matching cores or seals, including $(l:sincrown:slumber_realm)Clockwork Seals$(), to find a sanctum. Use the stack on its altar."
     },
     {
       "type": "patchouli:text",

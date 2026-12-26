@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:sloth_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.defeat_belphegor.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.defeat_belphegor.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "sincrown:three_clockwork_seals",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
