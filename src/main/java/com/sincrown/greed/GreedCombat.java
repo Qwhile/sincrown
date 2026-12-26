@@ -32,6 +32,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -290,7 +291,18 @@ public final class GreedCombat {
                 && (elite(mob) || mob.getTarget() instanceof ServerPlayer target && SinTargets.rewards(target, mob))) {
             event.getDrops().forEach(GreedCombat::fresh);
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e)) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p)) return;
+        if (e instanceof Villager && knows(p, "merchant_tycoon")) {
+            for (int i = 0; i < 2; i++) {
+                var stack = GreedTreasure.roll(p.getRandom());
+                if (stack.isEmpty()) continue;
+                var loot = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.5), e.getZ(), stack);
+                fresh(loot);
+                loot.setTarget(p.getUUID());
+                event.getDrops().add(loot);
+            }
+        }
+        if (!SinTargets.rewards(p, e)) return;
         GreedEconomy.dividends(p, false);
         if (e.getUUID().equals(of(p).bounty) && of(p).bountyUntil > now(p)) claim(p, e);
         if (!knows(p, "bountiful_reap")) return;
@@ -429,18 +441,17 @@ public final class GreedCombat {
     public static boolean reap(ServerPlayer p, ItemStack stack) {
         int energy = stack.getOrDefault(ENERGY.get(), 0);
         if (!p.isAlive() || p.isSpectator() || !stack.is(REAPER.get()) || energy < 20 || p.getCooldowns().isOnCooldown(REAPER.get())) return false;
+        if (!p.serverLevel().addFreshEntity(new GildedSlash(p, SkillPower.plunder(SkillPower.attack(p)), rich(p)))) return false;
         stack.set(ENERGY.get(), energy - 20);
         p.getCooldowns().addCooldown(REAPER.get(), 40);
-        var look = p.getLookAngle();
-        for (var e : enemies(p, p, 6)) {
-            if (p.hasLineOfSight(e) && look.dot(e.position().subtract(p.position()).normalize()) > .15
-                    && strike(p, e, SkillPower.plunder(SkillPower.attack(p)))) drop(p, e, treasure(p, elite(e)));
-        }
-        p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX()+look.x*2, p.getY(.6), p.getZ()+look.z*2, 7, 1,.2,1,.05);
-        ring(p, 2, 20);
         settle(p);
-        ModSounds.greed(p, ModSounds.LEDGER);
+        ModSounds.reaper(p);
         return true;
+    }
+
+    static void reapHit(ServerPlayer p, LivingEntity target, float damage, boolean rush) {
+        if (strike(p, target, damage) && SinTargets.rewards(p, target))
+            drop(p, target, treasure(p, rush || elite(target)));
     }
 
     private static void track(ServerPlayer p, GreedState s, long time) {

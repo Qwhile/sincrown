@@ -28,10 +28,11 @@ public final class SlothInput {
         var id = binding.id();
         var node = SkillTrees.get(SLOTH).get(id);
         var path = d.paths().get(SLOTH);
+        boolean free = com.sincrown.command.SinCommands.noCooldown(p.getUUID());
         if (node == null || node.slot() == 0 || !id.equals(node.action()) || (slot == 4) != (node.slot() == 4)
-                || path.cooldowns().getOrDefault(id, 0L) > now(p)) return null;
+                || !free && path.cooldowns().getOrDefault(id, 0L) > now(p)) return null;
         return switch (d.skillMode(SLOTH, id)) {
-            case MAIN -> d.eligible(SLOTH, node) && path.canCast(node, node.slot(), now(p)) ? id : null;
+            case MAIN -> d.eligible(SLOTH, node) && path.canCast(node, node.slot(), free ? Long.MAX_VALUE : now(p)) ? id : null;
             case CROSS -> slot < 4 ? id : null;
             case NONE -> null;
         };

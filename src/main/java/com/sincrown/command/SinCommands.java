@@ -40,6 +40,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class SinCommands {
     private static final java.util.Set<java.util.UUID> SOUND_DEBUG = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<java.util.UUID> NO_COOLDOWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private SinCommands() {}
 
@@ -116,10 +117,15 @@ public final class SinCommands {
                                 stats(c.getSource(), EntityArgument.getPlayer(c, "player")))))
                 .then(literal("mark").then(mark))
                 .then(literal("skill").then(reset))
-                .then(literal("debug").then(literal("sound")
-                        .executes(c -> soundDebug(c.getSource(), self(c), null))
-                        .then(literal("on").executes(c -> soundDebug(c.getSource(), self(c), true)))
-                        .then(literal("off").executes(c -> soundDebug(c.getSource(), self(c), false)))))
+                .then(literal("debug")
+                        .then(literal("sound")
+                                .executes(c -> soundDebug(c.getSource(), self(c), null))
+                                .then(literal("on").executes(c -> soundDebug(c.getSource(), self(c), true)))
+                                .then(literal("off").executes(c -> soundDebug(c.getSource(), self(c), false))))
+                        .then(literal("cooldown")
+                                .executes(c -> cooldownDebug(c.getSource(), self(c), null))
+                                .then(literal("on").executes(c -> cooldownDebug(c.getSource(), self(c), true)))
+                                .then(literal("off").executes(c -> cooldownDebug(c.getSource(), self(c), false)))))
                 .then(literal("info").executes(c -> info(c.getSource(), self(c)))
                         .then(argument("player", EntityArgument.player())
                                 .executes(c -> info(c.getSource(), EntityArgument.getPlayer(c, "player"))))));
@@ -134,8 +140,22 @@ public final class SinCommands {
         return Command.SINGLE_SUCCESS;
     }
 
+    private static int cooldownDebug(CommandSourceStack source, ServerPlayer player, Boolean enabled) {
+        boolean next = enabled != null ? enabled : !NO_COOLDOWN.contains(player.getUUID());
+        if (next) NO_COOLDOWN.add(player.getUUID());
+        else NO_COOLDOWN.remove(player.getUUID());
+        source.sendSuccess(() -> Component.translatable("command.sincrown.cooldown_debug." + (next ? "on" : "off")), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Debug no-cooldown mode: skill casts skip their cooldown gate and never start a timer. */
+    public static boolean noCooldown(java.util.UUID player) {
+        return NO_COOLDOWN.contains(player);
+    }
+
     public static void logout(ServerPlayer player) {
         SOUND_DEBUG.remove(player.getUUID());
+        NO_COOLDOWN.remove(player.getUUID());
     }
 
     private static int tier(CommandSourceStack source, Integer value, boolean add) {

@@ -440,7 +440,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         mobs.update(mob for _, mob in entities)
         require(len(natives) == len(slumber_types) and dict(natives) == slumber_types,
                 f"Slumber entity registry: {set(natives) ^ set(slumber_types.items())}")
-        require(len(blocks) == 35 and len(items) == 82 and len(mobs) == len(entities) == 28, "registry coverage changed")
+        require(len(blocks) == 35 and len(items) == 82 and len(mobs) == len(entities) == 29, "registry coverage changed")
         require(not re.search(r'DeferredSpawnEggItem\(\s*SlumberMob\.(BOSS|CORE|PROXY)\b', registration),
                 "unexpected Slumber encounter spawn egg")
         require(slumber_blocks <= blocks and {"slumber_key", "clockwork_seal", "clockwork_dreamkeeper_spawn_egg",
@@ -477,7 +477,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         client = source("client/SinCrownClient")
         for field, mob in entities:
             require(f"entity.sincrown.{mob}" in en, f"untranslated entity {mob}")
-            owner = "TreasuryMob" if mob in ("gilded_taxman", "vault_warden", "gilded_sovereign") else "MirrorMob"
+            owner = "TreasuryMob" if mob in ("gilded_taxman", "vault_warden", "gilded_sovereign", "gilded_slash") else "MirrorMob"
             if mob in ("blister_leech", "maw_stalker", "blood_furnace_behemoth", "boiling_vesicle", "flesh_pylon"):
                 owner="FissureMob"
             if mob in ("honeycomb_grub", "maw_attendant", "star_eater_beelzebub", "star_morsel", "gastric_gland"): owner="BanquetMob"
@@ -488,6 +488,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 renderer = "DreamBubbleRenderer" if mob == "dream_bubble" else "NativeRenderer"
                 require(f"registerEntityRenderer({owner}.{field}.get(), {renderer}::new)" in client,
                         f"{mob}: expected {renderer}")
+            if mob == "gilded_slash":
+                require("registerEntityRenderer(TreasuryMob.SLASH.get(), GildedSlashRenderer::new)" in client
+                        and '"textures/entity/gilded_slash.png"' in source("client/GildedSlashRenderer"),
+                        "missing Gilded Reaper wave mesh or texture")
+                with Image.open(assets/"textures/entity/gilded_slash.png") as image:
+                    require(image.size == (128, 32) and image.mode == "RGBA" and image.getextrema()[3] == (0, 255),
+                            "expected a bright cutting edge with transparent trailing falloff")
+                continue
             if mob == "dream_bubble":
                 require(not (assets/"geo/dream_bubble.geo.json").exists()
                         and '"textures/entity/dream_bubble.png"' in source("client/DreamBubbleRenderer"),

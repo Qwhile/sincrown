@@ -147,12 +147,14 @@ public final class SinEngine {
             return com.sincrown.wrath.WrathEcho.SKILLS.stream().anyMatch(key -> EnvyCombat.ownsEcho(player, key))
                     ? Cast.REJECTED : Cast.NOT_READY;
         }
-        if (path.cooldowns().getOrDefault(id, 0L) > now) return Cast.NOT_READY;
+        boolean free = com.sincrown.command.SinCommands.noCooldown(player.getUUID());
+        if (!free && path.cooldowns().getOrDefault(id, 0L) > now) return Cast.NOT_READY;
         Runnable action = SkillActions.prepare(player, binding);
         if (action == null) return sin == SinType.WRATH ? Cast.REJECTED : Cast.NOT_READY;
         // Commit before invoking effects so combat callbacks cannot bypass cooldown or lose rewards.
         boolean mainSloth = sin == SinType.SLOTH && data.main().orElse(null) == sin;
-        if (!update(player, current -> current.update(sin, path.startCooldown(node, now, mainSloth)))) return Cast.NOT_READY;
+        // The debug no-cooldown mode casts without committing a timer at all.
+        if (!free && !update(player, current -> current.update(sin, path.startCooldown(node, now, mainSloth)))) return Cast.NOT_READY;
         if (slot == 4) {
             com.sincrown.sloth.SlothCombat.cast(player, action);
             CrownEffects.start(player, sin);

@@ -9,11 +9,17 @@ import com.sincrown.sin.SinEngine;
 import com.sincrown.skill.SkillTrees;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -24,6 +30,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -34,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
@@ -44,6 +52,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.NeoForge;
@@ -69,12 +78,14 @@ public final class GreedTests {
 
     private static final class Trader extends FakePlayer {
         float pressure;
+        RandomSource scripted;
         Trader(GameTestHelper t) {
             super(t.getLevel(), new GameProfile(UUID.randomUUID(), "SinTrader"));
             setPos(t.absolutePos(new BlockPos(1, 8, 1)).getBottomCenter());
             setYRot(0);
             setXRot(0);
         }
+        @Override public RandomSource getRandom() { return scripted != null ? scripted : super.getRandom(); }
         @Override public boolean hurt(DamageSource source, float amount) {
             if (source.is(DamageTypes.MAGIC)) pressure += amount;
             return super.hurt(source, amount);
@@ -318,6 +329,259 @@ public final class GreedTests {
             NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(p, sell, villager));
             t.assertTrue(karma(p) == 13, "valuable sale");
         } finally { hook.discard(); villager.discard(); p.discard(); }
+        t.succeed();
+    }
+
+    private static List<ItemStack> carried(ServerPlayer p) {
+        var stacks = new ArrayList<ItemStack>();
+        for (var stack : p.getInventory().items) if (!stack.isEmpty()) stacks.add(stack);
+        return stacks;
+    }
+
+    private static int lootKarma(int value) {
+        return Math.clamp(Math.round(Math.sqrt(value) * 1.35), 1, 12);
+    }
+
+    /** Fixed nextFloat for trade-roll boundaries; all other draws use a seeded vanilla source. */
+    private static final class ScriptedRandom implements RandomSource {
+        private final RandomSource delegate = RandomSource.create(0x5EEDL);
+        private final float value;
+        ScriptedRandom(float value) { this.value = value; }
+        @Override public RandomSource fork() { return new ScriptedRandom(value); }
+        @Override public PositionalRandomFactory forkPositional() { return delegate.forkPositional(); }
+        @Override public void setSeed(long seed) { delegate.setSeed(seed); }
+        @Override public int nextInt() { return delegate.nextInt(); }
+        @Override public int nextInt(int bound) { return delegate.nextInt(bound); }
+        @Override public long nextLong() { return delegate.nextLong(); }
+        @Override public boolean nextBoolean() { return delegate.nextBoolean(); }
+        @Override public float nextFloat() { return value; }
+        @Override public double nextDouble() { return delegate.nextDouble(); }
+        @Override public double nextGaussian() { return delegate.nextGaussian(); }
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_trade")
+    public static void treasureDistribution(GameTestHelper t) {
+        var pool = GreedTreasure.pool();
+        int target = GreedVault.price(new ItemStack(Items.EMERALD));
+        t.assertTrue(target > 0 && pool.target() == target, "treasure target is not one emerald");
+        Map<Item, Integer> priced = new HashMap<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            int price = GreedVault.price(new ItemStack(item));
+            if (price > 0) priced.put(item, price);
+        }
+        Set<Item> seen = new HashSet<>();
+        Set<GreedTreasure.Tier> tiers = new HashSet<>();
+        Set<GreedTreasure.Tier> paired = new HashSet<>();
+        int branches = pool.pairs().length + (pool.equal() != null ? 1 : 0);
+        t.assertTrue(branches > 0 && pool.equal() != null, "treasure branches missing");
+        var equal = pool.equal();
+        if (equal != null && tiers.add(equal)) {
+            t.assertTrue(equal.price() == target, "equal tier off target");
+            for (Item item : equal.items()) {
+                t.assertTrue(seen.add(item) && priced.getOrDefault(item, 0) == target, "equal item mispriced or repeated");
+            }
+        }
+        for (var pair : pool.pairs()) {
+            int low = pair.low().price(), high = pair.high().price();
+            t.assertTrue(low < target && target < high, "pair does not bracket target");
+            t.assertTrue((long)low * (high - target) + (long)high * (target - low) == (long)target * (high - low),
+                    "pair expectation drifted");
+            for (var tier : List.of(pair.low(), pair.high())) {
+                paired.add(tier);
+                if (!tiers.add(tier)) continue;
+                for (Item item : tier.items()) {
+                    t.assertTrue(seen.add(item) && priced.getOrDefault(item, 0) == tier.price(), "tier item mispriced or repeated");
+                }
+            }
+        }
+        for (var tier : tiers) t.assertTrue(tier.price() == target || paired.contains(tier), "unpaired tier");
+        t.assertTrue(seen.equals(priced.keySet()), "not every vault-priced item is eligible");
+        var random = RandomSource.create(0x51C0A1L);
+        long total = 0;
+        int draws = 200_000;
+        for (int i = 0; i < draws; i++) {
+            var stack = pool.roll(random);
+            int price = GreedVault.price(stack);
+            t.assertTrue(stack.getCount() == 1 && price > 0, "roll returned an invalid treasure");
+            total += price;
+        }
+        double mean = total / (double)draws;
+        t.assertTrue(Math.abs(mean - target) < 1.0, "treasure mean " + mean + " vs " + target);
+        GreedTreasure.invalidate();
+        var reloaded = GreedTreasure.pool();
+        t.assertTrue(reloaded != pool && GreedTreasure.pool() == reloaded && reloaded.target() == target
+                && !reloaded.roll(RandomSource.create(1)).isEmpty(), "cache did not rebuild on invalidation");
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_trade")
+    public static void merchantTycoonTrade(GameTestHelper t) {
+        var villager = EntityType.VILLAGER.create(t.getLevel());
+        var players = new ArrayList<ServerPlayer>();
+        try {
+            var p = player(t, true); players.add(p);
+            p.scripted = new ScriptedRandom(.2999f);
+            long at = now(p);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(p, new MerchantOffer(new ItemCost(Items.EMERALD, 9), new ItemStack(Items.STONE), 1, 1, 0), villager));
+            var gained = carried(p);
+            t.assertTrue(gained.size() == 1 && gained.getFirst().getCount() == 1 && GreedVault.price(gained.getFirst()) > 0,
+                    "buy did not grant exactly one treasure instead of a refund");
+            int value = GreedVault.price(gained.getFirst());
+            t.assertTrue(karma(p) == 1100 + 4 + lootKarma(value), "buy trade karma changed");
+            t.assertTrue(vault(p).fever == 6 && p.getData(NEXT_TRADE) == at + 80, "buy heat or cooldown changed");
+
+            var miss = player(t, true); players.add(miss);
+            miss.scripted = new ScriptedRandom(.3f);
+            long missAt = now(miss);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(miss, new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.STONE), 1, 1, 0), villager));
+            t.assertTrue(carried(miss).isEmpty() && vault(miss).fever == 0 && karma(miss) == 1104 && miss.getData(NEXT_TRADE) == missAt + 80,
+                    "30 percent boundary or trade karma changed");
+
+            var seller = player(t, true); players.add(seller);
+            seller.scripted = new ScriptedRandom(.2999f);
+            long sellAt = now(seller);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(seller, new MerchantOffer(new ItemCost(Items.DIRT), new ItemStack(Items.EMERALD), 1, 1, 0), villager));
+            gained = carried(seller);
+            t.assertTrue(gained.size() == 1 && gained.getFirst().getCount() == 1 && GreedVault.price(gained.getFirst()) > 0,
+                    "selling goods for emeralds gave no treasure");
+            value = GreedVault.price(gained.getFirst());
+            t.assertTrue(karma(seller) == 1100 + 4 + lootKarma(value) && vault(seller).fever == 6 && seller.getData(NEXT_TRADE) == sellAt + 80,
+                    "sell reward state changed");
+
+            var barter = player(t, true); players.add(barter);
+            barter.scripted = new ScriptedRandom(.2999f);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(barter, new MerchantOffer(new ItemCost(Items.DIRT), new ItemStack(Items.STONE), 1, 1, 0), villager));
+            gained = carried(barter);
+            t.assertTrue(gained.size() == 1 && gained.getFirst().getCount() == 1 && GreedVault.price(gained.getFirst()) > 0,
+                    "emerald-free trade gave no treasure");
+            value = GreedVault.price(gained.getFirst());
+            t.assertTrue(karma(barter) == 1100 + lootKarma(value) && barter.getData(NEXT_TRADE) == 0L && vault(barter).fever == 6,
+                    "barter unexpectedly paid trade karma or lost heat");
+
+            var rusher = player(t, true); players.add(rusher);
+            vault(rusher).rushUntil = now(rusher) + 100;
+            rusher.scripted = new ScriptedRandom(.6999f);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(rusher, new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.STONE), 1, 1, 0), villager));
+            t.assertTrue(carried(rusher).size() == 1 && vault(rusher).fever == 0, "Rush 70 percent roll failed or heated overflow");
+            var rushMiss = player(t, true); players.add(rushMiss);
+            vault(rushMiss).rushUntil = now(rushMiss) + 100;
+            rushMiss.scripted = new ScriptedRandom(.7f);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(rushMiss, new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.STONE), 1, 1, 0), villager));
+            t.assertTrue(carried(rushMiss).isEmpty() && vault(rushMiss).fever == 0, "Rush 70 percent boundary");
+
+            var crosser = player(t, true); players.add(crosser);
+            masterEnvy(crosser);
+            t.assertTrue(cross(crosser) && knows(crosser, "merchant_tycoon") && !awake(crosser), "cross-path setup");
+            int greedKarma = karma(crosser);
+            crosser.scripted = new ScriptedRandom(.1499f);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(crosser, new MerchantOffer(new ItemCost(Items.DIRT), new ItemStack(Items.EMERALD), 1, 1, 0), villager));
+            t.assertTrue(carried(crosser).size() == 1 && karma(crosser) == greedKarma && vault(crosser).fever == 0,
+                    "15 percent off-path roll failed or changed karma or heat");
+            var crossMiss = player(t, true); players.add(crossMiss);
+            masterEnvy(crossMiss);
+            crossMiss.scripted = new ScriptedRandom(.15f);
+            NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(crossMiss, new MerchantOffer(new ItemCost(Items.DIRT), new ItemStack(Items.EMERALD), 1, 1, 0), villager));
+            t.assertTrue(carried(crossMiss).isEmpty() && karma(crossMiss) == greedKarma, "off-path 15 percent boundary or karma changed");
+        } finally {
+            villager.discard();
+            players.forEach(ServerPlayer::discard);
+        }
+        t.succeed();
+    }
+
+    private static void masterEnvy(Trader p) {
+        SinEngine.select(p, ENVY);
+        SinEngine.karma(p, ENVY, 1100, false);
+        SinEngine.update(p, d -> d.defeatEnvy().update(ENVY, d.paths().get(ENVY).grantMimicry(4)));
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_trade")
+    public static void merchantVillagerDrops(GameTestHelper t) {
+        var level = t.getLevel();
+        var skilled = player(t, true);
+        var plain = player(t, false);
+        var first = EntityType.VILLAGER.create(level);
+        var second = EntityType.VILLAGER.create(level);
+        try {
+            plain.setPos(skilled.position().add(6, 0, 0));
+            first.setPos(skilled.position().add(2, 0, 2));
+            level.addFreshEntity(first);
+            t.assertTrue(first.hurt(skilled.damageSources().playerAttack(skilled), 1000), "skilled kill failed");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, first.getBoundingBox().inflate(3),
+                    it -> GreedCombat.isFresh(it) && skilled.getUUID().equals(it.getTarget()));
+            t.assertTrue(drops.size() == 2, "villager did not drop exactly two treasures");
+            t.assertTrue(drops.stream().allMatch(it -> it.getItem().getCount() == 1 && GreedVault.price(it.getItem()) > 0 && it.distanceToSqr(first) < 4),
+                    "villager treasure stack or position");
+            second.setPos(plain.position().add(2, 0, 2));
+            level.addFreshEntity(second);
+            t.assertTrue(second.hurt(plain.damageSources().playerAttack(plain), 1000), "plain kill failed");
+            t.assertTrue(level.getEntitiesOfClass(ItemEntity.class, second.getBoundingBox().inflate(3),
+                    it -> plain.getUUID().equals(it.getTarget())).isEmpty(), "treasure without Merchant Tycoon");
+        } finally {
+            first.discard(); second.discard(); skilled.discard(); plain.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_slash")
+    public static void gildedSlash(GameTestHelper t) {
+        var level = t.getLevel();
+        var p = new Trader(t);
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.monster.Husk>();
+        var wall = p.blockPosition().offset(-1, 1, 3);
+        var old = level.getBlockState(wall);
+        try {
+            for (double[] offset : new double[][]{{0, 3.2}, {2.1, 1.5}, {2.1, 6}, {-1.6, 6}, {0, 8.6}, {0, -1}}) {
+                var mob = EntityType.HUSK.create(level);
+                mob.setPos(p.position().add(offset[0], 0, offset[1]));
+                level.addFreshEntity(mob);
+                targets.add(mob);
+            }
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            var weapon = new ItemStack(REAPER.get());
+            t.assertTrue(GreedCombat.reap(p, weapon), "wave cast");
+            var wave = level.getEntitiesOfClass(GildedSlash.class, p.getBoundingBox()).getFirst();
+            p.setYRot(180); // The in-flight blade must not turn with its caster.
+            var middle = targets.getFirst();
+            float afterHit = 0;
+            for (int tick = 1; tick <= GildedSlash.TICKS + 1; tick++) {
+                wave.tickCount = tick;
+                wave.tick();
+                middle.invulnerableTime = 0; // Do not let vanilla immunity mask duplicate hits.
+                if (tick == 2) t.assertTrue(middle.getHealth() == 20, "instant sweep instead of travelling blade");
+                if (tick == 4) afterHit = middle.getHealth();
+            }
+            t.assertTrue(afterHit < 20 && middle.getHealth() == afterHit, "missed or hit a target twice");
+            t.assertTrue(targets.get(1).getHealth() == 20 && targets.get(2).getHealth() < 20, "wave did not widen");
+            t.assertTrue(targets.get(3).getHealth() == 20, "blade wing passed through cover");
+            t.assertTrue(targets.get(4).getHealth() == 20 && targets.get(5).getHealth() == 20 && wave.isRemoved(),
+                    "wave exceeded range, struck behind caster or failed to expire");
+        } finally {
+            level.setBlockAndUpdate(wall, old);
+            targets.forEach(Entity::discard);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_slash")
+    public static void gildedSlashWall(GameTestHelper t) {
+        var p = new Trader(t);
+        var level = t.getLevel();
+        var wall = p.blockPosition().offset(0, 1, 2);
+        var old = level.getBlockState(wall);
+        try {
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            var wave = new GildedSlash(p, 10, false);
+            for (int i = 1; i <= 2; i++) {
+                wave.tickCount = i;
+                wave.tick();
+            }
+            t.assertTrue(wave.isRemoved() && wave.getZ() <= wall.getZ() + .001, "wave crossed a solid wall");
+        } finally {
+            level.setBlockAndUpdate(wall, old);
+            p.discard();
+        }
         t.succeed();
     }
 
