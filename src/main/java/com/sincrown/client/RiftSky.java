@@ -25,7 +25,6 @@ class RiftSky extends DimensionSpecialEffects {
             DOME[j][i]=new float[]{(float)(r*Math.cos(a)),(float)(64*Math.cos(b)),(float)(r*Math.sin(a))};
         }
     }
-    RiftSky() { this("rift_sky"); }
     RiftSky(String texture) {
         super(Float.NaN,false,SkyType.NONE,false,true);
         sky = SinCrown.id("textures/environment/" + texture + ".png");
@@ -41,6 +40,7 @@ class RiftSky extends DimensionSpecialEffects {
     void bindSkyShader(int ticks, float partial) {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
     }
+    void drawSkyObjects(Matrix4f view, Matrix4f projection, int ticks, float partial) {}
 
     @Override public boolean renderSky(ClientLevel level,int ticks,float partial,Matrix4f modelView,
             Camera camera,Matrix4f projection,boolean foggy,Runnable setupFog) {
@@ -60,6 +60,7 @@ class RiftSky extends DimensionSpecialEffects {
                 point(buf,view,i+1,j+1); point(buf,view,i,j+1);
             }
             BufferUploader.drawWithShader(buf.buildOrThrow());
+            drawSkyObjects(view, projection, ticks, partial);
         } finally {
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);

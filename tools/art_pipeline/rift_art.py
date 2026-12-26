@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
 from .common import ASSETS, PREVIEWS, save_png, write_json
+from . import rift_eyes
 from .pixel_art import DEEP, JADE, MINT, SILVER, STEEL, VOID, VIOLET, gem, outline, sprite_strip
 from .preview_renderer import block_sheet, sheet
 from .structure_builder import DATA
@@ -189,7 +190,7 @@ def sky():
         cloud+=sin_field*np.cos(y*i/32+sin_field)/i**.65
     band=np.exp(-((v-.31-.06*np.cos(3*a)-.04*cloud)/.1)**2)
     fog=np.exp(-((v-.50)/.09)**2)
-    field=np.array([7,11,21])+band[...,None]*[6,56,45]+fog[...,None]*[8,47,35]
+    field=np.array([6,8,18])+band[...,None]*[5,32,31]+fog[...,None]*[9,50,38]
     lights=Image.new("RGB",(w,h))
     d=ImageDraw.Draw(lights)
     for _ in range(680):
@@ -200,7 +201,7 @@ def sky():
             d.line((px-1,py,px+1,py),c)
             d.line((px,py-2,px,py+2),c)
             d.point((px,py),MINT)
-    for cx,cy in ((170,145),(510,115),(835,173)):
+    for cx,cy in ((170,145),(510,115),(942,173)):
         for i in range(5):
             u,b=cx+rng.randrange(-64,64),cy+rng.randrange(-30,10)
             for k in range(7):
@@ -209,19 +210,17 @@ def sky():
                 d.line((u,b,nx,ny),JADE if k<4 else DEEP)
                 if k%2==0: d.line([(u,b),(u-8,b-2),(u-13,b-12)],DEEP)
                 u,b=nx,ny
-    d.ellipse((451,77,569,195),outline="#438c80",width=2)
-    d.ellipse((467,93,553,179),fill="#663693",outline=MINT,width=2)
-    d.ellipse((477,90,559,172),fill=VOID)
-    d.arc((464,90,556,182),85,190,JADE,width=2)
-    for i in range(16):
-        ang=tau*i/16
-        d.line([(510+r*cos(ang),136+r*sin(ang)) for r in (57,69 if i%4==0 else 61)],JADE)
     light=np.asarray(lights,dtype=float)
     for blur,gain in ((4,.72),(15,.47)):
         field+=gain*np.asarray(lights.filter(ImageFilter.GaussianBlur(blur)))
-    out=Image.fromarray(np.clip(field+light,0,255).astype("uint8"))
+    # Meet biome fog at the horizon, then fall back into the dark beneath the islands.
+    fade=np.clip(abs(.50-v)/.09,0,1)[...,None]
+    field=(field+light)*fade+[15,58,56]*(1-fade)
+    field[:,-1]=field[:,0]
+    out=Image.fromarray(np.clip(field,0,255).astype("uint8"))
     save_png(out,ASSETS/"textures/environment/rift_sky.png")
     save_png(out.crop((0,0,w,h//2+24)),PREVIEWS/"rift_sky.png")
+    rift_eyes.build(out)
 
 
 def build():
