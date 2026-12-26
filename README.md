@@ -266,10 +266,14 @@
 /sincrown stats [玩家]
 /sincrown mark grant <途径>
 /sincrown skill reset [途径]
+/sincrown debug sound [on|off]
+/sincrown debug cooldown [on|off]
 /sincrown info [玩家]
 ```
 
 `boss clear` 用于测试个人通关，发放对应印记和核心；追加 `sanctum` 同时免费赐予该途径的四阶大招，洗点保留。请在测试存档使用，五个罪域的模拟通关都会记录世界战果，首次使用可能推阶。`/sincrown boss clear sloth sanctum` 可直接测试「永眠终章」，仅靠业力不能购买。
+
+`debug sound` 切换物品栏上方的音效调试 HUD；`debug cooldown` 切换技能无冷却模式：开启后技能树技能立即可重复释放（跳过冷却判定且不计冷却），按玩家生效、登出即清，仅技能树冷却受此影响，武器主动技与罪种触发冷却照常。两者都可省略 `on|off` 直接翻转。
 
 [开发、构建与验收说明](DEVELOPMENT.md) · 构建成品位于 `build/libs/sincrown-0.6.0.jar`。
 
