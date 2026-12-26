@@ -13,10 +13,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -24,16 +23,29 @@ import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-/** Debug overlay listing SinCrown sounds that are currently playing on this client. */
+/** Debug overlay keeping the most recently played SinCrown sounds (newest first), including short overlapping cues. */
 final class SoundDebugOverlay {
+    private static final int HISTORY_LIMIT = 4, LINGER_TICKS = 100;
     private static final int VOID = 0xD80A0D10, BORDER = 0xE02AD69F, ACCENT = 0xFF2AD69F;
     private static final int JADE = 0x6CF4C5, HIGHLIGHT = 0xB8FFF0, PALE = 0xD2E0E2, GOLD = 0xF0CC83, MUTED = 0x9AAFB7;
-    private static final int PAD_X = 5, PAD_Y = 4, ACCENT_W = 3, LINE = 10, ENTRY_GAP = 3, HEADER = 12;
-    private record ActiveSound(ResourceLocation location, int count, String english, String chinese) {}
+    private static final int DIM_ID = 0x6E8C8C, DIM_EN = 0x8FA0A6, DIM_ZH = 0x9E9178;
+    private static final int PAD_X = 5, PAD_Y = 3, ACCENT_W = 3, LINE = 9, ENTRY_GAP = 2, HEADER = 10;
+    private record Shown(ResourceLocation location, int count, boolean playing, String english, String chinese) {}
+
+    private static final class Recent {
+        final ResourceLocation location;
+        int count;
+        boolean playing = true;
+        long endedAt;
+        Recent(ResourceLocation location) { this.location = location; }
+    }
 
     private static boolean enabled;
+    private static long ticks;
     private static final LinkedHashMap<SoundInstance, ResourceLocation> ACTIVE = new LinkedHashMap<>();
-    private static List<ActiveSound> snapshot = List.of();
+    private static final List<Recent> HISTORY = new ArrayList<>();
+    private static List<Shown> snapshot = List.of();
+    private static int playingCount;
     private static Map<String, String> englishLang, chineseLang;
 
     private SoundDebugOverlay() {}
@@ -41,7 +53,10 @@ final class SoundDebugOverlay {
     static void setEnabled(boolean value) {
         enabled = value;
         ACTIVE.clear();
+        HISTORY.clear();
         snapshot = List.of();
+        playingCount = 0;
+        ticks = 0;
     }
 
     static void clear() {
@@ -52,6 +67,7 @@ final class SoundDebugOverlay {
         if (!enabled) return;
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
+        ticks++;
         var engine = ((SoundManagerAccessor) mc.getSoundManager()).sincrown$soundEngine();
         var playing = ((SoundEngineAccessor) engine).sincrown$instanceToChannel();
         var live = new LinkedHashSet<SoundInstance>();
@@ -64,17 +80,47 @@ final class SoundDebugOverlay {
             live.add(instance);
         }
         ACTIVE.keySet().retainAll(live);
-        for (var instance : live) ACTIVE.putIfAbsent(instance, instance.getLocation());
+        var started = new ArrayList<ResourceLocation>();
+        for (var instance : live) {
+            if (ACTIVE.putIfAbsent(instance, instance.getLocation()) == null) started.add(instance.getLocation());
+        }
 
         var counts = new LinkedHashMap<ResourceLocation, Integer>();
         for (var id : ACTIVE.values()) counts.merge(id, 1, Integer::sum);
+        playingCount = counts.size();
+
+        var iterator = HISTORY.iterator();
+        while (iterator.hasNext()) {
+            var recent = iterator.next();
+            int count = counts.getOrDefault(recent.location, 0);
+            if (count > 0) {
+                recent.playing = true;
+                recent.count = count;
+            } else {
+                if (recent.playing) {
+                    recent.playing = false;
+                    recent.endedAt = ticks;
+                }
+                recent.count = 0;
+                if (ticks - recent.endedAt > LINGER_TICKS) iterator.remove();
+            }
+        }
+        // New triggers (including re-triggers of the same cue) jump to the top of the recent list.
+        for (var id : started) {
+            HISTORY.removeIf(recent -> recent.location.equals(id));
+            var recent = new Recent(id);
+            recent.count = counts.getOrDefault(id, 1);
+            HISTORY.add(0, recent);
+        }
+        while (HISTORY.size() > HISTORY_LIMIT) HISTORY.remove(HISTORY.size() - 1);
+
         ensureLanguage();
-        var next = new ArrayList<ActiveSound>(counts.size());
-        for (var entry : counts.entrySet()) {
-            var id = entry.getKey();
-            String key = "subtitles.sincrown." + id.getPath();
-            String english = englishLang.getOrDefault(key, id.getPath());
-            next.add(new ActiveSound(id, entry.getValue(), english, chineseLang.getOrDefault(key, english)));
+        var next = new ArrayList<Shown>(HISTORY.size());
+        for (var recent : HISTORY) {
+            String key = "subtitles.sincrown." + recent.location.getPath();
+            String english = englishLang.getOrDefault(key, recent.location.getPath());
+            next.add(new Shown(recent.location, recent.count, recent.playing, english,
+                    chineseLang.getOrDefault(key, english)));
         }
         snapshot = List.copyOf(next);
     }
@@ -95,22 +141,30 @@ final class SoundDebugOverlay {
         int screenW = g.guiWidth(), screenH = g.guiHeight();
         int maxContent = Math.max(100, Math.min(420, screenW - 12 - PAD_X * 2 - ACCENT_W));
         var entries = snapshot;
+        String endedLabel = Component.translatable("hud.sincrown.sound_debug.ended").getString();
 
-        String title = Component.translatable("hud.sincrown.sound_debug.title", entries.size()).getString();
+        String title = Component.translatable("hud.sincrown.sound_debug.title", playingCount).getString();
         title = font.plainSubstrByWidth(title, maxContent);
 
         var prepared = new ArrayList<Prepared>(entries.size());
         int contentW = font.width(title);
         for (var entry : entries) {
-            String id = entry.location.toString();
-            String idText = font.plainSubstrByWidth(id, maxContent);
-            var names = Component.literal(entry.english()).withStyle(Style.EMPTY.withColor(PALE))
-                    .append(Component.literal("  ·  ").withStyle(Style.EMPTY.withColor(MUTED)))
-                    .append(Component.literal(entry.chinese()).withStyle(Style.EMPTY.withColor(GOLD)));
+            String idText = font.plainSubstrByWidth(entry.location().toString(), maxContent);
+            Component names;
+            if (entry.playing()) {
+                names = Component.literal(entry.english()).withStyle(Style.EMPTY.withColor(PALE))
+                        .append(Component.literal("  ·  ").withStyle(Style.EMPTY.withColor(MUTED)))
+                        .append(Component.literal(entry.chinese()).withStyle(Style.EMPTY.withColor(GOLD)));
+            } else {
+                names = Component.literal(entry.english()).withStyle(Style.EMPTY.withColor(DIM_EN))
+                        .append(Component.literal("  ·  ").withStyle(Style.EMPTY.withColor(MUTED)))
+                        .append(Component.literal(entry.chinese()).withStyle(Style.EMPTY.withColor(DIM_ZH)))
+                        .append(Component.literal("  ·  " + endedLabel).withStyle(Style.EMPTY.withColor(MUTED)));
+            }
             var lines = font.split(names, maxContent);
             contentW = Math.max(contentW, font.width(idText));
             for (var line : lines) contentW = Math.max(contentW, font.width(line));
-            prepared.add(new Prepared(idText, entry.count(), lines));
+            prepared.add(new Prepared(idText, entry.count(), entry.playing(), lines));
         }
         String empty = null;
         if (entries.isEmpty()) {
@@ -163,8 +217,8 @@ final class SoundDebugOverlay {
         for (int i = 0; i < shown; i++) {
             var item = prepared.get(i);
             if (i > 0) cursor += ENTRY_GAP;
-            g.drawString(font, item.id(), textX, cursor, HIGHLIGHT, true);
-            if (item.count() > 1) {
+            g.drawString(font, item.id(), textX, cursor, item.playing() ? HIGHLIGHT : DIM_ID, true);
+            if (item.playing() && item.count() > 1) {
                 g.drawString(font, " ×" + item.count(), textX + font.width(item.id()), cursor, GOLD, true);
             }
             cursor += LINE;
@@ -175,7 +229,7 @@ final class SoundDebugOverlay {
         }
     }
 
-    private record Prepared(String id, int count, List<FormattedCharSequence> lines) {}
+    private record Prepared(String id, int count, boolean playing, List<FormattedCharSequence> lines) {}
 
     private static int entryHeight(Prepared entry) {
         return LINE * (1 + entry.lines().size()) - 1;
