@@ -62,6 +62,7 @@ final class GreedEconomy {
             Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS);
 
     static void register() {
+        GreedTreasure.register();
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((EnchantedBlockLootEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getEnchantment().is(Enchantments.FORTUNE)
@@ -100,10 +101,13 @@ final class GreedEconomy {
                 p.setData(NEXT_TRADE, now(p) + 80);
                 SinEngine.karma(p, SinType.GREED, 4, true);
             }
-            if (knows(p, "merchant_tycoon") && emerald.is(Items.EMERALD) && p.getRandom().nextFloat() < (cross(p) ? .15f : rich(p) ? .7f : .3f)) {
-                give(p, new ItemStack(Items.EMERALD, Math.max(1, emerald.getCount() / 3)));
-                heat(p, 6);
-                ModSounds.greed(p, ModSounds.COIN);
+            if (knows(p, "merchant_tycoon") && p.getRandom().nextFloat() < (cross(p) ? .15f : rich(p) ? .7f : .3f)) {
+                var treasure = GreedTreasure.roll(p.getRandom());
+                if (!treasure.isEmpty()) {
+                    give(p, treasure);
+                    heat(p, 6);
+                    ModSounds.greed(p, ModSounds.COIN);
+                }
             }
         });
         bus.addListener(EventPriority.LOWEST, (CriticalHitEvent e) -> {

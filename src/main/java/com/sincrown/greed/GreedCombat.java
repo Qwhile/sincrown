@@ -32,6 +32,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -290,7 +291,18 @@ public final class GreedCombat {
                 && (elite(mob) || mob.getTarget() instanceof ServerPlayer target && SinTargets.rewards(target, mob))) {
             event.getDrops().forEach(GreedCombat::fresh);
         }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e)) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p)) return;
+        if (e instanceof Villager && knows(p, "merchant_tycoon")) {
+            for (int i = 0; i < 2; i++) {
+                var stack = GreedTreasure.roll(p.getRandom());
+                if (stack.isEmpty()) continue;
+                var loot = new ItemEntity(p.serverLevel(), e.getX(), e.getY(.5), e.getZ(), stack);
+                fresh(loot);
+                loot.setTarget(p.getUUID());
+                event.getDrops().add(loot);
+            }
+        }
+        if (!SinTargets.rewards(p, e)) return;
         GreedEconomy.dividends(p, false);
         if (e.getUUID().equals(of(p).bounty) && of(p).bountyUntil > now(p)) claim(p, e);
         if (!knows(p, "bountiful_reap")) return;
