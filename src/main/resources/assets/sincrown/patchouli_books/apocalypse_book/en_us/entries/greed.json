@@ -27,12 +27,12 @@
     {
       "type": "patchouli:text",
       "title": "Before the Bell",
-      "text": "Cast or sweep with the Reaper during Rush for ward. Delay costs ward and health and slows you. Treasure Sense works off path. Hover items for value. Look through walls for unopened chests first, then rare ores."
+      "text": "Cast a skill or fire a Reaper wave during Rush for ward. Delay costs ward and health and slows you. Treasure Sense works off path. Hover items for value. Look through walls for unopened chests first, then rare ores."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:gilded_reaper",
-      "text": "Hits store energy. Use to sweep for heavy damage, loot and debt relief."
+      "text": "Hits store energy. Spend 20 to fire a widening blade wave and settle Rush. It loots foes in its path and fades after 8 blocks or on hitting a wall."
     },
     {
       "type": "patchouli:crafting",

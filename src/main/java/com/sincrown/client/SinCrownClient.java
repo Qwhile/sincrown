@@ -106,6 +106,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             event.registerEntityRenderer(FissureMob.VESICLE.get(), NativeRenderer::new);
             event.registerEntityRenderer(FissureMob.PYLON.get(), NativeRenderer::new);
             event.registerEntityRenderer(FissureMob.MAW.get(), NativeRenderer::new);
+            event.registerEntityRenderer(TreasuryMob.SLASH.get(), GildedSlashRenderer::new);
             event.registerEntityRenderer(TreasuryMob.TAXMAN.get(), NativeRenderer::new);
             event.registerEntityRenderer(TreasuryMob.WARDEN.get(), NativeRenderer::new);
             event.registerEntityRenderer(TreasuryMob.SOVEREIGN.get(), NativeRenderer::new);

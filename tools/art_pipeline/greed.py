@@ -231,7 +231,60 @@ def panel():
     return im
 
 
+def slash():
+    # Unwrapped from the cutting edge (row 0), over the ridge (8) to the trailing edge (31).
+    skin = Image.new('RGBA', (128, 32))
+    for x in range(128):
+        u = (x + .5) / 64 - 1
+        for y in range(32):
+            glow = max(0, 1 - abs(y - 6) / 18)
+            a = min(255, round(320 * glow ** 1.6))
+            if y < 2: rgb = (100, 46, 48)
+            elif y <= 4: rgb = (255, 206, 64)
+            elif y <= 9: rgb = (255, 251, 212 - int(60 * u))
+            elif y <= 11: rgb = (255, 193, 40)
+            else: rgb = (217, 119 - y * 2, 32 + y)
+            # Thin, broken gold filaments peeling away behind the white core.
+            if y == 15 + round(3 * abs(u)) and .12 < abs(u) < .97:
+                rgb, a = (255, 214, 78), 225
+            if y == 19 + round(9 * u*u) and .33 < abs(u) < .88:
+                rgb, a = (255, 165, 33), round(190 * (1 - abs(u)))
+            if a: skin.putpixel((x, y), (*rgb, a))
+    d = ImageDraw.Draw(skin)
+    for x in (17, 38, 89, 110):
+        d.line([(x-6, 8), (x, 12), (x+6, 8)], '#FFFABA', 1)
+        d.line([(x, 5), (x, 15)], '#FFFEE8')
+    for radius, color in [(5, HI), (4, BRASS), (3, WAX), (2, RUBY), (1, HI)]:
+        d.polygon([(64-radius*2, 11), (64, 11-radius), (64+radius*2, 11), (64, 11+radius)], color)
+    save_png(skin, ASSETS/'textures/entity/gilded_slash.png')
+
+    # Orthographic samples of the renderer bevel: top, caster side and last metre.
+    board = Image.new('RGBA', (800, 490), '#0D141E')
+    pen = ImageDraw.Draw(board)
+    for row, angle, progress, label in [(42, 1, .1, "LAUNCH  /  TOP"), (245, .27, .65, "FLIGHT  /  CASTER"),
+                                         (390, .27, .875, "FADE  /  CASTER")]:
+        pen.text((20, row-24), label, HI)
+        fade = min(1, (1 - progress) * 4)
+        width = round((3 + progress) * 184)
+        for i in range(width):
+            x = (i + .5) * 2 / width - 1
+            taper = 1 - x*x
+            left = (800 - width)//2 + i
+            for y in range(32):
+                def project(v):
+                    h = .15 * min(4*v, (1-v)/.75) * taper * fade
+                    return row + round(184 * (angle*(.65*x*x + v*.95*taper) - (1-angle**2)**.5*h))
+                a, b = project(y/32), project((y+1)/32)
+                if b <= a: continue
+                r, g, blue, opacity = skin.getpixel((int((x+1)*64), y))
+                for j in range(a, b):
+                    board.putpixel((left,j), tuple(round(bg + (c-bg)*opacity/255*fade)
+                        for bg,c in zip((13,20,30), (r,g,blue))) + (255,))
+    save_png(board, PREVIEWS/'gilded_slash.png')
+
+
 def build():
+    slash()
     def texture(folder, name, image):
         path = ASSETS/'textures'/folder/(name+'.png')
         save_png(image, path)

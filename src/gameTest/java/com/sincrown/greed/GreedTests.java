@@ -321,6 +321,68 @@ public final class GreedTests {
         t.succeed();
     }
 
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_slash")
+    public static void gildedSlash(GameTestHelper t) {
+        var level = t.getLevel();
+        var p = new Trader(t);
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.monster.Husk>();
+        var wall = p.blockPosition().offset(-1, 1, 3);
+        var old = level.getBlockState(wall);
+        try {
+            for (double[] offset : new double[][]{{0, 3.2}, {2.1, 1.5}, {2.1, 6}, {-1.6, 6}, {0, 8.6}, {0, -1}}) {
+                var mob = EntityType.HUSK.create(level);
+                mob.setPos(p.position().add(offset[0], 0, offset[1]));
+                level.addFreshEntity(mob);
+                targets.add(mob);
+            }
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            var weapon = new ItemStack(REAPER.get());
+            t.assertTrue(GreedCombat.reap(p, weapon), "wave cast");
+            var wave = level.getEntitiesOfClass(GildedSlash.class, p.getBoundingBox()).getFirst();
+            p.setYRot(180); // The in-flight blade must not turn with its caster.
+            var middle = targets.getFirst();
+            float afterHit = 0;
+            for (int tick = 1; tick <= GildedSlash.TICKS + 1; tick++) {
+                wave.tickCount = tick;
+                wave.tick();
+                middle.invulnerableTime = 0; // Do not let vanilla immunity mask duplicate hits.
+                if (tick == 2) t.assertTrue(middle.getHealth() == 20, "instant sweep instead of travelling blade");
+                if (tick == 4) afterHit = middle.getHealth();
+            }
+            t.assertTrue(afterHit < 20 && middle.getHealth() == afterHit, "missed or hit a target twice");
+            t.assertTrue(targets.get(1).getHealth() == 20 && targets.get(2).getHealth() < 20, "wave did not widen");
+            t.assertTrue(targets.get(3).getHealth() == 20, "blade wing passed through cover");
+            t.assertTrue(targets.get(4).getHealth() == 20 && targets.get(5).getHealth() == 20 && wave.isRemoved(),
+                    "wave exceeded range, struck behind caster or failed to expire");
+        } finally {
+            level.setBlockAndUpdate(wall, old);
+            targets.forEach(Entity::discard);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_slash")
+    public static void gildedSlashWall(GameTestHelper t) {
+        var p = new Trader(t);
+        var level = t.getLevel();
+        var wall = p.blockPosition().offset(0, 1, 2);
+        var old = level.getBlockState(wall);
+        try {
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            var wave = new GildedSlash(p, 10, false);
+            for (int i = 1; i <= 2; i++) {
+                wave.tickCount = i;
+                wave.tick();
+            }
+            t.assertTrue(wave.isRemoved() && wave.getZ() <= wall.getZ() + .001, "wave crossed a solid wall");
+        } finally {
+            level.setBlockAndUpdate(wall, old);
+            p.discard();
+        }
+        t.succeed();
+    }
+
     @GameTest(template = "bastion/mobs/empty", batch = "greed_plunder")
     public static void plunder(GameTestHelper t) {
         var p = player(t, true);
