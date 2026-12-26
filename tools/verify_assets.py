@@ -1004,7 +1004,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         for key in "rush crown vault_target limited spend".split():
             require(f"hud.sincrown.{key}" in en, f"missing Greed HUD label {key}")
         require({n["slot"]: (n["action"], n["cooldown"]) for n in nodes if n.get("slot")} ==
-                {1: (keys[2],160), 2: (keys[5],200), 3: (keys[8],240), 4: (keys[11],1200)}, "Greed active slots")
+                {1: (keys[2],160), 2: (keys[5],160), 3: (keys[8],240), 4: (keys[11],1200)}, "Greed active slots")
         seen = set()
         for key in [*keys, "greed_coin", "greed_core", "gilded_reaper", "gilded_monocle", "mark_of_greed"]:
             size = 16 if key in keys or key in ("greed_coin", "greed_core") else 32

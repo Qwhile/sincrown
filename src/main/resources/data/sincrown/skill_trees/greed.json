@@ -5,7 +5,7 @@
     {"id":"plunder_hand","branch":"combat","x":-52,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/plunder_hand.png","slot":1,"action":"plunder_hand","cooldown":160},
     {"id":"bountiful_reap","branch":"combat","x":-52,"y":72,"prerequisites":["plunder_hand"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/bountiful_reap.png"},
     {"id":"walking_vault","branch":"combat","x":-52,"y":96,"prerequisites":["bountiful_reap"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/walking_vault.png"},
-    {"id":"midas_touch","branch":"explore","x":0,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/midas_touch.png","slot":2,"action":"midas_touch","cooldown":200},
+    {"id":"midas_touch","branch":"explore","x":0,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/midas_touch.png","slot":2,"action":"midas_touch","cooldown":160},
     {"id":"greedy_excavation","branch":"explore","x":0,"y":72,"prerequisites":["midas_touch"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/greedy_excavation.png"},
     {"id":"secret_stash","branch":"explore","x":0,"y":96,"prerequisites":["greedy_excavation"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/secret_stash.png"},
     {"id":"hoard_vortex","branch":"trade","x":52,"y":48,"prerequisites":["treasure_sense"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/hoard_vortex.png","slot":3,"action":"hoard_vortex","cooldown":240},

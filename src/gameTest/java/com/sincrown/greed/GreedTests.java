@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -57,11 +58,13 @@ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -101,6 +104,34 @@ public final class GreedTests {
             for (int i = 1; i < TREE.length; i++) t.assertTrue(SinEngine.unlock(p, GREED, TREE[i]), TREE[i]);
         }
         return p;
+    }
+
+    /** Greed skips the passives so the wave only tests Midas' own mining and furnace rules. */
+    private static Trader midasMiner(GameTestHelper t) {
+        var p = player(t, false);
+        SinEngine.karma(p, GREED, 1100, false);
+        t.assertTrue(SinEngine.unlock(p, GREED, "treasure_sense") && SinEngine.unlock(p, GREED, "midas_touch"), "Midas unlock");
+        return p;
+    }
+
+    private static int count(List<ItemEntity> drops, Item item) {
+        return drops.stream().filter(drop -> drop.getItem().is(item)).mapToInt(drop -> drop.getItem().getCount()).sum();
+    }
+
+    /** Cast Midas and collect the items this cast actually added around its centre, ignoring neighbouring test plots. */
+    private static List<ItemEntity> midasCast(GameTestHelper t, Trader p, BlockPos center) {
+        var items = new ArrayList<ItemEntity>();
+        Consumer<EntityJoinLevelEvent> collect = e -> {
+            if (e.getEntity() instanceof ItemEntity item && item.level() == p.serverLevel()
+                    && item.distanceToSqr(center.getX() + .5, center.getY() + .5, center.getZ() + .5) < 9) items.add(item);
+        };
+        NeoForge.EVENT_BUS.addListener(collect);
+        try {
+            t.assertTrue(SinEngine.cast(p, 2), "Midas cast");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(collect);
+        }
+        return items;
     }
 
     private static void wear(Trader p, String slot, ItemStack stack) {
@@ -355,6 +386,24 @@ public final class GreedTests {
         @Override public long nextLong() { return delegate.nextLong(); }
         @Override public boolean nextBoolean() { return delegate.nextBoolean(); }
         @Override public float nextFloat() { return value; }
+        @Override public double nextDouble() { return delegate.nextDouble(); }
+        @Override public double nextGaussian() { return delegate.nextGaussian(); }
+    }
+
+    /** Scripted nextFloat sequence for the stone-branch gold roll and the per-cast remainder roll. */
+    private static final class SequenceRandom implements RandomSource {
+        private final RandomSource delegate = RandomSource.create(0x5EEDL);
+        private final float[] values;
+        private int next;
+        SequenceRandom(float... values) { this.values = values; }
+        @Override public RandomSource fork() { return new SequenceRandom(values); }
+        @Override public PositionalRandomFactory forkPositional() { return delegate.forkPositional(); }
+        @Override public void setSeed(long seed) { delegate.setSeed(seed); }
+        @Override public int nextInt() { return delegate.nextInt(); }
+        @Override public int nextInt(int bound) { return delegate.nextInt(bound); }
+        @Override public long nextLong() { return delegate.nextLong(); }
+        @Override public boolean nextBoolean() { return delegate.nextBoolean(); }
+        @Override public float nextFloat() { return values[Math.min(next++, values.length - 1)]; }
         @Override public double nextDouble() { return delegate.nextDouble(); }
         @Override public double nextGaussian() { return delegate.nextGaussian(); }
     }
@@ -686,18 +735,298 @@ public final class GreedTests {
             t.assertTrue(SinEngine.cast(p, 2) && level.getBlockState(pos).isAir() && level.getBlockState(pos.east()).is(Blocks.BEDROCK)
                     && level.getBlockState(pos.west()).is(Blocks.CHEST) && level.getBlockState(pos.above()).is(Blocks.GOLD_ORE),
                     "wave geometry or protected block");
-            int dividends = p.getInventory().countItem(Items.GOLD_NUGGET);
-            t.assertTrue(karma(p) == 1100 + dividends && dividends <= 1, "Midas paid beyond a direct dividend");
+            t.assertTrue(p.getInventory().countItem(Items.GOLD_NUGGET) == 0, "solo dividend still took an inventory slot");
+            int before = karma(p);
+            t.assertTrue(before == 1100 || before == 1101, "Midas paid beyond a direct dividend");
             var drops = level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6),
                     it -> it.getItem().is(Items.DIAMOND) && GreedCombat.isFresh(it));
             t.assertTrue(!drops.isEmpty(), "Midas lost loot");
             drops.getFirst().setNoPickUpDelay();
             drops.getFirst().playerTouch(p);
-            t.assertTrue(karma(p) >= 1109 + dividends && karma(p) <= 1112 + dividends, "Midas collection value");
+            t.assertTrue(karma(p) >= before + 9 && karma(p) <= before + 12, "Midas collection value");
         } finally {
             NeoForge.EVENT_BUS.unregister(protect);
             level.removeBlock(pos.above(), false);
             for (int i = -1; i <= 1; i++) level.removeBlock(pos.offset(i,0,0), false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasSmeltsOreDrops(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        // The pick ray runs straight +Z into centre: keep every other ore in that same XY plane so it cannot intercept.
+        var spots = List.of(center, center.above(), center.below(), center.west(), center.east(), center.offset(1, 1, 0));
+        var ores = List.of(Blocks.COPPER_ORE, Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.COPPER_ORE,
+                Blocks.GOLD_ORE, Blocks.COAL_ORE);
+        int[] raw = new int[4]; // Copper, iron, gold and coal as the loot tables (Fortune included) really rolled them.
+        int[] fortune = new int[1];
+        Consumer<BlockDropsEvent> record = e -> {
+            if (e.getBreaker() != p) return;
+            fortune[0] = e.getTool().getEnchantments().getLevel(p.registryAccess().holderOrThrow(Enchantments.FORTUNE));
+            for (var drop : e.getDrops()) {
+                var stack = drop.getItem();
+                if (stack.is(Items.RAW_COPPER)) raw[0] += stack.getCount();
+                else if (stack.is(Items.RAW_IRON)) raw[1] += stack.getCount();
+                else if (stack.is(Items.RAW_GOLD)) raw[2] += stack.getCount();
+                else if (stack.is(Items.COAL)) raw[3] += stack.getCount();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(record);
+        try {
+            for (int i = 0; i < spots.size(); i++) level.setBlockAndUpdate(spots.get(i), ores.get(i).defaultBlockState());
+            var drops = midasCast(t, p, center);
+            t.assertTrue(spots.stream().allMatch(pos -> level.getBlockState(pos).isAir()), "wave missed ore");
+            t.assertTrue(raw[0] > 0 && raw[1] > 0 && raw[2] > 0 && fortune[0] == 4, "loot tables did not roll fortune raw ore");
+            t.assertTrue(count(drops, Items.COPPER_INGOT) == raw[0] && count(drops, Items.IRON_INGOT) == raw[1]
+                    && count(drops, Items.GOLD_INGOT) == raw[2], "ingot counts must match actual raw drops 1:1");
+            t.assertTrue(count(drops, Items.RAW_COPPER) == 0 && count(drops, Items.RAW_IRON) == 0
+                    && count(drops, Items.RAW_GOLD) == 0 && count(drops, Items.GOLD_NUGGET) == 0, "raw or nugget gold leaked");
+            t.assertTrue(raw[3] > 0 && count(drops, Items.COAL) == raw[3], "unmatched coal must keep its actual count");
+            long until = p.getData(SinData.PLAYER).paths().get(GREED).cooldowns().getOrDefault("midas_touch", 0L);
+            t.assertTrue(SkillTrees.get(GREED).get("midas_touch").cooldown() == 160 && until == now(p) + 160,
+                    "Midas cooldown must be 160 ticks (until=" + until + ", now=" + now(p) + ")");
+            t.assertTrue(!SinEngine.cast(p, 2), "cooldown not enforced");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(record);
+            spots.forEach(pos -> level.removeBlock(pos, false));
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasPoolsGoldNuggets(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        p.scripted = new ScriptedRandom(.999f); // Rounding offset high enough for any remainder to round up.
+        var center = p.blockPosition().offset(0, 1, 3);
+        var ores = new ArrayList<BlockPos>();
+        // Fixed-Z XY face: a block north of centre would intercept the +Z pick ray.
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) ores.add(center.offset(x, y, 0));
+        int[] nuggets = new int[1];
+        Consumer<BlockDropsEvent> record = e -> {
+            if (e.getBreaker() != p) return;
+            for (var drop : e.getDrops()) if (drop.getItem().is(Items.GOLD_NUGGET)) nuggets[0] += drop.getItem().getCount();
+        };
+        NeoForge.EVENT_BUS.addListener(record);
+        try {
+            for (var pos : ores) level.setBlockAndUpdate(pos, Blocks.NETHER_GOLD_ORE.defaultBlockState());
+            var drops = midasCast(t, p, center);
+            t.assertTrue(ores.stream().allMatch(pos -> level.getBlockState(pos).isAir()), "wave missed nether gold");
+            int total = nuggets[0];
+            t.assertTrue(total >= 2 * ores.size(), "nether gold did not roll nuggets: " + total);
+            int expected = total / 9 + (total % 9 > 0 ? 1 : 0);
+            t.assertTrue(count(drops, Items.GOLD_INGOT) == expected,
+                    "pooled nuggets gave " + count(drops, Items.GOLD_INGOT) + " ingots, expected " + expected);
+            t.assertTrue(count(drops, Items.GOLD_NUGGET) == 0 && count(drops, Items.RAW_GOLD) == 0, "nuggets or raw gold returned");
+            t.assertTrue(drops.stream().filter(d -> d.getItem().is(Items.GOLD_INGOT)).allMatch(GreedCombat::isFresh),
+                    "folded gold is not fresh");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(record);
+            ores.forEach(pos -> level.removeBlock(pos, false));
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasPlacedGoldStaysUncredited(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        p.scripted = new ScriptedRandom(.999f);
+        var center = p.blockPosition().offset(0, 1, 3);
+        try {
+            var previous = BlockSnapshot.create(level.dimension(), level, center);
+            level.setBlockAndUpdate(center, Blocks.NETHER_GOLD_ORE.defaultBlockState());
+            NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(previous, Blocks.STONE.defaultBlockState(), p));
+            var drops = midasCast(t, p, center);
+            var ingots = drops.stream().filter(d -> d.getItem().is(Items.GOLD_INGOT)).toList();
+            t.assertTrue(!ingots.isEmpty() && ingots.stream().noneMatch(GreedCombat::isFresh), "placed gold became fresh");
+            t.assertTrue(drops.stream().noneMatch(d -> d.getItem().is(Items.GOLD_NUGGET) || d.getItem().is(Items.RAW_GOLD)), "placed gold stayed raw");
+            t.assertTrue(karma(p) == 1100, "cast already paid for placed gold");
+            var ingot = ingots.getFirst();
+            ingot.setNoPickUpDelay();
+            ingot.playerTouch(p);
+            t.assertTrue(p.getInventory().countItem(Items.GOLD_INGOT) > 0 && karma(p) == 1100, "placed gold paid karma on pickup");
+        } finally {
+            level.removeBlock(center, false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasMixedGoldKeepsFreshShare(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        p.scripted = new ScriptedRandom(0f); // Same rounding offset floors both the fresh share and the total.
+        var center = p.blockPosition().offset(0, 1, 3);
+        var placed = center.above();
+        int[] fresh = new int[1];
+        int[] stale = new int[1];
+        Consumer<BlockDropsEvent> record = e -> {
+            if (e.getBreaker() != p) return;
+            boolean isPlaced = e.getPos().equals(placed);
+            for (var drop : e.getDrops()) if (drop.getItem().is(Items.GOLD_NUGGET)) {
+                if (isPlaced) stale[0] += drop.getItem().getCount();
+                else fresh[0] += drop.getItem().getCount();
+            }
+            for (int i = 0; i < 9; i++)
+                e.getDrops().add(new ItemEntity(level, e.getPos().getX() + .5, e.getPos().getY() + .5, e.getPos().getZ() + .5,
+                        new ItemStack(Items.GOLD_NUGGET)));
+            if (isPlaced) stale[0] += 9;
+            else fresh[0] += 9;
+        };
+        NeoForge.EVENT_BUS.addListener(record);
+        try {
+            var previous = BlockSnapshot.create(level.dimension(), level, placed);
+            level.setBlockAndUpdate(center, Blocks.NETHER_GOLD_ORE.defaultBlockState());
+            level.setBlockAndUpdate(placed, Blocks.NETHER_GOLD_ORE.defaultBlockState());
+            NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(previous, Blocks.STONE.defaultBlockState(), p));
+            var drops = midasCast(t, p, center);
+            int total = fresh[0] + stale[0];
+            int gotTotal = count(drops, Items.GOLD_INGOT);
+            int gotFresh = drops.stream().filter(GreedCombat::isFresh).filter(d -> d.getItem().is(Items.GOLD_INGOT))
+                    .mapToInt(d -> d.getItem().getCount()).sum();
+            t.assertTrue(gotTotal == total / 9 && gotFresh == fresh[0] / 9,
+                    "mixed pool fresh " + gotFresh + "/" + fresh[0] / 9 + ", total " + gotTotal + "/" + total / 9);
+            t.assertTrue(gotFresh > 0 && gotTotal > gotFresh, "mixed test did not get fresh and stale ingots");
+            t.assertTrue(count(drops, Items.GOLD_NUGGET) == 0, "mixed pool returned nuggets");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(record);
+            level.removeBlock(center, false);
+            level.removeBlock(placed, false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasSplitsFoldedGoldStacks(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        p.scripted = new ScriptedRandom(.999f);
+        var center = p.blockPosition().offset(0, 1, 3);
+        int[] nuggets = new int[1];
+        int[] added = new int[1];
+        Consumer<BlockDropsEvent> record = e -> {
+            if (e.getBreaker() != p) return;
+            for (var drop : e.getDrops()) if (drop.getItem().is(Items.GOLD_NUGGET)) nuggets[0] += drop.getItem().getCount();
+            if (added[0] == 0) {
+                added[0] = 1;
+                var pos = e.getPos();
+                e.getDrops().add(new ItemEntity(level, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, new ItemStack(Items.GOLD_NUGGET, 600)));
+                nuggets[0] += 600;
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(record);
+        try {
+            level.setBlockAndUpdate(center, Blocks.NETHER_GOLD_ORE.defaultBlockState());
+            var drops = midasCast(t, p, center);
+            int expected = nuggets[0] / 9 + (nuggets[0] % 9 > 0 ? 1 : 0);
+            var ingots = drops.stream().filter(d -> d.getItem().is(Items.GOLD_INGOT)).toList();
+            t.assertTrue(expected > 64 && count(drops, Items.GOLD_INGOT) == expected, "large nugget pool total");
+            t.assertTrue(ingots.size() > 1 && ingots.stream().allMatch(d -> d.getItem().getCount() <= d.getItem().getMaxStackSize()),
+                    "folded gold stack exceeds its max stack size");
+            t.assertTrue(count(drops, Items.GOLD_NUGGET) == 0, "large nugget stack was returned");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(record);
+            level.removeBlock(center, false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasFoldsStoneNugget(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        // Centre stone: .9 skips its 28% roll, .5 takes the nugget branch, .999 rounds the 1/9 remainder up.
+        p.scripted = new SequenceRandom(.9f, .5f, .999f);
+        try {
+            level.setBlockAndUpdate(center, Blocks.STONE.defaultBlockState());
+            var drops = midasCast(t, p, center);
+            t.assertTrue(level.getBlockState(center).isAir(), "Midas did not mine stone");
+            t.assertTrue(count(drops, Items.GOLD_INGOT) == 1, "stone nugget did not fold to an ingot");
+            t.assertTrue(count(drops, Items.GOLD_NUGGET) == 0 && count(drops, Items.RAW_GOLD) == 0, "stone gold returned raw");
+        } finally {
+            level.removeBlock(center, false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasRemainderMisses(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        p.scripted = new SequenceRandom(.9f, .5f, 0f); // One nugget; rounding offset 0 misses the 1/9 chance.
+        try {
+            level.setBlockAndUpdate(center, Blocks.STONE.defaultBlockState());
+            var drops = midasCast(t, p, center);
+            t.assertTrue(level.getBlockState(center).isAir(), "Midas did not mine stone");
+            t.assertTrue(count(drops, Items.GOLD_INGOT) == 0 && count(drops, Items.GOLD_NUGGET) == 0
+                    && count(drops, Items.RAW_GOLD) == 0, "missed remainder returned gold");
+        } finally {
+            level.removeBlock(center, false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasConvertsStoneRawGold(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        p.scripted = new SequenceRandom(.9f, 0f); // Centre stone, then the raw-gold branch.
+        try {
+            level.setBlockAndUpdate(center, Blocks.STONE.defaultBlockState());
+            var drops = midasCast(t, p, center);
+            t.assertTrue(level.getBlockState(center).isAir(), "Midas did not mine stone");
+            t.assertTrue(count(drops, Items.GOLD_INGOT) == 1 && count(drops, Items.RAW_GOLD) == 0 && count(drops, Items.GOLD_NUGGET) == 0,
+                    "stone raw gold must become one gold ingot");
+        } finally {
+            level.removeBlock(center, false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasSmeltsPassiveExtraDrop(GameTestHelper t) {
+        var p = player(t, true);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        p.scripted = new SequenceRandom(0f, .999f); // Greedy Excavation procs, then the folded nugget rounds up.
+        int[] raw = new int[1];
+        Consumer<BlockDropsEvent> record = e -> {
+            if (e.getBreaker() != p) return;
+            for (var drop : e.getDrops()) if (drop.getItem().is(Items.RAW_COPPER)) raw[0] += drop.getItem().getCount();
+        };
+        NeoForge.EVENT_BUS.addListener(record);
+        try {
+            level.setBlockAndUpdate(center, Blocks.COPPER_ORE.defaultBlockState());
+            var drops = midasCast(t, p, center);
+            int ingots = count(drops, Items.COPPER_INGOT);
+            t.assertTrue(ingots > raw[0] && ingots <= raw[0] + 2, "passive extra raw copper was not smelted: " + ingots + " vs " + raw[0]);
+            t.assertTrue(count(drops, Items.RAW_COPPER) == 0, "raw copper leaked");
+            t.assertTrue(of(p).nextOre > 0, "Greedy Excavation did not proc");
+            t.assertTrue(p.getInventory().countItem(Items.GOLD_NUGGET) == 0, "solo dividend still took an inventory slot");
+            t.assertTrue(karma(p) == 1101 && of(p).nextDividend == now(p) + 40, "dividend karma or cooldown changed");
+            t.assertTrue(vault(p).fever == 28, "dividend heat changed");
+            var gold = drops.stream().filter(d -> d.getItem().is(Items.GOLD_INGOT)).toList();
+            t.assertTrue(gold.size() == 1 && !GreedCombat.isFresh(gold.getFirst()), "solo dividend was not pooled as non-fresh gold");
+            t.assertTrue(count(drops, Items.GOLD_NUGGET) == 0, "solo dividend nugget reached the world");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(record);
+            level.removeBlock(center, false);
             p.discard();
         }
         t.succeed();

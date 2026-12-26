@@ -657,7 +657,7 @@
   "detail.sincrown.live.walking_vault": "增伤 %s%% · 寻敌间隔 %s 秒",
   "detail.sincrown.full.walking_vault": "每25秒标记18格内强敌20秒，增伤15%%。击杀或削去精英20%%生命得3金锭、2绿宝石。跨途径每40秒标记，奖励3金粒。",
   "detail.sincrown.live.midas_touch": "命中约 %s · 金壳 %s 秒 · 时运 %s 级",
-  "detail.sincrown.full.midas_touch": "8格内造成基础14伤害，攻击越高越强。金壳5秒内增伤20%%，下次命中碎壳穿甲。精英失8甲，普通敌人减速。对矿石使用可采掘周围一圈。",
+  "detail.sincrown.full.midas_touch": "8格内造成基础14伤害，攻击越高越强。金壳5秒内增伤20%%，下次命中碎壳穿甲。精英失8甲，普通敌人减速。对矿石使用可采掘周围一圈，矿石掉落直接熔成锭，金粒整波合并为金锭。",
   "detail.sincrown.live.greedy_excavation": "矿物额外掉率 %s%% · 碎石 %s%%",
   "detail.sincrown.full.greedy_excavation": "天然矿额外掉1至2份，间隔0.6秒，跨途径1份。通常几率32%%，淘金热时80%%。精准采集或放置的矿不触发。",
   "detail.sincrown.live.secret_stash": "钓鱼与收割 %s%% · 宝箱私藏 %s%%",

@@ -1,36 +1,37 @@
 package com.sincrown.greed;
 
-import com.sincrown.sin.ProcFeed;
 import com.mojang.serialization.Codec;
 import com.sincrown.data.SinData;
+import com.sincrown.network.RadarPayload;
 import com.sincrown.registry.ModSounds;
+import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinType;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import com.sincrown.network.RadarPayload;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -38,6 +39,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import static com.sincrown.greed.GreedState.*;
 
@@ -73,14 +75,104 @@ final class GreedMining {
         return !state.hasBlockEntity() && state.getDestroySpeed(level, pos) >= 0 && (stone(state) || ore(state));
     }
 
+    /** One Midas cast: its tool, this cast's real drops and the gold-nugget pool for the whole sweep. */
+    static final class Wave {
+        final ItemStack tool = new ItemStack(Items.NETHERITE_PICKAXE);
+        private int nuggets, freshNuggets;
+
+        Wave(ServerPlayer p) {
+            tool.enchant(p.registryAccess().holderOrThrow(Enchantments.FORTUNE), Math.max(1, Math.round(4 * active(p, "midas_touch"))));
+        }
+
+        void addNuggets(int count, boolean fresh) {
+            nuggets += count;
+            if (fresh) freshNuggets += count;
+        }
+
+        /** A real drop: raw materials become the server's smelting result; gold nuggets wait in this cast's pool. */
+        ItemStack convert(ServerPlayer p, ItemStack stack, boolean fresh) {
+            if (stack.isEmpty()) return stack;
+            if (stack.is(Items.GOLD_NUGGET)) {
+                addNuggets(stack.getCount(), fresh);
+                return ItemStack.EMPTY;
+            }
+            ItemStack result;
+            if (stack.is(Items.RAW_GOLD)) {
+                result = new ItemStack(Items.GOLD_INGOT);
+            } else if (stack.is(Tags.Items.RAW_MATERIALS)) {
+                var level = p.serverLevel();
+                var input = new SingleRecipeInput(stack.copyWithCount(1));
+                var recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, input, level);
+                if (recipe.isEmpty()) return stack;
+                result = recipe.get().value().assemble(input, level.registryAccess());
+                if (result.isEmpty()) return stack;
+            } else return stack;
+            int count = stack.getCount() * result.getCount();
+            if (result.is(Items.GOLD_NUGGET)) {
+                addNuggets(count, fresh);
+                return ItemStack.EMPTY;
+            }
+            if (result.is(Items.RAW_GOLD)) result = new ItemStack(Items.GOLD_INGOT);
+            return result.copyWithCount(count);
+        }
+
+        void fold(ServerPlayer p, List<ItemEntity> drops) {
+            var level = p.serverLevel();
+            var added = new ArrayList<ItemEntity>();
+            for (var it = drops.iterator(); it.hasNext(); ) {
+                var item = it.next();
+                var stack = item.getItem();
+                var out = convert(p, stack, GreedCombat.isFresh(item));
+                if (out == stack) continue;
+                if (out.isEmpty()) {
+                    it.remove();
+                    continue;
+                }
+                int max = Math.max(1, out.getMaxStackSize());
+                item.setItem(out.copyWithCount(Math.min(out.getCount(), max)));
+                for (int left = out.getCount() - max; left > 0; left -= max) {
+                    var split = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), out.copyWithCount(Math.min(left, max)));
+                    split.setDefaultPickUpDelay();
+                    if (GreedCombat.isFresh(item)) GreedCombat.fresh(split);
+                    added.add(split);
+                }
+            }
+            drops.addAll(added);
+        }
+
+        void flush(ServerPlayer p, BlockPos center) {
+            if (nuggets <= 0) return;
+            var level = p.serverLevel();
+            if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return;
+            // One rounding offset for both parts: a mixed natural/placed pool keeps only the fresh share fresh.
+            double offset = p.getRandom().nextFloat();
+            int ingots = (int) Math.floor(nuggets / 9.0 + offset);
+            int fresh = (int) Math.floor(freshNuggets / 9.0 + offset);
+            var gold = new ItemStack(Items.GOLD_INGOT);
+            spawn(level, center, gold, fresh, true);
+            spawn(level, center, gold, ingots - fresh, false);
+        }
+
+        private static void spawn(ServerLevel level, BlockPos center, ItemStack gold, int count, boolean fresh) {
+            int max = gold.getMaxStackSize();
+            while (count > 0) {
+                int n = Math.min(count, max);
+                var item = new ItemEntity(level, center.getX() + .5, center.getY() + .5, center.getZ() + .5, gold.copyWithCount(n));
+                item.setDefaultPickUpDelay();
+                if (fresh) GreedCombat.fresh(item);
+                level.addFreshEntity(item);
+                count -= n;
+            }
+        }
+    }
+
     static Runnable wave(ServerPlayer p) {
         if (!p.mayBuild() || !(p.pick(8, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
                 || !eligible(p, hit.getBlockPos())) return null;
         var center = hit.getBlockPos();
         return () -> {
             var level = p.serverLevel();
-            var tool = new ItemStack(Items.NETHERITE_PICKAXE);
-            tool.enchant(p.registryAccess().holderOrThrow(Enchantments.FORTUNE), Math.max(1, Math.round(4 * active(p, "midas_touch"))));
+            var wave = new Wave(p);
             int count = 0;
             for (var cursor : BlockPos.betweenClosed(center.offset(-1,-1,-1), center.offset(1,1,1))) {
                 var pos = cursor.immutable();
@@ -96,19 +188,24 @@ final class GreedMining {
                 if (stone(state)) {
                     if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) continue;
                     var gold = p.getRandom().nextFloat() < (rich(p) ? .6f : .16f * active(p, "midas_touch")) ? Items.RAW_GOLD : Items.GOLD_NUGGET;
-                    var item = new ItemEntity(level, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, new ItemStack(gold));
-                    item.setDefaultPickUpDelay();
-                    GreedCombat.fresh(item);
-                    level.addFreshEntity(item);
+                    var out = wave.convert(p, new ItemStack(gold), true);
+                    if (!out.isEmpty()) {
+                        var item = new ItemEntity(level, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, out);
+                        item.setDefaultPickUpDelay();
+                        GreedCombat.fresh(item);
+                        level.addFreshEntity(item);
+                    }
                 } else {
                     var s = of(p);
-                    s.waveTool = tool;
-                    try { block.playerDestroy(level, p, pos, state, null, tool); }
-                    finally { s.waveTool = null; }
+                    var previous = s.wave;
+                    s.wave = wave;
+                    try { block.playerDestroy(level, p, pos, state, null, wave.tool); }
+                    finally { s.wave = previous; }
                 }
                 count++;
                 level.sendParticles(GreedCombat.GOLD, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, 6, .4, .4, .4, .02);
             }
+            wave.flush(p, center);
             if (count > 0) heat(p, 16);
             ModSounds.greed(p, ModSounds.MIDAS);
         };
@@ -124,22 +221,34 @@ final class GreedMining {
     private static void mined(BlockDropsEvent e) {
         var state = e.getState();
         boolean natural = ore(state);
+        ServerPlayer breaker = e.getBreaker() instanceof ServerPlayer p ? p : null;
+        var wave = breaker == null ? null : of(breaker).wave;
+        boolean midas = wave != null && wave.tool == e.getTool();
         if (natural) {
             var chunk = e.getLevel().getChunkAt(e.getPos());
             if (chunk.hasData(PLACED) && chunk.getData(PLACED).remove(e.getPos().asLong())) {
                 chunk.setUnsaved(true);
+                if (midas) wave.fold(breaker, e.getDrops());
                 return;
             }
             e.getDrops().forEach(GreedCombat::fresh);
         }
-        if (!(e.getBreaker() instanceof ServerPlayer p) || p.isCreative() || e.getDrops().isEmpty()) return;
+        if (breaker == null || breaker.isCreative() || e.getDrops().isEmpty()) {
+            if (midas) wave.fold(breaker, e.getDrops());
+            return;
+        }
+        rewards(e, breaker, state, natural, midas ? wave : null);
+        if (midas) wave.fold(breaker, e.getDrops());
+    }
+
+    private static void rewards(BlockDropsEvent e, ServerPlayer p, BlockState state, boolean natural, Wave wave) {
         if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state)) {
             var loot = GreedEconomy.find(p);
             if (!loot.isEmpty()) extra(e, loot);
         }
         if (natural) {
             // Midas pays on collection. Appraise a manual break before any bonus copies.
-            if (awake(p) && of(p).waveTool != e.getTool()) {
+            if (awake(p) && wave == null) {
                 long value = e.getDrops().stream().mapToLong(item -> GreedVault.value(item.getItem())).sum();
                 SinEngine.karma(p, SinType.GREED, Math.clamp(2 + value / 6, 2, 8), true);
             }

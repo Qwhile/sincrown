@@ -200,7 +200,12 @@ final class GreedEconomy {
         for (var p : solo ? List.of(actor) : allies) {
             if (!knows(p, "merchant_tycoon") || now(p) < of(p).nextDividend) continue;
             of(p).nextDividend = now(p) + Math.round(40 / passive(p, "merchant_tycoon"));
-            give(p, new ItemStack(Items.GOLD_NUGGET));
+            var wave = solo ? of(p).wave : null;
+            if (wave != null) {
+                // Keep the reward and its immediate karma, but fold the nugget into this cast's non-fresh pool.
+                wave.addNuggets(1, false);
+                loot(p, GreedVault.value(new ItemStack(Items.GOLD_NUGGET)), 12);
+            } else give(p, new ItemStack(Items.GOLD_NUGGET));
             heat(p, 2);
         }
     }
