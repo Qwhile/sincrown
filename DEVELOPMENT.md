@@ -227,6 +227,14 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 [rift_art.py](tools/art_pipeline/rift_art.py) 烘焙裂隙天穹、方块模型、材质及物品动画。[rift_mobs.py](tools/art_pipeline/rift_mobs.py) 使用 `model_space=True` 的骨骼坐标转换和 `compact=True` 的 Box UV 打包，保留细部像素，按动作输出四视图。[structure_builder.py](tools/art_pipeline/structure_builder.py) 生成压缩结构 NBT、刚性拼图池和结构集，并从落盘模板回读检查踏步、净空与掩体。`GameTestServer` 使用固定超平坦预设，测试会另行解析维度注册数据；自然世界生成与实际传送需用普通游戏世界验收。
 
+### 倒影裂隙 · 万目天穹
+
+在仓库根目录执行 `python -c "import sys; sys.path.insert(0, 'tools'); from art_pipeline.rift_art import sky; sky()"` 可单独重建背景、图集和[开合分镜](tools/previews/rift_eyes.png)。完整资源构建同样调用这个入口。
+
+[rift_eyes.py](tools/art_pipeline/rift_eyes.py) 从随库的 [翡翠印章原画](tools/art_pipeline/envy_seal.webp)（GPT Image 2.6 Sunburst 生成）分离虹膜和镜框，程序化绘制小眼。无需联网。1536×1664 图集上方 1152 行是镜框，左下 512×512 是虹膜，右下两行各四格，依次为三种常态眼、三种血丝眼、眼睑和血泪。改布局时同步更新 [EnvySky](src/main/java/com/sincrown/client/EnvySky.java) 的 UV 与资源校验。
+
+仅 `mirror_rift` 在原天球绘制后追加一个透明批次；26 个候选眼位按错开的 15 秒窗口抽取，先剔除闭合和视锥外的眼睛。玩家视角验收：环视一周确认主眼仅一只、颤动不露底，观察小眼至少两个窗口，检查眼睑遮住而非压缩虹膜；再检查失明、黑暗、浸水及切换维度时均不残留。
+
 ## 阶段 2.5 · 变轨与混搭
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。

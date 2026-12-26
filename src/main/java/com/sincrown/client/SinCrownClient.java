@@ -75,7 +75,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
                 event.register(GreedVaultMenu.TYPE.get(), GreedVaultScreen::new));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) ->
         {
-            e.register(SinCrown.id("mirror_rift"),new RiftSky());
+            e.register(SinCrown.id("mirror_rift"), new EnvySky());
             e.register(SinCrown.id("rot_banquet"),new BanquetSky());
             e.register(SinCrown.id("slumber_realm"), new RiftSky("slumber_sky"));
             e.register(SinCrown.id("cinder_fissure"),new FissureSky());

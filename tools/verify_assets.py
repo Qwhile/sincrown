@@ -1082,6 +1082,22 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 dimension["generator"]["biome_source"]["biome"]==name, "rift generation references")
         require(parsed[data/"dimension_type/mirror_rift.json"]["effects"]==name,"sky effects")
         biome = parsed[world/"biome/mirror_rift.json"]
+        env = assets/"textures/environment"
+        with Image.open(env/"rift_sky.png") as sky:
+            pixels = np.asarray(sky)
+            require(sky.size == (1024, 512) and np.array_equal(pixels[:, 0], pixels[:, -1]) and
+                    np.all(pixels[256] == list(biome["effects"]["fog_color"].to_bytes(3, "big"))),
+                    "rift sky seam or fog color")
+        require(parsed[env/"rift_eyes.png.mcmeta"]["texture"] == {"blur": True, "clamp": True},
+                "rift eye atlas filtering")
+        with Image.open(env/"rift_eyes.png") as eyes:
+            require(eyes.mode == "RGBA" and eyes.size == (1536, 1664), "rift eye atlas dimensions")
+            alpha = np.asarray(eyes.getchannel("A"))
+            require(not alpha[560, 768] and np.all(alpha[1370:1446, 220:292] == 255),
+                    "obstructed aperture or missing moving pupil")
+            cells = [eyes.crop((x, y, x+256, y+256)) for y in (1152, 1408) for x in range(512, 1536, 256)]
+            require(all(cell.getbbox() for cell in cells) and len({c.tobytes() for c in cells}) == 8,
+                    "missing or duplicate eye, eyelid or blood layer")
         require(biome["effects"]["ambient_sound"]=="sincrown:mirror_ambient","ambient event")
         spawns={entry["type"] for entry in biome["spawners"]["monster"]}
         for reg, ref in (("noise_settings","mirror_rift"),("density_function","islands"),("noise","rift_shards"),
