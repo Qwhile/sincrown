@@ -41,7 +41,7 @@ public final class GreedState {
     long taxUntil;
     final double[] drain = new double[GreedStat.values().length];
     boolean bountyBonus;
-    ItemStack waveTool;
+    GreedMining.Wave wave;
     UUID bounty;
     float bountyHealth, shield;
     final List<ItemStack> windfall = new ArrayList<>();

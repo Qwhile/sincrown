@@ -657,7 +657,7 @@
   "detail.sincrown.live.walking_vault": "Damage +%s%% · Search every %ss",
   "detail.sincrown.full.walking_vault": "Every 25s mark a foe within 18 blocks for 20s and gain 15%% damage. Kill or remove 20%% elite health for 3 gold ingots and 2 emeralds. Off path: every 40s for 3 nuggets.",
   "detail.sincrown.live.midas_touch": "Hit about %s · Shell %ss · Fortune %s",
-  "detail.sincrown.full.midas_touch": "Within 8 blocks deal 14 base damage, increased by attack. The 5s shell adds 20%% damage and breaks for piercing damage on the next hit. Strip 8 elite armor or slow ordinary foes. Mine a one-block radius around ore.",
+  "detail.sincrown.full.midas_touch": "Within 8 blocks deal 14 base damage, increased by attack. The 5s shell adds 20%% damage and breaks for piercing damage on the next hit. Strip 8 elite armor or slow ordinary foes. Mine a one-block radius around ore; ore drops smelt into ingots and all nuggets pool into ingots.",
   "detail.sincrown.live.greedy_excavation": "Ore bonus %s%% · Rubble %s%%",
   "detail.sincrown.full.greedy_excavation": "Natural ores give 1–2 extra drops, or 1 off path, every 0.6s. Chance is 32%% normally or 80%% during Rush. Placed ores and Silk Touch do not qualify.",
   "detail.sincrown.live.secret_stash": "Fishing and crops %s%% · Chest stash %s%%",

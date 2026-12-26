@@ -77,6 +77,8 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 {"replace":false,"values":[{"id":"example:free_ruby","required":false},{"id":"#example:replicas","required":false}]}
 ```
 
+**点石成金熔炼。** 技能范围采掘的真实掉落中，带 `#c:raw_materials` 标签的物品会查服务端 `minecraft:smelting` 配方，以单件原料 `assemble` 的实际结果替换（结果数量 × 原料数量；未打标签、无配方或结果为空则原样保留）；配方结果若也是金粒，并入本波金粒池。`minecraft:raw_gold` 始终直接成金锭。金粒整波合计后按一次随机偏移折算：总数 `floor(总粒数 / 9 + offset)`，天然部分 `floor(天然粒数 / 9 + offset)` 计 fresh，差额为非 fresh；放置矿只转锭、不付业力。单人 `merchant_tycoon` 由该次采掘触发的分红不再入包，改为折进本波非 fresh 金粒池（保留热度与 40 刻分红冷却，并按原 1 粒估值即时结算业力）；队友分红与其他渠道不变。`doTileDrops=false` 时不生成折算金锭；超过整组的金锭按最大堆叠拆栈。
+
 **实体。** 使用实体类型注册 ID，不能用铁砧改名来改变分类。`data/sincrown/tags/entity_type/bosses.json`：
 
 ```json

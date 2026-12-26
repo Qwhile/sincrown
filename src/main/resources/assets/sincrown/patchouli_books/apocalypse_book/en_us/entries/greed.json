@@ -26,6 +26,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Gilded Mining",
+      "text": "Cast Midas Touch on ore, stone or deepslate to mine a one-block shell. Its ore drops smelt into ingots, and all gold nuggets from the wave fold into gold ingots: nine per ingot, with a chance the remainder adds one more. No nuggets are returned."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Before the Bell",
       "text": "Cast a skill or fire a Reaper wave during Rush for ward. Delay costs ward and health and slows you. Treasure Sense works off path. Hover items for value. Look through walls for unopened chests first, then rare ores."
     },
