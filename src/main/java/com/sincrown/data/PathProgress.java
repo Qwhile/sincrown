@@ -3,6 +3,7 @@ package com.sincrown.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.sincrown.skill.SkillNode;
+import com.sincrown.sin.KarmaScaling;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -132,9 +133,19 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     }
 
     public PathProgress startCooldown(SkillNode node, long now) {
+        return startCooldown(node, now, false);
+    }
+
+    public int cooldown(SkillNode node, boolean mainSloth) {
+        if (!mainSloth || !node.id().equals("sloth_blink")) return node.cooldown();
+        double reduction = Math.min(.45, .6 * (KarmaScaling.primary(karma) - 1));
+        return Math.max(55, (int)Math.round(node.cooldown() * (1 - reduction)));
+    }
+
+    public PathProgress startCooldown(SkillNode node, long now, boolean mainSloth) {
         var timers = new HashMap<>(cooldowns);
         timers.values().removeIf(deadline -> deadline <= now);
-        timers.put(node.id(), now + node.cooldown());
+        timers.put(node.id(), now + cooldown(node, mainSloth));
         return new PathProgress(karma, points, earned, unlocked, timers, activeSlots);
     }
 

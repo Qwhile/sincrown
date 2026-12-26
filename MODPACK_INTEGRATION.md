@@ -1,6 +1,6 @@
 # 罪冕：蚀天 v0.6.0 · 整合包接入指南
 
-联机协议 **11**。客户端与服务端同时替换为同一构建的 `sincrown-0.6.0.jar`。懒惰需要 `skill_press`、`skill_release` 和 `sloth_hud` 三个通道，不要混用缺少这些通道的旧包。
+联机协议 **12**。客户端与服务端同时替换为同一构建的 `sincrown-0.6.0.jar`。懒惰需要 `skill_press`、`skill_release`、`sloth_hud` 和 `sloth_field` 四个通道，不要混用缺少这些通道的旧包。
 
 嫉妒、贪婪、暴怒、暴食、懒惰五条途径均可参与双罪共鸣与三罪蚀天。倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域五域平行开放。任务线若要保留自由顺序，请按不同罪域的通关数量解锁后续目标，不要强制指定主途径。
 
@@ -133,7 +133,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和五域魔君
 - `slumber_frame` 围成内空 2×3 的竖门，用 `slumber_key` 点亮，进入 `slumber_realm`。潜行使用钟钥先寻 `stopped_clocktower`，携三印后改寻 `eternal_belfry`。不要移除塔顶箱的 `clockwork_seal` 或钟殿外圈四根遮蔽柱。
 - 由一人持同一叠 3 枚 `clockwork_seal` 右键 `slumber_summon_altar`，不用任务脚本另扣印或直接生成实体。`slumber_lord_belphegor` 属于 `#c:bosses`；不要把 `waking_core`、`proxy_anchor` 标为 Boss。`sin_seed/sloth.json` 默认只有 `clockwork_dreamkeeper`、`veil_dreamweaver`，不含机关和投射物 `dream_bubble`。
 - 贝尔芬格生命按 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))` 计算，再乘 `bossHealthMultiplier`，最后受 `bossHealthCap` 限制；攻击属性使用 `bossDamageMultiplier`。保留 65% / 30% 锁血。委派打断所需的 12% 按本体实际损血与破盾计算，不能用锚点伤害或攻击面板代替。
-- 本体、醒梦核和代劳锚点任一实际掉血或损盾即可记个人贡献。`sloth_rewards` 按 UUID 补发 `mark_of_sloth`、`sloth_core` 和永久赠礼，不依赖最后一击或实体战利品表。`charge_hammer` 用核心、`stasis_hammer`、紫水晶碎片把 `sincrown:sloth_energy` 充至 100。不要用任务重复发奖或重置玩家的待领奖励。
+- 本体、醒梦核和代劳锚点任一实际掉血或损盾即可记个人贡献。`sloth_rewards` 按 UUID 补发 `mark_of_sloth`、`sloth_core` 和永久赠礼，不依赖最后一击或实体战利品表。`charge_hammer` 用星眠晶（`slumber_crystal`）、`stasis_hammer`、紫水晶碎片把 `sincrown:sloth_energy` 充至 100。不要用任务重复发奖或重置玩家的待领奖励。
 
 ## 指令、记分板与 FTB Quests
 
@@ -146,7 +146,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和五域魔君
 |`/sincrown tier set <1..6>`|覆盖当前位阶，返回新值；下一次新罪域世界首通后恢复自然位阶|
 |`/sincrown guidance reset [player]`|清除持久提醒与指引缓存，按真实进度重算；不清业力或技能|
 |`/sincrown stats [player]`|主途经与其业力、HUD 同源攻防、韧性、百分比免伤、总盾及个人通关|
-|`/sincrown boss clear sloth [sanctum]`|记录模拟通关并发核心、印记，首次可推进世界位阶；加 `sanctum` 同时免费赐予永眠终章。仅供测试，不要用作任务奖励或世界首胜判据|
+|`/sincrown boss clear sloth [sanctum]`|记录模拟通关并发核心、印记，首次可推进世界位阶；加 `sanctum` 同时免费赐予迟缓领域。仅供测试，不要用作任务奖励或世界首胜判据|
 
 ```mcfunction
 # 仅初始化一次
@@ -171,7 +171,7 @@ FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 
 |`sincrown:enter_slumber`|进入 `sincrown:slumber_realm`|
 |`sincrown:three_clockwork_seals`|背包中同一叠至少三枚 `sincrown:clockwork_seal`|
 |`sincrown:defeat_belphegor`|个人结算贝尔芬格战果时授予，补领时也会触发；不是世界首胜信号|
-|`sincrown:eternal_slumber`|懒惰个人通关并获得免费永眠终章，支持补领；不要求懒惰为当前主途径|
+|`sincrown:eternal_slumber`|懒惰个人通关并获得免费迟缓领域，支持补领；不要求懒惰为当前主途径|
 |`sincrown:three_crowns`|世界通关任意三个不同罪域，含暴食、懒惰；只改位阶无效|
 |`sincrown:tri_sin_resonance`|参与一次单人或多人三罪蚀天；旁观不计|
 

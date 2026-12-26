@@ -96,10 +96,11 @@ final class SinHud {
             if (mirror != null && mirror.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
             boolean echo = state != null && n.id().equals("pilfer_boon") && state.stolenSkillUntil() > now;
             if (echo) ticks = 0;
+            if (source == SinType.SLOTH && slot == 4 && SlothHud.radius() > 0) ticks = 0;
             boolean blood = echo && com.sincrown.wrath.WrathEcho.SKILLS.contains(state.stolenSkill());
             if (slot == 4) draw(g, "ultimate", x - 3, 27, 32, 32);
             boolean feast = source == SinType.GLUTTONY || echo && com.sincrown.gluttony.GluttonyEcho.SKILLS.contains(state.stolenSkill());
-            draw(g, source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo || feast
+            draw(g, source == SinType.SLOTH ? "sloth_learned" : source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo || feast
                     ? "greed_learned" : "learned", x, 30, 26, 26);
             if (feast) g.renderOutline(x + 2, 32, 22, 22, 0xFFE88530);
             if (ticks > 0) HudStyle.tint(g, .37f, .44f, .47f, 1f);
@@ -309,14 +310,14 @@ final class SinHud {
             case "envy_phantom" -> mirror != null && mirror.swap() > now;
             case "blood_cleave" -> wrath != null && wrath.embers() > 0;
             case "plunder_hand" -> gold != null && gold.bounty() > now;
-            default -> source == SinType.SLOTH && SlothHud.holding(slot)
+            default -> source == SinType.SLOTH && SlothHud.highlight(slot)
                     || source == SinType.GREED && gold != null && gold.rush() > now
                     || source == SinType.ENVY && mirror != null && mirror.danger() > now;
         };
         if (ticks <= 0 && (special || now < pulseUntil[i])) {
             float glow = now < pulseUntil[i] ? (pulseUntil[i]-now-partial)/9f : HudStyle.pulse(now+partial, .58f, .28f, .3);
             HudStyle.tint(g, 1, 1, 1, glow);
-            draw(g, "focus", x-3, 27, 32, 32);
+            draw(g, source == SinType.SLOTH ? "sloth_focus" : "focus", x-3, 27, 32, 32);
             HudStyle.resetTint(g);
         }
         int costSlot = blood ? com.sincrown.wrath.WrathEcho.SKILLS.indexOf(mirror.stolenSkill()) : n.slot()-1;

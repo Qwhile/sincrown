@@ -4,6 +4,7 @@ import com.sincrown.data.SinData;
 import com.sincrown.network.SkillPressC2SPayload;
 import com.sincrown.network.SkillReleaseC2SPayload;
 import com.sincrown.sin.SinType;
+import com.sincrown.sloth.SlothBlink;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -14,6 +15,7 @@ final class SlothKeys {
     private record Press(int sequence, SinData.Binding binding) {}
     private static final Press[] held = new Press[SinCrownClient.SLOTS.size()];
     private static int sequence;
+    static SlothBlink.Aim preview;
 
     private SlothKeys() {}
 
@@ -51,15 +53,19 @@ final class SlothKeys {
 
     private static void release(int i, boolean cancel) {
         var press = held[i];
+        if (press.binding.id().equals("sloth_blink")) preview = null;
         held[i] = null;
         if (Minecraft.getInstance().getConnection() != null)
             PacketDistributor.sendToServer(new SkillReleaseC2SPayload(i + 1, press.sequence, cancel));
     }
 
     static void tick(Minecraft mc) {
+        preview = null;
         for (int i = 0; i < held.length; i++) {
             if (held[i] != null && (!active(mc) || !SinCrownClient.SLOTS.get(i).isDown()
                     || !held[i].binding.equals(SinCrownClient.player().data().binding(i + 1)))) release(i, true);
+            if (held[i] != null && held[i].binding.id().equals("sloth_blink") && SlothHud.holding(i + 1))
+                preview = SlothBlink.aim(mc.player, true);
         }
     }
 
@@ -68,6 +74,7 @@ final class SlothKeys {
     }
 
     static void clear() {
+        preview = null;
         java.util.Arrays.fill(held, null);
         sequence = 0;
         for (var key : SinCrownClient.SLOTS) while (key.consumeClick()) { /* discard queued casts */ }

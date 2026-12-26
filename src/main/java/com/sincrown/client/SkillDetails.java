@@ -9,6 +9,7 @@ import com.sincrown.sin.KarmaScaling;
 import com.sincrown.sin.SinType;
 import com.sincrown.sin.SkillPower;
 import com.sincrown.skill.SkillNode;
+import com.sincrown.sloth.SlothPower;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -55,7 +56,6 @@ final class SkillDetails {
     static Component live(SinType path, SkillNode node) {
         var player = SinCrownClient.player();
         if (player == null) return null;
-        if (path == SinType.SLOTH) return SlothHud.live(node.id());
         var data = player.data();
         boolean cross = data.main().orElse(null) != path && SinData.branch(node.id());
         float a = cross ? SinCrownConfig.CROSS_ACTIVE.get().floatValue() : 1;
@@ -69,6 +69,18 @@ final class SkillDetails {
         float power = SinCrownConfig.WRATH_POWER.get().floatValue();
         float m = Math.clamp((1 - (hp-cost)/max)/.8f, 0, 1);
         float factor = (1 + value(DAMAGE)/100) * Math.max(1, value(AFFINITY));
+        if (path == SinType.SLOTH) {
+            var s = SlothHud.snapshot();
+            if (s == null) return null;
+            String id = node.id();
+            float defense = kDefense * SlothPower.scale();
+            float tap = SlothPower.damage(id, false, atk, s.bonus(), a) * factor;
+            float held = SlothPower.damage(id, true, atk, s.bonus(), a) * factor;
+            float blast = SlothPower.finale(atk, kPrimary, s.budget(), s.echo()) * factor;
+            return detail("now").copy().append(detail("live." + id, num(s.charge()), num(s.effectiveCharge()),
+                    num(s.shield()), num(tap), num(held), num(SlothPower.veilShield(defense, a, s.bonus())),
+                    num(blast), num(20 * defense), num(100 * SlothPower.vulnerability(kPrimary)), num(100 * s.bonus())));
+        }
         float wAtkScale = cross ? 1f : kPrimary;
         float wDefScale = cross ? 1f : kDefense;
         if (cost > 0 && !cross && !peak) {

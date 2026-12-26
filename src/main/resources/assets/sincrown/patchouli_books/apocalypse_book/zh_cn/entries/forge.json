@@ -38,7 +38,7 @@
     {
       "type": "patchouli:text",
       "title": "钟域工艺",
-      "text": "停摆巨锤、垂幕眠冠和巨锤充能配方见$(l:sincrown:sloth)懒惰途径$()。$(br2)翻到$(l:sincrown:slumber_realm)沉眠钟域$()投影门框。击败$(l:sincrown:belphegor)贝尔芬格$()取得懒惰核心，别把召唤用的发条印拿去锻造。"
+      "text": "停摆巨锤、垂幕眠冠和巨锤充能配方见$(l:sincrown:sloth)懒惰途径$()。$(br2)翻到$(l:sincrown:slumber_realm)沉眠钟域$()投影门框。采集星眠晶即可充能，不耗懒惰核心。发条印留给$(l:sincrown:belphegor)贝尔芬格$()。"
     }
   ]
 }

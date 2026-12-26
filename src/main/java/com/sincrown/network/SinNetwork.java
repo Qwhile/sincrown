@@ -28,6 +28,7 @@ public final class SinNetwork {
         void accept(GluttonyHudPayload data);
         void accept(WrathHudPayload wrath);
         void accept(SlothHudPayload sloth);
+        void accept(SlothFieldPayload field);
         void accept(PlayerStatsHudPayload msg);
         void accept(SkillFeedbackS2CPayload msg);
         void accept(GuidancePayload msg);
@@ -43,7 +44,7 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("11").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("12").executesOn(HandlerThread.MAIN);
         registrar.playToClient(SoundDebugPayload.TYPE, SoundDebugPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(ProcPayload.TYPE, ProcPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(RadarPayload.TYPE, RadarPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
@@ -53,6 +54,7 @@ public final class SinNetwork {
         registrar.playToClient(GluttonyHudPayload.TYPE, GluttonyHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(WrathHudPayload.TYPE, WrathHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(SlothHudPayload.TYPE, SlothHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(SlothFieldPayload.TYPE, SlothFieldPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GreedHudPayload.TYPE, GreedHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToServer(OpenVaultC2SPayload.TYPE, OpenVaultC2SPayload.CODEC,
                 (msg, ctx) -> GreedVaultMenu.open((ServerPlayer)ctx.player()));

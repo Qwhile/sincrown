@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Wait for the chime",
-      "text": "A melee hit or arrow that deals damage spends your meter. At 50, 75 and 100 Inertia the base bonuses are +15%, +50% and +200%. Full charge also pierces armor.$(br2)Wait for the chime before striking."
+      "text": "A melee hit or arrow that deals damage spends your meter. At 50, 75 and 100 Inertia the base bonuses are +35%, +95% and +230%. Full charge also pierces armor.$(br2)Wait for the chime before striking."
     },
     {
       "type": "patchouli:text",
@@ -31,12 +31,12 @@
     {
       "type": "patchouli:text",
       "title": "Heavy Slump",
-      "text": "Tap $(k:key.sincrown.slot_1) for 25% to hit foes up to 4.5 blocks ahead. Hold to slam within 7, piercing 35% of armor reduction or 60% at full. Cooldown: 5s.$(br2)Crushing Inertia boosts full hits and pierce. Lingering Weight adds 1 block and improves refunds."
+      "text": "Tap $(k:key.sincrown.slot_1) for 40% to strike 4.5 blocks ahead. Hold to slam within 7 blocks and pierce 35% armor, or 60% at full charge. Cooldown: 5s.$(br2)Crushing Inertia boosts full hits. Lingering Weight adds a block and improves refunds."
     },
     {
       "type": "patchouli:text",
       "title": "Sloth Blink",
-      "text": "Tap $(k:key.sincrown.slot_2) for 20% to blink up to 6.5 blocks. Hold to slow foes within 4.5. Release to blast the origin and blink up to 11.5. Cooldown: 6s.$(br2)Aim along clear ground. Mist exposes bosses instead of slowing them."
+      "text": "Tap $(k:key.sincrown.slot_2) for 25% to blink up to 9 blocks. Hold to aim up to 32 across gaps or onto ledges. Blue is safe; red is blocked.$(br2)Release to spend all. Landing slows and repels within 4.5 blocks, exposing bosses instead. Main Sloth karma cuts the 6s cooldown by up to 45%."
     },
     {
       "type": "patchouli:text",
@@ -46,7 +46,7 @@
     {
       "type": "patchouli:text",
       "title": "Stasis Veil",
-      "text": "Tap $(k:key.sincrown.slot_3) for 30%: gain 8 ward, slow foes and clear ordinary shots within 6 blocks. Cooldown: 8s.$(br2)Hold to prime 1.5 per damage taken from foes. Release to heal and strike within 8. Deferred Pain raises this rate to 2.25."
+      "text": "Tap $(k:key.sincrown.slot_3) for 40% to gain a scaling ward, slow foes and clear ordinary shots within 6 blocks. Cooldown: 8s.$(br2)Hold to gain 1.5 temporary Inertia per damage taken, or 2.25 with Deferred Pain. Release to retaliate within 8 blocks and heal."
     },
     {
       "type": "patchouli:text",
@@ -56,7 +56,12 @@
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:stasis_hammer",
-      "text": "Equip Heavy Slump. Hold use with the hammer in your main hand. Starts at 40 energy. Slams cost 20 and share its cooldown."
+      "text": "Equip Heavy Slump. Use the hammer in your main hand to brace instantly. Starts at 40 energy. Spend 20 for 20% more radius. Shares the skill cooldown."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Winding the hammer",
+      "text": "With the hammer in hand, hit an enemy at 60+ Inertia for 10 energy, or 15 at full charge. Kills add 10. Each bonus pays once per attack.$(br2)Take a hit while braced in Veil and land the counter for 18 more. Rest or walk at full Inertia for 5 per second, up to 100."
     },
     {
       "type": "patchouli:crafting",
@@ -66,17 +71,22 @@
     {
       "type": "patchouli:smithing",
       "recipe": "sincrown:charge_hammer",
-      "text": "Smith a Sloth Core from $(l:sincrown:belphegor)Belphegor$(), your hammer and an amethyst shard to keep its properties and restore 100 energy."
+      "text": "Smith an Astral Slumber Crystal, your hammer and an amethyst shard to keep its properties and fill it to 100 energy. No Sloth Core needed."
     },
     {
       "type": "patchouli:text",
-      "title": "Eternal Slumber",
-      "text": "A $(l:sincrown:slumber_realm)Slumber Realm$() gift, not for sale. As Sloth, tap $(k:key.sincrown.slot_4) for free or hold to spend all on the finale. Cooldown: 60s.$(br2)For 12s movement is free, natural gain is 2.5× and half of each spend returns."
+      "title": "Slowing Field",
+      "text": "Clear the $(l:sincrown:slumber_realm)Slumber Realm$(). As Sloth, tap $(k:key.sincrown.slot_4) for a free 9-block field that moves with you. Hold to spend all, reaching 11 blocks at full charge. Cooldown: 60s.$(br2)For 12s, movement is free, gain is 2.5× and half of each spend returns."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Inside the dial",
+      "text": "Ordinary enemies slow and weaken. Their shots drift. Bosses instead take 25% extra damage, rising to 35% with karma. You and allies inside take 20% less boss damage.$(br2)Envy can borrow power and tap skills, not your meter."
     },
     {
       "type": "patchouli:text",
       "title": "Where the bell falls",
-      "text": "Inertia spent during Slumber also fuels the finale. End near foes: the blast reaches 8 blocks. Gain 20% of actual damage as ward, capped at 20.$(br2)Envy can borrow power and rotating tap skills, not the Inertia meter."
+      "text": "Press again or wait for expiry. The blast pierces 60% armor. The opening charge, Inertia spent and your actual weapon and skill damage against foes inside fuel it.$(br2)Gain 20% of actual blast damage as ward. The base cap of 20 scales with defense. Allies inside gain half."
     },
     {
       "type": "patchouli:spotlight",

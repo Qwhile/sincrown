@@ -4,6 +4,7 @@ import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.registry.ModSounds;
+import com.sincrown.registry.SlothItems;
 import com.sincrown.sin.*;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -85,10 +86,10 @@ public final class SlothDamage {
             commit(p);
             actual += loss;
             if (!SinTargets.rewards(p, e)) return;
-            int award = 0;
+            int award = 0, energy = 0;
             if (q >= 60) {
-                if (!hit) { hit = true; award += q >= 100 ? 5 : 3; }
-                if (!e.isAlive() && !kill) { kill = true; award += 3; }
+                if (!hit) { hit = true; award += q >= 100 ? 5 : 3; energy += q >= 100 ? 15 : 10; }
+                if (!e.isAlive() && !kill) { kill = true; award += 3; energy += 10; }
                 boolean crossed = sample.floor > 0 && sample.health > sample.floor && e.getHealth() <= sample.floor + .001f;
                 if (!e.isAlive() || crossed) {
                     float best = SlothPower.refund(spent, sample.theoretical, loss, passive(p, "lingering_weight"));
@@ -96,7 +97,8 @@ public final class SlothDamage {
                 }
             }
             if (opener && !quick) { quick = true; award += 4; }
-            if (counter && !retaliated) { retaliated = true; award += 5; }
+            if (counter && !retaliated) { retaliated = true; award += 5; energy += 18; }
+            if (sample.source.getDirectEntity() == p) SlothItems.recharge(p, energy);
             SlothKarma.award(p, award);
         }
     }
@@ -142,7 +144,7 @@ public final class SlothDamage {
     }
     private static Attack basic(ServerPlayer p) {
         float q = awake(p) ? charge(p) : 0;
-        return new Attack(q, q, q >= 100 ? .25f + .10f * passive(p, "crushing_inertia") : 0, true, false);
+        return new Attack(q, q, q >= 100 ? (.25f + .10f * passive(p, "crushing_inertia")) * SlothPower.scale() : 0, true, false);
     }
     static void register() {
         var bus = NeoForge.EVENT_BUS;
@@ -159,13 +161,21 @@ public final class SlothDamage {
         var e = event.getEntity();
         if (!(src.getEntity() instanceof ServerPlayer p) || !SinTargets.canTarget(p, e) || !SinDamage.positive(event.getAmount())
                 || src.is(PIERCE) || src instanceof SinResonanceManager.ReactionDamage) return;
-        if (e.hasData(EXPOSED) && e.getData(EXPOSED).until > now(p)) event.setAmount(event.getAmount() * (1 + e.getData(EXPOSED).bonus));
+        float exposure = e.hasData(EXPOSED) && e.getData(EXPOSED).until > now(p) ? e.getData(EXPOSED).bonus : 0;
+        if (SinTargets.isBoss(e)) {
+            if (insideField(p, e)) exposure = Math.max(exposure, fieldBonus(p));
+            for (var owner : p.serverLevel().players()) {
+                if (owner != p && owner.isAlliedTo(p) && insideField(owner, e) && SinTargets.canTarget(owner, e))
+                    exposure = Math.max(exposure, fieldBonus(owner));
+            }
+        }
+        if (exposure > 0) event.setAmount(event.getAmount() * (1 + exposure));
         Attack a = src instanceof Pressure pressure ? pressure.attack : weapon(p, src);
         if (a == null) return;
         pending.put(event.getContainer(), a);
         if (a.weapon) event.setAmount(event.getAmount() * (1 + SlothPower.bonus(p, a.q)));
         if (a.penetration > 0) event.addReductionModifier(DamageContainer.Reduction.ARMOR,
-                (damage, reduction) -> reduction * (1 - Math.min(1, a.penetration * SlothPower.scale())));
+                (damage, reduction) -> reduction * (1 - Math.min(1, a.penetration)));
     }
     /** Called inside each boss' own Pre listener, after its phase multiplier but before clamping. */
     public static float limit(LivingDamageEvent.Pre event, float amount, float floor) {
@@ -203,6 +213,7 @@ public final class SlothDamage {
         boolean opener = SlothKarma.opener(e, a == null ? null : p, sample.health >= e.getMaxHealth());
         if (a != null) a.landed(p, e, sample, loss, opener);
         var s = of(p);
+        if (a != null && insideField(p, e) && SinTargets.eligible(p, e)) s.echo += loss;
         if (s.markReady && (a != null && a.weapon || s.casting) && !src.is(PIERCE)
                 && !(src instanceof SinResonanceManager.ReactionDamage) && SinTargets.eligible(p, e) && wearsMark(p)) {
             s.markReady = false;
@@ -215,6 +226,14 @@ public final class SlothDamage {
             sync(p);
         }
     }
+    private static boolean insideField(ServerPlayer owner, LivingEntity target) {
+        if (!owner.hasData(STATE) || !ultimate(owner) || !owner.isAlive() || owner.isSpectator()) return false;
+        int r = of(owner).radius;
+        return owner.distanceToSqr(target) <= r*r && owner.hasLineOfSight(target);
+    }
+    private static float fieldBonus(ServerPlayer owner) {
+        return SlothPower.vulnerability((float)KarmaScaling.primary(owner, SinType.SLOTH));
+    }
     public static float guard(ServerPlayer p, DamageSource src, float damage, float raw) {
         var s = of(p);
         if (s.stance && s.hold.id().equals("stasis_veil") && src.getEntity() instanceof LivingEntity attacker
@@ -224,6 +243,9 @@ public final class SlothDamage {
             s.pain = Math.min(100, s.pain + raw);
             sync(p);
         }
+        if (src.getEntity() instanceof LivingEntity attacker && SinTargets.isBoss(attacker)
+                && (ultimate(p) || p.serverLevel().players().stream().anyMatch(owner -> owner != p
+                    && owner.isAlliedTo(p) && insideField(owner, p)))) damage *= .8f;
         damage *= 1 - reduction(p);
         float blocked = Math.min(shield(p), damage);
         if (blocked > 0) { s.shield -= blocked; sync(p); }

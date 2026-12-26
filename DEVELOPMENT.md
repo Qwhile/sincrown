@@ -4,14 +4,14 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 整合包作者请参阅 [整合包接入指南](MODPACK_INTEGRATION.md)：配置、估值与怪物标签、技能树、指令返回值、FTB Quests 进度和 KubeJS 事件示例。
 
-## 五途径与五罪域 · 协议 11
+## 五途径与五罪域 · 协议 12
 
 `envy`、`greed`、`wrath`、`gluttony`、`sloth` 各开放 12 个节点，对应倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域。五域平行开放，不以主途径或既有通关顺序设门槛。七树校验和傲慢的 2/4/6 阶梯仍保留。`Milestones.world` 按不同罪域的世界通关数判定三冕，不按位阶或个人击杀数推算。
 
 ### 懒惰 · 输入、伤害与共鸣
 
-- `SinNetwork` 保留 `cast_skill` 给非懒惰绑定。懒惰原生与混搭都走 `skill_press` / `skill_release`，只上传槽位、配对序号和释放时的取消标志。`SlothInput` 按服务端游戏刻计时，5 刻入架势、40 刻自动释放；释放时复核绑定、资格与冷却。主手巨锤直接进入重击架势，校验同一物品栈，施放成功才扣 20 点 `sincrown:sloth_energy`。服务端在关键事件和差量采样时下发 `sloth_hud`（架势中每 2 刻、平时每 5 刻比较）。三个通道均必需，同协议号的旧构建也不能混用。
-- `SlothState` 分开保存怠势和本次架势的有效值，预紧不回写。`SlothPower.curve` 在 50 / 75 / 100 点时提供 15% / 50% / 200% 基础增伤；`slothPowerScale` 默认 1，范围 0～10，不缩放武器基础伤害。`sloth_karma` 的滚动窗口跨死亡保留；怠势、架势、独立盾和终章计时不存档。
+- `SinNetwork` 保留 `cast_skill` 给非懒惰绑定。懒惰原生与混搭都走 `skill_press` / `skill_release`，只上传槽位、配对序号和释放时的取消标志。`SlothInput` 按服务端游戏刻计时，5 刻入架势、40 刻自动释放；释放时复核绑定、资格与冷却。主手巨锤直接进入重击架势，校验同一物品栈，施放成功才扣 20 点 `sincrown:sloth_energy`。服务端在关键事件和差量采样时下发 `sloth_hud`（架势中每 2 刻、平时每 5 刻比较）。`sloth_field` 仅向追踪者广播领域半径和剩余刻数。四个通道均必需，同协议号的旧构建也不能混用。
+- `SlothState` 分开保存怠势和本次架势的有效值，预紧不回写。`SlothPower.curve` 在 50 / 75 / 100 点时提供 35% / 95% / 230% 基础增伤；`slothPowerScale` 默认 1，范围 0～10，不缩放武器基础伤害。`sloth_karma` 的滚动窗口跨死亡保留；怠势、架势、独立盾和领域计时不存档。
 - `SlothDamage` 在主手发射时标记投射物，同一轮共享扣费与奖励。`LivingIncomingDamageEvent` 处理增伤与穿甲，五域首领在 `LivingDamageEvent.Pre` 经 `SlothDamage.limit` 保留阶段倍率之后、锁血之前的金额；`Post` 只按生命与吸收的实际损失结算。击杀或触及阶段线的溢出返还取单次攻击中的最高值，不逐目标叠加。
 - `SinResonanceManager.PATHS` 覆盖五途径。`CrossSkills.slumber` 按另一途径分派冷却返还、金盾掉宝、血盾震荡或治疗护盾；`SlothCombat.still` 将无法减速的目标转为易伤。`SlothEcho` 读取攻防快照，`SlothReflection` 只重施单次点按技影，不模拟长按、不转移怠势。`sin_seed/sloth.json` 只收发条守梦人与垂幕织梦者。
 
@@ -231,5 +231,5 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
 - `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
-- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。当前网络协议 11，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。当前网络协议 12，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
 - OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。

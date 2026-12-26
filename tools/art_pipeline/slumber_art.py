@@ -10,7 +10,14 @@ from .common import ASSETS, PREVIEWS, save_png, write_json
 from .envy import paper, cut
 from .pixel_art import VOID, SLATE, sprite_strip
 from .preview_renderer import block_sheet, sheet
-from .sloth import SILVER, NIGHT, ICE, BLUE, DREAM, star
+from .sloth import star as draw_star
+
+# Keep the realm and its glow masks on the world palette, independent of HUD contrast.
+SILVER, NIGHT, ICE, BLUE, DREAM = '#8C9BA5', '#1E3A5F', '#D6E4F0', '#6EC6FF', '#9B7EDE'
+
+
+def star(d, x, y, color=BLUE):
+    draw_star(d, x, y, color, ICE)
 
 STONE, BRICK, PILLAR, FRAME, CRYSTAL, CLOUD, RISING, ALTAR, PORTAL = NAMES = (
     'slumber_stone', 'slumber_bricks', 'slumber_pillar', 'slumber_frame', 'slumber_crystal',

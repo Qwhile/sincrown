@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Crowned casts",
-      "text": "Mimicry replays casts. Sovereignty answers with a gold wave and coin. Incarnation locks peak Fury.$(br2)Eclipse Maw locks Mass and ends in a team ward. $(l:sincrown:sloth)Eternal Slumber$() lets you move freely and ends in a personal ward."
+      "text": "Mimicry replays casts. Sovereignty answers with a gold wave and coin. Incarnation locks peak Fury.$(br2)Eclipse Maw locks Mass and ends in a team ward. $(l:sincrown:sloth)Slowing Field$() lets you move freely and ends in a shared ward."
     }
   ]
 }

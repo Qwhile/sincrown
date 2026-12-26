@@ -18,6 +18,7 @@ import com.sincrown.network.GreedHudPayload;
 import com.sincrown.network.GluttonyHudPayload;
 import com.sincrown.network.WrathHudPayload;
 import com.sincrown.network.SlothHudPayload;
+import com.sincrown.network.SlothFieldPayload;
 import com.sincrown.network.OpenVaultC2SPayload;
 import com.sincrown.greed.GreedVaultMenu;
 import com.sincrown.registry.EnvyItems;
@@ -141,6 +142,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         NeoForge.EVENT_BUS.addListener(SoundDebugOverlay::renderScreen);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             SlothKeys.clear();
+            SanctumFx.clearFields();
             SlothHud.clear();
             LiveHud.clear();
             SoundDebugOverlay.clear();
@@ -222,6 +224,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     @Override public void accept(GluttonyHudPayload data) { maw = data; }
     @Override public void accept(WrathHudPayload data) { wrath = data; }
     @Override public void accept(SlothHudPayload data) { SlothHud.update(data); }
+    @Override public void accept(SlothFieldPayload data) { SanctumFx.field(data); }
     @Override public void accept(EnvyHudPayload data) { combat = data; }
     @Override public void accept(GreedHudPayload data) { greed = data; }
     @Override public void accept(SyncSinWorldS2CPayload data) { world = data; }

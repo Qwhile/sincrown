@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.sincrown.banquet.RotBanquet;
+import com.sincrown.network.SlothFieldPayload;
+import net.minecraft.world.entity.player.Player;
 import com.sincrown.slumber.Belphegor;
 import com.sincrown.slumber.DreamLink;
 import com.sincrown.banquet.BanquetLink;
@@ -33,6 +35,20 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /** A single server action drives all strands; no per-pixel network traffic. */
 final class SanctumFx {
+    private record Field(int radius, long until) {}
+    private static final Map<Integer, Field> fields = new java.util.HashMap<>();
+    private static final int ICE = 0xFF8EE0FF, DREAM = 0xF0C8A0FF;
+
+    static void clearFields() { fields.clear(); }
+    static void field(SlothFieldPayload data) {
+        if (data.radius() == 0) fields.remove(data.entity());
+        else fields.put(data.entity(), new Field(data.radius(), CombatFx.clock + data.remaining()));
+    }
+    private static int radius(Player p) {
+        if (p == Minecraft.getInstance().player) return SlothHud.radius();
+        var f = fields.get(p.getId());
+        return f == null || f.until <= CombatFx.clock ? 0 : f.radius;
+    }
     private static final DustParticleOptions MINT = dust(0xB8FFF0, .85f), JADE = dust(0x2AD69F, 1.05f),
             PURPLE = dust(0x9357CE, 1.45f);
     private static final DustParticleOptions GOLD = dust(0xEDBF38, 1.12f), RUBY = dust(0xFF443A, 1.3f),
@@ -52,6 +68,15 @@ final class SanctumFx {
         if (!(e.level() instanceof ClientLevel l) || !e.isAlive()) return;
         int t = e.tickCount;
         Vec3 pos = e.position();
+        if (e instanceof Player player) {
+            if (player == Minecraft.getInstance().player) fields.values().removeIf(f -> f.until <= CombatFx.clock);
+            int r = radius(player);
+            if (r > 0) for (int i = 0; i < 3; i++) {
+                double a = (t*3+i)*2.39996, d = r * (.65 + .35*l.random.nextDouble());
+                l.addParticle(ParticleTypes.END_ROD, pos.x + d*Math.cos(a), pos.y + 1 + l.random.nextDouble()*2,
+                        pos.z + d*Math.sin(a), 0, -.035, 0);
+            }
+        }
         if (e instanceof StarEaterBeelzebub boss) banquet(l, boss, t);
         if (e instanceof Belphegor boss) sleepers.put(boss, true);
         if (e instanceof DreamLink link && !link.core()) proxies.put(link, true);
@@ -167,12 +192,35 @@ final class SanctumFx {
     }
 
     static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || warnings.isEmpty() && sleepers.isEmpty() && proxies.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (warnings.isEmpty() && sleepers.isEmpty() && proxies.isEmpty() && fields.isEmpty()
+                && SlothHud.radius() == 0 && SlothKeys.preview == null) return;
         var mc = Minecraft.getInstance();
         var camera = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
         var lines = new Lines(buffers.getBuffer(WARNING), event.getPoseStack().last(), camera);
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        double time = CombatFx.clock + partial;
+        for (var player : mc.level.players()) {
+            int r = radius(player);
+            if (r > 0 && player.isAlive() && player.distanceToSqr(camera) < 72*72)
+                clockFace(lines, player.getPosition(partial).add(0, .1, 0), r, time);
+        }
+        var aim = SlothKeys.preview;
+        if (aim != null) {
+            var at = aim.point().add(0, .06, 0);
+            if (aim.valid()) {
+                clockFace(lines, at, 1, time);
+                lines.segment(at, at.add(0, 2.6, 0), ICE);
+                for (int i = 0; i < 4; i++) {
+                    var foot = at.add(new Vec3(.22, 0, 0).yRot((float)(time*.08+i*Math.PI/2)));
+                    lines.segment(foot, foot.add(0, 1.6, 0), 0x86C8A0FF);
+                }
+            } else {
+                lines.circle(at, .86, 0xFFB12948);
+                for (int sign : new int[]{-1,1}) lines.segment(at.add(-.45,0,.45*sign), at.add(.45,0,-.45*sign), 0xFFEA4454);
+            }
+        }
         warnings.forEach((boss, state) -> {
             if (boss.level() == mc.level && boss.isAlive() && boss.distanceToSqr(camera) < 72*72)
                 warning(lines, boss, state, partial);
@@ -182,6 +230,19 @@ final class SanctumFx {
         for (var link : proxies.keySet()) if (link.level()==mc.level && link.isAlive() && link.distanceToSqr(camera)<72*72)
             lines.circle(link.position().add(0,-.32,0), Belphegor.FIELD_RADIUS, 0xFF9B7EDE);
         buffers.endBatch(WARNING);
+    }
+
+    private static void clockFace(Lines lines, Vec3 at, double r, double time) {
+        lines.circle(at, r, ICE);
+        lines.circle(at, r*.86, DREAM);
+        int ticks = r > 1 ? 60 : 12;
+        for (int i = 0; i < ticks; i++) {
+            var ray = new Vec3(r, 0, 0).yRot((float)(2*Math.PI*i/ticks));
+            boolean hour = i % (ticks/12) == 0;
+            lines.segment(at.add(ray.scale(hour ? .78 : .94)), at.add(ray), hour ? 0xFFF0FAFF : DREAM);
+        }
+        lines.segment(at, at.add(new Vec3(0, 0, -.75*r).yRot((float)(-time*Math.PI/120))), ICE);
+        lines.segment(at, at.add(new Vec3(0, 0, -.46*r).yRot((float)(-time*Math.PI/480))), DREAM);
     }
 
     private static void slumber(Lines lines, Belphegor boss, float partial) {

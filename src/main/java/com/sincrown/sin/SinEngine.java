@@ -151,7 +151,8 @@ public final class SinEngine {
         Runnable action = SkillActions.prepare(player, binding);
         if (action == null) return sin == SinType.WRATH ? Cast.REJECTED : Cast.NOT_READY;
         // Commit before invoking effects so combat callbacks cannot bypass cooldown or lose rewards.
-        if (!update(player, current -> current.update(sin, path.startCooldown(node, now)))) return Cast.NOT_READY;
+        boolean mainSloth = sin == SinType.SLOTH && data.main().orElse(null) == sin;
+        if (!update(player, current -> current.update(sin, path.startCooldown(node, now, mainSloth)))) return Cast.NOT_READY;
         if (slot == 4) {
             com.sincrown.sloth.SlothCombat.cast(player, action);
             CrownEffects.start(player, sin);

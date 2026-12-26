@@ -796,7 +796,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         charge = recipes["charge_hammer"]
         require(charge["type"] == "minecraft:smithing_transform"
                 and charge["base"]["item"] == charge["result"]["id"] == "sincrown:stasis_hammer"
-                and charge["template"]["item"] == "sincrown:sloth_core"
+                and charge["template"]["item"] == "sincrown:slumber_crystal"
                 and charge["addition"]["item"] == "minecraft:amethyst_shard"
                 and charge["result"]["components"]["sincrown:sloth_energy"] == 100, "invalid hammer recharge")
 
@@ -849,7 +849,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                       "entities/clockwork_dreamkeeper", "entities/veil_dreamweaver", "chests/stopped_clocktower"):
             accessible.update(s for s in strings(parsed[data/"loot_table"/(table+".json")]) if s.startswith("sincrown:"))
         pending = reachable()
-        require(pending == {"charge_shardblade", "charge_reaper", "charge_hammer"}, f"unreachable pre-boss recipes: {pending}")
+        require(pending == {"charge_shardblade", "charge_reaper"}, f"unreachable pre-boss recipes: {pending}")
         accessible.update(("sincrown:greed_core", "sincrown:mark_of_greed"))
         accessible.update(("sincrown:envy_core", "sincrown:mark_of_envy", "sincrown:rift_shard",
                            "sincrown:fractured_emerald_crystal"))
@@ -864,7 +864,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 and "sincrown:feast_seal" in accessible, "missing Beelzebub offering or personal loot")
         accessible.add("sincrown:mark_of_gluttony")
         require("sincrown:clockwork_seal" in accessible and personal_rewards.isdisjoint(accessible)
-                and reachable() == {"charge_hammer"}, "Sloth recharge must require the belfry victory")
+                and "sincrown:slumber_crystal" in accessible and not reachable(),
+                "Hammer recharge must be available before the belfry victory; personal loot must not")
         check_belphegor_rewards()
         accessible.update(personal_rewards)
         pending = reachable()
@@ -898,7 +899,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         require(parsed[assets/"models/item/stasis_hammer.json"]["parent"] == "minecraft:item/handheld", "hammer pose")
         for slot, item in (("sin_relic", "veil_crown"), ("sin_mark", "mark_of_sloth")):
             require("sincrown:"+item in parsed[data.parent/"curios/tags/item"/(slot+".json")]["values"], item)
-        for name, size in {"title": (110, 16), "plate": (116, 32), "flow": (98, 4), "prime": (98, 4)}.items():
+        for name, size in {"title": (110, 16), "plate": (116, 32), "flow": (98, 4), "prime": (98, 4),
+                           "learned": (32, 32), "focus": (32, 32)}.items():
             with Image.open(assets/"textures/gui"/f"sloth_{name}.png") as image:
                 require(image.size == size and image.getbbox(), "Sloth HUD: "+name)
         for key in ("sloth_pressure", "sloth_pierce"):
@@ -1555,7 +1557,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                     f"{len(list(assets.rglob('*.geo.json')))} rigs, {len(list(data.rglob('*.nbt')))} structures, "
                     f"{len(recipes)} recipes, {len(catalog(data/'advancement'))} advancements; "
                     "5 survival realms; clockwork_seal -> slumber_lord_belphegor -> mark_of_sloth, "
-                    "sloth_core -> charge_hammer")
+                    "slumber_crystal -> charge_hammer")
     return summary
 
 

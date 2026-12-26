@@ -140,7 +140,8 @@ public final class BeelzebubTests {
             b.hurt(p.damageSources().playerAttack(p), 20);
             t.assertTrue(near(b.getHealth(), floor) && near(b.getAbsorptionAmount(), 0), "phase floor moved");
             float remaining = com.sincrown.sloth.SlothState.charge(p);
-            t.assertTrue(near(remaining, 80.0/3), "expected 26.67 after 15 HP and 5 absorption, got " + remaining);
+            // A full hit at zero karma would deal 66. Only 15 HP and 5 absorption were lost.
+            t.assertTrue(near(remaining, 40 * (1 - 20.0 / 66)), "incorrect phase-floor refund: " + remaining);
         }
         t.succeed();
     }

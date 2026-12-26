@@ -6,9 +6,9 @@ import com.sincrown.data.SinData;
 import com.sincrown.fissure.BloodLink;
 import com.sincrown.fissure.BoilingBlood;
 import com.sincrown.registry.ModSounds;
+import com.sincrown.registry.SlothItems;
 import com.sincrown.sin.*;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,6 +21,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import static com.sincrown.sin.SinType.SLOTH;
 import static com.sincrown.sloth.SlothState.*;
 
@@ -30,6 +31,10 @@ public final class SlothCombat {
         SlothState.register();
         SlothDamage.register();
         var bus = NeoForge.EVENT_BUS;
+        bus.addListener((PlayerEvent.StartTracking e) -> {
+            if (e.getEntity() instanceof ServerPlayer viewer && e.getTarget() instanceof ServerPlayer p && ultimate(p))
+                PacketDistributor.sendToPlayer(viewer, of(p).fieldPacket(p));
+        });
         bus.addListener((PlayerTickEvent.Post e) -> { if (e.getEntity() instanceof ServerPlayer p) tick(p); });
         bus.addListener((LivingEvent.LivingJumpEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) jump(p); });
         bus.addListener(EventPriority.LOWEST, (LivingKnockBackEvent e) -> {
@@ -61,7 +66,6 @@ public final class SlothCombat {
     static void mist(ServerPlayer p, boolean blink) {
         p.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE, p.getX(), p.getY(.35), p.getZ(), blink ? 30 : 6,
                 blink ? 2 : .45, .28, blink ? 2 : .45, .01);
-        if (blink) for (var e : nearby(p, 4.5, false)) slow(p, e, 10, .12f, p.getData(SinData.PLAYER).active(SLOTH, "sloth_blink"));
     }
     private static void slow(ServerPlayer p, LivingEntity e, int ticks, float exposure, float factor) {
         if (SinTargets.isBoss(e)) {
@@ -78,78 +82,51 @@ public final class SlothCombat {
         }
         SlothDamage.expose(p, e, .15f);
     }
-    /** Sweep the whole player box; do not skip walls, unloaded chunks or the border. */
-    private static Vec3 destination(ServerPlayer p, double distance) {
-        var level = p.serverLevel();
-        Vec3 best = null;
-        var border = level.getWorldBorder();
-        var direction = p.getLookAngle();
-        // A shallow downward aim should skim the floor instead of intersecting it on step one.
-        if (p.onGround() && direction.y < 0 && direction.y > -.5) direction = direction.multiply(1, 0, 1).normalize();
-        for (double d = .125; d <= distance; d += .125) {
-            Vec3 offset = direction.scale(d);
-            var box = p.getBoundingBox().move(offset).deflate(1e-5);
-            if (!level.hasChunkAt(BlockPos.containing(box.minX, box.minY, box.minZ))
-                    || !level.hasChunkAt(BlockPos.containing(box.maxX, box.minY, box.minZ))
-                    || !level.hasChunkAt(BlockPos.containing(box.minX, box.minY, box.maxZ))
-                    || !level.hasChunkAt(BlockPos.containing(box.maxX, box.minY, box.maxZ))
-                    || box.minY < level.getMinBuildHeight() || box.maxY > level.getMaxBuildHeight()
-                    || box.minX < border.getMinX() || box.maxX > border.getMaxX()
-                    || box.minZ < border.getMinZ() || box.maxZ > border.getMaxZ() || !level.noCollision(p, box)) break;
-            if (d < 1 || level.containsAnyLiquid(box)) continue;
-            var feet = p.position().add(offset);
-            var floor = level.clip(new net.minecraft.world.level.ClipContext(feet.add(0, .01, 0), feet.add(0, -.25, 0),
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
-            if (floor.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) continue;
-            double drop = feet.y - floor.getLocation().y;
-            if (drop >= -1e-5 && level.noCollision(p, box.move(0, -drop, 0))
-                    && !level.containsAnyLiquid(box.move(0, -drop, 0))) best = floor.getLocation();
-        }
-        return best;
-    }
     public static Runnable prepare(ServerPlayer p, String id) {
         var s = of(p);
         if (!s.releasing || s.hold == null || !s.hold.id().equals(id)) return null;
         boolean held = s.stance;
         float q = effective(p), atk = SkillPower.attack(p), f = p.getData(SinData.PLAYER).active(SLOTH, id);
-        float cost = held ? 1 : switch (id) {
-            case "heavy_slump" -> .25f;
-            case "sloth_blink" -> .2f;
-            case "stasis_veil" -> .3f;
-            default -> 0;
-        };
-        float amount = f * SlothPower.scale() * (1 + cost * SlothPower.bonus(p, q));
+        float cost = SlothPower.cost(id, held);
+        float bonus = SlothPower.bonus(p, q);
+        float damage = SlothPower.damage(id, held, atk, bonus, f);
         float pierce = id.equals("heavy_slump") && held ? (q >= 100 ? .6f + .1f * passive(p, "crushing_inertia") : .35f) : 0;
-        var attack = new SlothDamage.Attack(q, held ? q : s.charge * cost, pierce, false, s.pain > 0 && id.equals("stasis_veil"));
+        var attack = new SlothDamage.Attack(q, held ? q : s.charge * cost, pierce * SlothPower.scale(), false,
+                s.pain > 0 && id.equals("stasis_veil"));
         return switch (id) {
             case "heavy_slump" -> {
-                double radius = (held ? 7 : 4.5) + passive(p, "lingering_weight");
+                var hammer = s.hold.hammer();
+                double radius = ((held ? 7 : 4.5) + passive(p, "lingering_weight")) * (hammer == null ? 1 : 1.2);
                 var enemies = nearby(p, radius, !held);
                 if (!held && enemies.isEmpty()) yield null;
                 yield () -> {
+                    if (hammer != null) hammer.set(SlothItems.ENERGY.get(), hammer.get(SlothItems.ENERGY.get()) - 20);
                     attack.commit(p);
                     for (var e : enemies) {
                         if (e instanceof BloodLink link) link.brittle(p);
                         BanquetLink.intercept(p, e);
-                        SlothDamage.strike(p, e, attack, (held ? 14 + .95f*atk : 8 + .65f*atk) * amount);
+                        SlothDamage.strike(p, e, attack, damage);
                     }
                     ring(p, radius);
                     ModSounds.sloth(p, held ? "crush" : "slump");
                 };
             }
             case "sloth_blink" -> {
-                Vec3 dest = destination(p, held ? 11.5 : 6.5);
-                if (dest == null || p.isPassenger() || p.isSleeping()) yield null;
+                var aim = SlothBlink.aim(p, held);
+                if (!aim.valid()) yield null;
+                Vec3 dest = aim.point();
                 yield () -> {
                     attack.commit(p);
+                    mist(p, true);
+                    ModSounds.sloth(p, "mist");
+                    p.teleportTo(dest.x, dest.y, dest.z);
+                    p.fallDistance = 0;
                     if (held) for (var e : nearby(p, 4.5, false)) {
-                        SlothDamage.strike(p, e, attack, (8 + .5f*atk)*amount);
+                        SlothDamage.strike(p, e, attack, damage);
                         slow(p, e, 60, .12f, f);
                         if (!SinTargets.isBoss(e)) e.knockback(f, p.getX() - e.getX(), p.getZ() - e.getZ());
                     }
                     ring(p, held ? 4.5 : 1);
-                    p.teleportTo(dest.x, dest.y, dest.z);
-                    p.fallDistance = 0;
                     s.freeUntil = now(p) + 12 + Math.round(12 * passive(p, "cloud_drift"));
                     float anchor = passive(p, "dream_anchor");
                     if (anchor > 0) {
@@ -162,14 +139,17 @@ public final class SlothCombat {
             }
             case "stasis_veil" -> () -> {
                 attack.commit(p);
-                veil(p, held, f, attack, (10 + .7f*atk) * amount);
+                veil(p, held, f, attack, damage, SlothPower.veilShield(SlothPower.defense(p), f, bonus));
                 ModSounds.sloth(p, held ? "counter" : "veil");
             };
             case "eternal_slumber" -> () -> {
                 attack.commit(p);
                 s.budget = held ? q : 0;
                 s.ultimateUntil = now(p) + 240;
-                ring(p, 3);
+                s.radius = held && q >= 100 ? 11 : 9;
+                s.echo = 0;
+                s.broadcast(p);
+                field(p, true);
                 ModSounds.sloth(p, "slumber");
             };
             default -> null;
@@ -184,7 +164,7 @@ public final class SlothCombat {
         }
         return boss;
     }
-    private static void veil(ServerPlayer p, boolean held, float f, SlothDamage.Attack a, float damage) {
+    private static void veil(ServerPlayer p, boolean held, float f, SlothDamage.Attack a, float damage, float shield) {
         double radius = held ? 8 : 6;
         boolean boss = intercept(p, radius);
         float shared = passive(p, "shared_stillness");
@@ -194,7 +174,6 @@ public final class SlothCombat {
             slow(p, e, 60, .10f * shared, f);
         }
         if (held) p.heal(Math.min(10, of(p).pain * .5f) * f * SlothPower.scale());
-        float shield = 8 * SlothPower.defense(p) * f;
         if (!held) protect(p, shield, 120);
         if (boss) {
             guardTeam(p, f);
@@ -213,13 +192,45 @@ public final class SlothCombat {
         s.guard = Math.min(.8f, .25f * factor * SlothPower.scale());
         sync(p);
     }
-    static void finish(ServerPlayer p, float budget) {
-        var a = new SlothDamage.Attack(0, 0, 0, false, false);
+    static void field(ServerPlayer p, boolean pulse) {
+        int radius = of(p).radius;
+        if (pulse) for (var e : nearby(p, radius, false)) {
+            if (SinTargets.isBoss(e)) continue;
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 4, false, false), p);
+            e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 1, false, false), p);
+        }
+        // Cap, don't repeatedly multiply: overlapping fields cannot freeze a shot forever.
+        for (var shot : p.serverLevel().getEntitiesOfClass(Projectile.class, p.getBoundingBox().inflate(radius))) {
+            if (shot.onGround() || shot.distanceToSqr(p) > radius*radius || shot.getDeltaMovement().lengthSqr() <= .01
+                    || !(shot.getOwner() instanceof LivingEntity owner) || !SinTargets.eligible(p, owner)
+                    || SinTargets.isBoss(owner)) continue;
+            shot.setDeltaMovement(shot.getDeltaMovement().normalize().scale(.1));
+            shot.hasImpulse = true;
+        }
+    }
+
+    static void finish(ServerPlayer p) {
+        var s = of(p);
+        if (s.ultimateUntil == 0) return;
+        int radius = s.radius;
+        float damage = SlothPower.finale(SkillPower.attack(p), (float)KarmaScaling.primary(p, SLOTH), s.budget, s.echo);
+        // Close before dealing damage: no recursive echo, refund, or second detonation.
+        s.ultimateUntil = s.radius = 0;
+        s.budget = s.echo = 0;
+        s.broadcast(p);
+        var a = new SlothDamage.Attack(0, 0, .6f, false, false);
         a.committed = true;
-        float damage = (14 + SkillPower.attack(p) + .1f * budget) * SlothPower.scale();
-        for (var e : nearby(p, 8, false)) SlothDamage.strike(p, e, a, damage);
-        protect(p, Math.min(20, a.actual * .2f), 120);
-        ring(p, 8);
+        for (var e : nearby(p, radius, false)) SlothDamage.strike(p, e, a, damage);
+        float shield = Math.min(20 * SlothPower.defense(p), a.actual * .2f);
+        if (shield > 0) {
+            protect(p, shield, 120);
+            for (var ally : p.serverLevel().players()) {
+                if (ally != p && p.isAlliedTo(ally) && ally.isAlive() && !ally.isSpectator() && p.distanceToSqr(ally) <= radius*radius)
+                    protect(ally, shield * .5f, 120);
+            }
+        }
+        sync(p);
+        ring(p, radius);
         ModSounds.sloth(p, "finale");
     }
 }

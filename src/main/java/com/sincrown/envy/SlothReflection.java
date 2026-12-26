@@ -5,15 +5,13 @@ import com.sincrown.fissure.BoilingBlood;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinTargets;
 import com.sincrown.sin.SkillPower;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import com.sincrown.sloth.SlothBlink;
+import com.sincrown.sloth.SlothPower;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.phys.Vec3;
 
 /** Single-use tap echoes. Only the Envy recast consumes them; no synthetic Sloth press or release. */
 final class SlothReflection {
@@ -28,15 +26,16 @@ final class SlothReflection {
                         look.dot(e.position().subtract(p.position()).multiply(1, 0, 1).normalize()) >= .35).toList();
                 if (targets.isEmpty()) yield null;
                 yield () -> {
-                    float damage = 8 + .65f * SkillPower.attack(p);
+                    float damage = SlothPower.damage(id, false, SkillPower.attack(p), 0, 1);
                     for (var e : targets) EnvyCombat.shadow(p, e, damage);
                     EnvyFx.ring(p, 4.5, .15, EnvyFx.JADE, 32);
                     ModSounds.sloth(p, "slump");
                 };
             }
             case "sloth_blink" -> {
-                var dest = destination(p);
-                if (dest == null) yield null;
+                var aim = SlothBlink.aim(p, false);
+                if (!aim.valid()) yield null;
+                var dest = aim.point();
                 yield () -> {
                     EnvyFx.ring(p, 1, .2, EnvyFx.FLASH, 16);
                     p.teleportTo(dest.x, dest.y, dest.z);
@@ -48,34 +47,6 @@ final class SlothReflection {
             case "stasis_veil" -> () -> veil(p);
             default -> null;
         };
-    }
-
-    /** Horizontal skip only. Sweep the entire player box before accepting a stable landing. */
-    private static Vec3 destination(ServerPlayer p) {
-        if (p.isPassenger() || p.isSleeping()) return null;
-        var level = p.serverLevel();
-        var border = level.getWorldBorder();
-        var direction = Vec3.directionFromRotation(0, p.getYRot());
-        Vec3 best = null;
-        for (double d = .125; d <= 6.5; d += .125) {
-            var offset = direction.scale(d);
-            var box = p.getBoundingBox().move(offset).deflate(1e-5);
-            if (box.minY < level.getMinBuildHeight() || box.maxY > level.getMaxBuildHeight()
-                    || box.minX < border.getMinX() || box.maxX > border.getMaxX()
-                    || box.minZ < border.getMinZ() || box.maxZ > border.getMaxZ()
-                    || !level.hasChunkAt(BlockPos.containing(box.minX, box.minY, box.minZ))
-                    || !level.hasChunkAt(BlockPos.containing(box.maxX, box.minY, box.minZ))
-                    || !level.hasChunkAt(BlockPos.containing(box.minX, box.minY, box.maxZ))
-                    || !level.hasChunkAt(BlockPos.containing(box.maxX, box.minY, box.maxZ))
-                    || !level.noCollision(p, box)) break;
-            var at = p.position().add(offset);
-            var feet = BlockPos.containing(at);
-            var floor = feet.below();
-            if (d >= 1 && at.y - feet.getY() < .001 && !level.containsAnyLiquid(box)
-                    && !level.getBlockState(feet).is(BlockTags.FIRE)
-                    && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) best = at;
-        }
-        return best;
     }
 
     private static void veil(ServerPlayer p) {

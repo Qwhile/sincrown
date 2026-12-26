@@ -3,6 +3,7 @@ package com.sincrown.sloth;
 import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
 import com.sincrown.network.SlothHudPayload;
+import com.sincrown.network.SlothFieldPayload;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.registry.SlothItems;
 import com.sincrown.sin.KarmaScaling;
@@ -23,7 +24,8 @@ public final class SlothState {
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private static final AttributeModifier ANCHOR = new AttributeModifier(SinCrown.id("sloth_anchor"), 1,
             AttributeModifier.Operation.ADD_VALUE);
-    float charge, shield, guard, pain, budget, refund;
+    float charge, shield, guard, pain, budget, echo, refund;
+    int radius, overflowTicks;
     long quiet, shieldUntil, guardUntil, anchorUntil, freeUntil, cloudUntil, nextPoise, ultimateUntil, lockUntil;
     int still, jumps, idle, serial, sequence;
     private long liftUntil, nextLaunch;
@@ -37,6 +39,12 @@ public final class SlothState {
     SlothInput.Hold hold;
     private SlothHudPayload last;
     static void register() { SlothKarma.register(); }
+    SlothFieldPayload fieldPacket(ServerPlayer p) {
+        return new SlothFieldPayload(p.getId(), radius, Math.clamp(ultimateUntil - now(p), 0, 240));
+    }
+    void broadcast(ServerPlayer p) {
+        PacketDistributor.sendToPlayersTrackingEntity(p, fieldPacket(p));
+    }
     public static SlothState of(ServerPlayer p) { return p.getData(STATE); }
     static long now(ServerPlayer p) { return p.server.overworld().getGameTime(); }
     static boolean awake(ServerPlayer p) { return p.getData(SinData.PLAYER).hasSkill(SLOTH, "sloth_awakening"); }
@@ -123,6 +131,12 @@ public final class SlothState {
             protect(p, 4 * SlothPower.defense(p), 120);
             nextPoise = time + 120;
         }
+        if (!fast && time >= quiet && charge >= 100 && p.onGround() && p.getMainHandItem().is(SlothItems.HAMMER.get())) {
+            if (++overflowTicks >= 4) {
+                SlothItems.recharge(p, 1);
+                overflowTicks = 0;
+            }
+        } else overflowTicks = 0;
         if (fast && !exempt(p)) charge = Math.max(0, charge - .8f * loss(p));
         else if (time >= quiet && charge < 100) {
             float rate = (still > 0 ? 12 : 6) + (cloudUntil > time ? 3 : 0);
@@ -141,11 +155,8 @@ public final class SlothState {
             s.anchorUntil = 0;
             attributes(p);
         }
-        if (s.ultimateUntil > 0 && s.ultimateUntil <= time) {
-            s.ultimateUntil = 0;
-            SlothCombat.finish(p, s.budget);
-            s.budget = 0;
-        }
+        if (s.ultimateUntil > 0 && s.ultimateUntil <= time) SlothCombat.finish(p);
+        else if (ultimate(p)) SlothCombat.field(p, time % 5 == 0);
         if (!wearsMark(p)) { s.idle = 0; s.markReady = false; }
         else if (!s.markReady && ++s.idle >= 60) { s.markReady = true; sync(p); }
         if (s.hold != null) SlothInput.tick(p);
@@ -158,7 +169,8 @@ public final class SlothState {
     }
     private SlothHudPayload packet(ServerPlayer p, long tick) {
         return new SlothHudPayload(tick, charge, effective(p), stance, hold == null ? 0 : hold.slot(),
-                hold == null ? 0 : hold.elapsed(p), reduction(p), shield(p), ultimateUntil, refund, serial, markReady);
+                hold == null ? 0 : hold.elapsed(p), reduction(p), shield(p), ultimateUntil, refund, serial, markReady,
+                radius, budget, echo, SlothPower.bonus(p, effective(p)));
     }
     static void sync(ServerPlayer p) {
         var s = of(p);
@@ -170,9 +182,13 @@ public final class SlothState {
     public static void clear(ServerPlayer p) {
         if (!p.hasData(STATE)) return;
         var old = of(p);
+        if (old.radius > 0) {
+            old.radius = 0;
+            old.broadcast(p);
+        }
         p.removeData(STATE);
         p.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SLOW.id());
         p.getAttribute(Attributes.KNOCKBACK_RESISTANCE).removeModifier(ANCHOR.id());
-        if (old.last != null) PacketDistributor.sendToPlayer(p, new SlothHudPayload(now(p),0,0,false,0,0,0,0,0,0,0,false));
+        if (old.last != null) PacketDistributor.sendToPlayer(p, new SlothHudPayload(now(p),0,0,false,0,0,0,0,0,0,0,false,0,0,0,0));
     }
 }

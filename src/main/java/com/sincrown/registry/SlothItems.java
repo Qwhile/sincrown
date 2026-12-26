@@ -40,6 +40,13 @@ public final class SlothItems {
     public static boolean relic(ServerPlayer p) { return SinSlots.equipped(p, SinSlots.RELIC, CROWN.get()); }
     public static boolean mark(ServerPlayer p) { return SinSlots.equipped(p, SinSlots.MARK, MARK.get()); }
 
+    public static void recharge(ServerPlayer p, int amount) {
+        var stack = p.getMainHandItem();
+        if (!stack.is(HAMMER.get()) || amount <= 0) return;
+        int energy = stack.getOrDefault(ENERGY.get(), 0);
+        if (energy < 100) stack.set(ENERGY.get(), Math.min(100, energy + amount));
+    }
+
     private static final class Relic extends Item implements ICurioItem {
         Relic() { super(new Properties().stacksTo(1).rarity(Rarity.EPIC)); }
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {

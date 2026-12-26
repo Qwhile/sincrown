@@ -56,17 +56,32 @@ def badge(name):
         d.polygon([(13,16),(16,12),(18,16),(16,20)], '#E88530', '#FFF0B5')
         return outline(im, '#51250C')
     elif name == "sloth":
+        night, blue, ice, dream = "#1E3A5F", "#6EC6FF", "#D6E4F0", "#B88CFF"
         for y in (4, 26):
-            d.rectangle((5, y, 26, y+2), MED)
-            d.line((6, y, 24, y), FLASH)
-        for x in (7, 24):
-            d.line((x, 7, x, 25), LOW, 2)
-            d.line((x, 8, x, 24), EDGE)
+            d.polygon([(5, y+1), (7, y), (24, y), (26, y+1), (24, y+2), (7, y+2)], night)
+            d.line((5, y+1, 26, y+1), blue)
+            d.line((7, y, 24, y), ice)
+            d.line((8, y, 12, y), "#F0FAFF")
+            d.line((20, y+2, 24, y+2), dream)
+            d.point((6, y+1), ice)
+        for x, light in ((7, ice), (24, blue)):
+            d.line((x, 7, x, 25), night, 2)
+            d.line((x, 8, x, 24), light)
         d.polygon([(9, 7), (22, 7), (21, 11), (17, 15), (22, 21), (22, 25),
-                   (9, 25), (9, 21), (14, 15), (10, 11)], SHADE, EDGE)
-        d.polygon([(11, 10), (20, 10), (15, 15)], EDGE)
-        d.polygon([(10, 24), (15, 20), (21, 24)], MED)
-        d.line((15, 15, 15, 19), FLASH)
+                   (9, 25), (9, 21), (14, 15), (10, 11)], night, blue)
+        d.line([(9, 7), (10, 11), (14, 15)], ice)
+        d.line([(17, 15), (22, 21), (22, 24)], dream)
+        d.polygon([(11, 10), (20, 10), (16, 14), (15, 14)], blue)
+        d.line((11, 10, 18, 10), ice)
+        d.polygon([(10, 24), (15, 20), (16, 20), (21, 24)], dream)
+        d.line([(10, 24), (15, 20), (16, 20), (18, 22)], ice)
+        d.line((15, 15, 15, 17), ice)
+        d.point((16, 15), blue)
+        d.point((16, 19), "#F0FAFF")
+        glow = Image.new("RGBA", im.size, blue)
+        glow.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(2.2)).point(lambda a: a*.82))
+        glow.alpha_composite(outline(im, "#090F20"))
+        return glow
     elif name == "greed":
         bronze, gold, hi = "#58400A", "#EDBF38", "#FFF6B0"
         d.line((15, 6, 15, 25), bronze, 4)

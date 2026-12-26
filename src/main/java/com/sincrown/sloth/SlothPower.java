@@ -8,17 +8,44 @@ import static com.sincrown.sin.SinType.SLOTH;
 
 public final class SlothPower {
     private SlothPower() {}
-    static float scale() { return SinCrownConfig.SLOTH_POWER.get().floatValue(); }
+    public static float scale() { return SinCrownConfig.SLOTH_POWER.get().floatValue(); }
     static float defense(ServerPlayer p) { return (float)KarmaScaling.defense(p, SLOTH) * scale(); }
 
     /** Only the bonus is scaled. A zero setting must never reduce weapon damage. */
     public static float curve(float charge) {
         float q = Math.clamp(charge, 0, 100);
-        if (q <= 50) return .15f * (q / 50) * (q / 50);
-        if (q <= 75) return .15f + .35f * (q - 50) / 25;
+        if (q <= 50) return .35f * (q / 50) * (q / 50);
+        if (q <= 75) {
+            float x = (q - 50) / 25;
+            return .35f + .35f*x + .25f*x*x;
+        }
         float x = (q - 75) / 25;
-        return .5f + .35f*x + 1.15f*x*x;
+        return .95f + .85f*x + .5f*x*x;
     }
+    public static float cost(String id, boolean held) {
+        if (held) return 1;
+        return switch (id) {
+            case "heavy_slump", "stasis_veil" -> .4f;
+            case "sloth_blink" -> .25f;
+            default -> 0;
+        };
+    }
+    public static float damage(String id, boolean held, float attack, float bonus, float active) {
+        float base = switch (id) {
+            case "heavy_slump" -> held ? 20 + 1.35f*attack : 12 + .9f*attack;
+            case "sloth_blink" -> held ? 15 + attack : 0;
+            case "stasis_veil" -> held ? 16 + 1.1f*attack : 0;
+            default -> 0;
+        };
+        return base * active * scale() * (1 + cost(id, held)*bonus);
+    }
+    public static float veilShield(float defense, float active, float bonus) {
+        return 8 * defense * active * (1 + cost("stasis_veil", false)*bonus);
+    }
+    public static float finale(float attack, float primary, float budget, float echo) {
+        return (28 + 1.8f*attack + .16f*budget + .2f*echo) * primary * scale();
+    }
+    public static float vulnerability(float primary) { return Math.min(.35f, .25f*primary) * scale(); }
     static float bonus(ServerPlayer p, float q) {
         float extra = q >= 100 ? .2f * SlothState.passive(p, "crushing_inertia") + (SlothItems.relic(p) ? .15f : 0) : 0;
         return curve(q) * (float)KarmaScaling.primary(p, SLOTH) * scale() * (1 + extra);

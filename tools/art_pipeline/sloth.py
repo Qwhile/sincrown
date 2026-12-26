@@ -6,13 +6,13 @@ from .envy import paper, cut
 from .pixel_art import VOID, SLATE
 from .preview_renderer import sheet
 
-SILVER, NIGHT, ICE, BLUE, DREAM = '#8C9BA5', '#1E3A5F', '#D6E4F0', '#6EC6FF', '#9B7EDE'
+SILVER, NIGHT, ICE, BLUE, DREAM = '#ABC8EF', '#38578D', '#F0FAFF', '#8EE0FF', '#C8A0FF'
 
 
-def star(d, x, y, color=BLUE):
+def star(d, x, y, color=BLUE, center=ICE):
     d.line((x-1,y,x+1,y), color)
     d.line((x,y-2,x,y+2), color)
-    d.point((x,y), ICE)
+    d.point((x,y), center)
 
 
 def moon(d, x, y, r, shadow=VOID):
@@ -51,7 +51,7 @@ def hammer():
         d.line((5+a,8+a,12+a,1+a), ICE)
         d.line((6+a,10+a,14+a,2+a), NIGHT, 2)
         d.line((7+a,10+a,14+a,3+a), BLUE)
-        d.line((7+a,12+a,16+a,3+a), ICE if not a else SILVER)
+        d.line((7+a,12+a,16+a,3+a), ICE if not a else DREAM)
     d.ellipse((11,6,23,18), NIGHT, SILVER)
     d.arc((11,6,23,18), 165, 292, ICE)
     d.ellipse((13,8,21,16), VOID, BLUE)
@@ -131,14 +131,14 @@ def glyph(key):
         d.line((9,5,9,10), BLUE, 2)
         d.line((6,5,7,5), ICE)
     elif key == 'heavy_slump':
-        d.line((3,12,11,4), SILVER, 3)
-        d.line((2,12,9,5), BLUE)
+        d.line((3,12,11,4), NIGHT, 3)
+        d.line((2,12,9,5), ICE)
         d.polygon([(4,5),(8,1),(14,7),(10,11)], NIGHT, SILVER)
         d.line([(4,5),(8,1),(10,3)], ICE)
-        d.line((6,6,9,3), BLUE)
+        d.line((6,6,9,3), BLUE, 2)
         d.line((9,9,12,6), DREAM)
         d.line([(2,8),(1,5),(2,3)], BLUE)
-        d.line([(6,12),(9,14),(12,14),(14,12)], BLUE)
+        d.line([(7,13),(9,14),(12,14),(14,12)], DREAM)
         d.point((10,12), ICE)
     elif key == 'crushing_inertia':
         d.polygon([(5,1),(10,1),(10,6),(14,5),(8,12),(1,5),(5,6)], NIGHT, BLUE)
@@ -153,11 +153,11 @@ def glyph(key):
         d.line((5,7,4,9), SILVER)
         d.arc((1,9,14,14), 0, 180, DREAM)
     elif key == 'sloth_blink':
-        for x,y,n in ((1,5,6),(2,8,4),(1,11,6)):
+        for x,y,n in ((1,5,4),(2,8,2),(1,11,4)):
             d.line((x,y,x+n,y-1), BLUE)
             d.point((x+n,y-1), ICE)
-        d.polygon([(10,1),(14,7),(10,14),(7,7)], NIGHT, DREAM)
-        d.line([(10,1),(7,7),(9,11)], ICE)
+        d.polygon([(10,1),(14,7),(10,14),(6,7)], VOID, DREAM)
+        d.line([(10,1),(6,7),(8,11)], ICE)
         star(d,10,7)
     elif key == 'cloud_drift':
         d.polygon([(1,8),(3,5),(5,5),(7,2),(10,2),(12,6),(14,7),(13,9),(2,9)], NIGHT, BLUE)
@@ -194,12 +194,13 @@ def glyph(key):
         d.line([(3,3),(7,1),(12,3)], ICE)
         d.point((7,3), BLUE)
     elif key == 'eternal_slumber':
-        d.arc((1,1,14,14), 3, 177, DREAM, 2)
-        d.line([(1,5),(5,9),(10,9),(14,5)], BLUE, 2)
-        d.line([(2,5),(5,8),(10,8),(13,5)], ICE)
-        for x in (5,10):
-            d.line((x,9,x,11), SILVER)
-        star(d,7,3,DREAM)
+        d.ellipse((1,1,14,14), NIGHT, BLUE)
+        d.arc((1,1,14,14), 175, 280, ICE, 2)
+        d.arc((1,1,14,14), 10, 134, DREAM, 2)
+        d.ellipse((4,4,11,11), VOID)
+        d.line([(7,4),(7,8),(10,7)], ICE)
+        for x,y in ((3,8),(12,8),(7,12)):
+            d.point((x,y), BLUE)
     else:
         raise ValueError(key)
     return cut(im)
@@ -244,15 +245,38 @@ def bar(color):
     return im
 
 
-def preview(ui):
-    board = Image.new('RGBA',(124,90),SLATE)
+def slot(focus):
+    im, d = paper(32)
+    if not focus:
+        d.rounded_rectangle((1,1,30,30), 7, VOID, NIGHT, 3)
+        d.rounded_rectangle((4,4,27,27), 5, '#101A30', BLUE)
+        d.line([(5,8),(8,5),(16,5)], ICE)
+        d.line([(15,26),(23,26),(26,23)], DREAM)
+    else:
+        d.rounded_rectangle((1,1,30,30), 8, outline=BLUE)
+        for angle in (0,90,180,270):
+            d.arc((3,3,28,28), angle+25, angle+65, DREAM)
+    for x in (5,26):
+        for y in (5,26):
+            star(d,x,y,ICE if x+y < 32 else DREAM)
+    return im
+
+
+def preview(ui, skills):
+    board = Image.new('RGBA',(124,130),SLATE)
     board.alpha_composite(ui['title'], (7,2))
     for y,fill in ((21,49),(56,74)):
         board.alpha_composite(ui['plate'], (4,y))
         if fill == 74:
             board.alpha_composite(ui['prime'], (13,y+14))
         board.alpha_composite(ui['flow'].crop((0,0,fill,4)), (13,y+14))
-    board = board.resize((620,450),Image.Resampling.NEAREST)
+    for i,key in enumerate(('heavy_slump','sloth_blink','stasis_veil','eternal_slumber')):
+        x = 4+29*i
+        board.alpha_composite(ui['learned'].resize((26,26), Image.Resampling.NEAREST), (x,96))
+        board.alpha_composite(skills[key].resize((14,14), Image.Resampling.NEAREST), (x+6,102))
+        if i == 3:
+            board.alpha_composite(ui['focus'], (x-3,93))
+    board = board.resize((620,650),Image.Resampling.NEAREST)
     d = ImageDraw.Draw(board)
     for y,text,c in ((10,'Karma 1100 / IV',ICE),(29,'50 / 100',ICE),(45,'50%',BLUE),
                      (64,'75 / 100   +25',ICE),(80,'100%',DREAM)):
@@ -276,10 +300,11 @@ def build():
                    'textures': {'layer0': 'sincrown:item/'+key}})
     sheet([texture('item',k,v) for k,v in gear.items()], PREVIEWS/'sloth_gear.png', 4)
     sheet([texture('skill',k,v) for k,v in skills.items()], PREVIEWS/'sloth_skills.png', 4)
-    ui = {'title': frame(110,16), 'plate': frame(116,32), 'flow': bar(BLUE), 'prime': bar(DREAM)}
+    ui = {'title': frame(110,16), 'plate': frame(116,32), 'flow': bar(BLUE), 'prime': bar(DREAM),
+          'learned': slot(False), 'focus': slot(True)}
     for key,image in ui.items():
         texture('gui','sloth_'+key,image)
-    preview(ui)
+    preview(ui, skills)
 
 
 if __name__ == '__main__':

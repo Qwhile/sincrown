@@ -96,12 +96,12 @@ public final class SkillTreeScreen extends Screen {
         boolean ready = ready(progress, n);
         if (n.rank() == 4) draw(g, "ultimate", cx - side/2, cy - side/2, side, side);
         int frame = (int)Math.round(34 * zoom);
-        draw(g, known ? (path() == SinType.WRATH ? "wrath_learned" : path() == SinType.GLUTTONY ? "greed_learned" : "learned") : ready ? "available" : "locked",
+        draw(g, known ? (path() == SinType.SLOTH ? "sloth_learned" : path() == SinType.WRATH ? "wrath_learned" : path() == SinType.GLUTTONY ? "greed_learned" : "learned") : ready ? "available" : "locked",
                 cx - frame/2, cy - frame/2, frame, frame);
         if (!known && !ready) g.setColor(.46f, .54f, .59f, 1);
         image(g, n.icon(), cx - icon/2, cy - icon/2, icon, icon);
         g.setColor(1, 1, 1, 1);
-        if (hover) draw(g, "focus", cx - side/2 - 3, cy - side/2 - 3, side + 6, side + 6);
+        if (hover) draw(g, path() == SinType.SLOTH ? "sloth_focus" : "focus", cx - side/2 - 3, cy - side/2 - 3, side + 6, side + 6);
         if (known && equipped(n) > 0) {
             int keyX = cx + side/2 + 11;
             draw(g, "keycap", keyX-11, cy-6, 22, 13);
@@ -139,7 +139,8 @@ public final class SkillTreeScreen extends Screen {
             lines.add(text("requires", name(id)).copy().withStyle(data().hasSkill(path(), id) ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
         int slot = equipped(n);
-        if (n.slot() > 0) lines.add(text("cooldown", n.cooldown()/20.0, slot == 0 ? "—" : SinCrownClient.SLOTS.get(slot-1).getTranslatedKeyMessage()));
+        if (n.slot() > 0) lines.add(text("cooldown", p.cooldown(n, path() == SinType.SLOTH && !visiting()) / 20.0,
+                slot == 0 ? "—" : SinCrownClient.SLOTS.get(slot-1).getTranslatedKeyMessage()));
         if (learned && n.slot() > 0 && n.slot() < 4) lines.add(text("equip", SinCrownClient.SLOTS.get(0).getTranslatedKeyMessage(),
                 SinCrownClient.SLOTS.get(1).getTranslatedKeyMessage(), SinCrownClient.SLOTS.get(2).getTranslatedKeyMessage()).copy().withStyle(ChatFormatting.AQUA));
         var live = visiting() && !learned ? null : SkillDetails.live(path(), n);

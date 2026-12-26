@@ -59,7 +59,7 @@
     {
       "type": "patchouli:spotlight",
       "item": "sincrown:mark_of_sloth",
-      "text": "Each contributor gets a Mark of Sloth and a Sloth Core. Rank IV $(l:sincrown:sloth)Eternal Slumber$() is free and survives respecs.$(br2)Only the world’s first victory raises Sin Tier."
+      "text": "Each contributor gets a Mark of Sloth and a Sloth Core. Rank IV $(l:sincrown:sloth)Slowing Field$() is free and survives respecs.$(br2)Only the world’s first victory raises Sin Tier."
     }
   ]
 }

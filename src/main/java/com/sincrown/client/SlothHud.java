@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 
 /** Display synchronized values only. Local time interpolates countdowns, never charge or damage. */
 final class SlothHud {
-    private static final int ICE = 0xD6E4F0, BLUE = 0x6EC6FF, DREAM = 0xD6ACFF;
+    private static final int ICE = 0xF0FAFF, BLUE = 0x8EE0FF, DREAM = 0xC8A0FF;
     private static SlothHudPayload state;
     private static long receivedAt, refundUntil;
     private static float refund;
@@ -35,10 +35,12 @@ final class SlothHud {
 
     static boolean holding(int slot) { return state != null && state.stance() && state.slot() == slot; }
 
-    static Component live(String id) {
-        if (state == null) return null;
-        return Component.translatable("detail.sincrown.now").append(Component.translatable("detail.sincrown.live." + id,
-                LiveHud.num(state.charge()), LiveHud.num(state.effectiveCharge()), LiveHud.num(state.shield())));
+    static SlothHudPayload snapshot() { return state; }
+    static int radius() {
+        return state != null && state.ultimateUntil() - state.serverTick() > CombatFx.clock - receivedAt ? state.radius() : 0;
+    }
+    static boolean highlight(int slot) {
+        return holding(slot) || radius() > 0 || state != null && state.effectiveCharge() >= 100;
     }
 
     private static Component text(String key, Object... args) {
@@ -85,7 +87,7 @@ final class SlothHud {
         long remaining = s.ultimateUntil() - s.serverTick() - elapsed;
         if (remaining > 0) {
             var key = SinCrownClient.SLOTS.get(3).getTranslatedKeyMessage();
-            centered(g, mc.font, Component.literal("[").append(key).append("] ").append(text("ultimate", (remaining + 19) / 20)),
+            centered(g, mc.font, Component.literal("[").append(key).append("] ").append(text("ultimate", (remaining + 19) / 20, s.radius())),
                     cx, y, 110, DREAM);
             y += 11;
         }

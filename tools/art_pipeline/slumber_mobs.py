@@ -7,7 +7,7 @@ from . import anim_builder as anim
 from .common import ASSETS, PREVIEWS, read_json, save_png
 from .geo_builder import GeoBuilder, MATERIALS, box_faces
 from .preview_renderer import render, sheet
-from .sloth import VOID, SLATE, SILVER, NIGHT, ICE, BLUE, DREAM, star
+from .slumber_art import VOID, SLATE, SILVER, NIGHT, ICE, BLUE, DREAM, star
 
 
 # Reuse the builder's bevels, highlights and distinct cloth/metal shading patterns.

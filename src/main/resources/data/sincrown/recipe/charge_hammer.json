@@ -1,6 +1,6 @@
 {
   "type": "minecraft:smithing_transform",
-  "template": {"item":"sincrown:sloth_core"},
+  "template": {"item":"sincrown:slumber_crystal"},
   "base": {"item":"sincrown:stasis_hammer"},
   "addition": {"item":"minecraft:amethyst_shard"},
   "result": {"id":"sincrown:stasis_hammer", "components":{"sincrown:sloth_energy":100}}

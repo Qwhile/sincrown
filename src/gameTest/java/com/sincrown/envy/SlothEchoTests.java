@@ -115,6 +115,7 @@ public final class SlothEchoTests {
     public static void nativeLoansAndBlink(GameTestHelper t) {
         try (var p = new Duelist(t, "ClockEnvy", false); var other = new Duelist(t, "ClockAlly", false)) {
             var keeper = p.spawn(SlumberMob.KEEPER.get(), 0, 3);
+            t.assertTrue(Math.abs(SlothEcho.sample(keeper).attack() - .475f) < .001, "75 Inertia loan");
             double attack = keeper.getAttributeValue(Attributes.ATTACK_DAMAGE);
             float hp = keeper.getMaxHealth();
             t.assertTrue(SinEngine.cast(p, 3) && SinEngine.cast(other, 3) && EnvyCombat.suppressed(keeper)
@@ -124,6 +125,7 @@ public final class SlothEchoTests {
             t.assertTrue(EnvyCombat.suppressed(keeper), "second borrower cleared first");
             keeper.setPos(p.position().add(4, 0, 0));
             var weaver = p.spawn(SlumberMob.WEAVER.get(), 0, 3);
+            t.assertTrue(Math.abs(SlothEcho.sample(weaver).attack() - .175f) < .001, "50 Inertia loan");
             t.assertTrue(SinEngine.cast(p, 4) && EnvyCombat.ownsEcho(p, "sloth_blink") && !EnvyCombat.suppressed(keeper)
                     && EnvyCombat.suppressed(weaver) && EnvyCombat.borrowedPower(p).equals(SlothEcho.sample(weaver)),
                     "aimed B ignored weaver or leaked old loan");

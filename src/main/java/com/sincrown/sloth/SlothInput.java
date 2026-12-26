@@ -39,7 +39,16 @@ public final class SlothInput {
     public static boolean press(ServerPlayer p, int slot, int sequence) {
         if (!p.server.isSameThread()) return false;
         var s = of(p);
-        if (s.hold != null || now(p) < s.lockUntil || s.hasSequence && sequence - s.sequence <= 0) return false;
+        if (s.hold != null || s.hasSequence && sequence - s.sequence <= 0) return false;
+        if (slot == 4 && ultimate(p)) {
+            var data = p.getData(SinData.PLAYER);
+            if (!p.isAlive() || p.isRemoved() || p.isSpectator() || !data.hasSlumber() || data.main().orElse(null) != SLOTH) return false;
+            s.sequence = sequence;
+            s.hasSequence = true;
+            SlothCombat.finish(p);
+            return true;
+        }
+        if (now(p) < s.lockUntil) return false;
         String id = allowed(p, slot);
         if (id == null) return false;
         s.hasSequence = true;
@@ -100,7 +109,6 @@ public final class SlothInput {
             if (h.elapsed(p) >= 5) enter(p);
             s.releasing = true;
             success = SinEngine.cast(p, h.slot);
-            if (success && h.hammer != null) h.hammer.set(SlothItems.ENERGY.get(), h.hammer.get(SlothItems.ENERGY.get()) - 20);
             return success;
         } finally {
             if (!success && s.stance) s.lockUntil = now(p) + 20;
