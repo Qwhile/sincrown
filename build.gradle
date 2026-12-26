@@ -64,6 +64,24 @@ tasks.register('generateAssets', Exec) {
     commandLine python, 'tools/build_assets.py', '--self-test'
 }
 
+// Optional visual QA on a graphics workstation; a headless release build needs no OpenGL context.
+tasks.register('renderMawFrames', JavaExec) {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    classpath = configurations.runtimeClasspath.filter { it.name.startsWith('lwjgl-') || it.name.startsWith('joml-') }
+    mainClass = file('tools/art_pipeline/MawPreview.java').absolutePath
+    if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
+    if (providers.gradleProperty('mawMotion').isPresent()) args 'motion'
+}
+
+tasks.register('previewBanquetSky', Exec) {
+    group = 'verification'
+    description = 'Render the shipping sky shaders on a hidden GL 3.2 dome; add -PmawMotion for a looping WebP.'
+    dependsOn 'renderMawFrames'
+    commandLine python, '-m', 'art_pipeline.maw_preview'
+    workingDir 'tools'
+    if (providers.gradleProperty('mawMotion').isPresent()) args 'motion'
+}
+
 tasks.register('verifyAssets', Exec) {
     group = 'verification'
     description = 'Check release resources, progression, sound streams, translations and the packaged mod.'

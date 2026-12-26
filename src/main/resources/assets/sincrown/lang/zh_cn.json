@@ -951,7 +951,7 @@
   "hud.sincrown.sound_debug.title": "模组音频调试 · 播放中 %s",
   "hud.sincrown.sound_debug.none": "当前没有模组音频在播放",
   "command.sincrown.sound_debug.on": "已开启模组音频调试显示：物品栏上方会实时显示当前播放音频的编号、名称与中文译名。",
-  "command.sincrown.sound_debug.off": "已关闭模组音频调试显示。"
+  "command.sincrown.sound_debug.off": "已关闭模组音频调试显示。",
   "entity.sincrown.sin_seed_rupture": "罪种撕裂",
   "message.sincrown.sin_seed_prime": "原罪破壳，%s 枚罪种被强行唤醒！",
   "message.sincrown.sin_seed_invalid": "目标不可寄生、正在蜕变或没有休眠罪种。",

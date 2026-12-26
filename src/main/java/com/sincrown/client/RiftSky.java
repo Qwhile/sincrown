@@ -38,6 +38,10 @@ class RiftSky extends DimensionSpecialEffects {
         float[] v=DOME[j][i];
         buf.addVertex(view,v[0],v[1],v[2]).setUv((float)i/COLS,(float)j/ROWS);
     }
+    void bindSkyShader(int ticks, float partial) {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+    }
+
     @Override public boolean renderSky(ClientLevel level,int ticks,float partial,Matrix4f modelView,
             Camera camera,Matrix4f projection,boolean foggy,Runnable setupFog) {
         setupFog.run();
@@ -47,8 +51,8 @@ class RiftSky extends DimensionSpecialEffects {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         try {
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
             RenderSystem.setShaderTexture(0,sky);
+            bindSkyShader(ticks, partial);
             RenderSystem.setShaderColor(1,1,1,1);
             var buf=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
             for (int j=0;j<ROWS;j++) for (int i=0;i<COLS;i++) {
