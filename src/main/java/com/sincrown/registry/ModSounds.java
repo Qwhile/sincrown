@@ -281,6 +281,11 @@ public final class ModSounds {
         level.playSound(null, source.blockPosition(), accent, SoundSource.HOSTILE, .65f, cue == LOCK_BREAK ? 1.36f : .68f);
     }
 
+    public static void reaper(ServerPlayer p) {
+        layer(p.serverLevel(), p, LEDGER.get(), .65f, 1.15f);
+        layer(p.serverLevel(), p, SoundEvents.PLAYER_ATTACK_SWEEP, .95f, .84f);
+    }
+
     public static void greed(ServerPlayer p, Supplier<SoundEvent> cue) {
         var accent = cue == LEDGER ? SoundEvents.ANVIL_LAND : cue == MIDAS ? SoundEvents.AMETHYST_CLUSTER_BREAK
                 : cue == VORTEX ? SoundEvents.BEACON_AMBIENT : cue == FEVER ? SoundEvents.BELL_BLOCK

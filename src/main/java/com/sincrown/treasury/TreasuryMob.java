@@ -1,6 +1,7 @@
 package com.sincrown.treasury;
 
 import com.sincrown.SinCrown;
+import com.sincrown.greed.GildedSlash;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.*;
@@ -16,6 +17,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public abstract class TreasuryMob extends PathfinderMob implements GeoEntity {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, SinCrown.MODID);
+    public static final Supplier<EntityType<GildedSlash>> SLASH = TYPES.register("gilded_slash", () ->
+            EntityType.Builder.of(GildedSlash::new, MobCategory.MISC).sized(.25f, .25f).noSave().noSummon()
+                    .clientTrackingRange(6).updateInterval(1).build("sincrown:gilded_slash"));
     public static final Supplier<EntityType<GildedTaxman>> TAXMAN = TYPES.register("gilded_taxman", () ->
             EntityType.Builder.of(GildedTaxman::new, MobCategory.MONSTER).sized(.7f,2.15f)
                     .clientTrackingRange(8).build("sincrown:gilded_taxman"));
