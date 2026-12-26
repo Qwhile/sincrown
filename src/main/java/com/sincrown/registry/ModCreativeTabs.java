@@ -24,92 +24,96 @@ public final class ModCreativeTabs {
                 out.accept(ModBlocks.ALTAR.get());
                 out.accept(ModBlocks.PEDESTAL.get());
 
-                out.accept(MirrorRift.KEY.get());
-                out.accept(MirrorRift.STONE.get());
-                out.accept(MirrorRift.BRICKS.get());
-                out.accept(MirrorRift.PILLAR.get());
-                out.accept(MirrorRift.CRYSTAL.get());
-
-                out.accept(EnvyItems.SHARD.get());
-                out.accept(MirrorRift.SHARD.get());
-                out.accept(MirrorRift.PLATE.get());
-                out.accept(EnvyItems.BLADE.get());
-                out.accept(EnvyItems.MASK.get());
-
-                out.accept(MirrorRift.CORE.get());
-                out.accept(MirrorRift.ALTAR.get());
-                out.accept(EnvyItems.CORE.get());
-                out.accept(EnvyItems.MARK.get());
-                out.accept(GreedItems.COIN.get());
-                out.accept(GreedItems.CORE.get());
-                out.accept(GreedItems.REAPER.get());
-                out.accept(GreedItems.MONOCLE.get());
-                out.accept(GreedItems.MARK.get());
-
-                out.accept(WrathItems.CINDER.get());
-                out.accept(WrathItems.CORE.get());
-                out.accept(WrathItems.AXE.get());
-                out.accept(WrathItems.VAMBRACE.get());
-                out.accept(WrathItems.MARK.get());
+                // 按 SinType 顺序分组：维度方块 → 道具与材料 → 武器、圣遗物与印记 → 刷怪蛋。
+                // 暴食
+                out.accept(RotBanquet.FRAME.get());
+                out.accept(RotBanquet.BRICKS.get());
+                out.accept(RotBanquet.PILLAR.get());
+                out.accept(RotBanquet.CRYSTAL.get());
+                out.accept(RotBanquet.ALTAR.get());
+                out.accept(RotBanquet.KEY.get());
+                out.accept(RotBanquet.CHITIN.get());
+                out.accept(RotBanquet.INGOT.get());
                 out.accept(GluttonyItems.MARROW.get());
+                out.accept(RotBanquet.SEAL.get());
                 out.accept(GluttonyItems.CORE.get());
                 out.accept(GluttonyItems.CLEAVER.get());
                 out.accept(GluttonyItems.SATCHEL.get());
                 out.accept(GluttonyItems.MARK.get());
-                out.accept(SlothItems.CORE.get());
-                out.accept(SlothItems.HAMMER.get());
-                out.accept(SlothItems.CROWN.get());
-                out.accept(SlothItems.MARK.get());
+                out.accept(RotBanquet.GRUB_EGG.get());
+                out.accept(RotBanquet.ATTENDANT_EGG.get());
 
-                out.accept(SlumberRealm.KEY.get());
-                out.accept(SlumberRealm.FRAME.get());
+                // 懒惰
                 out.accept(SlumberRealm.STONE.get());
+                out.accept(SlumberRealm.FRAME.get());
                 out.accept(SlumberRealm.BRICKS.get());
                 out.accept(SlumberRealm.PILLAR.get());
                 out.accept(SlumberRealm.CRYSTAL.get());
                 out.accept(SlumberRealm.CLOUD.get());
                 out.accept(SlumberRealm.LIFT.get());
-                out.accept(SlumberRealm.SEAL.get());
                 out.accept(SlumberRealm.ALTAR.get());
+                out.accept(SlumberRealm.KEY.get());
+                out.accept(SlumberRealm.SEAL.get());
+                out.accept(SlothItems.CORE.get());
+                out.accept(SlothItems.HAMMER.get());
+                out.accept(SlothItems.CROWN.get());
+                out.accept(SlothItems.MARK.get());
                 out.accept(SlumberRealm.KEEPER_EGG.get());
                 out.accept(SlumberRealm.WEAVER_EGG.get());
 
-                out.accept(RotBanquet.KEY.get());
-                out.accept(RotBanquet.FRAME.get());
-                out.accept(RotBanquet.BRICKS.get());
-                out.accept(RotBanquet.PILLAR.get());
-                out.accept(RotBanquet.CRYSTAL.get());
-                out.accept(RotBanquet.CHITIN.get());
-                out.accept(RotBanquet.INGOT.get());
-                out.accept(RotBanquet.SEAL.get());
-                out.accept(RotBanquet.ALTAR.get());
-                out.accept(RotBanquet.GRUB_EGG.get());
-                out.accept(RotBanquet.ATTENDANT_EGG.get());
-                out.accept(CinderFissure.KEY.get());
-                out.accept(CinderFissure.FRAME.get());
-                out.accept(CinderFissure.BRICKS.get());
-                out.accept(CinderFissure.PILLAR.get());
-                out.accept(CinderFissure.CRYSTAL.get());
-                out.accept(CinderFissure.SLAG.get());
-                out.accept(CinderFissure.INGOT.get());
-                out.accept(CinderFissure.SEAL.get());
-                out.accept(CinderFissure.ALTAR.get());
-                out.accept(CinderFissure.LEECH_EGG.get());
-                out.accept(CinderFissure.MAW_EGG.get());
-                out.accept(SunkenTreasury.KEY.get());
+                // 贪婪
                 out.accept(SunkenTreasury.FRAME.get());
                 out.accept(SunkenTreasury.BRICKS.get());
                 out.accept(SunkenTreasury.PILLAR.get());
                 out.accept(SunkenTreasury.CRYSTAL.get());
+                out.accept(SunkenTreasury.ALTAR.get());
+                out.accept(SunkenTreasury.KEY.get());
                 out.accept(SunkenTreasury.LEDGER.get());
                 out.accept(SunkenTreasury.INGOT.get());
+                out.accept(GreedItems.COIN.get());
                 out.accept(SunkenTreasury.SEAL.get());
-                out.accept(SunkenTreasury.ALTAR.get());
+                out.accept(GreedItems.CORE.get());
+                out.accept(GreedItems.REAPER.get());
+                out.accept(GreedItems.MONOCLE.get());
+                out.accept(GreedItems.MARK.get());
                 out.accept(SunkenTreasury.TAXMAN_EGG.get());
                 out.accept(SunkenTreasury.WARDEN_EGG.get());
 
+                // 嫉妒
+                out.accept(MirrorRift.STONE.get());
+                out.accept(MirrorRift.BRICKS.get());
+                out.accept(MirrorRift.PILLAR.get());
+                out.accept(MirrorRift.CRYSTAL.get());
+                out.accept(MirrorRift.ALTAR.get());
+                out.accept(MirrorRift.KEY.get());
+                out.accept(MirrorRift.SHARD.get());
+                out.accept(MirrorRift.PLATE.get());
+                out.accept(EnvyItems.SHARD.get());
+                out.accept(MirrorRift.CORE.get());
+                out.accept(EnvyItems.CORE.get());
+                out.accept(EnvyItems.BLADE.get());
+                out.accept(EnvyItems.MASK.get());
+                out.accept(EnvyItems.MARK.get());
                 out.accept(MirrorRift.STALKER_EGG.get());
                 out.accept(MirrorRift.SENTINEL_EGG.get());
+
+                // 暴怒
+                out.accept(CinderFissure.FRAME.get());
+                out.accept(CinderFissure.BRICKS.get());
+                out.accept(CinderFissure.PILLAR.get());
+                out.accept(CinderFissure.CRYSTAL.get());
+                out.accept(CinderFissure.ALTAR.get());
+                out.accept(CinderFissure.KEY.get());
+                out.accept(CinderFissure.SLAG.get());
+                out.accept(CinderFissure.INGOT.get());
+                out.accept(WrathItems.CINDER.get());
+                out.accept(CinderFissure.SEAL.get());
+                out.accept(WrathItems.CORE.get());
+                out.accept(WrathItems.AXE.get());
+                out.accept(WrathItems.VAMBRACE.get());
+                out.accept(WrathItems.MARK.get());
+                out.accept(CinderFissure.LEECH_EGG.get());
+                out.accept(CinderFissure.MAW_EGG.get());
             })
             .build());
 
