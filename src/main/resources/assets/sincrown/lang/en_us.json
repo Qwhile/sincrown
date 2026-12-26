@@ -1010,6 +1010,8 @@
   "hud.sincrown.sound_debug.none": "No SinCrown audio playing",
   "command.sincrown.sound_debug.on": "Sound debug HUD enabled: playing sound IDs, names and Chinese titles now show above the inventory.",
   "command.sincrown.sound_debug.off": "Sound debug HUD disabled.",
+  "command.sincrown.cooldown_debug.on": "No-cooldown debug mode enabled: skill tree skills can be cast again immediately.",
+  "command.sincrown.cooldown_debug.off": "No-cooldown debug mode disabled: skill cooldowns apply again.",
   "entity.sincrown.sin_seed_rupture": "Sin Seed Rupture",
   "message.sincrown.sin_seed_prime": "Prime Sin erupts! Seeds awakened: %s",
   "message.sincrown.sin_seed_invalid": "Invalid host, transformation in progress or no dormant seed.",
