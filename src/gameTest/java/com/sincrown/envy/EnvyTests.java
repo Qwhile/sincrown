@@ -277,6 +277,13 @@ public final class EnvyTests {
         var dest = mirror.position();
         var target = EntityType.HUSK.create(level);
         target.setPos(start.add(0, 0, 1));
+        // Measure only the echo queued by this call, independent of the fake player's tick order.
+        var slashes = new java.util.LinkedHashMap<Long, Integer>();
+        Runnable trySlash = () -> {
+            int before = of(p).echoes.size();
+            mirror.slash(target);
+            slashes.put(EnvyCombat.now(p), of(p).echoes.size() - before);
+        };
         var cooldown = p.getData(SinData.PLAYER).paths().get(ENVY).cooldowns().get("envy_phantom");
         t.runAfterDelay(8, () -> {
             var barrier = BlockPos.containing(dest).above();
@@ -287,24 +294,20 @@ public final class EnvyTests {
             meter(p).danger = level.getGameTime()+100;
             t.assertTrue(SinEngine.cast(p,2) && p.position().distanceTo(dest)<.1 && mirror.position().distanceTo(start)<.1
                     && meter(p).heat==0 && !SinEngine.cast(p,2),"swap/vent/recast");
-            mirror.slash(target);
-            t.assertTrue(of(p).echoes.size()==1, "missing first mirror slash");
+            trySlash.run();
         });
-        t.runAfterDelay(27, () -> {
-            mirror.slash(target);
-            t.assertTrue(of(p).echoes.isEmpty(), "mirror slash repeated before 20 ticks");
-        });
-        t.runAfterDelay(28, () -> {
-            mirror.slash(target);
-            t.assertTrue(of(p).echoes.size()==1, "mirror slash did not recover after 20 ticks");
-            target.discard();
-        });
+        // GameTest schedules by Runnable identity; each tick needs its own callback.
+        t.runAfterDelay(27, () -> trySlash.run());
+        t.runAfterDelay(28, () -> trySlash.run());
         t.runAfterDelay(165, () -> {
             try {
+                long first = slashes.firstEntry().getKey();
+                t.assertTrue(slashes.equals(java.util.Map.of(first,1,first+19,0,first+20,1)), "mirror slashes at 0/19/20 ticks: " + slashes);
                 t.assertTrue(mirror.isRemoved() && !EnvyCombat.hasMirror(p) && !SinEngine.cast(p,2)
                         && p.getData(SinData.PLAYER).paths().get(ENVY).cooldowns().get("envy_phantom")==cooldown-100,
                         "8s expiry/refund");
             } finally {
+                target.discard();
                 level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
                 mirror.discard();
                 for (int i=0; i<=4; i++) level.removeBlock(floor.south(i),false);
