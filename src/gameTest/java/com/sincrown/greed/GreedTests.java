@@ -5,6 +5,7 @@ import com.mojang.serialization.JsonOps;
 import com.sincrown.data.PathProgress;
 import com.sincrown.data.SinData;
 import com.sincrown.network.GreedHudPayload;
+import com.sincrown.rift.MirrorRift;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.skill.SkillTrees;
 import io.netty.buffer.Unpooled;
@@ -29,6 +30,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.RandomSource;
@@ -52,7 +54,9 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.BlockHitResult;
@@ -120,14 +124,47 @@ public final class GreedTests {
 
     /** Cast Midas and collect the items this cast actually added around its centre, ignoring neighbouring test plots. */
     private static List<ItemEntity> midasCast(GameTestHelper t, Trader p, BlockPos center) {
+        return midasCast(t, p, center, 3);
+    }
+
+    /** Long chains run in their own batch and collect every drop the cast adds around its centre. */
+    private static List<ItemEntity> midasCast(GameTestHelper t, Trader p, BlockPos center, double radius) {
         var items = new ArrayList<ItemEntity>();
         Consumer<EntityJoinLevelEvent> collect = e -> {
             if (e.getEntity() instanceof ItemEntity item && item.level() == p.serverLevel()
-                    && item.distanceToSqr(center.getX() + .5, center.getY() + .5, center.getZ() + .5) < 9) items.add(item);
+                    && item.distanceToSqr(center.getX() + .5, center.getY() + .5, center.getZ() + .5) < radius * radius) items.add(item);
         };
         NeoForge.EVENT_BUS.addListener(collect);
         try {
             t.assertTrue(SinEngine.cast(p, 2), "Midas cast");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(collect);
+        }
+        return items;
+    }
+
+    /** Mining tests restore every touched block, including ores the chain leaves behind. */
+    private static final class Plot {
+        private final ServerLevel level;
+        private final Map<BlockPos, BlockState> original = new HashMap<>();
+        Plot(GameTestHelper t) { this.level = t.getLevel(); }
+        void set(BlockPos pos, Block block) {
+            original.putIfAbsent(pos, level.getBlockState(pos));
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+        }
+        void restore() { original.forEach(level::setBlockAndUpdate); }
+    }
+
+    /** Manual breaks collect only the drops beside the block that was broken. */
+    private static List<ItemEntity> manualBreak(GameTestHelper t, Trader p, BlockPos pos) {
+        var items = new ArrayList<ItemEntity>();
+        Consumer<EntityJoinLevelEvent> collect = e -> {
+            if (e.getEntity() instanceof ItemEntity item && item.level() == p.serverLevel()
+                    && item.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) < 4) items.add(item);
+        };
+        NeoForge.EVENT_BUS.addListener(collect);
+        try {
+            t.assertTrue(p.gameMode.destroyBlock(pos), "manual break");
         } finally {
             NeoForge.EVENT_BUS.unregister(collect);
         }
@@ -1027,6 +1064,325 @@ public final class GreedTests {
         } finally {
             NeoForge.EVENT_BUS.unregister(record);
             level.removeBlock(center, false);
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_mixed")
+    public static void midasChainsMixedOresBeyondShell(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        int[][] offsets = {{0,0,0},{1,0,0},{1,1,0},{2,1,0},{3,1,0},{4,1,0},{4,2,1},{5,2,1},{6,2,1},{7,3,2},{8,3,2}};
+        Block[] blocks = {MirrorRift.CRYSTAL.get(), Blocks.IRON_ORE, Blocks.DEEPSLATE_DIAMOND_ORE, Blocks.GOLD_ORE,
+                Blocks.COAL_ORE, Blocks.COPPER_ORE, Blocks.LAPIS_ORE, Blocks.DIAMOND_ORE,
+                Blocks.NETHER_GOLD_ORE, Blocks.DEEPSLATE_REDSTONE_ORE, Blocks.EMERALD_ORE};
+        var chain = new ArrayList<BlockPos>();
+        for (int i = 0; i < blocks.length; i++) {
+            var pos = center.offset(offsets[i][0], offsets[i][1], offsets[i][2]);
+            plot.set(pos, blocks[i]);
+            chain.add(pos);
+        }
+        List<ItemEntity> drops = List.of();
+        try {
+            drops = midasCast(t, p, center, 24);
+            t.assertTrue(chain.stream().allMatch(pos -> level.getBlockState(pos).isAir()),
+                    "mixed ores did not chain beyond the old one-block shell");
+            t.assertTrue(count(drops, MirrorRift.CRYSTAL.get().asItem()) == 1, "crystal cluster did not drop normally");
+            t.assertTrue(count(drops, Items.COAL) > 0 && count(drops, Items.DIAMOND) > 0 && count(drops, Items.EMERALD) > 0
+                    && count(drops, Items.LAPIS_LAZULI) > 0 && count(drops, Items.REDSTONE) > 0, "ore drops missing");
+            t.assertTrue(count(drops, Items.IRON_INGOT) > 0 && count(drops, Items.GOLD_INGOT) > 0
+                    && count(drops, Items.COPPER_INGOT) > 0, "raw ore drops were not smelted");
+            t.assertTrue(count(drops, Items.RAW_IRON) == 0 && count(drops, Items.RAW_GOLD) == 0
+                    && count(drops, Items.RAW_COPPER) == 0 && count(drops, Items.GOLD_NUGGET) == 0, "raw drops leaked");
+        } finally {
+            drops.forEach(Entity::discard);
+            plot.restore();
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_corner")
+    public static void midasChainsTrueDiagonal(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        int[][] offsets = {{0,0,0},{1,1,1},{2,2,2},{3,3,3}};
+        Block[] blocks = {Blocks.IRON_ORE, Blocks.GOLD_ORE, Blocks.COPPER_ORE, Blocks.DIAMOND_ORE};
+        var chain = new ArrayList<BlockPos>();
+        for (int i = 0; i < blocks.length; i++) {
+            var pos = center.offset(offsets[i][0], offsets[i][1], offsets[i][2]);
+            plot.set(pos, blocks[i]);
+            chain.add(pos);
+        }
+        // Face neighbours are plain stone: only three-axis corner-to-corner steps connect this chain.
+        var stone = List.of(center.offset(1,0,0), center.offset(0,1,0), center.offset(0,0,1));
+        stone.forEach(pos -> plot.set(pos, Blocks.STONE));
+        List<ItemEntity> drops = List.of();
+        try {
+            drops = midasCast(t, p, center, 24);
+            t.assertTrue(chain.stream().allMatch(pos -> level.getBlockState(pos).isAir()),
+                    "three-axis diagonal chain did not connect");
+            t.assertTrue(stone.stream().allMatch(pos -> level.getBlockState(pos).is(Blocks.STONE)),
+                    "stone was mined or used as a bridge on an ore cast");
+            t.assertTrue(count(drops, Items.IRON_INGOT) > 0 && count(drops, Items.GOLD_INGOT) > 0
+                    && count(drops, Items.COPPER_INGOT) > 0 && count(drops, Items.DIAMOND) > 0, "diagonal chain drops missing");
+        } finally {
+            drops.forEach(Entity::discard);
+            plot.restore();
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_raw")
+    public static void midasChainsRawBlocksOneToOne(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        int[][] offsets = {{0,0,0},{1,0,0},{1,1,0},{2,1,0},{3,1,0}};
+        Block[] blocks = {Blocks.RAW_IRON_BLOCK, Blocks.RAW_COPPER_BLOCK, Blocks.RAW_GOLD_BLOCK, Blocks.RAW_IRON_BLOCK, Blocks.COAL_ORE};
+        var chain = new ArrayList<BlockPos>();
+        for (int i = 0; i < blocks.length; i++) {
+            var pos = center.offset(offsets[i][0], offsets[i][1], offsets[i][2]);
+            plot.set(pos, blocks[i]);
+            chain.add(pos);
+        }
+        List<ItemEntity> drops = List.of();
+        try {
+            drops = midasCast(t, p, center, 16);
+            t.assertTrue(chain.stream().allMatch(pos -> level.getBlockState(pos).isAir()), "raw block chain stopped");
+            t.assertTrue(count(drops, Items.COAL) > 0, "raw block chain did not continue into an ordinary ore");
+            t.assertTrue(count(drops, Items.IRON_BLOCK) == 2 && count(drops, Items.GOLD_BLOCK) == 1
+                    && count(drops, Items.COPPER_BLOCK) == 1, "raw blocks did not convert 1:1 to metal blocks");
+            t.assertTrue(count(drops, Items.RAW_IRON_BLOCK) == 0 && count(drops, Items.RAW_GOLD_BLOCK) == 0
+                    && count(drops, Items.RAW_COPPER_BLOCK) == 0, "raw block drops leaked");
+            t.assertTrue(count(drops, Items.IRON_INGOT) == 0 && count(drops, Items.GOLD_INGOT) == 0
+                    && count(drops, Items.COPPER_INGOT) == 0 && count(drops, Items.GOLD_NUGGET) == 0,
+                    "raw blocks were smelted instead of converted to metal blocks");
+            t.assertTrue(drops.stream().filter(d -> d.getItem().is(Items.IRON_BLOCK) || d.getItem().is(Items.GOLD_BLOCK)
+                    || d.getItem().is(Items.COPPER_BLOCK)).noneMatch(GreedCombat::isFresh),
+                    "converted metal block drops must not be fresh");
+        } finally {
+            drops.forEach(Entity::discard);
+            plot.restore();
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_finished")
+    public static void midasChainsFinishedMineralBlocks(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        int[] xs = {0, 1, 1, 2, 3, 4, 5, 6, 7};
+        int[] ys = {0, 0, 1, 1, 1, 1, 1, 1, 1};
+        Block[] blocks = {Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.COPPER_BLOCK, Blocks.COAL_BLOCK,
+                Blocks.DIAMOND_BLOCK, Blocks.EMERALD_BLOCK, Blocks.LAPIS_BLOCK, Blocks.REDSTONE_BLOCK, Blocks.NETHERITE_BLOCK};
+        Item[] expected = {Items.IRON_BLOCK, Items.GOLD_BLOCK, Items.COPPER_BLOCK, Items.COAL_BLOCK,
+                Items.DIAMOND_BLOCK, Items.EMERALD_BLOCK, Items.LAPIS_BLOCK, Items.REDSTONE_BLOCK, Items.NETHERITE_BLOCK};
+        var chain = new ArrayList<BlockPos>();
+        for (int i = 0; i < blocks.length; i++) {
+            var pos = center.offset(xs[i], ys[i], 0);
+            plot.set(pos, blocks[i]);
+            chain.add(pos);
+        }
+        // Organic storage must neither join the cast nor bridge through to the ores hidden behind it.
+        var hay = center.offset(1, 1, 1);
+        var behindHay = center.offset(1, 1, 2);
+        var bone = center.offset(4, 1, 1);
+        var behindBone = center.offset(4, 1, 2);
+        plot.set(hay, Blocks.HAY_BLOCK);
+        plot.set(behindHay, Blocks.IRON_ORE);
+        plot.set(bone, Blocks.BONE_BLOCK);
+        plot.set(behindBone, Blocks.GOLD_ORE);
+        List<ItemEntity> drops = List.of();
+        try {
+            drops = midasCast(t, p, center, 24);
+            t.assertTrue(chain.stream().allMatch(pos -> level.getBlockState(pos).isAir()),
+                    "finished mineral block chain stopped at a non-mineral or missing mineral type");
+            for (Item item : expected) t.assertTrue(count(drops, item) == 1, "finished block drop changed: " + item);
+            t.assertTrue(drops.stream().noneMatch(GreedCombat::isFresh), "finished mineral block drops must not be fresh");
+            t.assertTrue(drops.stream().mapToInt(d -> d.getItem().getCount()).sum() == blocks.length,
+                    "finished blocks produced extra or missing drops");
+            t.assertTrue(level.getBlockState(hay).is(Blocks.HAY_BLOCK) && level.getBlockState(bone).is(Blocks.BONE_BLOCK),
+                    "non-mineral storage block was mined");
+            t.assertTrue(level.getBlockState(behindHay).is(Blocks.IRON_ORE) && level.getBlockState(behindBone).is(Blocks.GOLD_ORE),
+                    "chain passed through hay or bone storage");
+        } finally {
+            drops.forEach(Entity::discard);
+            plot.restore();
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_cut")
+    public static void midasChainStopsAtBarriersAndCancellation(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        var gate = center.offset(1, 0, 0);
+        var blockedGold = center.offset(2, 0, 0);
+        var blockedCopper = center.offset(3, 0, 0);
+        var branch = center.offset(0, 1, 0);
+        var stone = center.offset(0, 0, 1);
+        var behindStone = center.offset(0, 0, 2);
+        plot.set(center, Blocks.IRON_ORE);
+        plot.set(gate, Blocks.DIAMOND_ORE);
+        plot.set(blockedGold, Blocks.GOLD_ORE);
+        plot.set(blockedCopper, Blocks.COPPER_ORE);
+        plot.set(branch, Blocks.COAL_ORE);
+        plot.set(stone, Blocks.DEEPSLATE);
+        plot.set(behindStone, Blocks.COAL_ORE);
+        Consumer<BlockEvent.BreakEvent> protect = e -> {
+            if (e.getPlayer() == p && e.getPos().equals(gate)) e.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(protect);
+        List<ItemEntity> drops = List.of();
+        try {
+            drops = midasCast(t, p, center, 16);
+            t.assertTrue(level.getBlockState(center).isAir() && level.getBlockState(branch).isAir(),
+                    "unprotected part of the chain was skipped");
+            t.assertTrue(level.getBlockState(gate).is(Blocks.DIAMOND_ORE), "cancelled block was broken");
+            t.assertTrue(level.getBlockState(blockedGold).is(Blocks.GOLD_ORE) && level.getBlockState(blockedCopper).is(Blocks.COPPER_ORE),
+                    "chain crossed a cancelled block");
+            t.assertTrue(level.getBlockState(stone).is(Blocks.DEEPSLATE) && level.getBlockState(behindStone).is(Blocks.COAL_ORE),
+                    "stone was mined or used as a bridge on an ore cast");
+            t.assertTrue(count(drops, Items.DIAMOND) == 0 && count(drops, Items.GOLD_INGOT) == 0
+                    && count(drops, Items.COPPER_INGOT) == 0, "blocked ores still dropped");
+            t.assertTrue(count(drops, Items.IRON_INGOT) > 0 && count(drops, Items.COAL) > 0, "reachable ores did not drop");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(protect);
+            drops.forEach(Entity::discard);
+            plot.restore();
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_cap")
+    public static void midasChainStopsAt64(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        var cluster = new ArrayList<BlockPos>();
+        for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) for (int z = 0; z <= 4; z++) {
+            var pos = center.offset(x, y, z);
+            plot.set(pos, Blocks.IRON_ORE);
+            cluster.add(pos);
+        }
+        List<ItemEntity> drops = List.of();
+        try {
+            drops = midasCast(t, p, center, 24);
+            long mined = cluster.stream().filter(pos -> level.getBlockState(pos).isAir()).count();
+            long left = cluster.stream().filter(pos -> level.getBlockState(pos).is(Blocks.IRON_ORE)).count();
+            t.assertTrue(cluster.size() == 80 && mined == 64 && left == 16,
+                    "Midas should break exactly 64 of 80 connected ores, broke " + mined);
+            t.assertTrue(count(drops, Items.IRON_INGOT) > 0 && count(drops, Items.RAW_IRON) == 0,
+                    "capped chain did not smelt its actual drops");
+        } finally {
+            drops.forEach(Entity::discard);
+            plot.restore();
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_stone")
+    public static void midasStoneKeepsOldShellWithoutChaining(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var center = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        p.scripted = new SequenceRandom(.9f, .5f, .999f); // Centre stone breaks for a nugget; the remainder rounds up.
+        plot.set(center, Blocks.STONE);
+        var inner = center.offset(0, 0, 1);
+        var beyond = center.offset(0, 0, 2);
+        var innerCorner = center.offset(1, 1, 1);
+        var beyondCorner = center.offset(2, 2, 2);
+        plot.set(inner, Blocks.IRON_ORE);
+        plot.set(beyond, Blocks.DIAMOND_ORE);
+        plot.set(innerCorner, Blocks.GOLD_ORE);
+        plot.set(beyondCorner, Blocks.EMERALD_ORE);
+        List<ItemEntity> drops = List.of();
+        try {
+            drops = midasCast(t, p, center, 16);
+            t.assertTrue(level.getBlockState(center).isAir() && level.getBlockState(inner).isAir()
+                    && level.getBlockState(innerCorner).isAir(), "stone start did not keep the old 3x3x3 shell");
+            t.assertTrue(level.getBlockState(beyond).is(Blocks.DIAMOND_ORE) && level.getBlockState(beyondCorner).is(Blocks.EMERALD_ORE),
+                    "stone start chained beyond its old shell");
+            t.assertTrue(count(drops, Items.IRON_INGOT) > 0 && count(drops, Items.GOLD_INGOT) > 0
+                    && count(drops, Items.RAW_IRON) == 0 && count(drops, Items.RAW_GOLD) == 0, "old shell drops changed");
+            t.assertTrue(count(drops, Items.DIAMOND) == 0 && count(drops, Items.EMERALD) == 0, "ore outside the old shell dropped");
+        } finally {
+            drops.forEach(Entity::discard);
+            plot.restore();
+            p.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_misc")
+    public static void midasRejectsMiscStorageStart(GameTestHelper t) {
+        var hayUser = midasMiner(t);
+        var boneUser = midasMiner(t);
+        var level = t.getLevel();
+        var center = hayUser.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        plot.set(center, Blocks.HAY_BLOCK);
+        var ore = center.offset(0, 1, 0);
+        plot.set(ore, Blocks.IRON_ORE);
+        try {
+            t.assertTrue(!SinEngine.cast(hayUser, 2), "Midas accepted a hay bale as a mining target");
+            t.assertTrue(level.getBlockState(center).is(Blocks.HAY_BLOCK) && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                    "rejected hay bale cast changed blocks");
+            plot.set(center, Blocks.BONE_BLOCK);
+            t.assertTrue(!SinEngine.cast(boneUser, 2), "Midas accepted a bone block as a mining target");
+            t.assertTrue(level.getBlockState(center).is(Blocks.BONE_BLOCK) && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                    "rejected bone block cast changed blocks");
+        } finally {
+            plot.restore();
+            hayUser.discard();
+            boneUser.discard();
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_chain_manual")
+    public static void midasManualMiningLeavesRawBlocksAlone(GameTestHelper t) {
+        var p = midasMiner(t);
+        var level = t.getLevel();
+        var base = p.blockPosition().offset(0, 1, 3);
+        var plot = new Plot(t);
+        p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+        var spots = List.of(base.offset(0, 0, 0), base.offset(2, 0, 0), base.offset(0, 0, 2), base.offset(2, 0, 2));
+        Block[] blocks = {Blocks.RAW_IRON_BLOCK, Blocks.RAW_GOLD_BLOCK, Blocks.RAW_COPPER_BLOCK, Blocks.DIAMOND_BLOCK};
+        Item[] expected = {Items.RAW_IRON_BLOCK, Items.RAW_GOLD_BLOCK, Items.RAW_COPPER_BLOCK, Items.DIAMOND_BLOCK};
+        for (int i = 0; i < blocks.length; i++) plot.set(spots.get(i), blocks[i]);
+        try {
+            for (int i = 0; i < blocks.length; i++) {
+                var item = expected[i];
+                var drops = manualBreak(t, p, spots.get(i));
+                try {
+                    t.assertTrue(count(drops, item) == 1, "manual break changed " + item + " drops");
+                    t.assertTrue(drops.stream().allMatch(d -> d.getItem().is(item)), "manual break converted or added drops");
+                } finally {
+                    drops.forEach(Entity::discard);
+                }
+            }
+            t.assertTrue(karma(p) == 1100, "manual mining a raw or finished mineral block paid natural-ore karma");
+        } finally {
+            plot.restore();
             p.discard();
         }
         t.succeed();
