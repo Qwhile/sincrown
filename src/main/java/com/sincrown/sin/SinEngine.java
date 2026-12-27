@@ -10,6 +10,7 @@ import com.sincrown.data.SinWorldData;
 import com.sincrown.envy.EnvyCombat;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.GreedState;
+import com.sincrown.lust.LustState;
 import com.sincrown.network.SinNetwork;
 import com.sincrown.skill.SkillActions;
 import com.sincrown.skill.SkillNode;
@@ -55,6 +56,10 @@ public final class SinEngine {
                 .containsAll(before.paths().get(SinType.SLOTH).unlocked().keySet())
                 || before.hasSlumber() && !after.hasSlumber() || !before.loadouts().equals(after.loadouts()))
             com.sincrown.sloth.SlothState.clear(player);
+        if (changed || sealed || !after.paths().get(SinType.LUST).unlocked().keySet()
+                .containsAll(before.paths().get(SinType.LUST).unlocked().keySet())
+                || before.hasTheater() && !after.hasTheater() || !before.loadouts().equals(after.loadouts()))
+            LustState.clear(player);
         player.setData(SinData.PLAYER, after);
         if (changed) SinSlots.refresh(player);
         boolean mainKarma = after.main().isPresent() && before.paths().get(after.main().get()).karma()
@@ -137,6 +142,14 @@ public final class SinEngine {
                 || !id.equals(node.action()) || !SinPath.get(sin).implemented()) return Cast.NOT_READY;
         if (data.skillMode(sin, id) == SinData.SkillMode.MAIN
                 && (!data.eligible(sin, node) || !path.canCast(node, node.slot(), Long.MAX_VALUE))) return Cast.NOT_READY;
+        // Recast closes the active theater without replacing its original cooldown.
+        if (sin == SinType.LUST && slot == 4) {
+            var state = LustState.of(player);
+            if (state.active()) {
+                state.finish();
+                return feedback(player, id);
+            }
+        }
         if (sin == SinType.ENVY && id.equals("envy_phantom") && EnvyCombat.hasMirror(player)) {
             if (!EnvyCombat.swap(player)) return Cast.NOT_READY;
             CrownEffects.afterCast(player);

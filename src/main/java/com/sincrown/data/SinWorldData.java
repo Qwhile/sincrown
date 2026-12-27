@@ -27,6 +27,7 @@ public final class SinWorldData extends SavedData {
     private final HashMap<UUID, Integer> pendingWrath = new HashMap<>();
     private final HashMap<UUID, Integer> pendingGluttony = new HashMap<>();
     private final HashMap<UUID, Integer> pendingSloth = new HashMap<>();
+    private final HashMap<UUID, Integer> pendingLust = new HashMap<>();
     private int override;
     private MinecraftServer server;
     private final EnumMap<SinType, Set<UUID>> winners = new EnumMap<>(SinType.class);
@@ -98,6 +99,15 @@ public final class SinWorldData extends SavedData {
         return claim(pendingSloth, player);
     }
 
+    public void reserveLust(UUID player) {
+        pendingLust.merge(player, 1, Integer::sum);
+        setDirty();
+    }
+
+    public int claimLust(UUID player) {
+        return claim(pendingLust, player);
+    }
+
     private int claim(HashMap<UUID, Integer> rewards, UUID player) {
         Integer count = rewards.remove(player);
         if (count == null) return 0;
@@ -164,6 +174,9 @@ public final class SinWorldData extends SavedData {
         var sloth = new CompoundTag();
         pendingSloth.forEach((id, count) -> sloth.putInt(id.toString(), count));
         tag.put("sloth_rewards", sloth);
+        var lust = new CompoundTag();
+        pendingLust.forEach((id, count) -> lust.putInt(id.toString(), count));
+        tag.put("lust_rewards", lust);
         return tag;
     }
 
@@ -186,6 +199,8 @@ public final class SinWorldData extends SavedData {
         for (String id : wrath.getAllKeys()) data.pendingWrath.put(UUID.fromString(id), wrath.getInt(id));
         var sloth = tag.getCompound("sloth_rewards");
         for (String id : sloth.getAllKeys()) data.pendingSloth.put(UUID.fromString(id), sloth.getInt(id));
+        var lust = tag.getCompound("lust_rewards");
+        for (String id : lust.getAllKeys()) if (lust.getInt(id) > 0) data.pendingLust.put(UUID.fromString(id), lust.getInt(id));
         var gluttony = tag.getCompound("gluttony_rewards");
         for (String id : gluttony.getAllKeys()) data.pendingGluttony.put(UUID.fromString(id), gluttony.getInt(id));
         return data;

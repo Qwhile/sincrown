@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Original Sin",
-      "text": "At the eclipse, every mirror fell a beat behind. People left. Their reflections stayed, reaching for a broken crown.$(br2)Seven rings fell. Two still sleep. Five await their owners.$(br2)Lost your reflection? Build this altar."
+      "text": "At the eclipse, every mirror fell a beat behind. People left. Their reflections stayed, reaching for a broken crown.$(br2)Seven rings fell. One still sleeps. Six await their owners.$(br2)Lost your reflection? Build this altar."
     },
     {
       "type": "patchouli:crafting",
@@ -43,7 +43,7 @@
     {
       "type": "patchouli:text",
       "title": "Another Ring",
-      "text": "Choose $(l:sincrown:envy)Envy$(), $(l:sincrown:greed)Greed$(), $(l:sincrown:wrath)Wrath$(), $(l:sincrown:gluttony)Gluttony$() or $(l:sincrown:sloth)Sloth$().$(br2)Use pedestals to place or take items. A successful switch costs one amethyst shard per pedestal. Each path keeps its karma, skills and timers. You keep your marks."
+      "text": "Choose $(l:sincrown:envy)Envy$(), $(l:sincrown:greed)Greed$(), $(l:sincrown:wrath)Wrath$(), $(l:sincrown:gluttony)Gluttony$(), $(l:sincrown:sloth)Sloth$() or $(l:sincrown:lust)Lust$().$(br2)Use pedestals to place or take items. A successful switch costs one amethyst shard per pedestal. Each path keeps its karma, skills and timers. You keep your marks."
     },
     {
       "type": "patchouli:crafting",

@@ -67,6 +67,7 @@ public final class GluttonyDamage {
     }
     static void bite(LivingEntity e) { e.getData(TARGET).vulnerable = e.level().getGameTime() + 80; }
     private static void incoming(LivingIncomingDamageEvent event) {
+        if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         var e = event.getEntity();
         var source = event.getSource();
         if (!SinDamage.positive(event.getAmount())) return;
@@ -105,6 +106,7 @@ public final class GluttonyDamage {
         if (awake(p)) of(p).fresh = now(p)+900;
     }
     private static void hit(LivingDamageEvent.Post event) {
+        if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         var e = event.getEntity();
         var src = event.getSource();
         if (!(src.getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e) || !SinDamage.positive(event.getNewDamage())) return;
@@ -127,6 +129,7 @@ public final class GluttonyDamage {
     private static void kill(LivingDeathEvent event) {
         var e = event.getEntity();
         if (e instanceof ServerPlayer dead) clear(dead);
+        if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e)) return;
         if (!SinTargets.isBoss(e)) apex(p);
         if (awake(p) && SinTargets.isElite(e)) {

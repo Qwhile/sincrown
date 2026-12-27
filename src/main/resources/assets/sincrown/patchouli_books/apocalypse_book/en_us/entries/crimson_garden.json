@@ -1,0 +1,89 @@
+{
+  "name": "Crimson Garden",
+  "category": "sincrown:garden",
+  "icon": "sincrown:garden_key",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Any path can visit. No need to learn $(l:sincrown:lust)Lust$(). Pack a pick, torches and bridge blocks. Mark the return gate.$(br2)Toggle guidance with $(k:key.sincrown.guidance). Keep your Garden Key. It doubles as a compass."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:garden_frame",
+      "text": "Craft three batches of four. Build a gate 4 wide and 5 tall. Skip the corners to use 10 blocks."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "enable_visualize": true,
+      "multiblock": {
+        "pattern": [
+          [
+            "_FF_"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "_0F_"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:garden_frame",
+          "F": "sincrown:garden_frame"
+        },
+        "symmetrical": false
+      },
+      "name": "Thorn Frame",
+      "text": "Project on the ground. Leave a 2 by 3 opening."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:garden_key",
+      "text": "Use the key on the frame. Stand inside. Keep the key. A return gate takes you back to your own origin."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:porcelain_dancer",
+      "scale": 0.76,
+      "text": "Hit as the thread tightens to stop all three dashes."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:thorn_siren",
+      "scale": 0.73,
+      "text": "Dodge the bolt. Step out of the blooming ring."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:porcelain_silk",
+      "text": "The Dancer winds up for 0.8s. Hit now to stun it for 2s. Missed? Dodge and strike as it reties the thread.$(br2)Drops Porcelain Silk."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:thorn_petal",
+      "text": "Bolts weaken. Blooms slow. Hit within 2.75 blocks or swap with Silk Step to stop the 1.2s cast.$(br2)Save the petal to $(l:sincrown:lust)recharge the blade$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:vow_seal",
+      "text": "Sneak-use the key every 5s. Follow the beam to a fresh Rose Pavilion. Climb to the central chest.$(br2)Give the key holder 1 seal from each of 3 pavilions."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:garden_pillar",
+      "text": "With 3 seals, the key leads to Crimson Theater. Find four outer rose pillars, each 3 by 3.$(br2)Keep them intact. Plan a route behind one."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:garden_summon_altar",
+      "text": "Leave Peaceful. Clear the altar. Wait for fights to end. Read about $(l:sincrown:asmodeus)Asmodeus$().$(br2)Use 3 stacked seals here. Survival pays only on success."
+    }
+  ]
+}

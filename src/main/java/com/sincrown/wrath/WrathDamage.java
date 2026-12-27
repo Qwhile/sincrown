@@ -146,6 +146,7 @@ final class WrathDamage {
     }
 
     private static void guard(LivingDamageEvent.Pre event) {
+        if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         if (!(event.getEntity() instanceof ServerPlayer p) || !p.isAlive() || p.isSpectator() || event.getNewDamage() <= 0
                 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         long time = now(p);
@@ -166,8 +167,20 @@ final class WrathDamage {
                 counter(p, event.getSource().getEntity() instanceof LivingEntity attacker && enemy(p, attacker));
             }
         }
-        damage = com.sincrown.sloth.SlothDamage.guard(p, event.getSource(), damage, event.getNewDamage());
-        damage = com.sincrown.gluttony.GluttonyState.guard(p, damage);
+        if (com.sincrown.lust.LustCombat.beforeShields(p, event.getSource())) {
+            damage = com.sincrown.sloth.SlothDamage.reduce(p, event.getSource(), damage, event.getNewDamage());
+            damage *= 1 - com.sincrown.gluttony.GluttonyState.reduction(p);
+            float shields = s.shield(time) + com.sincrown.sloth.SlothState.shield(p)
+                    + com.sincrown.gluttony.GluttonyState.shield(p) + com.sincrown.greed.GreedState.goldShield(p);
+            damage = com.sincrown.lust.LustCombat.redirect(p, event.getSource(), damage, shields);
+            damage = com.sincrown.greed.GreedState.absorbDeferred(p, damage);
+            damage = com.sincrown.sloth.SlothDamage.absorb(p, damage);
+            damage = com.sincrown.gluttony.GluttonyState.absorb(p, damage);
+        } else {
+            damage = com.sincrown.sloth.SlothDamage.guard(p, event.getSource(), damage, event.getNewDamage());
+            damage = com.sincrown.gluttony.GluttonyState.guard(p, damage);
+        }
+        damage = com.sincrown.lust.LustCombat.absorb(p, damage);
         damage = s.absorb(damage, time);
         if (damage > 0) damage = share(p, event.getSource(), damage, time);
         // Vanilla consumes absorption just after this event. Do not spend a save on yellow hearts.
@@ -241,6 +254,7 @@ final class WrathDamage {
     }
 
     private static void defeat(LivingDeathEvent event) {
+        if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         var e = event.getEntity();
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || p.isSpectator()
                 || !SinTargets.rewards(p, e)) return;

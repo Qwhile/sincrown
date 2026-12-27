@@ -91,7 +91,7 @@ public abstract class FramedPortal extends Block implements Portal {
             Frame frame = new Frame(clicked.relative(w,-x).below(y), w);
             if (!frame.valid(level,p)) continue;
             frame.fill(level,false);
-            ModSounds.portal(level,frame.base,false);
+            playPortalSound(level,frame.base,false);
             return true;
         }
         p.displayClientMessage(Component.translatable(messages + ".sincrown.frame"),true);
@@ -139,6 +139,10 @@ public abstract class FramedPortal extends Block implements Portal {
             if (safe(level,pos,p)) return pos;
         }
         return null;
+    }
+
+    protected void playPortalSound(ServerLevel level, BlockPos pos, boolean travel) {
+        ModSounds.portal(level, pos, travel);
     }
 
     protected BlockPos arrival(ServerLevel level, BlockPos source) { return source; }
@@ -219,7 +223,7 @@ public abstract class FramedPortal extends Block implements Portal {
                     else arrived.removeData(returnPoint);
                     arrived.resetFallDistance();
                     arrived.setPortalCooldown(60);
-                    ModSounds.portal(target,dest,true);
+                    playPortalSound(target,dest,true);
                 }));
     }
 }

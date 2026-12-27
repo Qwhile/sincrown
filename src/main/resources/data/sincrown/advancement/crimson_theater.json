@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:mark_of_lust"
+    },
+    "title": {
+      "translate": "advancement.sincrown.crimson_theater.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.crimson_theater.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:defeat_asmodeus",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

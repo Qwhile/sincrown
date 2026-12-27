@@ -1,8 +1,8 @@
-# 罪冕：蚀天 v0.6.4 · 整合包接入指南
+# 罪冕：蚀天 v0.7.0 · 整合包接入指南
 
-联机协议 **12**。客户端与服务端同时替换为同一构建的 `sincrown-0.6.4.jar`。懒惰需要 `skill_press`、`skill_release`、`sloth_hud` 和 `sloth_field` 四个通道，不要混用缺少这些通道的旧包。
+联机协议 **13**。客户端与服务端同时替换为同一构建的 `sincrown-0.7.0.jar`。保留懒惰的 `skill_press`、`skill_release`、`sloth_hud`、`sloth_field`，色欲增加 `lust_hud` 与 `lust_links` 两个服务端下行通道。不要混用旧版或同协议的阶段测试包。
 
-嫉妒、贪婪、暴怒、暴食、懒惰五条途径均可参与双罪共鸣与三罪蚀天。倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域五域平行开放。任务线若要保留自由顺序，请按不同罪域的通关数量解锁后续目标，不要强制指定主途径。
+嫉妒、贪婪、暴怒、暴食、懒惰、色欲六条途径均可参与双罪共鸣与三罪蚀天。倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域、残香花苑六域平行开放。任务线若要保留自由顺序，请按不同罪域的通关数量解锁后续目标，不要强制指定主途径。
 
 Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21。双方只需罪冕及 Curios、GeckoLib、Patchouli。KubeJS、FTB Quests 与下文提到的内容模组均可缺省。建议先备份存档，在测试服用 `/reload` 验证数据包和日志，再推送整合包。
 
@@ -17,6 +17,8 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`gluttonyPowerScale`|1.0|0–10，暴食能力倍率|
 |`gluttonyMaxScale`|3.2|1.5–4，暴食体型上限|
 |`slothPowerScale`|1.0|0–10，懒惰技能、怠势加成与防护倍率；设为 0 不降低武器基础伤害|
+|`lustPowerScale`|1.0|0–10，色欲代伤、伤害及治疗等效果倍率；常态代伤最多 60%，剧场最多 65%，设为 0 不等于禁用连线|
+|`lustAllowAllyTransfer`|true|允许色欲连线同伴、宠物及友善生物；关闭后按常规技能目标规则筛选|
 |`bossHealthMultiplier`|1.0|0.1–100，人数、位阶缩放后应用|
 |`bossDamageMultiplier`|1.0|0–100，罪冕魔君攻击属性|
 |`bossHealthCap`|4096|整数 1–16384，罪冕魔君生命上限，不修改全局属性|
@@ -25,6 +27,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`wrathPowerScale`|1.0|0–10，薪血加成，减伤最高 90%|
 |`resonanceDamageScale`|1.0|0–10，共鸣基础伤害倍率|
 |`allowCrossModElites`|true|布尔，是否自动识别第三方强敌；不影响显式标签|
+|`allowSkillsHitVillagers`|false|常规技能可否选中村民与流浪商人；不为它们开放战利品奖励，色欲连线另见下文|
 |`chaoticKarmaPerPoint`|150|整数 10–10000，每点无序点所需无序之业，历史发放量不倒扣|
 |`crossPathPassiveScale`|0.45|0.10–1，跨途经被动基准倍率|
 |`crossPathActiveScale`|0.70|0.10–1，跨途经主动技基准倍率|
@@ -44,6 +47,9 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`floatingFeedbackEnabled`|true|世界飘字和对应战斗特效|
 |`procFeedEnabled`|true|被动触发快报，独立于雷达与横幅|
 |`slumberStarsEnabled`|true|沉眠钟域镜头附近的上升星尘，不影响服务端机制|
+|`gardenPetalsEnabled`|true|残香花苑飘瓣，不改变服务端战斗|
+|`lustMarkGlowEnabled`|true|魅惑目标的额外轮廓辉光|
+|`lustThreadsEnabled`|true|色欲魅惑连线，不改变实际代伤|
 |`hudScale`|1.0|0.5–1.5，整套罪冕 HUD 按锚点缩放；世界飘字不参与|
 |`hudOpacity`|1.0|0.2–1，整套罪冕 HUD 不透明度；光晕与飘字不受影响|
 |`hudSkillBarEnabled`|true|左上技能槽、业力条、途经计量与计时|
@@ -85,7 +91,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 {"replace":false,"values":[{"id":"cataclysm:ignis","required":false},{"id":"#example:raid_bosses","required":false}]}
 ```
 
-Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和五域魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
+Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和六域魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
 
 ```json
 {"replace":false,"values":[{"id":"twilightforest:minoshroom","required":false},"minecraft:vindicator"]}
@@ -103,7 +109,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和五域魔君
 {"replace":false,"values":[{"id":"example:wand_bolt","required":false}]}
 ```
 
-**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json`、`wrath.json`、`gluttony.json` 或 `sloth.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
+**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json`、`wrath.json`、`gluttony.json`、`sloth.json` 或 `lust.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
 
 ```json
 {
@@ -128,6 +134,22 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和五域魔君
 
 **懒惰绑定。** `sloth.json` 的 `heavy_slump`、`sloth_blink`、`stasis_veil`、`eternal_slumber` 依次占槽 1–4，默认冷却 100 / 120 / 160 / 1200 刻。混搭懒惰技能也须走按下、释放配对；只发 `cast_skill` 不会触发。服务器计时，5 刻进入架势、40 刻自动释放。降低终章的 `karma` 或 `cost` 不能替代个人通关和槽 4 免费赠礼。
 
+**色欲绑定。** `lust.json` 中 `thorn_kiss`、`silk_step`、`thorn_vow`、`crimson_theater` 对应 R/V/Z/B，默认冷却 120 / 140 / 180 / 1200 刻，走 `cast_skill`。保留 `lust_awakening`、`crimson_bond` 两个主干和三条分支的 ID、前置关系。槽 4 只认个人通关与永久赠礼，不能改低 `karma` 或 `cost` 代替；满序还需 1100 业力。混搭不开放凝视和大招，最多维持两条连线。
+
+## 残香花苑接入
+
+下列注册 ID 省略 `sincrown:`。结构 `crimson_theater`、技能和进度同名；维度为 `crimson_garden`，魔君实体为 `asmodeus`。
+
+- **开门与寻路**：4 黑曜石、4 深板岩砖、1 玫瑰丛合成 4 个 `garden_frame`，内空 2×3；`garden_key` 用玫瑰丛、紫水晶碎片、金锭、线、末影珍珠各 1 个。两配方均无序。保留独立回程记录 `garden_return`。潜行用钥找 `rose_pavilion`，三座花亭的 `chests/rose_pavilion` 各提供 1 枚 `vow_seal`，集齐后改寻剧场。不要将箱子换成无花印的通用战利品。
+- **召唤与场地**：非和平难度，由一人手持同叠 3 枚 `vow_seal` 使用 `garden_summon_altar`；须有建造与交互权限。确保台面上方容得下宽 2.6、高 4.4 格的本体，祭坛周围 48 格检查区内无存活的同种魔君。加入世界成功后才扣 3 印（创造不扣）。别用脚本重复扣印或直接召唤，保留相对祭坛 (±8, ±8) 的四根实心玫瑰柱和环形退路。
+- **标签**：`asmodeus` 同属 `#c:bosses` 与 `#sincrown:bosses`；不要把 `puppet_decoy`、`scent_censer` 标成首领。`sin_seed/lust.json` 只含 `porcelain_dancer` 与 `thorn_siren`，不含机关、首领和 `perfume_bolt`。保留瓷偶丝束 `porcelain_silk` 与花妖的绯棘花瓣 `thorn_petal`。
+- **战斗**：生命为 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再乘 `bossHealthMultiplier`、按 `bossHealthCap` 封顶。攻击属性走 `bossDamageMultiplier`。保留 65% / 30% 阶段锁。第二阶段 6 秒内击破三灯或本体实损达到最大生命的 12% 即打断；灯柱伤害不折算本体伤害。失败在第 6 秒末判定遮蔽，第三阶段金线固定半径 5.5 格，不随红环收缩。
+- **独立奖励**：在祭坛 48 格内，有效玩家让本体或任一所属机关实际损血或损盾即可记贡献。有效贡献者按 UUID 记入 `lust_rewards`，离线或阵亡者重连或复活后补领。每次各得 `mark_of_lust`、`lust_core`，四阶赠礼永久保留。不要按最后一击、战利品表或全队任务重复发奖。锻造配方 `charge_whip` 依次使用 `lust_core`、`thorn_whipblade`、`thorn_petal`，将物品组件 `sincrown:lust_energy` 设为 100；替换配方 ID 时也要改进度条件。
+
+**连线与共鸣。** 非队友玩家始终遵循服务器 PvP 规则，创造和旁观玩家不可连线。`lustAllowAllyTransfer=true` 时，同队玩家即使关闭友伤也能代伤。若要保护村民与同伴，请同时设置 `allowSkillsHitVillagers=false`、`lustAllowAllyTransfer=false`。`lust_transfer`、`lust_pierce`、`lust_strike`、`lust_sting` 都是内部结算，不要加入 `weapon_hits`。`resonance_immune` 用于排除共鸣，并不是免疫魅惑的标签。
+
+色欲与嫉妒、贪婪、暴怒、暴食、懒惰分别触发镜花水月、一掷千金、血色浪漫、蜜毒交欢、沉溺长梦。双罪、混搭和三罪沿用下文 `SinResonanceEvent`；不要另写脚本将折射、代伤再次当作首击。色欲共鸣业力也计入滚动一分钟限额，35 点后减半、50 点封顶，再应用 `karmaMultiplier`。嫉妒技影仅借攻防快照和一次轮换的 R/V/Z，不转移原玩家的连线。
+
 ## 沉眠钟域接入
 
 以下注册 ID 省略 `sincrown:`。修改世界生成、配方或任务奖励时，保留这条生存路线：
@@ -148,7 +170,15 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和五域魔君
 |`/sincrown tier set <1..6>`|覆盖当前位阶，返回新值；下一次新罪域世界首通后恢复自然位阶|
 |`/sincrown guidance reset [player]`|清除持久提醒与指引缓存，按真实进度重算；不清业力或技能|
 |`/sincrown stats [player]`|主途经与其业力、HUD 同源攻防、韧性、百分比免伤、总盾及个人通关|
-|`/sincrown boss clear sloth [sanctum]`|记录模拟通关并发核心、印记，首次可推进世界位阶；加 `sanctum` 同时免费赐予迟缓领域。仅供测试，不要用作任务奖励或世界首胜判据|
+|`/sincrown path set <途径>`|选择已开放主途径，如 `lust`；作用于执行玩家|
+|`/sincrown karma add [途径] <整数>` / `/sincrown karma set [途径] <非负整数>`|增减或设定业力；省略途径时要求已选主途径|
+|`/sincrown mark grant <途径>` / `/sincrown skill reset [途径]`|写入取得记录（不发实物）或洗点；保留已赠大招与冷却|
+|`/sincrown info [player]` / `/sincrown track info [player]`|查询角色记录或各途径满序、封存及无序点状态|
+|`/sincrown chaotic grant <正整数>`|给执行玩家无序点并显示途径状态，不等于授予业力|
+|`/sincrown debug sound [on]` / `/sincrown debug sound off`|开关执行玩家的实时音效调试，省略参数则切换，退出清除|
+|`/sincrown boss clear <途径> [sanctum]`|六个已开放途径均可；记录个人及世界战果，发核心和印记，附加 `sanctum` 同时赐予四阶。仅在测试世界使用|
+
+例如 `/sincrown boss clear sloth sanctum` 赠迟缓领域，`/sincrown boss clear lust sanctum` 赠猩红剧场。**模拟通关也走世界通关入口**，可能触发首次事件和推进位阶，不能用作普通任务奖励。罪种 `seed inspect/set/awaken` 的参数见配置表下方；每次只接受一个目标。
 
 ```mcfunction
 # 仅初始化一次
@@ -174,12 +204,18 @@ FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 
 |`sincrown:three_clockwork_seals`|背包中同一叠至少三枚 `sincrown:clockwork_seal`|
 |`sincrown:defeat_belphegor`|个人结算贝尔芬格战果时授予，补领时也会触发；不是世界首胜信号|
 |`sincrown:eternal_slumber`|懒惰个人通关并获得免费迟缓领域，支持补领；不要求懒惰为当前主途径|
-|`sincrown:three_crowns`|世界通关任意三个不同罪域，含暴食、懒惰；只改位阶无效|
+|`sincrown:awaken_lust`|选择色欲主途径|
+|`sincrown:thorn_whipblade` / `sincrown:crimson_veil`|分别通过同名配方制作棘玫瑰鞭剑 / 绯泪面纱|
+|`sincrown:enter_garden`|进入 `sincrown:crimson_garden`|
+|`sincrown:three_vow_seals`|背包中同一叠至少三枚 `sincrown:vow_seal`|
+|`sincrown:defeat_asmodeus` / `sincrown:crimson_theater`|个人花苑通关且获免费猩红剧场；补领时也授予，不要求当前主修色欲|
+|`sincrown:charge_whip`|完成同名锻造配方，单纯持有满能鞭剑不算|
+|`sincrown:three_crowns`|世界通关任意三个不同罪域，含暴食、懒惰、色欲；只改位阶无效|
 |`sincrown:tri_sin_resonance`|参与一次单人或多人三罪蚀天；旁观不计|
 
 别西卜同时属于 `#c:bosses` 和 `#sincrown:bosses`。不要把 `sincrown:star_morsel` 与 `sincrown:gastric_gland` 标为 Boss。副罪印记和核心按有效参战者发放，不依赖击杀者或战利品表；勿用任务重复发奖。世界首胜监听 `SinDimensionClearEvent` 的 `GLUTTONY`，个人任务用上表进度。`bossHealthMultiplier`、`bossHealthCap` 和 `bossDamageMultiplier` 均适用。
 
-个人魔君进度可选 `sincrown:faceless_mimic`、`sincrown:gilded_sovereign`、`sincrown:blood_furnace_behemoth`、`sincrown:star_eater_beelzebub`、`sincrown:defeat_belphegor`。任务是否跨队员共享由整合包决定。
+个人魔君进度可选 `sincrown:faceless_mimic`、`sincrown:gilded_sovereign`、`sincrown:blood_furnace_behemoth`、`sincrown:star_eater_beelzebub`、`sincrown:defeat_belphegor`、`sincrown:defeat_asmodeus`。任务是否跨队员共享由整合包决定。
 
 ## NeoForge API
 
@@ -187,8 +223,10 @@ FTB Quests 里新建 **Advancement / 进度** 任务，按下表选原版进度 
 
 - `SinPathChangeEvent`：主途经提交后。`getPlayer()`、`getOldPath()`（首次为 null）、`getNewPath()`；重复选择不发。
 - `SinTierChangeEvent`：`getServer()`、`getOldTier()`、`getNewTier()`。世界首通或管理员修改导致实际数值变化时派发，同值不发。
-- `SinDimensionClearEvent`：世界首通或本次存在新个人首通时每场一次，发生在世界提交之后、个人战利品发放之前。`getServer()`、`getPath()`、`isWorldFirst()`、`getOldTier()`、`getNewTier()`；个人首通可能不变阶。`getPlayers()` 是在线参战者，`getContributorIds()` 是全部 UUID，`getFirstClearIds()` 只含本次个人首通 UUID。补领不重复触发；旧档无历史 UUID 表时以在线玩家已有通关记录辅助判定，无法还原离线历史。管理员模拟个人通关不等于世界首通。
+- `SinDimensionClearEvent`：世界首通或本次存在新个人首通时每场一次，发生在世界提交之后、个人战利品发放之前。`getServer()`、`getPath()`、`isWorldFirst()`、`getOldTier()`、`getNewTier()`；个人首通可能不变阶。`getPlayers()` 是在线参战者，`getContributorIds()` 是全部 UUID，`getFirstClearIds()` 只含本次个人首通 UUID。补领不重复触发；旧档无历史 UUID 表时以在线玩家已有通关记录辅助判定，无法还原离线历史。管理员模拟通关也可能触发此事件，不能据此区分真实击杀与测试。
 - `SinResonanceEvent`：双罪（含混搭）和三罪各派发一次 `PRE` 与一次 `POST`，不为每个溅射目标重复派发。`getPhase()`、`getTrigger()`、`getPlayers()`、`getPaths()`、`getTarget()`、`isTrinity()`。PRE 的 `getDamage()` 已包含配置倍率，尚未施加目标领域等倍率；只在此阶段可 `setDamage(float)`，忽略负数、非有限值和 POST 写入。0 只取消伤害，仍消耗冷却并结算奖励。POST 返回主目标实际生命损失，不含护盾消耗。
+
+**花苑任务。** 世界首胜筛选 `event.getPath() == SinType.LUST && event.isWorldFirst()`；位阶已封顶时仍可首胜。首通者用 `getFirstClearIds()`，确认个人奖励到账用 `sincrown:crimson_theater` 进度，不要用 `sincrown:asmodeus` 实体 ID。
 
 **钟域首胜与个人任务。** `SinDimensionClearEvent` 中筛选 `getPath() == SinType.SLOTH` 且 `isWorldFirst()`，不要只看位阶变化。按人统计首通用 `getFirstClearIds()`，按人确认赠礼到账用 `sincrown:eternal_slumber` 进度；`sincrown:slumber_lord_belphegor` 是实体 ID。下方 KubeJS 示例若改为钟域门禁，将 `Path.ENVY` 换为 `Path.SLOTH` 并同步修改提示，保留原位阶条件时仍需达到 III。
 

@@ -31,6 +31,12 @@ public final class Milestones {
             award(player, "defeat_belphegor");
             award(player, "eternal_slumber");
         }
+        if (data.main().orElse(null) == SinType.LUST) award(player, "awaken_lust");
+        if (player.level().dimension() == com.sincrown.garden.GardenRealm.LEVEL) award(player, "enter_garden");
+        if (data.hasTheater()) {
+            award(player, "defeat_asmodeus");
+            award(player, "crimson_theater");
+        }
         if (data.main().orElse(null) == SinType.GLUTTONY) award(player, "awaken_gluttony");
         if (data.main().orElse(null) == SinType.WRATH) award(player, "awaken_wrath");
         if (player.level().dimension() == com.sincrown.banquet.RotBanquet.LEVEL) award(player, "enter_banquet");

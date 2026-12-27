@@ -6,7 +6,7 @@ Design goals for the reset:
 * richer, less uniform timbre (recorded AnyAudio layers, sub body, room tail,
   deterministic per-event variation of layer offset, pitch and gain)
 
-Boss themes, Slumber and ambient sounds stay untouched. The
+Boss themes, Slumber, Garden and ambient sounds stay untouched. The
 catalog decides scope, so every non-excluded event is covered automatically.
 """
 import zlib
@@ -21,8 +21,8 @@ from audio_pipeline.sfx_layers import clip as _clip
 
 BANK = Path(__file__).with_name("anyaudio_bank")
 EXCLUDED_GROUPS = frozenset({"ambient"})
-# Slumber is synthesized end to end; never blend recorded bank layers into it.
-EXCLUDED_THEMES = frozenset({"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH", "SLUMBER", "BELPHEGOR"})
+# Slumber and Garden are synthesized end to end; their warning cues must not acquire a lead-in.
+EXCLUDED_THEMES = frozenset({"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH", "SLUMBER", "GARDEN", "BELPHEGOR", "ASMODEUS"})
 # Skill-UI cues rebuilt directly in sfx_builder from dedicated AnyAudio bank
 # layers; the generic rework pass would bury their new design under old accents.
 RAW_EVENTS = frozenset({"ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise",
@@ -90,6 +90,13 @@ PROFILES = {
         "tone": (-4.0, 5300, 1.6, 180),
         "wet": .09, "tail": .31, "fade_ms": 12,
     },
+    "LUST": {
+        "lead": ("air_magic", .025, .055),
+        "accents": [("air_low", .35, .07), ("particles", .32, .06)],
+        "sub": None,
+        "tone": (-3.5, 5100, 1.2, 220),
+        "wet": .11, "tail": .24, "fade_ms": 3,
+    },
     "SLOTH": {
         "lead": ("air_low", .055, .10),
         "accents": [("plate_low", .45, .10), ("air_low", .65, .08)],
@@ -151,6 +158,11 @@ MOTIF_OVERRIDES = {
 }
 
 EXACT_OVERRIDES = {
+    "lust_mark": {"lead": None, "accents": [("particles", .16, .035)], "wet": .045, "tail": .12},
+    "lust_whip": {"accents": [("sword_whoosh", .29, .14)], "tail": .15},
+    "lust_theater": {"accents": [("air_magic", 1.65, .18)], "wet": .24, "tail": .84},
+    "lust_finale": {"accents": [("boom_low", .9, .17), ("particles", .62, .11)],
+                    "sub": (46, .17, .28), "wet": .18, "tail": .7},
     "sloth_crush": {"accents": [("boom_low", .86, .22), ("body_thud", .44, .16)]},
     "sloth_mist": {"accents": [("air_magic", 1.25, .17)], "sub": None, "tail": .68},
     "sloth_finale": {"accents": [("rumble", 1.8, .26), ("bell", 1.6, .14)], "tail": .84},

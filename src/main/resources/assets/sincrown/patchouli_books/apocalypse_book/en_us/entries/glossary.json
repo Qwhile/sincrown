@@ -63,6 +63,11 @@
     {
       "type": "patchouli:text",
       "text": "Scorch: A trail of fire that slows foes and speeds you up."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Crimson silk",
+      "text": "Charm marks a creature with silk. Relay sends part of an incoming hit to marked creatures.$(br2)Pain: damage stored for a $(l:sincrown:lust)Lust$() burst. At high Pain, expiry or distance causes backlash."
     }
   ]
 }

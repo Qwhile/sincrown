@@ -22,6 +22,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import com.sincrown.registry.WrathItems;
 import com.sincrown.registry.GluttonyItems;
 import com.sincrown.registry.SlothItems;
+import com.sincrown.registry.LustItems;
 import com.sincrown.registry.GreedItems;
 import com.sincrown.registry.EnvyItems;
 import com.sincrown.registry.Milestones;
@@ -87,7 +88,7 @@ public final class SinCommands {
             reset.then(literal(id).executes(c -> reset(c, type)));
         }
         var victory = literal("clear");
-        for (var type : java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH)) {
+        for (var type : java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH, SinType.LUST)) {
             victory.then(literal(type.getSerializedName()).executes(c -> clear(self(c), type, false, c.getSource()))
                     .then(literal("sanctum").executes(c -> clear(self(c), type, true, c.getSource()))));
         }
@@ -205,9 +206,10 @@ public final class SinCommands {
                 case WRATH -> data.defeatWrath();
                 case GLUTTONY -> data.defeatGluttony();
                 case SLOTH -> data.defeatSloth();
+                case LUST -> data.defeatLust();
                 default -> throw new IllegalArgumentException(type.toString());
             };
-            if (type == SinType.SLOTH && sanctum)
+            if (sanctum && (type == SinType.SLOTH || type == SinType.LUST))
                 return cleared.update(type, cleared.paths().get(type).grantCapstone(SinData.capstoneId(type), 4));
             var node = SkillTrees.get(type).get(SinData.capstoneId(type));
             return !sanctum || node == null ? cleared : cleared.update(type,
@@ -219,6 +221,7 @@ public final class SinCommands {
             case GLUTTONY -> java.util.List.of(GluttonyItems.CORE.get(), GluttonyItems.MARK.get());
             case WRATH -> java.util.List.of(WrathItems.CORE.get(), WrathItems.MARK.get());
             case SLOTH -> java.util.List.of(SlothItems.CORE.get(), SlothItems.MARK.get());
+            case LUST -> java.util.List.of(LustItems.CORE.get(), LustItems.MARK.get());
             default -> throw new IllegalArgumentException(type.toString());
         };
         for (var item : rewards) player.getInventory().placeItemBackInInventory(new ItemStack(item));

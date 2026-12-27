@@ -5,6 +5,7 @@ import com.sincrown.rift.MirrorRift;
 import com.sincrown.treasury.SunkenTreasury;
 import com.sincrown.banquet.RotBanquet;
 import com.sincrown.slumber.SlumberRealm;
+import com.sincrown.garden.GardenRealm;
 import com.sincrown.fissure.CinderFissure;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -78,6 +79,24 @@ public final class ModCreativeTabs {
                 out.accept(GreedItems.MARK.get());
                 out.accept(SunkenTreasury.TAXMAN_EGG.get());
                 out.accept(SunkenTreasury.WARDEN_EGG.get());
+
+                // 色欲
+                out.accept(GardenRealm.STONE.get());
+                out.accept(GardenRealm.FRAME.get());
+                out.accept(GardenRealm.BRICKS.get());
+                out.accept(GardenRealm.PILLAR.get());
+                out.accept(GardenRealm.CRYSTAL.get());
+                out.accept(GardenRealm.ALTAR.get());
+                out.accept(GardenRealm.KEY.get());
+                out.accept(GardenRealm.SILK.get());
+                out.accept(LustItems.PETAL.get());
+                out.accept(GardenRealm.SEAL.get());
+                out.accept(LustItems.CORE.get());
+                out.accept(LustItems.WHIP.get());
+                out.accept(LustItems.VEIL.get());
+                out.accept(LustItems.MARK.get());
+                out.accept(GardenRealm.DANCER_EGG.get());
+                out.accept(GardenRealm.SIREN_EGG.get());
 
                 // 嫉妒
                 out.accept(MirrorRift.STONE.get());

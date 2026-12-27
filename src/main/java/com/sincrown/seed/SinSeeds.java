@@ -101,13 +101,18 @@ public final class SinSeeds {
     public static boolean awaken(LivingEntity host, Optional<SinType> main) {
         if (!eligible(host) || !host.getData(SinData.SEED).sleeping()) return false;
         reserve((ServerLevel) host.level(), host, main, Optional.empty(), 0);
-        return true;
+        return host.getData(SinData.SEED).awakened();
     }
 
     private static void reserve(ServerLevel level, LivingEntity host, Optional<SinType> main, Optional<Vec3> origin, int delay) {
         var random = host.getRandom();
-        var path = main.filter(PATHS::contains).filter(p -> random.nextInt(10) < 6)
-                .orElseGet(() -> PATHS.get(random.nextInt(PATHS.size())));
+        // Skill trees can open before their realms. Check the active data pack, including after reload.
+        var pools = PATHS.stream().filter(path -> BuiltInRegistries.ENTITY_TYPE.getTag(
+                TagKey.create(Registries.ENTITY_TYPE, SinCrown.id("sin_seed/" + path.getSerializedName())))
+                .filter(tag -> tag.size() > 0).isPresent()).toList();
+        if (pools.isEmpty()) return;
+        var path = main.filter(pools::contains).filter(p -> random.nextInt(10) < 6)
+                .orElseGet(() -> pools.get(random.nextInt(pools.size())));
         var hatch = new Hatch(path, main, level.getGameTime() + delay, origin, delay, host.isInvulnerable());
         var grade = host.getData(SinData.SEED).grade();
         host.setData(SinData.SEED, new SinSeed(true, grade, true, Optional.of(hatch), 0));

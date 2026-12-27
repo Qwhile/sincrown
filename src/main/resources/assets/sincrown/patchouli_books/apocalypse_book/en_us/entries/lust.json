@@ -1,0 +1,112 @@
+{
+  "name": "Lust: Silk and Pain",
+  "category": "sincrown:garden",
+  "icon": "sincrown:thorn_whipblade",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Choose Lust. Press $(k:key.sincrown.tree) to learn Heartbinder. Gaze at a target within 20 blocks for 2s. Keep up to 3 charms for 15s.$(br2)Bosses count. If allies can share damage on your server, mind where you look."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Sharing damage",
+      "text": "Relay applies before shields. With 1 to 5 charms, base shares are 20%, 30%, 38%, 44% and 48%. Normal cap: 60%.$(br2)Marks split the share. A lone mark takes 1.5 times that share without saving you extra health."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One mark or many?",
+      "text": "Your attacks gain 30% base damage against a lone mark, or 15% against each of several marks.$(br2)Keep one thread for a duel. Spread the load in a crowd. Void damage, suffocation and drowning cannot be shared."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "First 100 karma",
+      "text": "Earn 2 karma per 6 damage relayed to foes, once per 1.5s. A marked kill pays 4, or 10 for elites. Detonate 15+ Pain on a foe for 3 every 2s.$(br2)In a rolling minute, earn 35 at full rate, then half up to 50."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Crimson Bond",
+      "text": "At 100 karma learn Crimson Bond. Keep 4 charms. Relay builds Pain. Base cap: 30 plus twice your attack.$(br2)At 15+ Pain, range or expiry costs 3 health and slows for 3s. A marked death grants 4 health and 6 shield instead."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Thorn Kiss",
+      "text": "Press $(k:key.sincrown.slot_1) to charm a 6.5-block cone. Deal 12 plus 95% attack. Pain bursts for ×1.15, piercing armor. Gain 20% of damage as shield, up to 16. Cooldown: 6s.$(br2)Shared Agony echoes 35% of each burst to all other marks."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Devoted Finale",
+      "text": "With Devoted Finale, a Kiss or relay kill halves the remaining Kiss cooldown. The mark with the most health inherits 60% of the leftover Pain.$(br2)Charm a strong foe and a minion. Kill the minion, then turn your next lash on the survivor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Silk Step",
+      "text": "Aim at a mark and press $(k:key.sincrown.slot_2) to swap. It takes 70% of the shared portion for 2s. On a boss, slip behind it with 0.4s immunity instead.$(br2)No target? Dash 7 blocks and charm the first creature you cross. Cooldown: 7s."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "After the swap",
+      "text": "Scent Snare: gain Speed and slow and weaken the target for 3s. Bosses take 15% more damage for 4s instead.$(br2)Unbroken Thread: gaze 28 blocks in 1.2s. Your next attack within 3s of stepping splashes 30% to other marks."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Thorn Vow",
+      "text": "Press $(k:key.sincrown.slot_3) to spend 15% max health, leaving at least 1. Add up to 3 charms within 8 blocks and gain 8 shield. Cooldown: 9s.$(br2)Split 10 + 85% attack + 2.5 times the health spent among all marks. Damage builds Pain."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Price of a vow",
+      "text": "Velvet Leech heals 12% of relay, up to 6 per second. On team links both get shield instead.$(br2)Scapegoat Oath shifts a fatal hit to the healthiest mark. Keep 4 health. Cooldown: 45s, or 90s off-path."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:thorn_whipblade",
+      "text": "Start at 40 energy. A marked melee hit restores 6. Use 20 to lash 7 blocks, pull non-bosses and burst 30% of Pain."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:crimson_veil",
+      "text": "Equip as a relic. Keep one extra charm, up to 5. Charms last 5s longer. Backlash damage is halved."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:charge_whip",
+      "text": "Left to right: $(l:sincrown:asmodeus)Lust Core$(), blade, $(l:sincrown:crimson_garden)Crimson Thorn Petal$(). Fills energy to 100."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Crimson Theater",
+      "text": "Defeat $(l:sincrown:asmodeus)Asmodeus$() for this permanent gift. Not for sale. As Lust, press $(k:key.sincrown.slot_4) for 12s of unlimited charms within 14 blocks. Cooldown: 60s.$(br2)Each mark takes the full 65% redirected share. No splitting."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "An early finale",
+      "text": "With a boss as your only mark, it builds 50% more Pain and takes 20% more damage. All marks burst at the end. Recast to end early without restarting the cooldown.$(br2)Watch phase thresholds so your burst is not wasted."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_lust",
+      "text": "On another path, your first hit every 10s charms for 8s. Base relay: 15%.$(br2)Hit the same foe as an ally within 6s. Solo, wear another path’s mark."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mirrors and gold",
+      "text": "Envy · Moonlit Mirage grants shields. A Lust main can echo 35% of the burst to the closest other marked foe.$(br2)Greed · Lavish Devotion gives 5 gold shield each and drops 2 nuggets. Solo: 3 and 1. Elites add a Sin Coin."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Blood and honey",
+      "text": "Wrath · Blood Romance heals 4 and grants 4 blood ward to each. Solo: 2 each.$(br2)Gluttony · Honeyed Venom poisons for 3s, heals 4 and gives 4 shield. Solo: 2 each. Gluttony gains 20 Mass, solo 12."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Endless Reverie",
+      "text": "Sloth · Endless Reverie stalls enemies or exposes bosses. Gain 4 shield each and cut main cooldowns by 1s. Solo: 2 shield and 0.5s.$(br2)Bringing a third path? See $(l:sincrown:synergy_guide)Eclipse Trinity$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Borrowed silk",
+      "text": "Envy can borrow 12s of combat stats and a skill from a Lust player, Porcelain Dancer or Thorn Siren. Kiss, Step and Vow rotate. Cast the echo once.$(br2)Original links, relays and Pain pools stay with their owner."
+    }
+  ]
+}

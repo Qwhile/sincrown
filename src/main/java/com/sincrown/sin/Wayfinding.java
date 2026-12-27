@@ -75,8 +75,11 @@ public final class Wayfinding {
                 Math.round(delta.horizontalDistance()), Component.translatable("way.sincrown." + id)), true);
         PacketDistributor.sendToPlayer(p, new SkillFeedbackS2CPayload(p.getId(), -1, "navigate",
                 SinPath.get(realm.path).accent(), 0, p.getEyePosition(), end, 0));
-        p.playNotifySound(ModSounds.WAYFIND.get(), SoundSource.PLAYERS, .75f, 1);
-        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .55f, 1.35f);
+        if (realm == Realm.GARDEN) ModSounds.garden(p, "guide");
+        else {
+            p.playNotifySound(ModSounds.WAYFIND.get(), SoundSource.PLAYERS, .75f, 1);
+            p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .55f, 1.35f);
+        }
         return true;
     }
 
@@ -110,15 +113,27 @@ public final class Wayfinding {
             if (start == null || !start.isValid()) continue;
             var box = start.getPieces().getFirst().getBoundingBox();
             var point = box.getCenter().atY(box.minY() + (tower ? 29 : 5));
-            if (tower && level.isLoaded(point) && (!(level.getBlockEntity(point) instanceof RandomizableContainer chest)
-                    || chest.getLootTable() == null)) continue;
             double distance = distance(origin, point);
             if (distance < best && level.getWorldBorder().isWithinBounds(point)) {
+                if (tower && !unopened(level, point, id.equals(Realm.GARDEN.tower))) continue;
                 nearest = point;
                 best = distance;
             }
         }
         return Optional.ofNullable(nearest);
+    }
+
+    private static boolean unopened(ServerLevel level, BlockPos point, boolean garden) {
+        if (level.isLoaded(point)) return level.getBlockEntity(point) instanceof RandomizableContainer chest
+                && chest.getLootTable() != null;
+        if (!garden) return true;
+        // A previous pavilion may unload before the third pulse. Read its saved chest,
+        // but never promote an unexplored target to terrain or feature generation.
+        var pos = new ChunkPos(point);
+        var chunk = level.getChunk(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS);
+        if (!chunk.getPersistedStatus().isOrAfter(ChunkStatus.FULL)) return true;
+        var tag = chunk.getBlockEntityNbtForSaving(point, level.registryAccess());
+        return tag != null && tag.contains("LootTable");
     }
 
     private static double distance(Vec3 from, BlockPos to) {

@@ -100,6 +100,7 @@ public final class CrownEffects {
     }
     static void start(ServerPlayer p, SinType path) {
         clear(p);
+        if (path == SinType.LUST) return; // LustState owns both the field and early curtain call.
         var s = p.getData(STATE);
         s.path = path;
         s.until = p.level().getGameTime() + 240;
@@ -125,7 +126,7 @@ public final class CrownEffects {
         if (!p.hasData(STATE)) return;
         var s = p.getData(STATE);
         long now = p.level().getGameTime();
-        if (now >= s.until || s.path == SinType.WRATH || s.path == SinType.GLUTTONY || s.path == SinType.SLOTH) return;
+        if (now >= s.until || (s.path != SinType.ENVY && s.path != SinType.GREED)) return;
         if (s.path == SinType.GREED) {
             for (var m : nearby(p, 12)) SinResonanceManager.pierce(p, m, 6);
             GreedCombat.drop(p, p, new ItemStack(GreedItems.COIN.get()));
@@ -141,6 +142,7 @@ public final class CrownEffects {
         s.hit = 0;
     }
     private static void damage(LivingDamageEvent.Post event) {
+        if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !p.hasData(STATE)
                 || !SinDamage.positive(event.getNewDamage()) || !SinTargets.eligible(p, event.getEntity())) return;
         var s = p.getData(STATE);

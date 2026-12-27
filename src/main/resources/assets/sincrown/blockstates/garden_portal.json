@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "sincrown:block/garden_portal"
+    },
+    "axis=z": {
+      "model": "sincrown:block/garden_portal",
+      "y": 90
+    }
+  }
+}

@@ -135,8 +135,8 @@ final class LiveHud {
     static void render(GuiGraphics g, Minecraft mc, DeltaTracker delta) {
         int w = g.guiWidth(), h = g.guiHeight();
         ProcOverlay.draw(g, mc, delta.getGameTimeDeltaPartialTick(false));
-        boolean belfry = SanctumFx.inBelfryFight(mc);
-        boolean track = guide != null && SinCrownConfig.GUIDANCE_TRACKER.get() && !belfry;
+        boolean bossBars = SanctumFx.inBelfryFight(mc) || GardenBossFx.inTheaterFight(mc);
+        boolean track = guide != null && SinCrownConfig.GUIDANCE_TRACKER.get() && !bossBars;
         if (track) {
             HudStyle.pushScaleAround(g, 0, 0);
             try {
@@ -148,7 +148,10 @@ final class LiveHud {
                         .append(SinCrownClient.GUIDE.getTranslatedKeyMessage()).append("]");
                 var task = text("task" + guide.step(), SinCrownClient.TREE.getTranslatedKeyMessage(), guide.count());
                 if (main == SinType.SLOTH && guide.step() == 5) task = text("task5_sloth");
+                if (main == SinType.LUST && guide.step() == 5) task = text("task5_lust");
                 if (guide.realm().equals("sloth") && guide.step() == 7) task = text("task7_sloth");
+                if (guide.realm().equals("lust") && guide.step() == 6) task = text("task6_lust", guide.count());
+                if (guide.realm().equals("lust") && guide.step() == 7) task = text("task7_lust");
                 if (guide.step() == 3) {
                     task = guide.nextKarma() == 0 ? text("task3", SinCrownClient.TREE.getTranslatedKeyMessage())
                             : text("earn_" + (main == null ? "envy" : main.getSerializedName()), guide.nextKarma(),
@@ -166,7 +169,7 @@ final class LiveHud {
         if (!stats.isEmpty() && (mode == SinCrownConfig.StatPanelMode.ALWAYS || mode == SinCrownConfig.StatPanelMode.COMBAT_ONLY
                 && (value(COMBAT) > 0 || STATES.stream().anyMatch(f -> value(f) > 0)))) panel(g, mc, w, h);
         if (SinCrownConfig.HUD_BANNERS.get()) {
-            int top = belfry ? 48 : track ? (int)Math.ceil(41 * HudStyle.scale()) + 4 : 8;
+            int top = bossBars ? 48 : track ? (int)Math.ceil(41 * HudStyle.scale()) + 4 : 8;
             boolean compact = h/2 + 25 + 17 * HudStyle.scale() > h - ProcOverlay.reservedHeight(w);
             if (reminder != null && now()-reminderAt < 90 && !(compact && bursting()))
                 banner(g, mc, reminder, w, top);

@@ -4,16 +4,43 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 整合包作者请参阅 [整合包接入指南](MODPACK_INTEGRATION.md)：配置、估值与怪物标签、技能树、指令返回值、FTB Quests 进度和 KubeJS 事件示例。
 
-## 五途径与五罪域 · 协议 12
+## v0.7.0 · 六途径、六罪域与六魔君 · 协议 13
 
-`envy`、`greed`、`wrath`、`gluttony`、`sloth` 各开放 12 个节点，对应倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域。五域平行开放，不以主途径或既有通关顺序设门槛。七树校验和傲慢的 2/4/6 阶梯仍保留。`Milestones.world` 按不同罪域的世界通关数判定三冕，不按位阶或个人击杀数推算。
+`envy`、`greed`、`wrath`、`gluttony`、`sloth`、`lust` 各开放 12 个节点，对应倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域、残香花苑。六域平行开放，不以主途径或既有通关顺序设门槛。七树校验和傲慢的 2/4/6 阶梯仍保留。`Milestones.world` 按不同罪域的世界通关数判定三冕，不按位阶或个人击杀数推算。
+
+### 色欲 · 协议与结算
+
+- `SinNetwork` 的 `cast_skill` 只提交按键意图。`LustState` 在服务端裁剪视线、维护以施法者为单位的魅惑关系；`lust_hud` 仅发本人，`lust_links` 发给追踪者和自己，新追踪者补快照。换维、退出或死亡清空连线、痴痛、剧场和绯红盾；滚动业力 `lust_karma` 与替死冷却 `lust_oath` 持久化并跨死亡保留。`LustHud`、`LustFx` 与 `LustOutlineMixin` 仅在客户端表现，不向服务端回传伤害或目标列表。
+- `LustState.canMark` 对非队友玩家始终通过 `SinTargets.canTarget` 校验 PvP，已建立的连线也会复核。创造玩家不可连线，同队玩家由 `lustAllowAllyTransfer` 控制。非玩家目标仅在该开关关闭时走常规目标规则，含 `allowSkillsHitVillagers`。`LustCombat.redirect` 在护盾前分摊，单标独宠放大的是目标份额；剧场逐个镜像完整份额，单首领额外放大的是痴痛。`LustTransferDamage` 走正常伤害与阶段锁，不递归触发武器、共鸣或代伤。`LustSkills` 先冻结各目标的痴痛池，再结算引爆与传递，避免同次施法重复兑现。
+- `lustPowerScale` 控制代伤和技能等倍率。痴痛上限与誓约伤害读取主倍率，常态主修代伤使用防御倍率；棘吻基础和引爆不额外乘主倍率。`SinResonanceManager` 注册六途径共 15 对，`CrossSkills.garden` 分派五种色欲组合，保留 PRE/POST、混搭、三罪与双冕；色欲的代伤、引爆、击杀和共鸣业力经过 `KarmaWindow`。`LustEcho`、`LustReflection` 限制嫉妒 Z/B 的 240 刻快照与一次轮换重施，来源是色欲玩家、瓷面舞偶或棘冠花妖，不搬运原连线。
+
+### 残香花苑 · 阿斯蒙蒂斯
+
+- `GardenRealm.LEVEL` 为 `sincrown:crimson_garden`，`GardenTerraces` 生成地形。`GardenPortal` 独立保存 `garden_return`。`Guidance` 与 `Wayfinding` 按 `garden_key`、`vow_seal` 在 `rose_pavilion` 和 `crimson_theater` 之间切换。`GardenRealm.summon` 检查维度、触及距离和权限，`kindle` 检查同叠三印、难度、附近首领与净空，只有 `addFreshEntity` 成功才消耗生存玩家的花印。
+- `GardenMob.BOSS / DECOY / CENSER` 注册 `asmodeus`、`puppet_decoy`、`scent_censer`。`Asmodeus.initialize` 锁定祭坛与位阶；48 格内有效参战人数按 1～4 缩放，人数变化保留生命比例，无人暂停。生命基数 280，每多一人 +50%，每高一阶 +9.5%，两项相乘后经 `SinCrownConfig.scaleBoss` 缩放、封顶。`GardenLink` 保存所有者 UUID、同步实体 ID。
+- `Asmodeus.listen` 在 `LivingDamageEvent.Pre` 先算当前承伤倍率，再调用 `SlothDamage.limit` 锁 65% / 30%；`Post` 只按实际损血和破盾向来源玩家记贡献。两类机关都能记贡献，但只有 `CENSERS` 期间本体损失才推进 12% 打断计量；按当次最大生命折算进度，避免增减队员时重置。
+
+| 服务端动作 | 结算边界（20 刻/秒） |
+| --- | --- |
+| `DECOYS` | 120 刻内破两偶，`STAGGER` 80 刻、承伤 ×1.4，前三次各掉 1 份瓷偶丝束；超时回 8% 最大生命、补 18 盾并震退。 |
+| `CENSERS` | 常态 ×0.8。120 刻内拆三灯或本体实损达标，`STAGGER` 100 刻、承伤 ×1.5，参战者各回 6 血、得 6 盾。否则当刻按 `sheltered` 裁决，`CURTAIN` 仅后摇 30 刻；射线须穿过指定玫瑰柱并通过实际柱体检查。 |
+| `WALTZ` → `BOW` → `STRANGLE` | 常态 ×0.65。60 刻三刺，每刺独立锁线；鞠躬 50 刻承伤 ×1.6，随后绞杀 30 刻。红环用后两段共 80 刻计时，固定金线按水平距离 ≤5.5 格在末刻结算一次，命中回 5% 最大生命、补 16 盾。 |
+
+`AsmodeusRewards.complete` 先按贡献者 UUID 快照调用 `SinEngine.completeDimension`，再逐人 `reserveLust`、`claimLust`。世界首胜才推进位阶，`lust_rewards` 按人累计待领份数；重登或重生只补领，不重放通关事件。每份发一枚迷心权柄和一颗核心，背包已满时剩余物品定向掉落；`grantCapstone` 永久赠予槽 4。`Milestones.refresh` 根据 `hasTheater()` 补两项个人进度。
+
+### v0.7.0 资源与回归入口
+
+- [色欲装备与 HUD](tools/art_pipeline/lust.py)、[花苑美术](tools/art_pipeline/garden_art.py)、[原生怪](tools/art_pipeline/garden_mobs.py)和[建筑](tools/art_pipeline/garden_structures.py)由资源管线生成。回读花亭藤阶与中心箱、剧场四处 3×3×10 玫瑰柱及环道净空。对照[原生怪图集](tools/previews/garden_mob_atlas.png)和[魔君图集](tools/previews/asmodeus_atlas.png)及各动作四视图复查轮廓、关节与发光层。[阿斯蒙蒂斯生成器](tools/art_pipeline/asmodeus.py)采用 128×128、24 骨、八种动作加死亡动画；两种机关各用独立骨架与循环 `idle`。按 20 Hz 含首尾帧回读几何与动作，检查离地净空。
+- **全量核对口径，不是通过记录**：42 方块、98 物品、35 种实体、31 套骨架、12 座结构、43 配方、43 项进度（本版新增 8 项，含 `charge_whip`）。声音事件 202 个、OGG 文件 208 个，环境变体分开计。核对 `lust_*`、`garden_*` 与 12 个 `asmodeus_*` 事件的注册、双语字幕、44.1 kHz Vorbis 实际解码和原版叠音。
+- `LustTests`、`sin.CrossPathTests`、`LustEchoTests` 覆盖连线、代伤、五组双罪双向触发、混搭、三罪和技影。`GardenTests`、`GardenMobTests` 检查维度、寻路、建筑和原生怪。[AsmodeusTests](src/gameTest/java/com/sincrown/garden/AsmodeusTests.java) 检查献印、缩放封顶、代伤和懒惰溢出锁血、末刻破偶、双路线打断、实景遮蔽、金线边界、暂停读档、离线补领与重复胜利。
+- **仍需单独实测**：在普通存档做自然生成、往返和三印召唤；用同构建的独立服与多客户端核对各自轮廓、绯丝与原版发光、柱后读条、鞠躬计时、视听同步、背包溢出和重连补领。资源静检或 GameTest 不替代这些体验检查。
 
 ### 懒惰 · 输入、伤害与共鸣
 
 - `SinNetwork` 保留 `cast_skill` 给非懒惰绑定。懒惰原生与混搭都走 `skill_press` / `skill_release`，只上传槽位、配对序号和释放时的取消标志。`SlothInput` 按服务端游戏刻计时，5 刻入架势、40 刻自动释放；释放时复核绑定、资格与冷却。主手巨锤直接进入重击架势，校验同一物品栈，施放成功才扣 20 点 `sincrown:sloth_energy`。服务端在关键事件和差量采样时下发 `sloth_hud`（架势中每 2 刻、平时每 5 刻比较）。`sloth_field` 仅向追踪者广播领域半径和剩余刻数。四个通道均必需，同协议号的旧构建也不能混用。
 - `SlothState` 分开保存怠势和本次架势的有效值，预紧不回写。`SlothPower.curve` 在 50 / 75 / 100 点时提供 35% / 95% / 230% 基础增伤；`slothPowerScale` 默认 1，范围 0～10，不缩放武器基础伤害。`sloth_karma` 的滚动窗口跨死亡保留；怠势、架势、独立盾和领域计时不存档。
-- `SlothDamage` 在主手发射时标记投射物，同一轮共享扣费与奖励。`LivingIncomingDamageEvent` 处理增伤与穿甲，五域首领在 `LivingDamageEvent.Pre` 经 `SlothDamage.limit` 保留阶段倍率之后、锁血之前的金额；`Post` 只按生命与吸收的实际损失结算。击杀或触及阶段线的溢出返还取单次攻击中的最高值，不逐目标叠加。
-- `SinResonanceManager.PATHS` 覆盖五途径。`CrossSkills.slumber` 按另一途径分派冷却返还、金盾掉宝、血盾震荡或治疗护盾；`SlothCombat.still` 将无法减速的目标转为易伤。`SlothEcho` 读取攻防快照，`SlothReflection` 只重施单次点按技影，不模拟长按、不转移怠势。`sin_seed/sloth.json` 只收发条守梦人与垂幕织梦者。
+- `SlothDamage` 在主手发射时标记投射物，同一轮共享扣费与奖励。`LivingIncomingDamageEvent` 处理增伤与穿甲，六域首领在 `LivingDamageEvent.Pre` 经 `SlothDamage.limit` 保留阶段倍率之后、锁血之前的金额；`Post` 只按生命与吸收的实际损失结算。击杀或触及阶段线的溢出返还取单次攻击中的最高值，不逐目标叠加。
+- `SinResonanceManager.PATHS` 覆盖六途径。`CrossSkills.slumber` 按另一途径分派冷却返还、金盾掉宝、血盾震荡或治疗护盾；`SlothCombat.still` 将无法减速的目标转为易伤。`SlothEcho` 读取攻防快照，`SlothReflection` 只重施单次点按技影，不模拟长按、不转移怠势。`sin_seed/sloth.json` 只收发条守梦人与垂幕织梦者。
 
 ### 沉眠钟域 · 停摆之主贝尔芬格
 
@@ -32,8 +59,8 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 ### 懒惰资源与回归入口
 
 - [sloth.py](tools/art_pipeline/sloth.py) 生成装备、技能图标和 HUD；[slumber_art.py](tools/art_pipeline/slumber_art.py)、[slumber_mobs.py](tools/art_pipeline/slumber_mobs.py) 负责钟域方块、天空与原生怪。[slumber_structures.py](tools/art_pipeline/slumber_structures.py) 回读 NBT，检查四向入口、塔梯与中心箱可达性、钟殿四根厚柱和环形退路。
-- [slumber_boss.py](tools/art_pipeline/slumber_boss.py) 生成 24 骨九动作的 128×128 魔君、两套 64×64 机关及发光层。[图集](tools/previews/slumber_boss_atlas.png)与各动作四视图用于人工复查。`validate()` 从落盘几何与动画按 20 Hz 采样，包含首尾帧，核对地面净空、关节间隙、部件重叠和外廓。全模组按 28 种实体、26 套骨架核对，实体数与骨架数分开统计。
-- `sfx_builder.py` 中 `sloth_cues()`、`slumber_cues()`、`belphegor_cues()` 对应技能、钟域与魔君。12 项 `belphegor_*` 事件使用 44.1 kHz 单声道 Vorbis，由 `ModSounds` 叠加原版音效。全量按 166 个声音事件、171 个 OGG 文件核对 `sounds.json`、中英文字幕、注册与实际解码；环境变体不能只按事件数统计。Patchouli 的 `slumber` 分类含双语 `sloth`、`slumber_realm`、`belphegor` 三篇，检查门框虚影、实体页及合成、锻造引用。
+- [slumber_boss.py](tools/art_pipeline/slumber_boss.py) 生成 24 骨九动作的 128×128 魔君、两套 64×64 机关及发光层。[图集](tools/previews/slumber_boss_atlas.png)与各动作四视图用于人工复查。`validate()` 从落盘几何与动画按 20 Hz 采样，包含首尾帧，核对地面净空、关节间隙、部件重叠和外廓。
+- `sfx_builder.py` 中 `sloth_cues()`、`slumber_cues()`、`belphegor_cues()` 对应技能、钟域与魔君。12 项 `belphegor_*` 事件使用 44.1 kHz 单声道 Vorbis，由 `ModSounds` 叠加原版音效。核对 `sounds.json`、中英文字幕、注册与实际解码；环境变体不能只按事件数统计。Patchouli 的 `slumber` 分类含双语 `sloth`、`slumber_realm`、`belphegor` 三篇，检查门框虚影、实体页及合成、锻造引用。
 - 逻辑回归入口见 `SlothTests`、`SlothEchoTests`、`sin.CrossPathTests`、`SlumberTests` 和 `DreamMobTests`。`BelphegorTests` 覆盖召唤失败不扣印、多人缩放、阶段锁、两种委派打断、遮蔽与金线边界、离线补领和重复击败。自然生成、实际往返、多人读条与客户端视听需在游戏内单独验收。
 
 ## 构建与运行
@@ -81,7 +108,8 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 ./gradlew generateAssets
 ./gradlew runGameTestServer
 ./gradlew clean build
-.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-*.jar
+.\.venv\Scripts\python.exe tools/audio_pipeline/sfx_coverage.py
+.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.7.0.jar
 ```
 
 `generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先更新发布资源与 `tools/previews/` 并校验，再运行独立夹具测试导出、解码和错误检测。`tools/self_test.py --game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
@@ -221,7 +249,7 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 贪婪装备、技能图标、私库与计量条由 [greed.py](tools/art_pipeline/greed.py) 生成，见 `tools/previews/greed_*.png`。估值通过 `data/sincrown/tags/item/greed/value_<分值>.json` 扩展，同一物品只取匹配的最高档。`GreedState.setSeizedWealth(player, amount)` 在服务端调整临时扣押，传 `0` 释放。`/sincrown boss clear greed [sanctum]` 测试通关与免费赐予，请使用测试存档。
 
-圣库方块、物品和天穹由 [treasury_art.py](tools/art_pipeline/treasury_art.py) 生成；[treasury_mobs.py](tools/art_pipeline/treasury_mobs.py) 输出两种原生怪和各四组动作。`structure_builder.py` 回读两座建筑的 NBT，检查阶梯净空、回廊和环形通道。五个罪域共用 `FramedPortal`，回程附件独立。
+圣库方块、物品和天穹由 [treasury_art.py](tools/art_pipeline/treasury_art.py) 生成；[treasury_mobs.py](tools/art_pipeline/treasury_mobs.py) 输出两种原生怪和各四组动作。`structure_builder.py` 回读两座建筑的 NBT，检查阶梯净空、回廊和环形通道。六个罪域共用 `FramedPortal`，回程附件独立。
 
 `SunkenTreasury.summon` 检查交互手上的三枚金印，成功加入世界后才扣除。`GildedSovereign` 负责阶段、锁血、参战登记和奖励；`TreasurySeizure` 管理扣押和枷锁的生命周期，与税吏分开计时。未领取的战利品按 UUID 记入 `greed_rewards`。四人 Tier 6 按原公式为 1032.5，再应用服务端倍率与生命上限。
 
@@ -245,5 +273,5 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
 - `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
-- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。当前网络协议 12，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。当前网络协议 13，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
 - OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。

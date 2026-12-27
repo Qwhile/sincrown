@@ -28,6 +28,11 @@
       "type": "patchouli:text",
       "title": "Crowned casts",
       "text": "Mimicry replays casts. Sovereignty answers with a gold wave and coin. Incarnation locks peak Fury.$(br2)Eclipse Maw locks Mass and ends in a team ward. $(l:sincrown:sloth)Slowing Field$() lets you move freely and ends in a shared ward."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lust off-path",
+      "text": "Off-path $(l:sincrown:lust)Lust$() charms with skills, not gaze. Keep 1 or 2 marks for 12% or 18% base relay.$(br2)On Lust, Crimson Theater lifts the limit. Each mark takes the full share and all burst together."
     }
   ]
 }

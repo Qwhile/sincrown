@@ -96,12 +96,17 @@
     {
       "type": "patchouli:text",
       "title": "Mirror and gold",
-      "text": "Chain hits on one foe in 6s. All four pairs pierce and slow, exposing bosses instead.$(br)Envy: Frozen Reflection cuts main cooldowns by 1.5s, solo 0.75s.$(br)Greed: Gilded Moment drops 2 nuggets and gives 5 ward each. Solo: 1 and 3. Elites add a coin."
+      "text": "Chain hits in 6s. These four pairs pierce and slow or expose bosses.$(br)Envy: Frozen Reflection cuts main cooldowns by 1.5s, solo 0.75s.$(br)Greed: Gilded Moment drops 2 nuggets and gives 5 ward each. Solo: 1 and 3. Elites add a coin."
     },
     {
       "type": "patchouli:text",
       "title": "Thunder and rest",
       "text": "Wrath: Silent Thunder grants 4 ward each, solo 2. Half the burst hits visible foes within 4 blocks.$(br2)Gluttony: Sated Slumber heals 4 and grants 4 ward, solo 2 each. Gluttony gains 20 Mass, solo 12.$(br)See $(l:sincrown:synergy_guide)Trinity$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Endless Reverie",
+      "text": "Pair with $(l:sincrown:lust)Lust$() to stall foes or expose bosses. Gain 4 crimson shield each and cut main cooldowns by 1s. Solo: 2 shield and 0.5s."
     }
   ]
 }

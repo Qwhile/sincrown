@@ -1049,5 +1049,232 @@
     "sounds": [
       "sincrown:belphegor_death"
     ]
+  },
+  "lust_mark": {
+    "subtitle": "subtitles.sincrown.lust_mark",
+    "sounds": [
+      "sincrown:lust_mark"
+    ]
+  },
+  "lust_transfer": {
+    "subtitle": "subtitles.sincrown.lust_transfer",
+    "sounds": [
+      "sincrown:lust_transfer"
+    ]
+  },
+  "lust_backlash": {
+    "subtitle": "subtitles.sincrown.lust_backlash",
+    "sounds": [
+      "sincrown:lust_backlash"
+    ]
+  },
+  "lust_death": {
+    "subtitle": "subtitles.sincrown.lust_death",
+    "sounds": [
+      "sincrown:lust_death"
+    ]
+  },
+  "lust_kiss": {
+    "subtitle": "subtitles.sincrown.lust_kiss",
+    "sounds": [
+      "sincrown:lust_kiss"
+    ]
+  },
+  "lust_step": {
+    "subtitle": "subtitles.sincrown.lust_step",
+    "sounds": [
+      "sincrown:lust_step"
+    ]
+  },
+  "lust_vow": {
+    "subtitle": "subtitles.sincrown.lust_vow",
+    "sounds": [
+      "sincrown:lust_vow"
+    ]
+  },
+  "lust_theater": {
+    "subtitle": "subtitles.sincrown.lust_theater",
+    "sounds": [
+      "sincrown:lust_theater"
+    ]
+  },
+  "lust_finale": {
+    "subtitle": "subtitles.sincrown.lust_finale",
+    "sounds": [
+      "sincrown:lust_finale"
+    ]
+  },
+  "lust_whip": {
+    "subtitle": "subtitles.sincrown.lust_whip",
+    "sounds": [
+      "sincrown:lust_whip"
+    ]
+  },
+  "lust_oath": {
+    "subtitle": "subtitles.sincrown.lust_oath",
+    "sounds": [
+      "sincrown:lust_oath"
+    ]
+  },
+  "garden_ambient": {
+    "subtitle": "subtitles.sincrown.garden_ambient",
+    "sounds": [
+      {
+        "name": "sincrown:garden_ambient",
+        "stream": true,
+        "volume": 0.55
+      }
+    ]
+  },
+  "garden_ambient_addition": {
+    "subtitle": "subtitles.sincrown.garden_ambient_addition",
+    "sounds": [
+      {
+        "name": "sincrown:garden_ambient_addition_1",
+        "volume": 0.4
+      },
+      {
+        "name": "sincrown:garden_ambient_addition_2",
+        "volume": 0.4
+      }
+    ]
+  },
+  "garden_open": {
+    "subtitle": "subtitles.sincrown.garden_open",
+    "sounds": [
+      "sincrown:garden_open"
+    ]
+  },
+  "garden_travel": {
+    "subtitle": "subtitles.sincrown.garden_travel",
+    "sounds": [
+      "sincrown:garden_travel"
+    ]
+  },
+  "garden_guide": {
+    "subtitle": "subtitles.sincrown.garden_guide",
+    "sounds": [
+      "sincrown:garden_guide"
+    ]
+  },
+  "garden_seal": {
+    "subtitle": "subtitles.sincrown.garden_seal",
+    "sounds": [
+      "sincrown:garden_seal"
+    ]
+  },
+  "garden_dancer_charge": {
+    "subtitle": "subtitles.sincrown.garden_dancer_charge",
+    "sounds": [
+      "sincrown:garden_dancer_charge"
+    ]
+  },
+  "garden_dancer_dash": {
+    "subtitle": "subtitles.sincrown.garden_dancer_dash",
+    "sounds": [
+      "sincrown:garden_dancer_dash"
+    ]
+  },
+  "garden_dancer_stun": {
+    "subtitle": "subtitles.sincrown.garden_dancer_stun",
+    "sounds": [
+      "sincrown:garden_dancer_stun"
+    ]
+  },
+  "garden_siren_cast": {
+    "subtitle": "subtitles.sincrown.garden_siren_cast",
+    "sounds": [
+      "sincrown:garden_siren_cast"
+    ]
+  },
+  "garden_siren_shot": {
+    "subtitle": "subtitles.sincrown.garden_siren_shot",
+    "sounds": [
+      "sincrown:garden_siren_shot"
+    ]
+  },
+  "garden_snare": {
+    "subtitle": "subtitles.sincrown.garden_snare",
+    "sounds": [
+      "sincrown:garden_snare"
+    ]
+  },
+  "garden_interrupt": {
+    "subtitle": "subtitles.sincrown.garden_interrupt",
+    "sounds": [
+      "sincrown:garden_interrupt"
+    ]
+  },
+  "asmodeus_summon": {
+    "subtitle": "subtitles.sincrown.asmodeus_summon",
+    "sounds": [
+      "sincrown:asmodeus_summon"
+    ]
+  },
+  "asmodeus_decoys": {
+    "subtitle": "subtitles.sincrown.asmodeus_decoys",
+    "sounds": [
+      "sincrown:asmodeus_decoys"
+    ]
+  },
+  "asmodeus_break": {
+    "subtitle": "subtitles.sincrown.asmodeus_break",
+    "sounds": [
+      "sincrown:asmodeus_break"
+    ]
+  },
+  "asmodeus_absorb": {
+    "subtitle": "subtitles.sincrown.asmodeus_absorb",
+    "sounds": [
+      "sincrown:asmodeus_absorb"
+    ]
+  },
+  "asmodeus_censers": {
+    "subtitle": "subtitles.sincrown.asmodeus_censers",
+    "sounds": [
+      "sincrown:asmodeus_censers"
+    ]
+  },
+  "asmodeus_curtain": {
+    "subtitle": "subtitles.sincrown.asmodeus_curtain",
+    "sounds": [
+      "sincrown:asmodeus_curtain"
+    ]
+  },
+  "asmodeus_stagger": {
+    "subtitle": "subtitles.sincrown.asmodeus_stagger",
+    "sounds": [
+      "sincrown:asmodeus_stagger"
+    ]
+  },
+  "asmodeus_waltz": {
+    "subtitle": "subtitles.sincrown.asmodeus_waltz",
+    "sounds": [
+      "sincrown:asmodeus_waltz"
+    ]
+  },
+  "asmodeus_bow": {
+    "subtitle": "subtitles.sincrown.asmodeus_bow",
+    "sounds": [
+      "sincrown:asmodeus_bow"
+    ]
+  },
+  "asmodeus_strangle": {
+    "subtitle": "subtitles.sincrown.asmodeus_strangle",
+    "sounds": [
+      "sincrown:asmodeus_strangle"
+    ]
+  },
+  "asmodeus_phase": {
+    "subtitle": "subtitles.sincrown.asmodeus_phase",
+    "sounds": [
+      "sincrown:asmodeus_phase"
+    ]
+  },
+  "asmodeus_death": {
+    "subtitle": "subtitles.sincrown.asmodeus_death",
+    "sounds": [
+      "sincrown:asmodeus_death"
+    ]
   }
 }

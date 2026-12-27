@@ -200,7 +200,7 @@ public final class GreedCombat {
         float damage = event.getAmount();
         if (e instanceof ServerPlayer p && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             var s = of(p);
-            if (s.shieldUntil > now(p) && s.shield > 0) {
+            if (s.shieldUntil > now(p) && s.shield > 0 && !com.sincrown.lust.LustCombat.beforeShields(p, event.getSource())) {
                 float blocked = Math.min(damage, s.shield);
                 spend(p, blocked);
                 damage -= blocked;

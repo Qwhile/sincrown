@@ -1,5 +1,5 @@
 {
-  "name": "五罪联动与实时数值",
+  "name": "六罪联动与实时数值",
   "category": "sincrown:origin",
   "icon": "minecraft:echo_shard",
   "sortnum": -1,
@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "三罪蚀天",
-      "text": "五途径任选三种，6 秒内接力攻击同一目标。独行者可攻克两域后，配合主途径触发另外两枚印记。敌人易伤，参与者回血、获盾并缩短冷却。$(br2)四组停摆共鸣详见$(l:sincrown:sloth)懒惰途径$()。"
+      "text": "六途径任选三种，6 秒内接力攻击同一目标。独行者通关两域后，触发两枚不同印记配合主途径。敌人易伤，参与者回血、获盾并缩短冷却。$(br2)十五组双罪共鸣中，停摆见$(l:sincrown:sloth)懒惰$()，绯丝见$(l:sincrown:lust)色欲$()。"
     }
   ]
 }

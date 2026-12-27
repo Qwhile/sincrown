@@ -1,0 +1,37 @@
+{
+  "carvers": {},
+  "has_precipitation": false,
+  "temperature": 0.7,
+  "downfall": 0,
+  "effects": {
+    "fog_color": 3741232,
+    "sky_color": 1182228,
+    "water_color": 10036569,
+    "water_fog_color": 5838645,
+    "ambient_sound": "sincrown:garden_ambient",
+    "additions_sound": {
+      "sound": "sincrown:garden_ambient_addition",
+      "tick_chance": 0.008
+    },
+    "grass_color": 6829128,
+    "foliage_color": 8332359
+  },
+  "features": [],
+  "spawn_costs": {},
+  "spawners": {
+    "monster": [
+      {
+        "type": "sincrown:porcelain_dancer",
+        "minCount": 1,
+        "maxCount": 2,
+        "weight": 60
+      },
+      {
+        "type": "sincrown:thorn_siren",
+        "minCount": 1,
+        "maxCount": 1,
+        "weight": 40
+      }
+    ]
+  }
+}

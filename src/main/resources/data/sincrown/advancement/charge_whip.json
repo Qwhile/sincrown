@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:thorn_whipblade"
+    },
+    "title": {
+      "translate": "advancement.sincrown.charge_whip.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.charge_whip.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:defeat_asmodeus",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:charge_whip"
+      }
+    }
+  }
+}

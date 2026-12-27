@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.sincrown.banquet.RotBanquet;
 import com.sincrown.network.SlothFieldPayload;
 import net.minecraft.world.entity.player.Player;
+import com.sincrown.garden.Asmodeus;
 import com.sincrown.slumber.Belphegor;
 import com.sincrown.slumber.DreamLink;
 import com.sincrown.banquet.BanquetLink;
@@ -78,6 +79,7 @@ final class SanctumFx {
             }
         }
         if (e instanceof StarEaterBeelzebub boss) banquet(l, boss, t);
+        if (e instanceof Asmodeus boss) GardenBossFx.tick(l, boss);
         if (e instanceof Belphegor boss) sleepers.put(boss, true);
         if (e instanceof DreamLink link && !link.core()) proxies.put(link, true);
         if (e instanceof BanquetLink link && l.getEntity(link.ownerId()) instanceof StarEaterBeelzebub boss) {
@@ -154,7 +156,7 @@ final class SanctumFx {
     }
 
     // Render continuous lines even on Minimal particles. All coordinates stay double until camera subtraction.
-    private record Lines(VertexConsumer vertices, PoseStack.Pose pose, Vec3 camera) {
+    record Lines(VertexConsumer vertices, PoseStack.Pose pose, Vec3 camera) {
         void segment(Vec3 a, Vec3 b, int color) {
             Vec3 delta = b.subtract(a).normalize();
             if (delta.lengthSqr() == 0) return;
@@ -193,7 +195,7 @@ final class SanctumFx {
 
     static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        if (warnings.isEmpty() && sleepers.isEmpty() && proxies.isEmpty() && fields.isEmpty()
+        if (warnings.isEmpty() && sleepers.isEmpty() && proxies.isEmpty() && fields.isEmpty() && GardenBossFx.empty()
                 && SlothHud.radius() == 0 && SlothKeys.preview == null) return;
         var mc = Minecraft.getInstance();
         var camera = event.getCamera().getPosition();
@@ -221,6 +223,7 @@ final class SanctumFx {
                 for (int sign : new int[]{-1,1}) lines.segment(at.add(-.45,0,.45*sign), at.add(.45,0,-.45*sign), 0xFFEA4454);
             }
         }
+        GardenBossFx.render(lines, mc, partial);
         warnings.forEach((boss, state) -> {
             if (boss.level() == mc.level && boss.isAlive() && boss.distanceToSqr(camera) < 72*72)
                 warning(lines, boss, state, partial);

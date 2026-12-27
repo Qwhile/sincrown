@@ -1,0 +1,10 @@
+{
+  "type": "sincrown:crimson_garden",
+  "generator": {
+    "type": "sincrown:garden_terraces",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "sincrown:crimson_garden"
+    }
+  }
+}

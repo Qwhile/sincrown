@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:lust_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.defeat_asmodeus.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.defeat_asmodeus.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "sincrown:three_vow_seals",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

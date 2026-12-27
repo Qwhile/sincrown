@@ -1,5 +1,6 @@
 """Render spatial Vorbis cues and merge their event/subtitle registrations."""
 import io
+from functools import partial
 from math import tau
 import re
 import sys
@@ -424,6 +425,220 @@ def gluttony_cues():
             dt=np.maximum(0,t-rng.uniform(.01,length*.72))
             wave += .24*np.sin(tau*(dt*rng.uniform(fall,fall*3)+dt**2*950))*envelope(dt,.004,.018)
         yield key,reverb(np.tanh(wave),2200+i,.25),zh,en
+
+
+def lust_cues():
+    pluck = sfx_themes.lust_pizzicato
+    gliss = sfx_themes.lust_gliss
+    lash = sfx_themes.lust_lash
+
+    t = timeline(.47)
+    yield "mark", pluck(t, 294), "魅印落下，琴弦轻弹", "A string plucks as a charm takes hold"
+    t = timeline(.55)
+    wave = pluck(t, 147) + .72*gliss(t, 330, .023, .096, 5)
+    yield "transfer", wave, "绯丝传递痛楚", "Crimson threads carry pain"
+    t = timeline(.71)
+    wave = gliss(t, 261, 0, -.12, 6) + .76*lash(t, .12, 2801) + pluck(t, 92, .135)
+    yield "backlash", wave, "荆棘反噬", "Thorns lash back"
+    t = timeline(1.2)
+    wave = pluck(t, 123) + gliss(t, 185, .04, -.38, 9) + .9*pluck(t, 73, .43)
+    yield "death", wave, "魅印消逝，琴声低回", "A charm fades with a low pluck"
+
+    t = timeline(1.08)
+    wave = lash(t, .105, 2803) + .8*lash(t, .215, 2805) + .8*gliss(t, 370, .12, .23, 8)
+    yield "kiss", wave + pluck(t, 98, .22), "噬心棘吻绽裂", "Thorn Kiss bursts"
+    t = timeline(.93)
+    wave = gliss(t, 330, 0, .16, 8) + .67*gliss(t, 330, .175, -.18, 8)
+    yield "step", wave + .75*pluck(t, 220, .34), "牵丝换步，琴音回旋", "Harp strings ripple with Silk Step"
+    t = timeline(1.24)
+    wave = pluck(t, 110) + .85*pluck(t, 82, .14) + lash(t, .285, 2807)
+    yield "vow", wave + gliss(t, 220, .28, .34, 9), "荆棘誓约缔结", "A Thorn Vow is sealed"
+
+    t = timeline(2.12)
+    wave = pluck(t, 73) + .84*pluck(t, 110, .29) + gliss(t, 220, .055, .78, 12)
+    wave += .77*gliss(t, 333, .53, .57, 10) + .95*pluck(t, 147, 1.11)
+    yield "theater", wave, "猩红剧场开幕", "The Crimson Theater opens"
+    t = timeline(2.04)
+    wave = gliss(t, 247, 0, -.44, 12) + pluck(t, 73, .46)
+    for i, at in enumerate((.12, .27, .38, .46)):
+        wave += (.43+.22*i)*lash(t, at, 2809+2*i)
+    wave += gliss(t, 294, .46, .32, 10) + .8*pluck(t, 98, .79)
+    yield "finale", wave, "猩红剧场谢幕，荆棘齐裂", "Thorns snap at the final curtain"
+    t = timeline(.59)
+    yield "whip", lash(t, .105, 2817) + .67*pluck(t, 147, .11), "棘鞭破空", "A thorn whip cracks"
+    t = timeline(1.37)
+    wave = pluck(t, 98) + .96*pluck(t, 98, .16) + gliss(t, 294, .16, -.28, 10)
+    yield "oath", wave + 1.1*lash(t, .45, 2819), "替死之誓生效，绯丝断裂", "Crimson threads snap to spare a life"
+
+
+def garden_cues():
+    theme = sfx_themes.GARDEN
+    pluck = partial(sfx_themes.lust_pizzicato, theme=theme)
+    gliss = partial(sfx_themes.lust_gliss, theme=theme)
+
+    def lash(t, at, seed):
+        # Near-immediate cracks have a pre-swish; soften its leading edge.
+        return sfx_themes.lust_lash(t, at, seed, theme=theme) * np.minimum(1, t/.004)
+
+    # Diffuse petal rustle over low string modes. Let the courtyard echoes
+    # of the last glissando reach across the seam, without fading the wind.
+    bed = sfx_themes.ambient_bed(32, 2900, (53, 144), (172, 534), (770, 2600, .26),
+                                 [(73.42, .41), (110, .33), (146.83, .21), (220, .13), (293.66, .09)], 4.6)
+    strings = np.zeros_like(bed)
+    t = timeline(2.5)
+    for at, hz, span, pan in ((3.4, 294, .62, (.60, 1)), (11.1, 220, -.81, (1, .51)),
+                              (22.2, 330, .52, (.71, 1)), (29.4, 147, -.91, (1, .68))):
+        wave = gliss(t, hz, 0, span, 6) + .56*pluck(t, hz/2, abs(span))
+        start = round(at*RATE)
+        strings[start:start+len(t)] += (wave * np.clip((2.5-t)*3, 0, 1))[:, None] * pan
+    bed += 1.65*circular_reverb(strings, 2910, 4.2, .68)
+    yield "garden_ambient", bed, "残香花苑：风过花丛，琴弦轻颤", "Wind stirs petals and harp strings", .55, .076
+
+    t = timeline(3.4)
+    high = gliss(t, 330, .07, .75, 9) + .62*gliss(t, 220, .86, -.66, 6)
+    low = pluck(t, 98) + .77*pluck(t, 147, .58) + .74*gliss(t, 185, .62, -.89, 8)
+    yield "garden_ambient_addition", [reverb(high, 2911, 2.1), reverb(low, 2912, 2.3)], \
+        "花丛深处传来弦音", "Strings echo among the roses"
+
+    t = timeline(2.3)
+    bloom = pluck(t, 73) + .72*lash(t, .17, 2913) + gliss(t, 147, .18, .68, 12)
+    bloom += .65*gliss(t, 294, .52, .51, 9) + .84*pluck(t, 110, 1.05)
+    yield "garden_open", reverb(bloom, 2915, 1.1), "花苑门绽开", "The Garden Portal blooms open"
+
+    t = timeline(1.7)
+    veil = gliss(t, 220, 0, -.48, 11) + pluck(t, 82, .46) + gliss(t, 247, .48, .27, 8)
+    veil += 1.6*filtered_noise(t, 120, 1700, 2916) * np.exp(-((t-.43)/.19)**2)
+    yield "garden_travel", reverb(veil, 2917, .91), "穿过花苑门", "You pass through the Garden Portal"
+
+    t = timeline(1.1)
+    chime = gliss(t, 370, 0, .18, 5) + .6*pluck(t, 185, .19)
+    yield "garden_guide", reverb(chime, 2918, .45), "花苑指引响起", "The garden guide chimes"
+    seal = pluck(t, 123) + .85*pluck(t, 185, .13) + .63*lash(t, .14, 2919)
+    yield "garden_seal", reverb(seal, 2921, .55), "誓约花印共鸣", "A Vow Seal resonates"
+
+    # Sixteen ticks of tightening porcelain clicks, then three six-tick
+    # dashes fired individually by the mob. No lead-in or overlapping tails.
+    t = timeline(.8)
+    tension = .64*pluck(t, 110) + gliss(t, 247, .03, .63, 10)
+    for i, at in enumerate((.02, .31, .53, .68)):
+        tension += (.63+.13*i)*additive(np.maximum(t-at, 0), 660+92*i, theme["porcelain"])
+    yield "garden_dancer_charge", tension, "瓷面舞偶绷紧丝线", "A Porcelain Dancer draws its strings taut"
+    t = timeline(.3)
+    dash = lash(t, .076, 2922) + .47*additive(np.maximum(t-.074, 0), 870, theme["porcelain"])
+    yield "garden_dancer_dash", dash, "瓷面舞偶突刺", "A Porcelain Dancer lunges"
+    t = timeline(1.45)
+    fall = pluck(t, 73) + .67*gliss(t, 247, 0, -.33, 7)
+    for at, hz, gain in ((0, 1047, 1.2), (.11, 740, .87), (.27, 494, .73), (.49, 330, .61)):
+        fall += gain*additive(np.maximum(t-at, 0), hz, theme["porcelain"])
+    yield "garden_dancer_stun", reverb(fall, 2924, .55), "瓷面舞偶瘫倒", "A Porcelain Dancer collapses"
+
+    # The siren winds down rather than up; the crack belongs to the shot.
+    t = timeline(1.2)
+    call = gliss(t, 330, 0, -.87, 12) + .73*gliss(t, 220, .36, -.69, 9)
+    call += pluck(t, 147) + .82*pluck(t, 110, .58) + pluck(t, 82, 1.01)
+    yield "garden_siren_cast", call, "棘冠花妖吟唱", "A Thorn Siren chants"
+    t = timeline(.52)
+    shot = .88*lash(t, .065, 2925) + gliss(t, 392, .02, .085, 5)
+    yield "garden_siren_shot", shot, "棘冠花妖射出迷香弹", "A Thorn Siren fires a Perfume Bolt"
+    t = timeline(.96)
+    bind = lash(t, .08, 2927) + .84*lash(t, .24, 2929) + 1.1*pluck(t, 98, .24)
+    yield "garden_snare", reverb(bind, 2931, .28), "荆棘缠身", "Thorns tighten around their prey"
+    t = timeline(.8)
+    cut = gliss(t, 294, 0, -.12, 7) * np.clip((.19-t)*40, 0, 1)
+    cut += lash(t, .18, 2932) + .82*pluck(t, 73, .19)
+    yield "garden_interrupt", cut, "棘冠花妖的吟唱中断", "A Thorn Siren’s chant breaks off"
+
+
+def asmodeus_cues():
+    theme = sfx_themes.ASMODEUS
+    pluck = partial(sfx_themes.lust_pizzicato, theme=theme)
+    gliss = partial(sfx_themes.lust_gliss, theme=theme)
+
+    def lash(t, at, seed):
+        return sfx_themes.lust_lash(t, at, seed, theme=theme) * np.minimum(1, t/.004)
+
+    def china(t, at, hz):
+        return additive(np.maximum(t-at, 0), hz, theme["porcelain"])
+
+    # Three beats introduce the D–A–F figure. The last stroke opens the stage.
+    t = timeline(2.3)
+    call = pluck(t, 73.42) + pluck(t, 110, .4) + pluck(t, 174.61, .8)
+    call += gliss(t, 146.83, .04, .77, 12) + .87*lash(t, .8, 3100)
+    call += .66*gliss(t, 293.66, .82, -.58, 8) + pluck(t, 73.42, 1.43)
+    yield "asmodeus_summon", reverb(call, 3102, 1.1), "绯棘之主阿斯蒙蒂斯登场", "Asmodeus, Lord of Crimson Thorns, takes the stage"
+
+    # Two dolls, then three censers. Use short calls rather than six-second
+    # backing tracks: either challenge can be broken early by the party.
+    t = timeline(1.36)
+    pair = pluck(t, 110) + .69*gliss(t, 220, .02, .44, 7)
+    for i, hz in enumerate((880, 1175)):
+        at = .09 + .41*i
+        pair += china(t, at, hz) + .57*china(t, at+.043, hz*.72) + .55*lash(t, at, 3103+2*i)
+    yield "asmodeus_decoys", reverb(pair, 3107, .44), "红丝绷紧，替身瓷偶现身", "Red threads tighten as porcelain decoys appear"
+
+    t = timeline(.68)
+    shards = lash(t, .045, 3108) + .74*pluck(t, 147)
+    for at, hz, gain in ((0, 1245, 1.2), (.034, 1568, .8), (.09, 988, .71), (.18, 554, .51)):
+        shards += gain*china(t, at, hz)
+    yield "asmodeus_break", shards, "绯丝崩断，机关碎裂", "Crimson threads snap as a prop shatters"
+
+    t = timeline(1.52)
+    pull = gliss(t, 294, 0, -.6, 11) + gliss(t, 147, .19, -.41, 8)
+    pull += 1.5*filtered_noise(t, 92, 1300, 3110) * np.exp(-((t-.51)/.18)**2)
+    pull += lash(t, .62, 3111) + 1.4*pluck(t, 73.42, .62)
+    yield "asmodeus_absorb", reverb(pull, 3113, .55), "阿斯蒙蒂斯收回替身瓷偶", "Asmodeus reels in the decoys"
+
+    t = timeline(1.81)
+    lamps = gliss(t, 293.66, 0, .85, 12)
+    for i, hz in enumerate((73.42, 110, 174.61)):
+        lamps += pluck(t, hz, i*.42) + .82*china(t, i*.42, hz*6)
+    yield "asmodeus_censers", reverb(lamps, 3114, .71), "绯香灯柱点燃，圆舞曲响起", "Scent Censers flare as the waltz begins"
+
+    t = timeline(1.5)
+    sweep = pluck(t, 73.42) + gliss(t, 220, .06, -.67, 11)
+    for i, at in enumerate((.042, .18, .37, .53, .64)):
+        sweep += (.78+.09*i)*lash(t, at, 3115+2*i)
+    yield "asmodeus_curtain", reverb(sweep, 3125, .48)[:len(t)], "荆棘谢幕，棘丛横扫剧场", "The Thorn Curtain sweeps the stage"
+
+    t = timeline(1.56)
+    fall = china(t, 0, 1175) + gliss(t, 294, .01, -.27, 8)
+    fall += pluck(t, 174.61, .08) + pluck(t, 110, .32) + 1.2*pluck(t, 73.42, .63)
+    yield "asmodeus_stagger", reverb(fall, 3126, .76), "阿斯蒙蒂斯踉跄倒地", "Asmodeus staggers and falls"
+
+    # One server cue for all three lunges. Wind up for 15 ticks, then crack
+    # at the start of ticks 16, 36 and 56. Never carry the tail into the bow.
+    t = timeline(3)
+    dance = np.zeros_like(t)
+    for i, hz in enumerate((73.42, 110, 174.61)):
+        dance += pluck(t, hz, i) + (.56+.1*i)*gliss(t, 293.66, i+.18, .49, 7+i)
+        dance += (1+.12*i)*lash(t, i+.75, 3127+2*i)
+    yield "asmodeus_waltz", dance, "阿斯蒙蒂斯踏着舞步连刺", "Asmodeus lunges in waltz time"
+
+    # The shrinking ring spans two distinct actions: 50 ticks of bow and
+    # 30 ticks of gathering thorns. Accelerate the low pulse across the cut.
+    t = timeline(2.5)
+    bow = gliss(t, 220, 0, -.66, 10) + .64*gliss(t, 147, .37, -.43, 6)
+    for at, hz in ((0, 174.61), (.76, 110), (1.43, 73.42), (2, 73.42)):
+        bow += pluck(t, hz, at)
+    yield "asmodeus_bow", reverb(bow, 3133, .64)[:len(t)], "阿斯蒙蒂斯力竭鞠躬", "Asmodeus bows in exhaustion"
+
+    t = timeline(1.5)
+    bind = gliss(t, 146.83, 0, 1.39, 12) + gliss(t, 293.66, .63, .78, 10)
+    for i, at in enumerate((0, .42, .77, 1.05, 1.26, 1.41)):
+        bind += pluck(t, 73.42, at) + (.35+.16*i)*lash(t, at+.048, 3134+2*i)
+    yield "asmodeus_strangle", bind, "荆棘收紧，绞杀将至", "The thorns tighten for the kill"
+
+    t = timeline(1.82)
+    turn = pluck(t, 73.42) + .88*pluck(t, 69.30, .21) + pluck(t, 146.83, .42)
+    turn += gliss(t, 294, 0, -.21, 8) + gliss(t, 294, .22, .46, 11) + lash(t, .68, 3146)
+    yield "asmodeus_phase", reverb(turn, 3148, .67), "阿斯蒙蒂斯奏响下一幕", "Asmodeus opens the next act"
+
+    # Invert the entrance; the strings break at the end of the death pose.
+    t = timeline(2.36)
+    last = pluck(t, 174.61) + pluck(t, 110, .4) + pluck(t, 73.42, .8)
+    last += gliss(t, 147, .02, -.89, 12) + .93*lash(t, .95, 3149)
+    last += .56*china(t, .98, 1175) + .31*china(t, 1.16, 587)
+    yield "asmodeus_death", reverb(last, 3151, 1.45), "琴弦断绝，阿斯蒙蒂斯殒命", "The last string snaps as Asmodeus dies"
 
 
 def sloth_cues():
@@ -1140,6 +1355,9 @@ def publish_realm(assets, cues):
             publish(assets, *cue[:4], stream=True, loop=True, volume=cue[4], peak=.36, target_rms=cue[5])
         elif cue[0].endswith("_addition"):
             publish(assets, *cue, volume=.40, peak=.32, target_rms=.044)
+        elif cue[0].startswith("asmodeus_"):
+            # Match the soft, sustained bow to the high-crest-factor lash cues.
+            publish(assets, *cue, target_rms=.108)
         else:
             publish(assets, *cue)
 
@@ -1150,6 +1368,8 @@ def build(assets=ASSETS):
         publish(assets, 'beelzebub_'+name, wave, '别西卜：'+zh, 'Beelzebub: '+en)
     publish_realm(assets, banquet_cues())
     publish_realm(assets, slumber_cues())
+    publish_realm(assets, garden_cues())
+    publish_realm(assets, asmodeus_cues())
     publish_realm(assets, belphegor_cues())
     for name, samples, zh, en, volume, level in ambient_cues():
         publish(assets, name, samples, zh, en, stream=True, volume=volume, loop=True, peak=.36, target_rms=level)
@@ -1169,6 +1389,8 @@ def build(assets=ASSETS):
         publish(assets, "gluttony_"+name, samples, zh, en)
     for name, samples, zh, en in sloth_cues():
         publish(assets, "sloth_"+name, samples, zh, en)
+    for name, samples, zh, en in lust_cues():
+        publish(assets, "lust_"+name, samples, zh, en)
     for name, samples, zh, en in wrath_cues():
         publish(assets, "wrath_"+name, samples, zh, en)
     for name, samples, zh, en in rift_cues():

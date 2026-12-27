@@ -13,7 +13,8 @@ from art_pipeline.common import ASSETS, PREVIEWS, ROOT, read_json, save_png, wri
 from art_pipeline.geo_builder import pack_uv
 from art_pipeline.reference import mirror_knight
 from audio_pipeline import sfx_builder, sfx_catalog, sfx_coverage, sfx_rework
-from verify_assets import check_belphegor_motion, check_jar, release_jar, release_version, verify
+from verify_assets import (check_asmodeus_motion, check_belphegor_motion, check_jar,
+                           release_jar, release_version, verify)
 
 
 def expect_failure(operation, *fragments):
@@ -59,18 +60,16 @@ def pixel_test(assets):
                {"parent": "minecraft:block/cube_all", "textures": {"all": "sincrown:block/rift"}})
 
 
-def slumber_audio_test(events):
-    expected = {"slumber_" + key for key in (
-        "ambient ambient_addition cloud lift keeper_wind keeper_slam keeper_break weaver_cast bubble_pop resonance"
-    ).split()}
-    assert expected == set(sfx_catalog.events_in(themes=("SLUMBER",)))
-    assert expected == {name for name in events if name.startswith("slumber_")}
+def realm_audio_test(events, prefix, keys):
+    expected = {prefix + "_" + key for key in ("ambient ambient_addition " + keys).split()}
+    assert expected == set(sfx_catalog.events_in(themes=(prefix.upper(),)))
+    assert expected == {name for name in events if name.startswith(prefix + "_")}
     for name in expected:
-        assert not sfx_rework.applies(name), "Slumber must stay fully synthesized"
+        assert not sfx_rework.applies(name), f"{name} must stay fully synthesized"
         assert events[name]["subtitle"] == "subtitles.sincrown." + name
         samples = events[name]["sounds"]
-        loop = name == "slumber_ambient"
-        variants = 2 if name == "slumber_ambient_addition" else 1
+        loop = name == prefix + "_ambient"
+        variants = 2 if name == prefix + "_ambient_addition" else 1
         assert len(samples) == variants
         for i, sample in enumerate(samples, 1):
             key = name if variants == 1 else f"{name}_{i}"
@@ -82,6 +81,45 @@ def slumber_audio_test(events):
                 assert pcm.shape == (32*sfx_builder.RATE, 2)
             else:
                 assert pcm.shape[1] == 1
+                if name.startswith("garden_"):
+                    assert np.abs(pcm[0, 0]) < .015, f"{name}: abrupt attack"
+                    ticks = {"garden_dancer_charge": 16, "garden_dancer_dash": 6,
+                             "garden_siren_cast": 24, "garden_interrupt": 16}.get(name)
+                    if ticks:
+                        assert len(pcm) == ticks * sfx_builder.RATE // 20, name
+
+
+def asmodeus_audio_test(events):
+    cues = set(sfx_catalog.events_in(groups=("asmodeus",), themes=("ASMODEUS",)))
+    assert len(cues) == 12 and cues == {key for key in events if key.startswith("asmodeus_")}
+    ticks = {"asmodeus_waltz": 60, "asmodeus_bow": 50, "asmodeus_strangle": 30, "asmodeus_curtain": 30}
+    for name in cues:
+        assert not sfx_rework.applies(name)
+        assert events[name] == {"subtitle": "subtitles.sincrown." + name, "sounds": ["sincrown:" + name]}
+        pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")
+        assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .01, name
+        assert abs(pcm[0, 0]) < .015, f"{name}: abrupt attack"
+        if name in ticks:
+            assert len(pcm) == ticks[name] * sfx_builder.RATE // 20, name
+        if name == "asmodeus_waltz":
+            # The loudest transient in each bar must hit the first lunge tick.
+            for bar in pcm.reshape(3, sfx_builder.RATE):
+                assert np.argmax(np.abs(bar)) * 20 // sfx_builder.RATE == 15
+
+
+def asmodeus_motion_test(root):
+    # Inject a bad key between authoring frames into the disposable tree only.
+    assets = root / "theater"
+    for mob in ("asmodeus", "puppet_decoy", "scent_censer"):
+        for path in (f"geo/{mob}.geo.json", f"animations/{mob}.animation.json"):
+            write_json(assets / path, read_json(ASSETS / path))
+    check_asmodeus_motion(assets)
+    path = assets / "animations/asmodeus.animation.json"
+    motion = read_json(path)
+    idle = motion["animations"]["animation.asmodeus.idle"]["bones"]
+    idle.setdefault("root", {}).setdefault("position", {})["0.05"] = [0, -30, 0]
+    write_json(path, motion)
+    expect_failure(lambda: check_asmodeus_motion(assets), "idle tick 1: floor")
 
 
 def belphegor_test(root):
@@ -133,6 +171,7 @@ def run(game_test=False):
         java = root / "java"
         release_test(root)
         belphegor_test(root)
+        asmodeus_motion_test(root)
         geo = rig_test(assets)
         pixel_test(assets)
         mono = sfx_builder.mirror_cast()
@@ -157,16 +196,23 @@ def run(game_test=False):
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(project_events) == 166 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 171
+        assert len(project_events) == 202 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 208
+        asmodeus_audio_test(project_events)
         boss_cues = set(sfx_catalog.events_in(groups=("belphegor",), themes=("BELPHEGOR",)))
         assert len(boss_cues) == 12 and boss_cues == {key for key in project_events if key.startswith("belphegor_")}
-        slumber_audio_test(project_events)
-        assert len(sfx_rework.reworked_events()) == 94
+        realm_audio_test(project_events, "slumber",
+                         "cloud lift keeper_wind keeper_slam keeper_break weaver_cast bubble_pop resonance")
+        realm_audio_test(project_events, "garden",
+                         "open travel guide seal dancer_charge dancer_dash dancer_stun siren_cast siren_shot snare interrupt")
+        assert len(sfx_rework.reworked_events()) == 105
+        lust = sfx_catalog.events_in(groups=("lust",), themes=("LUST",))
+        assert len(lust) == 11 and all(sfx_rework.applies(name) for name in lust)
         sloth = sfx_catalog.events_in(groups=("sloth",), themes=("SLOTH",))
         assert len(sloth) == 12 and all(sfx_rework.applies(name) for name in sloth)
-        for name in sloth:
+        for name in (*sloth, *lust):
             assert project_events[name]["sounds"] == ["sincrown:" + name]
-            assert sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg").shape[1] == 1
+            pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")
+            assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .01
         assert sfx_rework.applies("greed_coin") and not sfx_rework.applies("boss_slash")
         assert all(not sfx_rework.applies(name) for name in
                    ("ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"))
@@ -205,7 +251,7 @@ def run(game_test=False):
                        "orphan.geo.json", "client import in common code")
         ogg.unlink()
         expect_failure(lambda: verify(assets, java), "fixture.ogg")
-        print("PASS rejected: wrong or ambiguous release, Belphegor floor/joint errors, "
+        print("PASS rejected: wrong or ambiguous release, Belphegor floor/joint errors, Asmodeus tick-1 floor error, "
               "UV errors, corrupt/missing audio, missing textures, language drift, "
               "malformed JSON, orphan animation and common-side client reference")
     assert not root.exists(), "temporary files left behind"
