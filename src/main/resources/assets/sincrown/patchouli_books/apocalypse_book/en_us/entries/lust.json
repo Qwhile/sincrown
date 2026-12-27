@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Sharing damage",
-      "text": "Relay applies before shields. With 1 to 5 charms, base shares are 20%, 30%, 38%, 44% and 48%. Normal cap: 60%.$(br2)Marks split the share. A lone mark takes 1.5 times that share without saving you extra health."
+      "text": "Relay precedes shields. With 1 to 5 marks, redirect 35%, 42%, 48%, 54% or 58%. Defense raises this to 65% at most.$(br2)Foes take 2.2 times the share alone or split 1.5 times the share. Karma boosts both. Allies take unboosted shares."
     },
     {
       "type": "patchouli:text",
@@ -26,12 +26,12 @@
     {
       "type": "patchouli:text",
       "title": "Crimson Bond",
-      "text": "At 100 karma learn Crimson Bond. Keep 4 charms. Relay builds Pain. Base cap: 30 plus twice your attack.$(br2)At 15+ Pain, range or expiry costs 3 health and slows for 3s. A marked death grants 4 health and 6 shield instead."
+      "text": "At 100 karma, keep 4 marks. Store all relay and 25% of melee damage as Pain. Karma scales the cap of 45 plus triple attack.$(br2)At 15+ Pain, range or expiry costs 3 HP and slows for 3s. Death grants 4 HP and 6 shield instead."
     },
     {
       "type": "patchouli:text",
       "title": "Thorn Kiss",
-      "text": "Press $(k:key.sincrown.slot_1) to charm a 6.5-block cone. Deal 12 plus 95% attack. Pain bursts for ×1.15, piercing armor. Gain 20% of damage as shield, up to 16. Cooldown: 6s.$(br2)Shared Agony echoes 35% of each burst to all other marks."
+      "text": "$(k:key.sincrown.slot_1) charms a 6.5-block cone. Deal 12 plus 95% attack. Pain pierces for 140%. Karma boosts both. Gain 25% of damage as shield, up to 26. Cooldown: 6s.$(br2)Shared Agony echoes 35% of each burst to other marks."
     },
     {
       "type": "patchouli:text",
@@ -41,22 +41,22 @@
     {
       "type": "patchouli:text",
       "title": "Silk Step",
-      "text": "Aim at a mark and press $(k:key.sincrown.slot_2) to swap. It takes 70% of the shared portion for 2s. On a boss, slip behind it with 0.4s immunity instead.$(br2)No target? Dash 7 blocks and charm the first creature you cross. Cooldown: 7s."
+      "text": "Aim at a mark and press $(k:key.sincrown.slot_2) to swap. For 2s it takes 70% of a split relay. Others divide 30%. On a boss, slip behind it with 0.4s immunity instead.$(br2)No target? Dash 7 blocks and charm the first creature you cross. Cooldown: 7s."
     },
     {
       "type": "patchouli:text",
       "title": "After the swap",
-      "text": "Scent Snare: gain Speed and slow and weaken the target for 3s. Bosses take 15% more damage for 4s instead.$(br2)Unbroken Thread: gaze 28 blocks in 1.2s. Your next attack within 3s of stepping splashes 30% to other marks."
+      "text": "Scent Snare: gain Speed, slow and weaken for 3s. Bosses take 15% more damage for 4s instead.$(br2)Unbroken Thread: gaze 28 blocks in 1.2s. Within 3s of Step, your next melee hit splashes 30% to other marks or pierces a lone mark for 35% extra."
     },
     {
       "type": "patchouli:text",
       "title": "Thorn Vow",
-      "text": "Press $(k:key.sincrown.slot_3) to spend 15% max health, leaving at least 1. Add up to 3 charms within 8 blocks and gain 8 shield. Cooldown: 9s.$(br2)Split 10 + 85% attack + 2.5 times the health spent among all marks. Damage builds Pain."
+      "text": "$(k:key.sincrown.slot_3) spends 15% max HP, leaving 1 or more. Charm 3 more within 8 blocks. Cooldown: 9s.$(br2)Add 2.5 per HP spent to both shield (base 8, cap 26) and damage (10 plus 85% attack). Marks split the damage and store it as Pain."
     },
     {
       "type": "patchouli:text",
       "title": "Price of a vow",
-      "text": "Velvet Leech heals 12% of relay, up to 6 per second. On team links both get shield instead.$(br2)Scapegoat Oath shifts a fatal hit to the healthiest mark. Keep 4 health. Cooldown: 45s, or 90s off-path."
+      "text": "Velvet Leech heals 25% of actual relay damage, up to 10 per second. On team links both get shield instead.$(br2)Scapegoat Oath shifts a fatal hit to the healthiest mark. Keep 4 health. Cooldown: 45s, or 90s off-path."
     },
     {
       "type": "patchouli:crafting",
@@ -76,12 +76,12 @@
     {
       "type": "patchouli:text",
       "title": "Crimson Theater",
-      "text": "Defeat $(l:sincrown:asmodeus)Asmodeus$() for this permanent gift. Not for sale. As Lust, press $(k:key.sincrown.slot_4) for 12s of unlimited charms within 14 blocks. Cooldown: 60s.$(br2)Each mark takes the full 65% redirected share. No splitting."
+      "text": "Defeat $(l:sincrown:asmodeus)Asmodeus$() for this permanent gift. Not for sale. As Lust, press $(k:key.sincrown.slot_4) for 12s of unlimited charms within 14 blocks. Cooldown: 60s.$(br2)Each mark takes the full 75% redirected share. No splitting."
     },
     {
       "type": "patchouli:text",
       "title": "An early finale",
-      "text": "With a boss as your only mark, it builds 50% more Pain and takes 20% more damage. All marks burst at the end. Recast to end early without restarting the cooldown.$(br2)Watch phase thresholds so your burst is not wasted."
+      "text": "A lone boss keeps the solo multiplier, builds 50% more Pain from relay and takes 20% more attack damage. All marks burst at the end. Recast to end early without restarting the cooldown.$(br2)Watch for phase changes before bursting."
     },
     {
       "type": "patchouli:spotlight",

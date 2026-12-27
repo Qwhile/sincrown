@@ -88,6 +88,7 @@ public final class LustEchoTests {
             var one = state.mark(p.spawn(EntityType.RAVAGER, 11, 0));
             one.add(5);
             var solo = LustEcho.sample(donor);
+            t.assertTrue(Math.abs(solo.guard() - .21f) < .001f, "borrow half of the solo 42% relay");
             var two = state.mark(p.spawn(EntityType.RAVAGER, -11, 0));
             var sample = LustEcho.sample(donor);
             t.assertTrue(sample.attack() > 0 && solo.attack() == 2 * sample.attack() && sample.guard() == state.rate() / 2,

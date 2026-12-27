@@ -4,15 +4,15 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 整合包作者请参阅 [整合包接入指南](MODPACK_INTEGRATION.md)：配置、估值与怪物标签、技能树、指令返回值、FTB Quests 进度和 KubeJS 事件示例。
 
-## v0.7.0 · 六途径、六罪域与六魔君 · 协议 13
+## v0.7.1 · 六途径、六罪域与六魔君 · 协议 13
 
 `envy`、`greed`、`wrath`、`gluttony`、`sloth`、`lust` 各开放 12 个节点，对应倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域、残香花苑。六域平行开放，不以主途径或既有通关顺序设门槛。七树校验和傲慢的 2/4/6 阶梯仍保留。`Milestones.world` 按不同罪域的世界通关数判定三冕，不按位阶或个人击杀数推算。
 
 ### 色欲 · 协议与结算
 
 - `SinNetwork` 的 `cast_skill` 只提交按键意图。`LustState` 在服务端裁剪视线、维护以施法者为单位的魅惑关系；`lust_hud` 仅发本人，`lust_links` 发给追踪者和自己，新追踪者补快照。换维、退出或死亡清空连线、痴痛、剧场和绯红盾；滚动业力 `lust_karma` 与替死冷却 `lust_oath` 持久化并跨死亡保留。`LustHud`、`LustFx` 与 `LustOutlineMixin` 仅在客户端表现，不向服务端回传伤害或目标列表。
-- `LustState.canMark` 对非队友玩家始终通过 `SinTargets.canTarget` 校验 PvP，已建立的连线也会复核。创造玩家不可连线，同队玩家由 `lustAllowAllyTransfer` 控制。非玩家目标仅在该开关关闭时走常规目标规则，含 `allowSkillsHitVillagers`。`LustCombat.redirect` 在护盾前分摊，单标独宠放大的是目标份额；剧场逐个镜像完整份额，单首领额外放大的是痴痛。`LustTransferDamage` 走正常伤害与阶段锁，不递归触发武器、共鸣或代伤。`LustSkills` 先冻结各目标的痴痛池，再结算引爆与传递，避免同次施法重复兑现。
-- `lustPowerScale` 控制代伤和技能等倍率。痴痛上限与誓约伤害读取主倍率，常态主修代伤使用防御倍率；棘吻基础和引爆不额外乘主倍率。`SinResonanceManager` 注册六途径共 15 对，`CrossSkills.garden` 分派五种色欲组合，保留 PRE/POST、混搭、三罪与双冕；色欲的代伤、引爆、击杀和共鸣业力经过 `KarmaWindow`。`LustEcho`、`LustReflection` 限制嫉妒 Z/B 的 240 刻快照与一次轮换重施，来源是色欲玩家、瓷面舞偶或棘冠花妖，不搬运原连线。
+- `LustState.canMark` 对非队友玩家始终通过 `SinTargets.canTarget` 校验 PvP，已建立的连线也会复核。创造玩家不可连线，同队玩家由 `lustAllowAllyTransfer` 控制。非玩家目标仅在该开关关闭时走常规目标规则，含 `allowSkillsHitVillagers`。`LustCombat.redirect` 在护盾前分摊，主修觉醒将单敌与多敌的代伤分别放大至 2.2 倍和 1.5 倍，再乘本次受击前的主业力倍率。同队玩家保留原份额。剧场逐个镜像完整份额，单首领保留单标倍率并额外积蓄 50% 代伤痴痛。`LustTransferDamage` 走正常伤害与阶段锁，不递归触发武器、共鸣或代伤。`LustSkills` 先冻结各目标的痴痛池，再结算引爆与传递，避免同次施法重复兑现。
+- `lustPowerScale` 控制代伤和技能等倍率。痴痛上限、誓约伤害、棘吻基础与引爆伤害读取主倍率，常态主修代伤使用防御倍率。`SinResonanceManager` 注册六途径共 15 对，`CrossSkills.garden` 分派五种色欲组合，保留 PRE/POST、混搭、三罪与双冕；色欲的代伤、引爆、击杀和共鸣业力经过 `KarmaWindow`。`LustEcho`、`LustReflection` 限制嫉妒 Z/B 的 240 刻快照与一次轮换重施，来源是色欲玩家、瓷面舞偶或棘冠花妖，不搬运原连线。
 
 ### 残香花苑 · 阿斯蒙蒂斯
 
@@ -28,10 +28,11 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 `AsmodeusRewards.complete` 先按贡献者 UUID 快照调用 `SinEngine.completeDimension`，再逐人 `reserveLust`、`claimLust`。世界首胜才推进位阶，`lust_rewards` 按人累计待领份数；重登或重生只补领，不重放通关事件。每份发一枚迷心权柄和一颗核心，背包已满时剩余物品定向掉落；`grantCapstone` 永久赠予槽 4。`Milestones.refresh` 根据 `hasTheater()` 补两项个人进度。
 
-### v0.7.0 资源与回归入口
+### v0.7.1 资源与回归入口
 
 - [色欲装备与 HUD](tools/art_pipeline/lust.py)、[花苑美术](tools/art_pipeline/garden_art.py)、[原生怪](tools/art_pipeline/garden_mobs.py)和[建筑](tools/art_pipeline/garden_structures.py)由资源管线生成。回读花亭藤阶与中心箱、剧场四处 3×3×10 玫瑰柱及环道净空。对照[原生怪图集](tools/previews/garden_mob_atlas.png)和[魔君图集](tools/previews/asmodeus_atlas.png)及各动作四视图复查轮廓、关节与发光层。[阿斯蒙蒂斯生成器](tools/art_pipeline/asmodeus.py)采用 128×128、24 骨、八种动作加死亡动画；两种机关各用独立骨架与循环 `idle`。按 20 Hz 含首尾帧回读几何与动作，检查离地净空。
 - **全量核对口径，不是通过记录**：42 方块、98 物品、35 种实体、31 套骨架、12 座结构、43 配方、43 项进度（本版新增 8 项，含 `charge_whip`）。声音事件 202 个、OGG 文件 208 个，环境变体分开计。核对 `lust_*`、`garden_*` 与 12 个 `asmodeus_*` 事件的注册、双语字幕、44.1 kHz Vorbis 实际解码和原版叠音。
+- `LustTests.sustainedBossDuel`：1100 初始业力、9 攻击、无剧场，固定凋灵 12 秒，按每 12 刻一次普攻、每秒 8 点来伤及各两次 R/V/Z 检查存活与 65～85 DPS。此场景不模拟魔君阶段锁。
 - `LustTests`、`sin.CrossPathTests`、`LustEchoTests` 覆盖连线、代伤、五组双罪双向触发、混搭、三罪和技影。`GardenTests`、`GardenMobTests` 检查维度、寻路、建筑和原生怪。[AsmodeusTests](src/gameTest/java/com/sincrown/garden/AsmodeusTests.java) 检查献印、缩放封顶、代伤和懒惰溢出锁血、末刻破偶、双路线打断、实景遮蔽、金线边界、暂停读档、离线补领与重复胜利。
 - **仍需单独实测**：在普通存档做自然生成、往返和三印召唤；用同构建的独立服与多客户端核对各自轮廓、绯丝与原版发光、柱后读条、鞠躬计时、视听同步、背包溢出和重连补领。资源静检或 GameTest 不替代这些体验检查。
 
@@ -109,7 +110,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 ./gradlew runGameTestServer
 ./gradlew clean build
 .\.venv\Scripts\python.exe tools/audio_pipeline/sfx_coverage.py
-.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.7.0.jar
+.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.7.1.jar
 ```
 
 `generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先更新发布资源与 `tools/previews/` 并校验，再运行独立夹具测试导出、解码和错误检测。`tools/self_test.py --game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。

@@ -321,10 +321,11 @@ public final class CrossPathTests {
                 if (path == WRATH || path == GLUTTONY) l.setHealth(10);
                 (first ? l : ally).hit(target);
                 (first ? ally : l).hit(target);
+                float meleePain = 2 * 1.21f * .25f;
                 t.assertTrue(l.events.size() == 2 && l.events.getFirst().getPhase() == SinResonanceEvent.Phase.PRE
                         && l.events.getLast().getPhase() == SinResonanceEvent.Phase.POST && l.events.getLast().getDamage() > 0
                         && l.events.getLast().getPaths().equals(Set.of(LUST, path)) && l.events.getLast().getPlayers().equals(Set.of(l, ally))
-                        && edge.pain() == 6 && l.path(LUST).karma() == 1108, "garden pair " + path + "/" + first);
+                        && Math.abs(edge.pain() - 6 - meleePain) < .001 && l.path(LUST).karma() == 1108, "garden pair " + path + "/" + first);
                 switch (path) {
                     case ENVY -> t.assertTrue(side.getHealth() < 500 && ally.getAbsorptionAmount() >= 4, "mirror and ward");
                     case GREED -> t.assertTrue(GreedState.goldShield(l) == 5 && ally.drops().stream()
@@ -337,7 +338,7 @@ public final class CrossPathTests {
                 }
                 l.hit(target);
                 ally.hit(target);
-                t.assertTrue(l.events.size() == 2 && edge.pain() == 6, "pair lock or reaction recursion");
+                t.assertTrue(l.events.size() == 2 && Math.abs(edge.pain() - 6 - 2 * meleePain) < .001, "pair lock or reaction recursion");
             }
         }
         t.succeed();

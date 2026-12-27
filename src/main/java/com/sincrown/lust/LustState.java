@@ -23,6 +23,7 @@ import static com.sincrown.sin.SinType.LUST;
 
 /** Transient graph owned by the server player. Only the karma window survives death. */
 public final class LustState {
+    static final float SHIELD_CAP = 26;
     private static final Supplier<AttachmentType<LustState>> STATE = SinData.TYPES.register("lust_state",
             () -> AttachmentType.builder(holder -> new LustState((ServerPlayer) holder)).build());
     private static final Supplier<AttachmentType<KarmaWindow>> WINDOW = SinData.TYPES.register("lust_karma",
@@ -60,7 +61,7 @@ public final class LustState {
     float activeScale() { return scale() * (main() ? 1 : SinCrownConfig.CROSS_ACTIVE.get().floatValue()); }
     public float cap() {
         if (main() && !bond()) return 0;
-        return (30 + 2 * SkillPower.attack(p)) * (float)KarmaScaling.primary(p, LUST);
+        return (45 + 3 * SkillPower.attack(p)) * (float)KarmaScaling.primary(p, LUST);
     }
     public int limit() {
         if (!main()) return 2;
@@ -81,9 +82,9 @@ public final class LustState {
         if (talent <= 0) return;
         long time = now();
         while (!recovered.isEmpty() && recovered.peekFirst().tick <= time - 20) recovered.removeFirst();
-        float left = 6;
+        float left = 10;
         for (var r : recovered) left -= r.amount;
-        float gain = Math.min(left, loss * .12f * talent * scale());
+        float gain = Math.min(left, loss * .25f * talent * scale());
         if (!(gain > 0)) return;
         recovered.addLast(new Recovery(time, gain));
         if (target instanceof ServerPlayer ally && p.isAlliedTo(ally)) {
@@ -94,7 +95,7 @@ public final class LustState {
     public void invulnerable(int ticks) { immuneEnd = now() + ticks; }
     public void shield(float amount) {
         if (!SinDamage.positive(amount)) return;
-        shield = Math.min(16, shield() + amount);
+        shield = Math.min(SHIELD_CAP, shield() + amount);
         shieldEnd = now() + 120;
     }
     public float shield() { return shieldEnd > now() ? shield : 0; }
@@ -162,14 +163,14 @@ public final class LustState {
     float rate(List<CharmMark> marks) {
         int n = marks.size();
         if (n == 0) return 0;
-        if (active()) return Math.min(.65f, .65f * scale());
+        if (active()) return Math.min(.75f, .75f * scale());
         if (!main()) {
             float fraction = n > 1 ? .18f : marks.getFirst().shallow
                     ? .15f * (float) SinWorldData.get(p.server).markMultiplier(data().main().orElse(LUST)) : .12f;
             return Math.min(.60f, fraction * scale());
         }
-        float fraction = switch (n) { case 1 -> .20f; case 2 -> .30f; case 3 -> .38f; case 4 -> .44f; default -> .48f; };
-        return Math.min(.60f, fraction * (float)KarmaScaling.defense(p, LUST) * scale());
+        float fraction = switch (n) { case 1 -> .35f; case 2 -> .42f; case 3 -> .48f; case 4 -> .54f; default -> .58f; };
+        return Math.min(.65f, fraction * (float)KarmaScaling.defense(p, LUST) * scale());
     }
 
     /** Intersect the actual eye ray with entity boxes, clipped to the first solid block. */

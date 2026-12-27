@@ -84,13 +84,22 @@ public final class LustCombat {
         var s = LustState.of(p);
         // An ordinary spell can activate the relic, but only a direct weapon hit charges or splashes.
         boolean melee = SinDamage.weapon(src) && src.getDirectEntity() == p;
-        if (melee && s.raw(target) != null) LustItems.recharge(p);
+        if (melee && s.raw(target) != null) {
+            LustItems.recharge(p);
+            var mark = s.get(target);
+            if (mark != null && !mark.shallow) mark.add(amount * .25f);
+        }
         s.shallow(target);
         if (!melee || s.dashEnd <= s.now()) return;
         s.dashEnd = 0;
-        float splash = amount * .30f * s.passive("unbroken_thread");
-        for (var m : s.marks()) if (m.target() != target)
-            LustTransferDamage.hit(p, m.target(), splash, true, false);
+        var marks = s.marks();
+        float thread = s.passive("unbroken_thread");
+        if (marks.size() == 1 && marks.getFirst().target() == target) {
+            LustTransferDamage.hit(p, target, amount * .35f * thread, true, false);
+            return;
+        }
+        for (var m : marks) if (m.target() != target)
+            LustTransferDamage.hit(p, m.target(), amount * .30f * thread, true, false);
     }
 
     private static boolean excluded(ServerPlayer p, DamageSource src) {
@@ -138,13 +147,17 @@ public final class LustCombat {
         int n = marks.size();
         CharmMark focus = marks.stream().filter(m -> m.focused > s.now()).findFirst().orElse(null);
         boolean mirrored = s.active();
+        // Snapshot before any transfer awards karma. Allies always use the original split.
+        boolean amplify = !mirrored || (n == 1 && SinTargets.isBoss(marks.getFirst().target()));
+        float multiplier = amplify && s.main() && s.awake()
+                ? (n == 1 ? 2.2f : 1.5f) * (float) KarmaScaling.primary(p, SinType.LUST) : 1;
         for (var m : marks) {
-            float share;
-            if (mirrored) share = 1;
-            else if (n == 1) share = s.awake() ? 1.5f : 1;
-            else if (focus != null) share = m == focus ? .70f : .30f / (n - 1);
-            else share = 1f / n;
             var target = m.target();
+            float share = 1;
+            if (!mirrored && n > 1) {
+                share = focus == null ? 1f / n : m == focus ? .70f : .30f / (n - 1);
+            }
+            if (!(target instanceof ServerPlayer ally && p.isAlliedTo(ally))) share *= multiplier;
             float actual = LustTransferDamage.transfer(p, target, portion * share);
             if (actual <= 0) continue;
             m.pulse(actual);

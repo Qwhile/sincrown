@@ -48,7 +48,7 @@ public final class LustSkills {
     }
 
     private static void kiss(ServerPlayer p, LustState s, boolean finale) {
-        float power = s.activeScale(), base = (12 + .95f * SkillPower.attack(p)) * power;
+        float power = s.power(), base = (12 + .95f * SkillPower.attack(p)) * power;
         float shared = .35f * s.passive("shared_agony");
         // Freeze the starting pools: pain inherited from a death in this cast belongs to the next cast.
         Map<LivingEntity, Float> pools = new HashMap<>();
@@ -69,7 +69,7 @@ public final class LustSkills {
             dealt += LustTransferDamage.hit(p, target, base, false, true);
             float pain = pools.getOrDefault(target, 0f);
             if (mark == null || !target.isAlive() || pain <= 0) continue;
-            float burst = pain * 1.15f * power;
+            float burst = pain * 1.40f * power;
             float loss = LustTransferDamage.hit(p, target, burst, true, true);
             // Lethal hits synchronously transfer the remaining pain in the death handler.
             if (target.isAlive()) mark.drainAmount(pain);
@@ -91,7 +91,7 @@ public final class LustSkills {
         }
         // Only actual casts prime the relay. Refractions and the free curtain call are secondary hits.
         if (!finale) for (var target : targets) SinResonanceManager.skill(p, target, SinType.LUST);
-        if (dealt > 0) s.shield(Math.min(16, dealt * .2f));
+        if (dealt > 0) s.shield(Math.min(LustState.SHIELD_CAP, dealt * .25f));
         LustSkillFx.arc(p, finale);
         ModSounds.lust(p, finale ? "finale" : "kiss");
     }
@@ -152,7 +152,7 @@ public final class LustSkills {
             if (loss > 0) SinResonanceManager.skill(p, target, SinType.LUST);
             LustSkillFx.burst(p, target);
         }
-        s.shield(8 * LustState.scale() * p.getData(SinData.PLAYER).active(SinType.LUST, "thorn_vow"));
+        s.shield((8 + 2.5f * paid) * LustState.scale() * p.getData(SinData.PLAYER).active(SinType.LUST, "thorn_vow"));
         LustSkillFx.vow(p);
         ModSounds.lust(p, "vow");
     }

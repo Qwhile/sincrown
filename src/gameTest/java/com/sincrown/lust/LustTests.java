@@ -28,6 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -95,6 +96,15 @@ public final class LustTests {
         }
         void runway() {
             for (int i = 0; i <= 8; i++) stone(blockPosition().below().south(i));
+        }
+        WitherBoss boss() {
+            var boss = EntityType.WITHER.create(serverLevel());
+            boss.setPos(position().add(0, 0, 3));
+            boss.setNoAi(true);
+            boss.setNoGravity(true);
+            targets.add(boss);
+            test.assertTrue(serverLevel().addFreshEntity(boss), "spawn solo boss");
+            return boss;
         }
         Husk enemy(double x, double z) {
             var mob = EntityType.HUSK.create(serverLevel());
@@ -167,11 +177,11 @@ public final class LustTests {
             p.targets.add(boss);
             t.assertTrue(t.getLevel().addFreshEntity(boss), "spawn boss");
             p.bind(boss);
-            near(t, s.rate(), .2, "one");
+            near(t, s.rate(), .35, "one");
             p.bind(p.enemy(0, 2));
-            near(t, s.rate(), .3, "two");
+            near(t, s.rate(), .42, "two");
             p.bind(p.enemy(1, 2));
-            near(t, s.rate(), .38, "three");
+            near(t, s.rate(), .48, "three");
             var newest = p.enemy(2, 2);
             p.bind(newest);
             t.assertTrue(s.marks().size() == 3 && s.get(boss) != null && s.get(newest) != null, "overflow evicted boss");
@@ -179,17 +189,73 @@ public final class LustTests {
         try (var p = new Binder(t).bond()) {
             for (int i = 0; i < 5; i++) p.bind(p.enemy(i, 2));
             t.assertTrue(p.state().marks().size() == 4, "second trunk cap");
-            near(t, p.state().rate(), .44 * 1.2, "four / defense");
+            near(t, p.state().rate(), .54 * 1.2, "four / defense");
             near(t, p.state().power(), 1.4, "primary");
-            near(t, p.state().cap(), (30 + 2 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * 1.4, "pain cap");
+            near(t, p.state().cap(), (45 + 3 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * 1.4, "pain cap");
             p.wear(SinSlots.RELIC, new ItemStack(LustItems.VEIL.get()));
             t.assertTrue(LustItems.relic(p), "veil slot");
             p.bind(p.enemy(5, 2));
-            near(t, p.state().rate(), .48 * 1.2, "five / veil");
+            near(t, p.state().rate(), .65, "five / veil capped");
+            SinEngine.karma(p, LUST, 100, false);
+            near(t, p.state().rate(), .58 * (1 + .2 * 100 / 1100), "five / veil before cap");
             SinEngine.karma(p, LUST, 100000, false);
-            near(t, p.state().rate(), .6, "transfer hard cap");
+            near(t, p.state().rate(), .65, "transfer hard cap");
         }
         t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void singleBossTransferAndThread(GameTestHelper t) {
+        try (var p = new Binder(t).bond("silk_step", "scent_snare", "unbroken_thread")) {
+            var boss = p.boss();
+            var mark = p.bind(boss);
+            float hit = p.hit(boss, 10);
+            t.assertTrue(hit > 0, "melee must land");
+            near(t, mark.pain(), hit * .25, "post-armor melee pain");
+            p.state().dash();
+            near(t, p.hit(boss, 10), hit * 1.35, "piercing solo thread");
+            near(t, mark.pain(), hit * .50, "thread cannot charge itself");
+            near(t, p.hit(boss, 10), hit, "thread spent once");
+            near(t, p.state().rate(), .42, "solo boss defense at 1100 karma");
+            float hp = boss.getHealth();
+            near(t, p.receive(p.damageSources().mobAttack(boss), 10), 5.8, "solo mitigation");
+            near(t, hp - boss.getHealth(), 4.2 * 2.2 * 1.4, "karma-scaled retaliation");
+            near(t, mark.pain(), hit * .75 + 4.2 * 3.08, "melee and transfer pain");
+        }
+        t.succeed();
+    }
+
+    // Two Kiss cycles, no Theater or external buffs. Keep normal armor and hurt cooldowns.
+    @GameTest(template=EMPTY, batch="lust_duel", timeoutTicks=260)
+    public static void sustainedBossDuel(GameTestHelper t) {
+        var p = new Binder(t).bond(BRANCHES);
+        // Keep the boss in the test's ticking chunk even when the origin borders another chunk.
+        p.setPos(t.absolutePos(BlockPos.ZERO).above(16).north(3).getBottomCenter());
+        p.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(9);
+        var boss = p.boss();
+        boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1024);
+        boss.setHealth(1024);
+        for (int i = 1; i <= 240; i++) {
+            int tick = i;
+            t.runAfterDelay(tick, () -> {
+                try {
+                    p.step();
+                    if (tick == 1 || tick == 181) t.assertTrue(SinEngine.cast(p, 3), "duel vow");
+                    if (tick == 60 || tick == 200) t.assertTrue(SinEngine.cast(p, 2), "duel step before burst");
+                    if (tick % 12 == 0) boss.hurt(p.damageSources().playerAttack(p), 9);
+                    if (tick % 20 == 12) p.receive(p.damageSources().mobAttack(boss), 8);
+                    if (tick % 120 == 0) t.assertTrue(SinEngine.cast(p, 1), "duel kiss");
+                    t.assertTrue(p.isAlive() && boss.isAlive(), "duel ended early at tick " + tick);
+                    if (tick == 240) {
+                        float dps = (boss.getMaxHealth() - boss.getHealth()) / 12;
+                        com.mojang.logging.LogUtils.getLogger().info("Lust duel: {} DPS, {} HP, {} shield", dps, p.getHealth(), p.state().shield());
+                        t.assertTrue(dps >= 65 && dps <= 85, "12s solo DPS: " + dps);
+                        p.close();
+                        t.succeed();
+                    }
+                } catch (RuntimeException | Error failure) { p.close(); throw failure; }
+            });
+        }
     }
 
     @GameTest(template=EMPTY, batch="lust")
@@ -207,10 +273,10 @@ public final class LustTests {
             e.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(10);
             e.setAbsorptionAmount(2);
             e.invulnerableTime = 20;
-            near(t, p.receive(d.mobAttack(e), 10), 7.6, "single transfer");
+            near(t, p.receive(d.mobAttack(e), 10), 5.8, "single transfer");
             near(t, e.getAbsorptionAmount(), 0, "absorption not consumed");
-            near(t, e.getHealth(), 498.4, "single x1.5 through armor and frames");
-            near(t, mark.pain(), 3.6, "pain includes actual absorption loss");
+            near(t, e.getHealth(), 500 + 2 - 4.2 * 3.08, "single x3.08 through armor and frames");
+            near(t, mark.pain(), 4.2 * 3.08, "pain includes actual absorption loss");
             mark.add(1000);
             double cap = p.state().cap();
             near(t, mark.pain(), cap, "pain overflow");
@@ -230,9 +296,9 @@ public final class LustTests {
             p.bind(second);
             near(t, p.hit(second, 10), 12.1, "multi marked weapon");
             float a = first.getHealth(), b = second.getHealth();
-            near(t, p.receive(p.damageSources().mobAttack(first), 10), 6.4, "two marks");
-            near(t, a - first.getHealth(), 1.8, "first share");
-            near(t, b - second.getHealth(), 1.8, "second share");
+            near(t, p.receive(p.damageSources().mobAttack(first), 10), 4.96, "two marks");
+            near(t, a - first.getHealth(), 5.04 * 1.5 * 1.4 / 2, "first share");
+            near(t, b - second.getHealth(), 5.04 * 1.5 * 1.4 / 2, "second share");
         }
         t.succeed();
     }
@@ -249,12 +315,12 @@ public final class LustTests {
             a.bind(b);
             b.bind(a);
             var attacker = a.enemy(0, 3);
-            near(t, a.receive(a.damageSources().mobAttack(attacker), 10), 8, "nested damage came back");
-            near(t, b.getHealth(), 17, "transferred damage was transferred again");
+            near(t, a.receive(a.damageSources().mobAttack(attacker), 10), 6.5, "nested damage came back");
+            near(t, b.getHealth(), 12.3, "transferred damage was transferred again");
             server.setPvpAllowed(false);
             t.assertTrue(a.state().mark(b) == null, "ally setting allowed a non-team link with PvP disabled");
             near(t, b.receive(b.damageSources().mobAttack(attacker), 5), 5, "old link still redirected after PvP disabled");
-            near(t, a.getHealth(), 12, "non-teammate took transfer damage with PvP disabled");
+            near(t, a.getHealth(), 13.5, "non-teammate took transfer damage with PvP disabled");
         } finally { server.setPvpAllowed(pvp); }
         t.succeed();
     }
@@ -299,11 +365,11 @@ public final class LustTests {
             t.assertTrue(SinEngine.cast(p, 1) && !SinEngine.cast(p, 1), "R cooldown");
             near(t, p.path().cooldowns().get("thorn_kiss") - now, 120, "R timer");
             near(t, p.state().get(front).pain(), 0, "R did not drain");
-            double base = 12 + .95 * p.getAttributeValue(Attributes.ATTACK_DAMAGE);
-            double burst = 10 * 1.15;
+            double base = (12 + .95 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * 1.4;
+            double burst = 10 * 1.40 * 1.4;
             near(t, 500 - front.getHealth(), base + burst, "R strike and burst");
             near(t, 500 - behind.getHealth(), burst * .35, "distant refraction");
-            near(t, p.state().shield(), (base + burst * 1.35) * .2, "R ward");
+            near(t, p.state().shield(), (base + burst * 1.35) * .25, "R ward");
         }
         t.succeed();
     }
@@ -323,8 +389,8 @@ public final class LustTests {
             t.assertTrue(e.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && e.hasEffect(MobEffects.WEAKNESS)
                     && p.hasEffect(MobEffects.MOVEMENT_SPEED), "snare effects");
             p.receive(p.damageSources().mobAttack(e), 10);
-            near(t, 500 - e.getHealth(), 3.6 * .7, "focused share");
-            near(t, 500 - other.getHealth(), 3.6 * .3, "unfocused share");
+            near(t, 500 - e.getHealth(), 5.04 * 1.05 * 1.4, "focused share");
+            near(t, 500 - other.getHealth(), 5.04 * .45 * 1.4, "unfocused share");
             float before = other.getHealth();
             float hit = p.hit(e, 5);
             near(t, before - other.getHealth(), hit * .3, "V splash");
@@ -342,7 +408,7 @@ public final class LustTests {
             var far = p.enemy(0, 10);
             t.assertTrue(SinEngine.cast(p, 3) && !SinEngine.cast(p, 3), "Z timer");
             near(t, p.getHealth(), 17, "Z cost must not transfer");
-            near(t, p.state().shield(), 8, "Z shield");
+            near(t, p.state().shield(), 15.5, "Z shield");
             t.assertTrue(p.state().marks().size() == 3 && p.state().get(far) == null, "Z count/range");
             for (var m : p.state().marks()) {
                 near(t, m.pain(), 500 - m.target().getHealth(), "Z pain from real loss");
@@ -354,8 +420,26 @@ public final class LustTests {
             var only = p.enemy(0, 2);
             t.assertTrue(SinEngine.cast(p, 3), "low life Z");
             near(t, p.getHealth(), 1, "Z floor");
+            near(t, p.state().shield(), 10.5, "Z shield uses only the one health actually paid");
             near(t, p.state().get(only).pain(), (10 + .85 * p.getAttributeValue(Attributes.ATTACK_DAMAGE) + 2.5) * 1.4,
                     "Z counted unpaid health");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void recoveryAndShieldCaps(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_kiss", "thorn_vow", "velvet_leech")) {
+            var e = p.enemy(0, 2);
+            p.setHealth(2);
+            p.state().leech(e, 24);
+            p.state().leech(e, 24);
+            near(t, p.getHealth(), 12, "combined leech in one window");
+            p.bind(e).add(100);
+            t.assertTrue(SinEngine.cast(p, 1), "full-pool kiss");
+            near(t, p.state().shield(), 26, "kiss shield cap");
+            p.state().shield(4);
+            near(t, p.state().shield(), 26, "total shield cap");
         }
         t.succeed();
     }
@@ -369,15 +453,15 @@ public final class LustTests {
             p.state().shield(8);
             var source = p.damageSources().mobAttack(first);
             p.receive(source, 10);
-            near(t, first.getHealth(), 496.4, "transfer before shield");
-            near(t, p.getHealth(), 10 + 3.6 * .12, "real-loss leech");
-            near(t, p.state().shield(), .4, "shield paid the remainder");
+            near(t, first.getHealth(), 500 - 4.2 * 3.08, "transfer before shield");
+            near(t, p.getHealth(), 10 + 4.2 * 3.08 * .25, "real-loss leech");
+            near(t, p.state().shield(), 2.2, "shield paid the remainder");
             var highest = p.enemy(2, 0);
             p.bind(highest);
-            p.receive(source, 30);
+            p.receive(source, 40);
             near(t, p.getHealth(), 4, "fatal oath floor");
-            near(t, highest.getHealth(), 470, "full lethal hit on highest health target");
-            near(t, first.getHealth(), 496.4, "oath also redirected a normal share");
+            near(t, highest.getHealth(), 460, "full lethal hit on highest health target");
+            near(t, first.getHealth(), 500 - 4.2 * 3.08, "oath also redirected a normal share");
             t.assertTrue(p.state().get(highest) == null && p.state().get(first) != null, "wrong oath bond broken");
         }
         t.succeed();
@@ -390,7 +474,7 @@ public final class LustTests {
             p.bind(e);
             for (int i = 1; i <= 4; i++) {
                 p.setHealth(20);
-                p.receive(p.damageSources().mobAttack(e), 10);
+                p.receive(p.damageSources().mobAttack(e), 3);
                 near(t, p.path().karma(), i == 1 ? 1100 : 1102, "six-point threshold and transfer ICD #" + i);
             }
         }
@@ -431,17 +515,13 @@ public final class LustTests {
             near(t, p.path().karma(), 1103, "shared two-second ICD");
         }
         try (var p = new Binder(t).bond()) {
-            var boss = EntityType.WITHER.create(t.getLevel());
-            boss.setPos(p.position().add(0, 0, 4));
-            boss.setNoAi(true);
-            p.targets.add(boss);
-            t.assertTrue(t.getLevel().addFreshEntity(boss), "spawn duel");
+            var boss = p.boss();
             p.gift();
             t.assertTrue(SinEngine.cast(p, 4), "B in duel");
             float before = boss.getHealth();
             p.receive(p.damageSources().mobAttack(boss), 10);
-            near(t, before - boss.getHealth(), 6.5, "duel must not multiply actual damage");
-            near(t, p.state().get(boss).pain(), 9.75, "duel pain");
+            near(t, before - boss.getHealth(), 7.5 * 3.08, "duel keeps single-target retaliation");
+            near(t, p.state().get(boss).pain(), 7.5 * 3.08 * 1.5, "duel pain");
             near(t, LustTransferDamage.hit(p, boss, 5, true, false), 6, "duel vulnerability");
         }
         t.succeed();
@@ -486,9 +566,9 @@ public final class LustTests {
             t.assertTrue(SinEngine.cast(p, 4) && p.state().active(), "theater");
             p.step();
             t.assertTrue(p.state().marks().size() == 6 && p.state().get(far) == null, "theater radius / limit");
-            near(t, p.receive(p.damageSources().mobAttack(first), 10), 3.5, "theater rate");
-            for (var m : p.state().marks()) near(t, m.target().getHealth(), 493.5, "B must mirror, not divide");
-            t.assertTrue(SinEngine.cast(p, 4) && !p.state().active() && first.getHealth() < 493.5, "early finale");
+            near(t, p.receive(p.damageSources().mobAttack(first), 10), 2.5, "theater rate");
+            for (var m : p.state().marks()) near(t, m.target().getHealth(), 492.5, "B must mirror, not divide");
+            t.assertTrue(SinEngine.cast(p, 4) && !p.state().active() && first.getHealth() < 492.5, "early finale");
             float hp = first.getHealth();
             t.assertTrue(!SinEngine.cast(p, 4) && first.getHealth() == hp, "double finale");
             near(t, p.path().cooldowns().get(THEATER) - now, 1200, "B deadline");
@@ -568,6 +648,8 @@ public final class LustTests {
             p.hit(e, 2);
             p.hit(other, 2);
             t.assertTrue(p.state().get(e) != null && p.state().get(other) == null, "shallow charm ICD");
+            p.hit(e, 2);
+            near(t, p.state().get(e).pain(), 0, "shallow melee charged pain");
             near(t, p.receive(p.damageSources().mobAttack(other), 10), 8.5, "shallow transfer");
         }
         t.succeed();
@@ -586,7 +668,7 @@ public final class LustTests {
             p.step();
             near(t, p.getHealth(), 14, "death heal without backlash");
             near(t, heir.pain(), 12, "heir did not inherit 60% of remaining pain");
-            near(t, p.state().shield(), 6.2, "death shield or R overkill");
+            near(t, p.state().shield(), 6.25, "death shield or R overkill");
             t.assertTrue(p.state().marks().size() == 1 && p.path().karma() == 1104, "death did not settle exactly once");
             near(t, p.path().cooldowns().get("thorn_kiss") - p.state().now(), 60, "R kill refund");
         }
@@ -688,7 +770,7 @@ public final class LustTests {
                         t.assertTrue(p.state().active() && e.getHealth() == 500, "premature finale");
                     } else {
                         t.assertTrue(!p.state().active() && !SinEngine.cast(p, 4), "reentry during B cooldown");
-                        near(t, 500 - e.getHealth(), 12 + .95 * p.getAttributeValue(Attributes.ATTACK_DAMAGE), "one free R");
+                        near(t, 500 - e.getHealth(), (12 + .95 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * 1.4, "one free R");
                         t.assertTrue(!p.path().cooldowns().containsKey("thorn_kiss"), "free R started a cooldown");
                     }
                     if (tick == 241) {
@@ -716,10 +798,17 @@ public final class LustTests {
                 p.setHealth(12);
                 p.receive(p.damageSources().generic(), 10);
                 near(t, p.getHealth(), 12, "teammate must shield instead of healing");
-                near(t, ally.getHealth(), 16.4, "friendly transfer");
-                near(t, com.sincrown.greed.GreedState.goldShield(p), 4.4, "gold paid before transfer");
-                near(t, p.state().shield(), .432, "caster missing shield");
-                near(t, ally.state().shield(), .432, "ally missing shield");
+                near(t, ally.getHealth(), 15.8, "friendly transfer without amplification");
+                near(t, com.sincrown.greed.GreedState.goldShield(p), 6.2, "gold pays only the unredirected remainder");
+                near(t, p.state().shield(), 1.05, "caster missing shield");
+                near(t, ally.state().shield(), 1.05, "ally missing shield");
+                var enemy = p.enemy(0, 3);
+                p.bind(enemy);
+                p.state().focus(p.state().get(ally));
+                ally.state().absorb(1.05f);
+                p.receive(p.damageSources().generic(), 10);
+                near(t, ally.getHealth(), 15.8 - 5.04 * .7, "focused ally keeps original share");
+                near(t, enemy.getHealth(), 500 - 5.04 * .45 * 1.4, "enemy keeps boosted share");
             } finally { board.removePlayerTeam(team); }
         }
         t.succeed();
@@ -727,9 +816,9 @@ public final class LustTests {
 
     @GameTest(template=EMPTY, batch="lust")
     public static void snapshotProtocol(GameTestHelper t) {
-        var hud = new LustHudPayload(412, 23, 24, 5, .576f, 6.25f, 5000000000L);
+        var hud = new LustHudPayload(412, 23, 24, 5, .65f, 6.25f, 5000000000L);
         var mark = new LustLinksPayload.Mark(713, 3.25f, 5000000001L, 400, 32769, 2.5f);
-        var links = new LustLinksPayload(401, 28, 44.8f, 713, List.of(mark));
+        var links = new LustLinksPayload(401, 28, 67.2f, 713, List.of(mark));
         var clear = new LustLinksPayload(401, 20, 0, -1, List.of());
         var buf = new FriendlyByteBuf(Unpooled.buffer());
         try {

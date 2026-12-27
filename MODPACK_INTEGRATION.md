@@ -1,6 +1,6 @@
-# 罪冕：蚀天 v0.7.0 · 整合包接入指南
+# 罪冕：蚀天 v0.7.1 · 整合包接入指南
 
-联机协议 **13**。客户端与服务端同时替换为同一构建的 `sincrown-0.7.0.jar`。保留懒惰的 `skill_press`、`skill_release`、`sloth_hud`、`sloth_field`，色欲增加 `lust_hud` 与 `lust_links` 两个服务端下行通道。不要混用旧版或同协议的阶段测试包。
+联机协议 **13**。客户端与服务端同时替换为同一构建的 `sincrown-0.7.1.jar`。保留懒惰的 `skill_press`、`skill_release`、`sloth_hud`、`sloth_field`，色欲增加 `lust_hud` 与 `lust_links` 两个服务端下行通道。不要混用旧版或同协议的阶段测试包。
 
 嫉妒、贪婪、暴怒、暴食、懒惰、色欲六条途径均可参与双罪共鸣与三罪蚀天。倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域、残香花苑六域平行开放。任务线若要保留自由顺序，请按不同罪域的通关数量解锁后续目标，不要强制指定主途径。
 
@@ -17,7 +17,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`gluttonyPowerScale`|1.0|0–10，暴食能力倍率|
 |`gluttonyMaxScale`|3.2|1.5–4，暴食体型上限|
 |`slothPowerScale`|1.0|0–10，懒惰技能、怠势加成与防护倍率；设为 0 不降低武器基础伤害|
-|`lustPowerScale`|1.0|0–10，色欲代伤、伤害及治疗等效果倍率；常态代伤最多 60%，剧场最多 65%，设为 0 不等于禁用连线|
+|`lustPowerScale`|1.0|0–10，色欲代伤、伤害及治疗等效果倍率；主修常态代伤最多 65%，剧场最多 75%，设为 0 不等于禁用连线|
 |`lustAllowAllyTransfer`|true|允许色欲连线同伴、宠物及友善生物；关闭后按常规技能目标规则筛选|
 |`bossHealthMultiplier`|1.0|0.1–100，人数、位阶缩放后应用|
 |`bossDamageMultiplier`|1.0|0–100，罪冕魔君攻击属性|
@@ -50,7 +50,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`gardenPetalsEnabled`|true|残香花苑飘瓣，不改变服务端战斗|
 |`lustMarkGlowEnabled`|true|魅惑目标的额外轮廓辉光|
 |`lustThreadsEnabled`|true|色欲魅惑连线，不改变实际代伤|
-|`packHudLayout`|false|整合包 v5 开启。指引和混搭仪表沿左侧排列，右侧数值栏为小地图、坐标和快报留空；空间不足时轮显单行。|
+|`packHudLayout`|false|整合包 v6 开启。指引和混搭仪表沿左侧排列，右侧数值栏为小地图、坐标和快报留空；空间不足时轮显单行。|
 |`hudScale`|1.0|0.5–1.5，整套罪冕 HUD 按锚点缩放；世界飘字不参与|
 |`hudOpacity`|1.0|0.2–1，整套罪冕 HUD 不透明度；光晕与飘字不受影响|
 |`hudSkillBarEnabled`|true|左上技能槽、业力条、途经计量与计时|
@@ -147,7 +147,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和六域魔君
 - **战斗**：生命为 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再乘 `bossHealthMultiplier`、按 `bossHealthCap` 封顶。攻击属性走 `bossDamageMultiplier`。保留 65% / 30% 阶段锁。第二阶段 6 秒内击破三灯或本体实损达到最大生命的 12% 即打断；灯柱伤害不折算本体伤害。失败在第 6 秒末判定遮蔽，第三阶段金线固定半径 5.5 格，不随红环收缩。
 - **独立奖励**：在祭坛 48 格内，有效玩家让本体或任一所属机关实际损血或损盾即可记贡献。有效贡献者按 UUID 记入 `lust_rewards`，离线或阵亡者重连或复活后补领。每次各得 `mark_of_lust`、`lust_core`，四阶赠礼永久保留。不要按最后一击、战利品表或全队任务重复发奖。锻造配方 `charge_whip` 依次使用 `lust_core`、`thorn_whipblade`、`thorn_petal`，将物品组件 `sincrown:lust_energy` 设为 100；替换配方 ID 时也要改进度条件。
 
-**连线与共鸣。** 非队友玩家始终遵循服务器 PvP 规则，创造和旁观玩家不可连线。`lustAllowAllyTransfer=true` 时，同队玩家即使关闭友伤也能代伤。若要保护村民与同伴，请同时设置 `allowSkillsHitVillagers=false`、`lustAllowAllyTransfer=false`。`lust_transfer`、`lust_pierce`、`lust_strike`、`lust_sting` 都是内部结算，不要加入 `weapon_hits`。`resonance_immune` 用于排除共鸣，并不是免疫魅惑的标签。
+**连线与共鸣。** 非队友玩家始终遵循服务器 PvP 规则，创造和旁观玩家不可连线。`lustAllowAllyTransfer=true` 时，同队玩家即使关闭友伤也能代伤，按原份额分摊，不享受主修反伤放大。若要保护村民与同伴，请同时设置 `allowSkillsHitVillagers=false`、`lustAllowAllyTransfer=false`。`lust_transfer`、`lust_pierce`、`lust_strike`、`lust_sting` 都是内部结算，不要加入 `weapon_hits`。`resonance_immune` 用于排除共鸣，并不是免疫魅惑的标签。
 
 色欲与嫉妒、贪婪、暴怒、暴食、懒惰分别触发镜花水月、一掷千金、血色浪漫、蜜毒交欢、沉溺长梦。双罪、混搭和三罪沿用下文 `SinResonanceEvent`；不要另写脚本将折射、代伤再次当作首击。色欲共鸣业力也计入滚动一分钟限额，35 点后减半、50 点封顶，再应用 `karmaMultiplier`。嫉妒技影仅借攻防快照和一次轮换的 R/V/Z，不转移原玩家的连线。
 
