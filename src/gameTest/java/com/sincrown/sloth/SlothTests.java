@@ -276,9 +276,9 @@ public final class SlothTests {
         near(t, SlothPower.curve(-1), 0, "lower clamp");
         near(t, SlothPower.curve(101), 2.3f, "upper clamp");
         near(t, SlothPower.damage("heavy_slump", false, 10, 0, 1), 21, "tap");
-        near(t, SlothPower.damage("heavy_slump", true, 10, 0, 1), 33.5f, "slam");
-        near(t, SlothPower.damage("stasis_veil", true, 10, 0, 1), 27, "counter");
-        near(t, SlothPower.damage("sloth_blink", true, 10, 0, 1), 25, "impact");
+        near(t, SlothPower.damage("heavy_slump", true, 10, 0, 1), 42, "slam");
+        near(t, SlothPower.damage("stasis_veil", true, 10, 0, 1), 34, "counter");
+        near(t, SlothPower.damage("sloth_blink", true, 10, 0, 1), 31, "impact");
         float last = 0;
         for (int q = 1; q <= 100; q++) {
             float next = SlothPower.curve(q);

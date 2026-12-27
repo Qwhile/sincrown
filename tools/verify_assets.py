@@ -893,7 +893,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 "cloud_drift dream_anchor stasis_veil deferred_pain shared_stillness eternal_slumber").split()
         require([n["id"] for n in nodes] == keys, "Sloth roster")
         require({n["slot"]: (n["action"], n["cooldown"]) for n in nodes if n.get("slot")} ==
-                {1: ("heavy_slump", 100), 2: ("sloth_blink", 120), 3: ("stasis_veil", 160),
+                {1: ("heavy_slump", 80), 2: ("sloth_blink", 120), 3: ("stasis_veil", 160),
                  4: ("eternal_slumber", 1200)}, "Sloth action, slot or cooldown")
         for node, ref in zip(nodes, reference, strict=True):
             key = node["id"]

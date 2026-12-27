@@ -359,7 +359,7 @@ public final class WrathCombat {
         for (var e : victims) {
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 14));
             e.igniteForSeconds(2);
-            strike(p, e, 2 * passive(p, "scorch_trail"), false);
+            strike(p, e, SkillPower.scorch(SkillPower.attack(p)) * passive(p, "scorch_trail"), false);
         }
     }
 

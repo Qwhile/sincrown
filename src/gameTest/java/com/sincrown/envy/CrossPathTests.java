@@ -424,7 +424,7 @@ public final class CrossPathTests {
             control.getAttribute(Attributes.ARMOR).setBaseValue(20);
             control.hurt(pair.envy.damageSources().mobAttack(target),4);
             target.hurt(g.damageSources().playerAttack(g),4);
-            t.assertTrue(near(control.getHealth()-target.getHealth(),24*(1+14*.02)),"wave: "+control.getHealth()+" vs "+target.getHealth());
+            t.assertTrue(near(control.getHealth()-target.getHealth(),10*(1+14*.02)),"wave: "+control.getHealth()+" vs "+target.getHealth());
         }
         t.succeed();
     }
@@ -463,8 +463,8 @@ public final class CrossPathTests {
             t.assertTrue(SinEngine.cast(e,1) && pair.count(GreedItems.COIN.get())==2
                     && e.getData(SinData.PLAYER).paths().get(ENVY).cooldowns().get("chain_shatter")==now+80,"coins or refund");
             double k = 1 + .60 * KarmaScaling.primary(1100);
-            t.assertTrue(near(center.getHealth(),300-(14+10.8*1.2)*1.14-(13*1.2+24.85)*k)
-                    && near(side.getHealth(),100-(13*.65+24.85)*k)
+            t.assertTrue(near(center.getHealth(),300-(10+10.8*.75)*1.14-(12.75*1.2+24.85)*k)
+                    && near(side.getHealth(),100-(12.75*.65+24.85)*k)
                     && side.getArmorValue()==2,"shard radius, armor or attack scaling: "+center.getHealth()+"/"+side.getHealth());
             float hp = center.getHealth();
             EnvyCombat.shadow(e,center,5);

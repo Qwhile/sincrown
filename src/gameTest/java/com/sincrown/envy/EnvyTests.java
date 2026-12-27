@@ -275,6 +275,8 @@ public final class EnvyTests {
         t.assertTrue(SinEngine.cast(p,2) && !SinEngine.cast(p,2),"mirror summon or swap lock");
         var mirror = (ShadowMirror)level.getEntity(of(p).mirror);
         var dest = mirror.position();
+        var target = EntityType.HUSK.create(level);
+        target.setPos(start.add(0, 0, 1));
         var cooldown = p.getData(SinData.PLAYER).paths().get(ENVY).cooldowns().get("envy_phantom");
         t.runAfterDelay(8, () -> {
             var barrier = BlockPos.containing(dest).above();
@@ -285,6 +287,17 @@ public final class EnvyTests {
             meter(p).danger = level.getGameTime()+100;
             t.assertTrue(SinEngine.cast(p,2) && p.position().distanceTo(dest)<.1 && mirror.position().distanceTo(start)<.1
                     && meter(p).heat==0 && !SinEngine.cast(p,2),"swap/vent/recast");
+            mirror.slash(target);
+            t.assertTrue(of(p).echoes.size()==1, "missing first mirror slash");
+        });
+        t.runAfterDelay(27, () -> {
+            mirror.slash(target);
+            t.assertTrue(of(p).echoes.isEmpty(), "mirror slash repeated before 20 ticks");
+        });
+        t.runAfterDelay(28, () -> {
+            mirror.slash(target);
+            t.assertTrue(of(p).echoes.size()==1, "mirror slash did not recover after 20 ticks");
+            target.discard();
         });
         t.runAfterDelay(165, () -> {
             try {
@@ -565,7 +578,7 @@ public final class EnvyTests {
                 mob.invulnerableTime = 0;
                 float before = mob.getHealth();
                 mob.hurt(p.damageSources().indirectMagic(arrow,p),10);
-                t.assertTrue(s.echoes.size() == 2 && Math.abs(s.echoes.getFirst().damage() - (before-mob.getHealth())*.55) < .001, "spell echo ratio");
+                t.assertTrue(s.echoes.size() == 2 && Math.abs(s.echoes.getFirst().damage() - (before-mob.getHealth())*.4) < .001, "spell echo ratio");
             } finally {
                 level.removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
                 mob.discard(); arrow.discard();

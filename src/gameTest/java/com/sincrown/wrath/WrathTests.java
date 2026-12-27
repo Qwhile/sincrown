@@ -635,10 +635,15 @@ public final class WrathTests {
                 p.hit(mob,4);
                 double kAtk = com.sincrown.sin.KarmaScaling.primary(p, WRATH);
                 double wrathAtk = .75 * kAtk;
-                near(t,hp-mob.getHealth(), (4 + 6) * (1 + wrathAtk), "three primed hits");
+                near(t,hp-mob.getHealth(), (4 + 3*2.9) * (1 + wrathAtk), "three stacks at one attack");
+                t.assertTrue(s.nextFuryHit == now(p)+10, "missing fury interval");
                 hp = mob.getHealth();
                 p.hit(mob,4);
-                near(t,hp-mob.getHealth(), 4 * (1 + wrathAtk), "primed damage repeated");
+                near(t,hp-mob.getHealth(), 4 * (1 + wrathAtk), "fury repeated during cooldown");
+                s.nextFuryHit = now(p);
+                hp = mob.getHealth();
+                p.hit(mob,4);
+                near(t,hp-mob.getHealth(), (4 + 3*2.9) * (1 + wrathAtk), "fury should persist without another burn");
             } finally { t.getLevel().setBlockAndUpdate(ground,previous); }
         } finally { mob.discard(); }
         t.succeed();

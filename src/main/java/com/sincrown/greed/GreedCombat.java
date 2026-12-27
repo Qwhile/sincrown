@@ -279,7 +279,7 @@ public final class GreedCombat {
         }
         if (crowned) {
             ring(e, 2, 16);
-            SinResonanceManager.pierce(p, e, Math.min(24, budget(p) * .8f));
+            SinResonanceManager.pierce(p, e, SkillPower.goldenWave(budget(p)));
             for (var other : enemies(p, e, 4)) if (e.hasLineOfSight(other)) strike(p, other, 8 + SkillPower.attack(p) * .65f);
         }
     }

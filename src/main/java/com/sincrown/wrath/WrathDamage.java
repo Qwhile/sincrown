@@ -271,7 +271,16 @@ final class WrathDamage {
             ring(p, 5, true);
             for (var other : nearby(p, 5, true)) strike(p, other, 8 + .55f * SkillPower.attack(p), false);
         }
-        float bonus = s.frenzy > time ? 2 * s.primed * (main(p) ? 1 : passive(p, "relentless_fury")) : 0;
+        float bonus = 0;
+        if (s.frenzy > time && knows(p, "relentless_fury")) {
+            if (!main(p)) {
+                bonus = 2 * s.primed * passive(p, "relentless_fury");
+            } else if (time >= s.nextFuryHit) {
+                // One proc per attacker, even for multi-projectile or sweeping hits.
+                s.nextFuryHit = time + 10;
+                bonus = s.fury * SkillPower.furyPerStack(SkillPower.attack(p), s.incarnate > time);
+            }
+        }
         s.primed = 0;
         if (time >= s.nextHit && knows(p, "wrath_awakening")) {
             s.nextHit = time + 80;

@@ -329,7 +329,7 @@ public final class BehemothTests {
             t.assertTrue(SinEngine.cast(a.p,2) && sac.isCurrentlyGlowing(),"Midas missed vesicle");
             float hp=sac.getHealth();
             EnvyCombat.shadow(a.p,sac,2);
-            t.assertTrue(near(hp-sac.getHealth(),20.8),"Midas brittle sac damage");
+            t.assertTrue(near(hp,25.25) && !sac.isAlive(),"Midas opening hit and brittle shell must break a solo vesicle");
         }
         t.succeed();
     }

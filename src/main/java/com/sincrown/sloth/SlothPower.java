@@ -32,9 +32,9 @@ public final class SlothPower {
     }
     public static float damage(String id, boolean held, float attack, float bonus, float active) {
         float base = switch (id) {
-            case "heavy_slump" -> held ? 20 + 1.35f*attack : 12 + .9f*attack;
-            case "sloth_blink" -> held ? 15 + attack : 0;
-            case "stasis_veil" -> held ? 16 + 1.1f*attack : 0;
+            case "heavy_slump" -> held ? 25 + 1.7f*attack : 12 + .9f*attack;
+            case "sloth_blink" -> held ? 18 + 1.3f*attack : 0;
+            case "stasis_veil" -> held ? 20 + 1.4f*attack : 0;
             default -> 0;
         };
         return base * active * scale() * (1 + cost(id, held)*bonus);

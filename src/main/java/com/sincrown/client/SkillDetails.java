@@ -127,7 +127,7 @@ final class SkillDetails {
             case "hoard_vortex" -> new float[]{SkillPower.vortex(atk)*damage, 4*a, rush ? 35 : 12*a};
             case "scrap_alchemy" -> new float[]{Math.round(64*b)};
             case "merchant_tycoon" -> new float[]{cross ? 15 : rush ? 70 : 30,15*b};
-            case "golden_sovereignty" -> new float[]{Math.min(24, value(BUDGET)*.8f)*factor, rush ? 2 : 1.65f};
+            case "golden_sovereignty" -> new float[]{SkillPower.goldenWave(value(BUDGET))*factor, rush ? 2 : 1.65f};
             case "wrath_awakening", "blood_furnace", "cataclysm_incarnate" -> {
                 boolean high = peak || data.hasSkill(path, "blood_furnace") || !node.id().equals("wrath_awakening");
                 float missing = node.slot()==4 || peak ? 1 : m;
@@ -139,8 +139,8 @@ final class SkillDetails {
             case "hemorrhage_edge" -> new float[]{35*b,peak ? 28 : 16*b};
             case "execution_verdict" -> new float[]{branch(b,40,18),branch(b,30,13), (max-hp)*branch(b,.15f,.06f)};
             case "fissure_leap" -> new float[]{cost,SkillPower.leap(atk)*damage,12*a};
-            case "scorch_trail" -> new float[]{2*b*factor,15*b};
-            case "relentless_fury" -> new float[]{branch(b,8,3.5f), 2*b*factor};
+            case "scorch_trail" -> new float[]{SkillPower.scorch(atk)*b*factor,15*b};
+            case "relentless_fury" -> new float[]{branch(b,8,3.5f), (cross ? 2 : SkillPower.furyPerStack(atk,peak))*b*factor};
             case "crimson_roar" -> new float[]{cost, Math.min(max*.5f*a,
                     Math.max(0, Math.max(hp-cost < max*.5f ? 24 : 16, max*.5f*a) - value(BLOOD))), SkillPower.roar(atk)*damage};
             case "undying_ember" -> new float[]{branch(b,8,3.5f),cross ? 90 : 45};

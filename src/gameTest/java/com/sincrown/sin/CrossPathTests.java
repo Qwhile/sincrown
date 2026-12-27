@@ -171,7 +171,7 @@ public final class CrossPathTests {
             target.invulnerableTime = 0;
             t.assertTrue(first ? SinEngine.cast(e, 3) : s.tap(1), "second cast");
             t.assertTrue(s.events.size() == 2 && s.events.getLast().getTarget() == target
-                    && s.path(SLOTH).cooldowns().get("heavy_slump") == now + 70
+                    && s.path(SLOTH).cooldowns().get("heavy_slump") == now + 50
                     && e.path(ENVY).cooldowns().get("pilfer_boon") == now + 130, "cast relay / refund " + first);
         }
         t.succeed();

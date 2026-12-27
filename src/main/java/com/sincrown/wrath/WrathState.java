@@ -97,7 +97,7 @@ public final class WrathState {
     final List<Trail> trails = new ArrayList<>();
     LivingEntity focus;
     long nextHit, nextBurst, nextDrain, nextOath, undying, anchored, surge, rally, counter, boiling;
-    long incarnate, frenzy, nextTrail, nextScorch, nextHeavy, nextBlock;
+    long incarnate, frenzy, nextFuryHit, nextTrail, nextScorch, nextHeavy, nextBlock;
     float drained;
     int fury, primed;
     boolean saved, onTrail, retaliated;

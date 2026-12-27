@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 public final class ShadowMirror extends MirrorMob {
     private UUID owner;
     private boolean broken;
-    private long swapReady;
+    private long swapReady, slashReady;
 
     public ShadowMirror(EntityType<? extends ShadowMirror> type, Level level) {
         super(type, level);
@@ -84,7 +84,8 @@ public final class ShadowMirror extends MirrorMob {
         if (p == null || !hostile(p, target)) return;
         getLookControl().setLookAt(target);
         getNavigation().moveTo(target, 1.3);
-        if (distanceToSqr(target) > 100 || !hasLineOfSight(target)) return;
+        if (now(p) < slashReady || distanceToSqr(target) > 100 || !hasLineOfSight(target)) return;
+        slashReady = now(p) + 20;
         triggerAnim("body", "slash");
         EnvyFx.arc(this, target);
         var pull = position().subtract(target.position()).normalize().scale(.36);

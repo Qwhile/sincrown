@@ -1311,7 +1311,7 @@ public final class GreedTests {
                     && Math.abs(p.getAttributeValue(Attributes.ATTACK_DAMAGE) - (1 + crownPoints * 1.4)) < .001, "peak stats");
             mob.invulnerableTime=0;
             mob.hurt(magic, 10);
-            t.assertTrue(Math.abs(afterFirst - mob.getHealth() - (10 + 24) * crownAffinity) < .001, "crown pierce must proc once");
+            t.assertTrue(Math.abs(afterFirst - mob.getHealth() - (10 + 10) * crownAffinity) < .001, "crown pierce must proc once");
         } finally { mob.discard(); arrow.discard(); p.discard(); }
         t.succeed();
     }
