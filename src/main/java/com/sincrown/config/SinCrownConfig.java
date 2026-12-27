@@ -79,6 +79,9 @@ public final class SinCrownConfig {
     public static final ModConfigSpec.BooleanValue LUST_THREADS = CLIENT_BUILDER
             .define("lustThreadsEnabled", true);
     public static final ModConfigSpec.BooleanValue PROC_FEED = CLIENT_BUILDER.define("procFeedEnabled", true);
+    public static final ModConfigSpec.BooleanValue PACK_HUD = CLIENT_BUILDER
+            .comment("Stack guidance and skills on the left, reserving top centre for tooltips and top right for a minimap.")
+            .define("packHudLayout", false);
     public static final ModConfigSpec.DoubleValue HUD_SCALE = CLIENT_BUILDER
             .comment("Scales all SinCrown HUD elements around their anchors. World-space floating numbers are not affected. 1.0 is the default layout.")
             .defineInRange("hudScale", 1.0, .5, 1.5);

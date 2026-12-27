@@ -137,6 +137,9 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             event.registerAboveAll(SinCrown.id("garden_boss"), GardenBossFx::hud);
             event.registerAboveAll(SinCrown.id("sound_debug"), SoundDebugOverlay::renderLayer);
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) -> LiveHud.bossBottom = 0);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress e) ->
+                LiveHud.bossBottom = Math.max(LiveHud.bossBottom, e.getY() + e.getIncrement()));
         NeoForge.EVENT_BUS.addListener(SlothKeys::key);
         NeoForge.EVENT_BUS.addListener(SlothKeys::mouse);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening event) -> SlothKeys.cancel());
@@ -173,7 +176,8 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     }
 
     private static KeyMapping key(String name, int code) {
-        return new KeyMapping("key.sincrown." + name, code, "itemGroup.sincrown");
+        return new KeyMapping("key.sincrown." + name, net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
+                com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, code, "itemGroup.sincrown");
     }
 
     private static void input(ClientTickEvent.Post event) {

@@ -143,6 +143,13 @@ public final class LustHud {
                 Math.round(100 * hud.transfer()), LiveHud.num(hud.shield())));
     }
 
+    static int extraHeight(SinData data) {
+        if (data.main().orElse(null) == SinType.LUST) return 0;
+        boolean whip = Minecraft.getInstance().player.getMainHandItem().is(LustItems.WHIP.get());
+        return (hud != null && (data.carries(SinType.LUST) || own() != null || hud.shield() > 0) ? 31 : 0)
+                + (whip ? 11 : 0);
+    }
+
     static void meter(GuiGraphics g, Minecraft mc, SinData data, long now) {
         boolean main = data.main().orElse(null) == SinType.LUST;
         var hand = mc.player.getMainHandItem();
@@ -157,7 +164,10 @@ public final class LustHud {
         boolean show = hud != null && (main || data.carries(SinType.LUST) || own() != null || hud.shield() > 0);
         if (!show && !whip) return;
         int x = main || data.main().isEmpty() ? 8 : 134, y = main ? 68 : 42;
-        if (!main && data.main().orElse(null) != SinType.SLOTH && data.carries(SinType.SLOTH)) y += 46;
+        if (!main && HudStyle.packed()) {
+            x = 8;
+            y = data.main().isEmpty() ? 4 : 164 + SlothHud.extraHeight(data);
+        } else if (!main) y += SlothHud.extraHeight(data);
         if (show) {
             draw(g, "lust_plate", x, y, 116, 30);
             centered(g, mc.font, summary(now), x + 58, y + 5, 96, FOCUS);

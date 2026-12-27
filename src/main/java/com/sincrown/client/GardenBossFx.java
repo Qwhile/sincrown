@@ -2,6 +2,7 @@ package com.sincrown.client;
 
 import com.google.common.collect.MapMaker;
 import com.sincrown.client.SanctumFx.Lines;
+import com.sincrown.config.SinCrownConfig;
 import com.sincrown.garden.Asmodeus;
 import com.sincrown.garden.Asmodeus.Action;
 import com.sincrown.garden.GardenLink;
@@ -61,15 +62,16 @@ final class GardenBossFx {
         if (empty()) return;
         var mc = Minecraft.getInstance();
         var p = mc.player;
-        if (mc.options.hideGui || p == null) return;
+        if (mc.options.hideGui || mc.screen != null || p == null) return;
         for (var boss : ACTIVE.keySet()) {
             if (!participant(mc, boss)) continue;
             boolean censers = boss.action() == Action.CENSERS;
             if (!censers && boss.action() != Action.BOW && boss.action() != Action.STRANGLE) continue;
             double left = countdown(boss, delta.getGameTimeDeltaPartialTick(false));
             double seconds = Math.ceil(left / 2) / 10;
-            int cx = g.guiWidth()/2, y = Math.min(84, g.guiHeight()/2 - 41);
-            int width = Math.min(g.guiWidth()-20, censers ? 304 : 216);
+            int cx = g.guiWidth()/2, y = Math.min(84, g.guiHeight()/2 - 49);
+            int margin = HudStyle.packed() ? (int)Math.ceil(130 * Math.min(SinCrownConfig.HUD_SCALE.get(), g.guiWidth()/458.0)) : 10;
+            int width = Math.min(g.guiWidth()-2*margin, censers ? 304 : 216);
             boolean safe = censers && boss.sheltered(p);
             var label = Component.translatable(!censers ? "garden.sincrown.strangle_warning"
                     : safe ? "garden.sincrown.sheltered" : "garden.sincrown.uncovered", seconds);

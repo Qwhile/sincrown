@@ -132,16 +132,23 @@ final class LiveHud {
                 && SinCrownConfig.STAT_PANEL_MODE.get() != SinCrownConfig.StatPanelMode.OFF;
     }
 
+    static int bossBottom;
+    static boolean tracking(Minecraft mc) {
+        return guide != null && SinCrownConfig.GUIDANCE_TRACKER.get() && bossBottom == 0
+                && !SanctumFx.inBelfryFight(mc) && !GardenBossFx.inTheaterFight(mc);
+    }
+
     static void render(GuiGraphics g, Minecraft mc, DeltaTracker delta) {
         int w = g.guiWidth(), h = g.guiHeight();
         ProcOverlay.draw(g, mc, delta.getGameTimeDeltaPartialTick(false));
-        boolean bossBars = SanctumFx.inBelfryFight(mc) || GardenBossFx.inTheaterFight(mc);
-        boolean track = guide != null && SinCrownConfig.GUIDANCE_TRACKER.get() && !bossBars;
+        boolean bossBars = bossBottom > 0 || SanctumFx.inBelfryFight(mc) || GardenBossFx.inTheaterFight(mc);
+        boolean track = tracking(mc);
         if (track) {
             HudStyle.pushScaleAround(g, 0, 0);
             try {
-                int x = 134;
-                int guideWidth = Math.max(48, Math.min(222, (int)(w / HudStyle.scale()) - 142));
+                int x = HudStyle.packed() ? 6 : 134;
+                int guideWidth = HudStyle.packed() ? Math.min(218, (int)(w * .32f / HudStyle.scale()) - 8)
+                        : Math.max(48, Math.min(222, (int)(w / HudStyle.scale()) - 142));
                 draw(g, "guidance", x, 4, guideWidth, 36);
                 var main = SinCrownClient.player().data().main().orElse(null);
                 var head = Component.literal(guide.step() + "/8  ").append(text("stage" + guide.step())).append("  [")
@@ -169,11 +176,12 @@ final class LiveHud {
         if (!stats.isEmpty() && (mode == SinCrownConfig.StatPanelMode.ALWAYS || mode == SinCrownConfig.StatPanelMode.COMBAT_ONLY
                 && (value(COMBAT) > 0 || STATES.stream().anyMatch(f -> value(f) > 0)))) panel(g, mc, w, h);
         if (SinCrownConfig.HUD_BANNERS.get()) {
-            int top = bossBars ? 48 : track ? (int)Math.ceil(41 * HudStyle.scale()) + 4 : 8;
+            int top = bossBars ? Math.max(48, bossBottom) : HudStyle.packed() ? 54 : track ? (int)Math.ceil(41 * HudStyle.scale()) + 4 : 8;
             boolean compact = h/2 + 25 + 17 * HudStyle.scale() > h - ProcOverlay.reservedHeight(w);
-            if (reminder != null && now()-reminderAt < 90 && !(compact && bursting()))
+            if (!bossBars && reminder != null && now()-reminderAt < 90 && !(compact && bursting()))
                 banner(g, mc, reminder, w, top);
-            if (bursting()) banner(g, mc, toast, w, compact ? Math.max(top, h/2 - (int)(62 * HudStyle.scale())) : h/2+25);
+            if (bursting() && !(bossBars && compact))
+                banner(g, mc, toast, w, compact ? Math.max(top, h/2 - (int)(64 * HudStyle.scale())) : h/2+25);
         }
     }
 
@@ -192,7 +200,22 @@ final class LiveHud {
     private static void panel(GuiGraphics g, Minecraft mc, int w, int h) {
         int bottom = h - ProcOverlay.reservedHeight(w);
         int top = Math.round(41 * HudStyle.scale()) + 4;
+        if (HudStyle.packed()) {
+            top = HudStyle.mapBottom(h);
+            if (mc.level.getScoreboard().getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR) != null) return;
+        }
         float scale = Math.min(HudStyle.scale(), Math.min((bottom-top)/140f, (w/2f-8-76*HudStyle.scale())/144f));
+        if (HudStyle.packed() && scale < .55f) {
+            // At large GUI scales retain a readable rotating readout instead of
+            // shrinking nine rows into the coordinates or the vanilla hotbar.
+            if (bottom - top < 17) return;
+            var f = ROWS.get((int)((now()/40) % ROWS.size()));
+            var line = label(f).copy().append("  " + format(f, value(f)));
+            int width = Math.min(132, w/2 - 64);
+            draw(g, "hud_title", w - width - 5, top, width, 17);
+            centered(g, mc.font, line, w - width/2 - 5, top+4, width-16, GothicGui.GOLD);
+            return;
+        }
         if (scale <= 0) return;
         int y = Math.max(top, Math.min(Math.max(h/4, 108), bottom-(int)(140*scale)));
         g.pose().pushPose();

@@ -8,10 +8,30 @@ import net.minecraft.client.gui.GuiGraphics;
 final class HudStyle {
     private static float scale = 1f, opacity = 1f;
     private static boolean pulseAnimations = true;
+    private static int skillTop;
+    static boolean packed() { return SinCrownConfig.PACK_HUD.get(); }
+
+    // Xaero's automatic size follows the screen height; allow for the two effect
+    // rows, toast lane, map frame and the coordinates printed under the map.
+    static int mapBottom(int height) { return 82 + (int)Math.ceil(height * .33); }
+
+    static void skills(GuiGraphics g) {
+        pushScaleAround(g, 0, 0);
+        g.pose().translate(0, skillTop, 0);
+    }
 
     static void begin(GuiGraphics g) {
         // Keep a lane between the tracker and the crosshair for a banner and appraisal.
         float fit = Math.min(g.guiWidth() / 360f, g.guiHeight() / 240f);
+        skillTop = 0;
+        if (packed()) {
+            var data = SinCrownClient.player().data();
+            skillTop = LiveHud.tracking(net.minecraft.client.Minecraft.getInstance()) ? 42 : 0;
+            // Reserve the main meter, then only the extra rows actually in use.
+            int height = skillTop + 164 + SlothHud.extraHeight(data) + LustHud.extraHeight(data);
+            fit = Math.min(g.guiWidth() / 458f, (g.guiHeight() - 60f) / height);
+            if (LiveHud.bossBottom > 0) fit = Math.min(fit, (g.guiWidth()/2f - 94) / 128);
+        }
         scale = Math.min(SinCrownConfig.HUD_SCALE.get().floatValue(), Math.max(.5f, fit));
         opacity = SinCrownConfig.HUD_OPACITY.get().floatValue();
         pulseAnimations = SinCrownConfig.HUD_PULSE_ANIMATIONS.get();

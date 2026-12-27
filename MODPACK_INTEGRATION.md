@@ -50,6 +50,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`gardenPetalsEnabled`|true|残香花苑飘瓣，不改变服务端战斗|
 |`lustMarkGlowEnabled`|true|魅惑目标的额外轮廓辉光|
 |`lustThreadsEnabled`|true|色欲魅惑连线，不改变实际代伤|
+|`packHudLayout`|false|整合包 v5 开启。指引和混搭仪表沿左侧排列，右侧数值栏为小地图、坐标和快报留空；空间不足时轮显单行。|
 |`hudScale`|1.0|0.5–1.5，整套罪冕 HUD 按锚点缩放；世界飘字不参与|
 |`hudOpacity`|1.0|0.2–1，整套罪冕 HUD 不透明度；光晕与飘字不受影响|
 |`hudSkillBarEnabled`|true|左上技能槽、业力条、途经计量与计时|

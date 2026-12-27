@@ -76,9 +76,19 @@ final class ProcOverlay {
     }
 
     // A compact viewport cannot fit a readable feed beside the vanilla hotbar.
-    static int bottomInset(int width) { return width < 208 + 392 * HudStyle.scale() ? 43 : 0; }
+    static int bottomInset(int width) {
+        if (HudStyle.packed()) return width < 216 + 288 * HudStyle.scale() ? 55 : 0;
+        return width < 208 + 392 * HudStyle.scale() ? 43 : 0;
+    }
 
-    static int reservedHeight(int width) { return bottomInset(width) + 8 + (int)Math.ceil(65 * HudStyle.scale()); }
+    static int reservedHeight(int width) {
+        if (HudStyle.packed()) {
+            int rows = feed.size() + (visible(Minecraft.getInstance()) && radar.getFirst().kind() != RadarPayload.Kind.ORE ? 1 : 0);
+            if (rows == 0) return bottomInset(width) + 4;
+            return bottomInset(width) + 5 + (int)Math.ceil((4 + rows * 15) * HudStyle.scale());
+        }
+        return bottomInset(width) + 8 + (int)Math.ceil(65 * HudStyle.scale());
+    }
 
     static void draw(GuiGraphics g, Minecraft mc, float partial) {
         int bottom = g.guiHeight() - bottomInset(g.guiWidth());
@@ -116,7 +126,13 @@ final class ProcOverlay {
 
     private static void row(GuiGraphics g, Minecraft mc, int y, Component text, int rgb, float alpha) {
         if (alpha < .025f) return;
-        int width = Math.min(Math.min((int)(g.guiWidth() / (2 * HudStyle.scale())) - 6, 196), mc.font.width(text) + 32), x = g.guiWidth() - width - 5;
+        int limit = 196;
+        if (HudStyle.packed()) {
+            int bottom = g.guiHeight() - bottomInset(g.guiWidth());
+            if (bottom - (bottom-y)*HudStyle.scale() < HudStyle.mapBottom(g.guiHeight())) return;
+            limit = Math.min(144, (int)((g.guiWidth()/2f - 88) / HudStyle.scale()) - 6);
+        }
+        int width = Math.min(Math.min((int)(g.guiWidth() / (2 * HudStyle.scale())) - 6, limit), mc.font.width(text) + 32), x = g.guiWidth() - width - 5;
         HudStyle.tint(g, 1, 1, 1, alpha * .88f);
         GothicGui.draw(g, "hud_title", x, y, width, 15);
         HudStyle.resetTint(g);

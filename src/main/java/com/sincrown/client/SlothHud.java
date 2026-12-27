@@ -47,6 +47,12 @@ final class SlothHud {
         return Component.translatable("hud.sincrown.sloth_" + key, args);
     }
 
+    static int extraHeight(SinData data) {
+        if (state == null || data.main().orElse(null) == SinType.SLOTH) return 0;
+        if (state.stance() || data.carries(SinType.SLOTH)) return 80;
+        return state.shield() > 0 || state.markReady() || CombatFx.clock < refundUntil ? 34 : 0;
+    }
+
     static void drawMeter(GuiGraphics g, Minecraft mc, SinData data) {
         boolean main = data.main().orElse(null) == SinType.SLOTH;
         if (main) {
@@ -57,7 +63,7 @@ final class SlothHud {
         var s = state;
         if (s == null) return;
         // Cross-path skills and wards must not cover the main path's meter or the tracker.
-        int x = main ? 8 : 134, y = main ? 68 : 42, cx = x + 58;
+        int x = main || HudStyle.packed() ? 8 : 134, y = main ? 68 : HudStyle.packed() ? 164 : 42, cx = x + 58;
         boolean refunded = CombatFx.clock < refundUntil && SinCrownConfig.HUD_BANNERS.get();
         if (main || s.stance() || data.carries(SinType.SLOTH)) {
             draw(g, "sloth_plate", x, y, 116, 32);

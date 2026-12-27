@@ -49,7 +49,7 @@ final class SinHud {
         long now = mc.level.getGameTime();
         // Whipblade energy is a property of the held stack, even before choosing a path.
         if (SinCrownConfig.HUD_SKILL_BAR.get()) {
-            HudStyle.pushScaleAround(g, 0, 0);
+            HudStyle.skills(g);
             try {
                 LustHud.meter(g, mc, snapshot.data(), now);
             } finally {
@@ -64,7 +64,7 @@ final class SinHud {
         var state = sin == SinType.ENVY ? SinCrownClient.combat : null;
         boolean overload = state != null && state.danger() > now;
         if (SinCrownConfig.HUD_SKILL_BAR.get()) {
-            HudStyle.pushScaleAround(g, 0, 0);
+            HudStyle.skills(g);
             try {
                 drawSlots(g, mc, snapshot, world, state, now, delta);
                 SlothHud.drawMeter(g, mc, snapshot.data());
