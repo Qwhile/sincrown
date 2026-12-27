@@ -12,17 +12,17 @@
     {
       "type": "patchouli:text",
       "title": "03–04 · 初战",
-      "text": "嫉妒窃取，贪婪按 $(k:key.sincrown.greed_vault) 分配财力，暴怒受创还击，$(l:sincrown:gluttony)暴食$()尝鲜，$(l:sincrown:sloth)懒惰$()蓄势出击。$(br2)100 业力学二阶主干，再攒一点学主动技。打造本途径武器或圣遗物，G 打开饰品栏。"
+      "text": "嫉妒窃取，贪婪按 $(k:key.sincrown.greed_vault) 分配财力，暴怒还击，$(l:sincrown:gluttony)暴食$()尝鲜，$(l:sincrown:sloth)懒惰$()蓄力，$(l:sincrown:lust)色欲$()凝视牵丝。$(br2)100 业力学二阶主干，再攒一点学主动技。打造武器或圣遗物，G 打开饰品栏。"
     },
     {
       "type": "patchouli:text",
       "title": "05–07 · 远征",
-      "text": "造门并用钥匙点亮。入域后潜行右键对应钥匙，沿 4 秒光束寻塔，每 5 秒可用一次。集齐 3 枚镜核、金印、火印、齿印或$(l:sincrown:slumber_realm)发条印$()后，光束改指圣殿。手持同种信物 3 枚右键召唤台。"
+      "text": "任选一域。用钥匙点亮门框。入域后潜行右键对应钥匙，循光束寻信物，每 5 秒可用一次。$(br2)凑齐 3 枚同种信物，如$(l:sincrown:slumber_realm)发条印$()或$(l:sincrown:crimson_garden)誓约花印$()，光束改指圣殿。手持一叠三枚右键召唤台。"
     },
     {
       "type": "patchouli:text",
       "title": "08 · 再启征程",
-      "text": "按 G 佩戴副罪印记，转途或与队友征服其余罪域，推进世界堕落位阶。赴宴前先看$(l:sincrown:feast_ritual)三印仪式$()。翻看$(l:sincrown:synergy_guide)联动指南$()。"
+      "text": "出战前查看$(l:sincrown:feast_ritual)三印仪式$()或$(l:sincrown:asmodeus)剧场战法$()。胜利后按 G 佩戴副罪印记。$(br2)转途或与队友征服其余罪域。各域仅世界首胜推阶。组队前翻看$(l:sincrown:synergy_guide)联动指南$()。"
     }
   ]
 }

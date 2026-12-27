@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {"item":"sincrown:lust_core"},
+  "base": {"item":"sincrown:thorn_whipblade"},
+  "addition": {"item":"sincrown:thorn_petal"},
+  "result": {"id":"sincrown:thorn_whipblade", "components":{"sincrown:lust_energy":100}}
+}

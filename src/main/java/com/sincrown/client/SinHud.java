@@ -46,10 +46,19 @@ final class SinHud {
     private static void renderHud(GuiGraphics g, Minecraft mc, DeltaTracker delta, SyncSinDataS2CPayload snapshot,
             SyncSinWorldS2CPayload world) {
         LiveHud.render(g, mc, delta);
+        long now = mc.level.getGameTime();
+        // Whipblade energy is a property of the held stack, even before choosing a path.
+        if (SinCrownConfig.HUD_SKILL_BAR.get()) {
+            HudStyle.pushScaleAround(g, 0, 0);
+            try {
+                LustHud.meter(g, mc, snapshot.data(), now);
+            } finally {
+                HudStyle.popScale(g);
+            }
+        }
         if (snapshot.data().main().isEmpty()) return;
         var sin = snapshot.data().main().get();
         var p = snapshot.data().paths().get(sin);
-        long now = mc.level.getGameTime();
         boolean greed = sin == SinType.GREED;
         boolean wrath = sin == SinType.WRATH;
         var state = sin == SinType.ENVY ? SinCrownClient.combat : null;
@@ -62,7 +71,8 @@ final class SinHud {
                 if (sin == SinType.GLUTTONY) maw(g, mc, p, now, snapshot.data().rank(sin));
                 else if (wrath) furnace(g, mc, p, now, snapshot.data().rank(sin));
                 else if (greed) gold(g, mc, p, now, snapshot.data().rank(sin));
-                else if (sin != SinType.SLOTH) envyMeter(g, mc, p, state, overload, now, snapshot.data().rank(sin));
+                else if (sin != SinType.SLOTH && sin != SinType.LUST)
+                    envyMeter(g, mc, p, state, overload, now, snapshot.data().rank(sin));
             } finally {
                 HudStyle.popScale(g);
             }
@@ -74,6 +84,7 @@ final class SinHud {
             }
         }
         if (!SinCrownConfig.HUD_TARGET_PANEL.get() || mc.options.getCameraType().isMirrored()) return;
+        LustHud.reticle(g, mc, now, delta.getGameTimeDeltaPartialTick(false));
         var appraisal = SinCrownClient.greed;
         if (appraisal != null && snapshot.data().hasSkill(SinType.GREED, "treasure_sense"))
             appraise(g, mc, appraisal, sin);
@@ -94,13 +105,15 @@ final class SinHud {
             long ticks = snapshot.data().paths().get(source).cooldowns().getOrDefault(n.id(), 0L) - now;
             var mirror = SinCrownClient.combat;
             if (mirror != null && mirror.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
+            if (source == SinType.LUST && slot == 4 && LustHud.canClose(now)) ticks = 0;
             boolean echo = state != null && n.id().equals("pilfer_boon") && state.stolenSkillUntil() > now;
             if (echo) ticks = 0;
             if (source == SinType.SLOTH && slot == 4 && SlothHud.radius() > 0) ticks = 0;
             boolean blood = echo && com.sincrown.wrath.WrathEcho.SKILLS.contains(state.stolenSkill());
             if (slot == 4) draw(g, "ultimate", x - 3, 27, 32, 32);
             boolean feast = source == SinType.GLUTTONY || echo && com.sincrown.gluttony.GluttonyEcho.SKILLS.contains(state.stolenSkill());
-            draw(g, source == SinType.SLOTH ? "sloth_learned" : source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo || feast
+            boolean lust = source == SinType.LUST || echo && com.sincrown.lust.LustEcho.SKILLS.contains(state.stolenSkill());
+            draw(g, source == SinType.SLOTH ? "sloth_learned" : lust ? "lust_learned" : source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo || feast
                     ? "greed_learned" : "learned", x, 30, 26, 26);
             if (feast) g.renderOutline(x + 2, 32, 22, 22, 0xFFE88530);
             if (ticks > 0) HudStyle.tint(g, .37f, .44f, .47f, 1f);
@@ -310,6 +323,7 @@ final class SinHud {
             case "envy_phantom" -> mirror != null && mirror.swap() > now;
             case "blood_cleave" -> wrath != null && wrath.embers() > 0;
             case "plunder_hand" -> gold != null && gold.bounty() > now;
+            case "crimson_theater" -> LustHud.canClose(now);
             default -> source == SinType.SLOTH && SlothHud.highlight(slot)
                     || source == SinType.GREED && gold != null && gold.rush() > now
                     || source == SinType.ENVY && mirror != null && mirror.danger() > now;

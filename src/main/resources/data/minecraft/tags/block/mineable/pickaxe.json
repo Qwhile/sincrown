@@ -23,6 +23,11 @@
     "sincrown:slumber_bricks",
     "sincrown:slumber_stone",
     "sincrown:slumber_pillar",
-    "sincrown:slumber_crystal"
+    "sincrown:slumber_crystal",
+    "sincrown:garden_frame",
+    "sincrown:garden_bricks",
+    "sincrown:garden_stone",
+    "sincrown:garden_pillar",
+    "sincrown:garden_crystal"
   ]
 }

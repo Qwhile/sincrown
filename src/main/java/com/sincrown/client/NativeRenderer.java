@@ -2,6 +2,7 @@ package com.sincrown.client;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.sincrown.SinCrown;
+import com.sincrown.garden.Asmodeus;
 import net.minecraft.world.entity.Entity;
 import software.bernie.geckolib.animatable.GeoEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -9,11 +10,24 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.util.Color;
 
 class NativeRenderer<T extends Entity & GeoEntity> extends GeoEntityRenderer<T> {
     @Override protected float getDeathMaxRotation(T entity) {
-        // The sleeper already collapses in the authored clip. Keep the divan level.
-        return entity instanceof com.sincrown.slumber.Belphegor ? 0 : super.getDeathMaxRotation(entity);
+        // Both bosses already collapse in their authored clips.
+        return entity instanceof com.sincrown.slumber.Belphegor || entity instanceof Asmodeus
+                ? 0 : super.getDeathMaxRotation(entity);
+    }
+
+    @Override public Color getRenderColor(T entity, float partial, int light) {
+        if (entity instanceof Asmodeus boss && boss.isAlive() && !boss.paused()) {
+            // Let the porcelain return to full brightness in both vulnerable windows.
+            if (boss.action() == Asmodeus.Action.STAGGER || boss.action() == Asmodeus.Action.BOW)
+                return Color.ofOpaque(0xFFFFFF);
+            if (boss.phase() == 3) return Color.ofOpaque(0xFF93B2);
+            if (boss.phase() == 2) return Color.ofOpaque(0xFFCCD9);
+        }
+        return super.getRenderColor(entity, partial, light);
     }
 
     NativeRenderer(EntityRendererProvider.Context context) {

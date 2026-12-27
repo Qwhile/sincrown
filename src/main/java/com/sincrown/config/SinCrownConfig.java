@@ -32,6 +32,11 @@ public final class SinCrownConfig {
             .defineInRange("gluttonyMaxScale", 3.2, 1.5, 4.0);
     public static final ModConfigSpec.DoubleValue SLOTH_POWER = SERVER_BUILDER
             .defineInRange("slothPowerScale", 1.0, 0, 10);
+    public static final ModConfigSpec.DoubleValue LUST_POWER = SERVER_BUILDER
+            .defineInRange("lustPowerScale", 1.0, 0, 10);
+    public static final ModConfigSpec.BooleanValue LUST_ALLOW_ALLY_TRANSFER = SERVER_BUILDER
+            .comment("Allow links to allied players, pets and friendly entities.")
+            .define("lustAllowAllyTransfer", true);
     public static final ModConfigSpec.DoubleValue WRATH_POWER = SERVER_BUILDER
             .comment("Scales furnace bonuses. Damage reduction is limited to 90%.")
             .defineInRange("wrathPowerScale", 1.0, 0, 10);
@@ -69,6 +74,10 @@ public final class SinCrownConfig {
             .defineInRange("vignetteIntensity", .65, 0, 1);
     public static final ModConfigSpec.BooleanValue FLOATING_FEEDBACK = CLIENT_BUILDER
             .define("floatingFeedbackEnabled", true);
+    public static final ModConfigSpec.BooleanValue LUST_GLOW = CLIENT_BUILDER
+            .define("lustMarkGlowEnabled", true);
+    public static final ModConfigSpec.BooleanValue LUST_THREADS = CLIENT_BUILDER
+            .define("lustThreadsEnabled", true);
     public static final ModConfigSpec.BooleanValue PROC_FEED = CLIENT_BUILDER.define("procFeedEnabled", true);
     public static final ModConfigSpec.DoubleValue HUD_SCALE = CLIENT_BUILDER
             .comment("Scales all SinCrown HUD elements around their anchors. World-space floating numbers are not affected. 1.0 is the default layout.")
@@ -91,6 +100,9 @@ public final class SinCrownConfig {
     public static final ModConfigSpec.BooleanValue SLUMBER_STARS = CLIENT_BUILDER
             .comment("Draw rising stardust near the camera in the Slumber Realm.")
             .define("slumberStarsEnabled", true);
+    public static final ModConfigSpec.BooleanValue GARDEN_PETALS = CLIENT_BUILDER
+            .comment("Draw glowing rose petals drifting upward in the Crimson Garden.")
+            .define("gardenPetalsEnabled", true);
     public static final ModConfigSpec CLIENT = CLIENT_BUILDER.build();
 
     private SinCrownConfig() {}

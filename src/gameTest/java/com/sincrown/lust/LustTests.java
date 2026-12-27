@@ -1,0 +1,734 @@
+package com.sincrown.lust;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.JsonOps;
+import com.sincrown.config.SinCrownConfig;
+import com.sincrown.data.PathProgress;
+import com.sincrown.data.SinData;
+import com.sincrown.data.SinSlots;
+import com.sincrown.network.LustHudPayload;
+import com.sincrown.network.LustLinksPayload;
+import com.sincrown.registry.LustItems;
+import com.sincrown.sin.SinEngine;
+import com.sincrown.sin.SinResonanceManager;
+import com.sincrown.skill.SkillTrees;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import top.theillusivec4.curios.api.CuriosApi;
+
+import static com.sincrown.data.PathProgress.THEATER;
+import static com.sincrown.sin.SinType.ENVY;
+import static com.sincrown.sin.SinType.LUST;
+
+@GameTestHolder
+@PrefixGameTestTemplate(false)
+public final class LustTests {
+    private static final String EMPTY = "bastion/mobs/empty";
+    private static final String[] BRANCHES = ("thorn_kiss shared_agony devoted_finale silk_step scent_snare "
+            + "unbroken_thread thorn_vow velvet_leech scapegoat_oath").split(" ");
+
+    private static final class Binder extends FakePlayer implements AutoCloseable {
+        final GameTestHelper test;
+        final HashMap<BlockPos, BlockState> blocks = new HashMap<>();
+        final List<Entity> targets = new ArrayList<>();
+
+        Binder(GameTestHelper t) {
+            super(t.getLevel(), new GameProfile(UUID.randomUUID(), "Binder" + UUID.randomUUID().toString().substring(0, 8)));
+            test = t;
+            setPos(t.absolutePos(new BlockPos(1, 16, 1)).getBottomCenter());
+            setXRot(0);
+            setYRot(0);
+            setNoGravity(true);
+            setOnGround(true);
+            t.assertTrue(SinEngine.select(this, LUST) && SinEngine.unlock(this, LUST, "lust_awakening"), "awakening");
+        }
+
+        Binder bond(String... branches) {
+            SinEngine.karma(this, LUST, 1100, false);
+            test.assertTrue(SinEngine.unlock(this, LUST, "crimson_bond"), "second trunk");
+            for (String id : branches) test.assertTrue(SinEngine.unlock(this, LUST, id), id);
+            return this;
+        }
+
+        SinData data() { return getData(SinData.PLAYER); }
+        PathProgress path() { return data().paths().get(LUST); }
+        LustState state() { return LustState.of(this); }
+        void gift() { SinEngine.update(this, d -> d.defeatLust().update(LUST, path().grantCapstone(THEATER, 4))); }
+        void step() {
+            tickCount++;
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(this));
+        }
+        void wear(String slot, ItemStack item) {
+            CuriosApi.getCuriosInventory(this).orElseThrow().getStacksHandler(slot).orElseThrow()
+                    .getStacks().setStackInSlot(0, item);
+        }
+        void stone(BlockPos pos) {
+            blocks.putIfAbsent(pos, serverLevel().getBlockState(pos));
+            serverLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        void runway() {
+            for (int i = 0; i <= 8; i++) stone(blockPosition().below().south(i));
+        }
+        Husk enemy(double x, double z) {
+            var mob = EntityType.HUSK.create(serverLevel());
+            mob.setPos(position().add(x, 0, z));
+            mob.setPersistenceRequired();
+            mob.setNoAi(true);
+            mob.setNoGravity(true);
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            mob.setHealth(500);
+            targets.add(mob);
+            test.assertTrue(serverLevel().addFreshEntity(mob), "spawn husk");
+            return mob;
+        }
+        CharmMark bind(LivingEntity target) {
+            var mark = state().mark(target);
+            test.assertTrue(mark != null && mark.target() == target, "mark " + target.getId());
+            return mark;
+        }
+        float hit(LivingEntity target, float amount) {
+            target.invulnerableTime = 0;
+            float hp = target.getHealth();
+            target.hurt(damageSources().playerAttack(this), amount);
+            return hp - target.getHealth();
+        }
+        // FakePlayer never ticks down spawn protection. Keep the real incoming, pre, post and absorption hooks.
+        @Override public boolean isInvulnerableTo(DamageSource source) { return false; }
+        @Override public boolean hurt(DamageSource source, float amount) {
+            test.assertTrue(damageContainers.size() < 2, "recursive transfer: " + source);
+            var damage = new DamageContainer(source, amount);
+            damageContainers.push(damage);
+            try {
+                if (CommonHooks.onEntityIncomingDamage(this, damage)) return false;
+                actuallyHurt(source, damage.getNewDamage());
+                return true;
+            } finally { damageContainers.pop(); }
+        }
+        float receive(DamageSource source, float amount) {
+            float hp = getHealth();
+            hurt(source, amount);
+            return hp - getHealth();
+        }
+        @Override public void teleportTo(double x, double y, double z) { setPos(x, y, z); }
+        @Override public void close() {
+            LustState.clear(this);
+            blocks.forEach(serverLevel()::setBlockAndUpdate);
+            targets.forEach(Entity::discard);
+            if (serverLevel().getPlayerByUUID(getUUID()) == this)
+                serverLevel().removePlayerImmediately(this, Entity.RemovalReason.DISCARDED);
+            else discard();
+        }
+    }
+
+    private static void near(GameTestHelper t, double actual, double expected, String label) {
+        t.assertTrue(Math.abs(actual - expected) < .001, label + ": expected " + expected + ", got " + actual);
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void slotsRatesAndBossProtection(GameTestHelper t) {
+        try (var p = new Binder(t)) {
+            var s = p.state();
+            near(t, s.rate(), 0, "empty");
+            var boss = EntityType.WITHER.create(t.getLevel());
+            boss.setPos(p.position().add(-4, 0, 1));
+            boss.setNoAi(true);
+            p.targets.add(boss);
+            t.assertTrue(t.getLevel().addFreshEntity(boss), "spawn boss");
+            p.bind(boss);
+            near(t, s.rate(), .2, "one");
+            p.bind(p.enemy(0, 2));
+            near(t, s.rate(), .3, "two");
+            p.bind(p.enemy(1, 2));
+            near(t, s.rate(), .38, "three");
+            var newest = p.enemy(2, 2);
+            p.bind(newest);
+            t.assertTrue(s.marks().size() == 3 && s.get(boss) != null && s.get(newest) != null, "overflow evicted boss");
+        }
+        try (var p = new Binder(t).bond()) {
+            for (int i = 0; i < 5; i++) p.bind(p.enemy(i, 2));
+            t.assertTrue(p.state().marks().size() == 4, "second trunk cap");
+            near(t, p.state().rate(), .44 * 1.2, "four / defense");
+            near(t, p.state().power(), 1.4, "primary");
+            near(t, p.state().cap(), (30 + 2 * p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * 1.4, "pain cap");
+            p.wear(SinSlots.RELIC, new ItemStack(LustItems.VEIL.get()));
+            t.assertTrue(LustItems.relic(p), "veil slot");
+            p.bind(p.enemy(5, 2));
+            near(t, p.state().rate(), .48 * 1.2, "five / veil");
+            SinEngine.karma(p, LUST, 100000, false);
+            near(t, p.state().rate(), .6, "transfer hard cap");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void transferExclusionsAndAbsorption(GameTestHelper t) {
+        try (var p = new Binder(t).bond()) {
+            var e = p.enemy(0, 2);
+            var mark = p.bind(e);
+            var d = p.damageSources();
+            for (var source : List.of(d.fellOutOfWorld(), d.drown(), d.inWall(), d.playerAttack(p))) {
+                near(t, p.receive(source, 1), 1, "excluded " + source);
+                near(t, e.getHealth(), 500, "excluded retaliation");
+                near(t, mark.pain(), 0, "excluded pain");
+            }
+            e.getAttribute(Attributes.ARMOR).setBaseValue(20);
+            e.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(10);
+            e.setAbsorptionAmount(2);
+            e.invulnerableTime = 20;
+            near(t, p.receive(d.mobAttack(e), 10), 7.6, "single transfer");
+            near(t, e.getAbsorptionAmount(), 0, "absorption not consumed");
+            near(t, e.getHealth(), 498.4, "single x1.5 through armor and frames");
+            near(t, mark.pain(), 3.6, "pain includes actual absorption loss");
+            mark.add(1000);
+            double cap = p.state().cap();
+            near(t, mark.pain(), cap, "pain overflow");
+            near(t, mark.drain(.3f), cap * .3, "partial drain");
+            near(t, mark.pain(), cap * .7, "partial remainder");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void splitAndWeaponBonus(GameTestHelper t) {
+        try (var p = new Binder(t).bond()) {
+            var first = p.enemy(0, 2);
+            var second = p.enemy(2, 2);
+            p.bind(first);
+            near(t, p.hit(first, 10), 14.2, "single marked weapon");
+            p.bind(second);
+            near(t, p.hit(second, 10), 12.1, "multi marked weapon");
+            float a = first.getHealth(), b = second.getHealth();
+            near(t, p.receive(p.damageSources().mobAttack(first), 10), 6.4, "two marks");
+            near(t, a - first.getHealth(), 1.8, "first share");
+            near(t, b - second.getHealth(), 1.8, "second share");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void transfersCannotBounce(GameTestHelper t) {
+        try (var a = new Binder(t); var b = new Binder(t)) {
+            b.setPos(a.position().add(2, 0, 0));
+            t.getLevel().addNewPlayer(a);
+            t.getLevel().addNewPlayer(b);
+            a.bind(b);
+            b.bind(a);
+            var attacker = a.enemy(0, 3);
+            near(t, a.receive(a.damageSources().mobAttack(attacker), 10), 8, "nested damage came back");
+            near(t, b.getHealth(), 17, "transferred damage was transferred again");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void backlashAndCleanup(GameTestHelper t) {
+        for (boolean veil : new boolean[]{false, true}) {
+            try (var p = new Binder(t).bond()) {
+                if (veil) p.wear(SinSlots.RELIC, new ItemStack(LustItems.VEIL.get()));
+                for (float pain : new float[]{14.9f, 15}) {
+                    var e = p.enemy(2, 0);
+                    p.bind(e).add(pain);
+                    e.setPos(p.position().add(40, 0, 0));
+                    p.step();
+                    t.assertTrue(p.state().marks().isEmpty(), "out-of-range bond survived");
+                    near(t, p.getHealth(), pain < 15 ? 20 : veil ? 18.5 : 17, "backlash threshold / veil");
+                }
+                t.assertTrue(p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "no backlash slow");
+                p.setHealth(2);
+                var e = p.enemy(1, 0);
+                p.bind(e).add(20);
+                e.setPos(p.position().add(40, 0, 0));
+                p.step();
+                near(t, p.getHealth(), 1, "lethal backlash");
+                p.bind(p.enemy(-2, 0)).add(20);
+                p.state().shield(5);
+                SinEngine.update(p, d -> d.update(LUST, p.path().reset()));
+                t.assertTrue(p.state().marks().isEmpty() && p.state().shield() == 0, "respec leaked bonds or shield");
+            }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void kissAndRefraction(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_kiss", "shared_agony")) {
+            var front = p.enemy(0, 3);
+            var behind = p.enemy(0, -9);
+            p.bind(front).add(10);
+            p.bind(behind);
+            long now = p.state().now();
+            t.assertTrue(SinEngine.cast(p, 1) && !SinEngine.cast(p, 1), "R cooldown");
+            near(t, p.path().cooldowns().get("thorn_kiss") - now, 120, "R timer");
+            near(t, p.state().get(front).pain(), 0, "R did not drain");
+            double base = 12 + .95 * p.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            double burst = 10 * 1.15;
+            near(t, 500 - front.getHealth(), base + burst, "R strike and burst");
+            near(t, 500 - behind.getHealth(), burst * .35, "distant refraction");
+            near(t, p.state().shield(), (base + burst * 1.35) * .2, "R ward");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void silkSwapAndSplash(GameTestHelper t) {
+        try (var p = new Binder(t).bond("silk_step", "scent_snare", "unbroken_thread")) {
+            p.runway();
+            var e = p.enemy(0, 4);
+            var other = p.enemy(3, 2);
+            p.bind(e);
+            p.bind(other);
+            var start = p.position();
+            var end = e.position();
+            t.assertTrue(SinEngine.cast(p, 2) && !SinEngine.cast(p, 2), "V timer");
+            near(t, p.position().distanceTo(end) + e.position().distanceTo(start), 0, "swap");
+            t.assertTrue(e.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && e.hasEffect(MobEffects.WEAKNESS)
+                    && p.hasEffect(MobEffects.MOVEMENT_SPEED), "snare effects");
+            p.receive(p.damageSources().mobAttack(e), 10);
+            near(t, 500 - e.getHealth(), 3.6 * .7, "focused share");
+            near(t, 500 - other.getHealth(), 3.6 * .3, "unfocused share");
+            float before = other.getHealth();
+            float hit = p.hit(e, 5);
+            near(t, before - other.getHealth(), hit * .3, "V splash");
+            before = other.getHealth();
+            p.hit(e, 5);
+            near(t, other.getHealth(), before, "V repeated splash");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void vowCostAndRealDamage(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_vow")) {
+            for (int i = 1; i <= 4; i++) p.enemy(i, 2);
+            var far = p.enemy(0, 10);
+            t.assertTrue(SinEngine.cast(p, 3) && !SinEngine.cast(p, 3), "Z timer");
+            near(t, p.getHealth(), 17, "Z cost must not transfer");
+            near(t, p.state().shield(), 8, "Z shield");
+            t.assertTrue(p.state().marks().size() == 3 && p.state().get(far) == null, "Z count/range");
+            for (var m : p.state().marks()) {
+                near(t, m.pain(), 500 - m.target().getHealth(), "Z pain from real loss");
+                near(t, m.pain(), (10 + .85 * p.getAttributeValue(Attributes.ATTACK_DAMAGE) + 7.5) * 1.4 / 3, "Z split");
+            }
+        }
+        try (var p = new Binder(t).bond("thorn_vow")) {
+            p.setHealth(2);
+            var only = p.enemy(0, 2);
+            t.assertTrue(SinEngine.cast(p, 3), "low life Z");
+            near(t, p.getHealth(), 1, "Z floor");
+            near(t, p.state().get(only).pain(), (10 + .85 * p.getAttributeValue(Attributes.ATTACK_DAMAGE) + 2.5) * 1.4,
+                    "Z counted unpaid health");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void leechShieldAndOath(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_vow", "velvet_leech", "scapegoat_oath")) {
+            var first = p.enemy(0, 2);
+            p.bind(first);
+            p.setHealth(10);
+            p.state().shield(8);
+            var source = p.damageSources().mobAttack(first);
+            p.receive(source, 10);
+            near(t, first.getHealth(), 496.4, "transfer before shield");
+            near(t, p.getHealth(), 10 + 3.6 * .12, "real-loss leech");
+            near(t, p.state().shield(), .4, "shield paid the remainder");
+            var highest = p.enemy(2, 0);
+            p.bind(highest);
+            p.receive(source, 30);
+            near(t, p.getHealth(), 4, "fatal oath floor");
+            near(t, highest.getHealth(), 470, "full lethal hit on highest health target");
+            near(t, first.getHealth(), 496.4, "oath also redirected a normal share");
+            t.assertTrue(p.state().get(highest) == null && p.state().get(first) != null, "wrong oath bond broken");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void transferIncomeUsesActualLoss(GameTestHelper t) {
+        try (var p = new Binder(t).bond()) {
+            var e = p.enemy(0, 2);
+            p.bind(e);
+            for (int i = 1; i <= 4; i++) {
+                p.setHealth(20);
+                p.receive(p.damageSources().mobAttack(e), 10);
+                near(t, p.path().karma(), i == 1 ? 1100 : 1102, "six-point threshold and transfer ICD #" + i);
+            }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void livestockCannotFarmPainOrKarma(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_kiss")) {
+            var cow = EntityType.COW.create(t.getLevel());
+            cow.setPos(p.position().add(0, 0, 2));
+            cow.setNoAi(true);
+            cow.setNoGravity(true);
+            cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60);
+            cow.setHealth(60);
+            p.targets.add(cow);
+            t.assertTrue(t.getLevel().addFreshEntity(cow), "spawn livestock");
+            var mark = p.bind(cow);
+            mark.add(16);
+            t.assertTrue(SinEngine.cast(p, 1), "R on livestock");
+            near(t, p.path().karma(), 1100, "passive livestock yielded detonation karma");
+            cow.setHealth(1);
+            p.receive(p.damageSources().generic(), 10);
+            near(t, mark.pain(), 1, "overkill counted as pain");
+            near(t, p.path().karma(), 1100, "passive livestock yielded death karma");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void theaterDuelAndDetonationWindow(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_kiss")) {
+            var e = p.enemy(0, 2);
+            var second = p.enemy(1, 3);
+            p.bind(e).add(18);
+            p.bind(second).add(18);
+            t.assertTrue(SinEngine.cast(p, 1), "detonate both");
+            near(t, p.path().karma(), 1103, "shared two-second ICD");
+        }
+        try (var p = new Binder(t).bond()) {
+            var boss = EntityType.WITHER.create(t.getLevel());
+            boss.setPos(p.position().add(0, 0, 4));
+            boss.setNoAi(true);
+            p.targets.add(boss);
+            t.assertTrue(t.getLevel().addFreshEntity(boss), "spawn duel");
+            p.gift();
+            t.assertTrue(SinEngine.cast(p, 4), "B in duel");
+            float before = boss.getHealth();
+            p.receive(p.damageSources().mobAttack(boss), 10);
+            near(t, before - boss.getHealth(), 6.5, "duel must not multiply actual damage");
+            near(t, p.state().get(boss).pain(), 9.75, "duel pain");
+            near(t, LustTransferDamage.hit(p, boss, 5, true, false), 6, "duel vulnerability");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void personalGiftAndLegacySave(GameTestHelper t) {
+        try (var p = new Binder(t).bond(BRANCHES)) {
+            t.assertTrue(SkillTrees.get(LUST).size() == 12 && !SinEngine.unlock(p, LUST, THEATER), "B purchased");
+            var tree = p.path();
+            var gift = tree.grantCapstone(THEATER, 4);
+            SinEngine.update(p, d -> d.update(LUST, gift));
+            t.assertTrue(!p.data().mastered() && !SinEngine.cast(p, 4), "gift bypassed clear");
+            SinEngine.update(p, d -> d.defeatLust().update(LUST, tree));
+            t.assertTrue(!SinEngine.unlock(p, LUST, THEATER) && !SinEngine.cast(p, 4), "clear bypassed gift");
+            var paid = new HashMap<>(gift.unlocked());
+            paid.put(THEATER, 1);
+            var forged = new PathProgress(1100, 0, tree.earned(), paid, tree.cooldowns(), gift.activeSlots());
+            SinEngine.update(p, d -> d.update(LUST, forged));
+            t.assertTrue(!p.data().hasTheater() && !SinEngine.cast(p, 4), "paid B accepted");
+            SinEngine.update(p, d -> d.update(LUST, gift));
+            var data = p.data();
+            t.assertTrue(data.mastered() && data.rank(LUST) == 4 && gift.points() == tree.points()
+                    && gift.reset().hasGift(THEATER), "free B / respec");
+            var json = SinData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject();
+            t.assertTrue(SinData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().equals(data), "save roundtrip");
+            json.remove("lust_cleared");
+            var old = SinData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+            t.assertTrue(!old.cleared(LUST) && old.rank(LUST) == 3 && !old.mastered(), "legacy save granted B");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void theaterMirrorsAndEndsOnce(GameTestHelper t) {
+        try (var p = new Binder(t).bond()) {
+            p.gift();
+            var first = p.enemy(0, 2);
+            for (int i = 1; i <= 5; i++) p.enemy(i, 2);
+            var far = p.enemy(0, 16);
+            long now = p.state().now();
+            t.assertTrue(SinEngine.cast(p, 4) && p.state().active(), "theater");
+            p.step();
+            t.assertTrue(p.state().marks().size() == 6 && p.state().get(far) == null, "theater radius / limit");
+            near(t, p.receive(p.damageSources().mobAttack(first), 10), 3.5, "theater rate");
+            for (var m : p.state().marks()) near(t, m.target().getHealth(), 493.5, "B must mirror, not divide");
+            t.assertTrue(SinEngine.cast(p, 4) && !p.state().active() && first.getHealth() < 493.5, "early finale");
+            float hp = first.getHealth();
+            t.assertTrue(!SinEngine.cast(p, 4) && first.getHealth() == hp, "double finale");
+            near(t, p.path().cooldowns().get(THEATER) - now, 1200, "B deadline");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void mixedBuildAndSealing(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_kiss", "shared_agony")) {
+            p.gift();
+            p.state().shield(5);
+            p.bind(p.enemy(0, 3));
+            t.assertTrue(SinEngine.select(p, ENVY) && p.state().marks().isEmpty() && p.state().shield() == 0, "path cleanup");
+            SinEngine.karma(p, ENVY, 1100, false);
+            SinEngine.update(p, d -> d.defeatEnvy().update(ENVY, d.paths().get(ENVY).grantMimicry(4)));
+            for (String id : List.of("lust_awakening", "crimson_bond", THEATER)) {
+                t.assertTrue(!p.data().hasSkill(LUST, id) && !SinEngine.equip(p, 2, LUST, id), "cross core: " + id);
+            }
+            t.assertTrue(SinEngine.equip(p, 2, LUST, "thorn_kiss"), "equip cross R");
+            near(t, p.state().power(), .7, "active scale");
+            near(t, p.state().passive("shared_agony"), .45, "passive scale");
+            for (int i = 0; i < 41; i++) p.step();
+            t.assertTrue(p.state().gaze() == 0 && p.state().marks().isEmpty(), "borrowed gaze");
+            p.enemy(-1, 3);
+            p.enemy(1, 3);
+            t.assertTrue(SinEngine.cast(p, 2) && p.state().marks().size() == 2, "cross cap");
+            near(t, p.state().rate(), .18, "cross transfer ignored fixed rate");
+            t.assertTrue(p.path().cooldowns().containsKey("thorn_kiss") && p.data().paths().get(ENVY).cooldowns().isEmpty(),
+                    "mixed cooldown owner");
+            SinEngine.karma(p, ENVY, 1099, false);
+            t.assertTrue(p.state().marks().isEmpty() && !p.data().hasSkill(LUST, "shared_agony"), "seal leaked bonds");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void whipEnergyAndSmithing(GameTestHelper t) {
+        try (var p = new Binder(t).bond()) {
+            var level = t.getLevel();
+            var stack = new ItemStack(LustItems.WHIP.get());
+            p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            p.runway();
+            var e = p.enemy(0, 5);
+            var mark = p.bind(e);
+            mark.add(10);
+            near(t, LustItems.energy(stack), 40, "fresh whip");
+            stack.use(level, p, InteractionHand.MAIN_HAND);
+            near(t, LustItems.energy(stack), 20, "whip cost");
+            near(t, p.distanceTo(e), 2, "pull");
+            near(t, p.state().get(e).pain(), 7, "whip drains only 30%");
+            t.assertTrue(e.getHealth() < 500 && p.getCooldowns().isOnCooldown(stack.getItem()), "whip hit/cooldown");
+            stack.use(level, p, InteractionHand.MAIN_HAND);
+            near(t, LustItems.energy(stack), 20, "cooldown spent energy");
+            SinResonanceManager.pierce(p, e, 1);
+            LustTransferDamage.hit(p, e, 2, true, false);
+            near(t, LustItems.energy(stack), 20, "secondary damage recharged");
+            p.hit(e, 2);
+            near(t, LustItems.energy(stack), 26, "marked melee recharge");
+            var input = new SmithingRecipeInput(new ItemStack(LustItems.CORE.get()), stack, new ItemStack(LustItems.PETAL.get()));
+            var result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, level).orElseThrow().value()
+                    .assemble(input, level.registryAccess());
+            t.assertTrue(result.is(LustItems.WHIP.get()) && LustItems.energy(result) == 100
+                    && LustItems.energy(stack) == 26, "smithing output / mutated input");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void shallowCharmAndIcd(GameTestHelper t) {
+        try (var p = new Binder(t)) {
+            SinEngine.select(p, ENVY);
+            p.wear(SinSlots.MARK, new ItemStack(LustItems.MARK.get()));
+            t.assertTrue(LustItems.mark(p), "mark slot");
+            var e = p.enemy(0, 2);
+            var other = p.enemy(-2, 2);
+            p.hit(e, 2);
+            p.hit(other, 2);
+            t.assertTrue(p.state().get(e) != null && p.state().get(other) == null, "shallow charm ICD");
+            near(t, p.receive(p.damageSources().mobAttack(other), 10), 8.5, "shallow transfer");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void markedDeathNoBacklash(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_kiss", "shared_agony", "devoted_finale")) {
+            t.getLevel().addNewPlayer(p);
+            p.setHealth(10);
+            var doomed = p.enemy(0, 2);
+            p.bind(doomed).add(20);
+            var heir = p.bind(p.enemy(0, -9));
+            doomed.setHealth(1);
+            t.assertTrue(SinEngine.cast(p, 1) && !doomed.isAlive(), "R kill");
+            p.step();
+            near(t, p.getHealth(), 14, "death heal without backlash");
+            near(t, heir.pain(), 12, "heir did not inherit 60% of remaining pain");
+            near(t, p.state().shield(), 6.2, "death shield or R overkill");
+            t.assertTrue(p.state().marks().size() == 1 && p.path().karma() == 1104, "death did not settle exactly once");
+            near(t, p.path().cooldowns().get("thorn_kiss") - p.state().now(), 60, "R kill refund");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust_gaze", timeoutTicks=80)
+    public static void gazeThroughBriefOcclusion(GameTestHelper t) {
+        var p = new Binder(t);
+        var target = p.enemy(0, 5);
+        var wall = p.blockPosition().south(2).above();
+        // The player is not in the tick list. Drive the public post-tick hook once per real server tick.
+        for (int i = 1; i <= 47; i++) {
+            int tick = i;
+            t.runAfterDelay(tick, () -> {
+                try {
+                    if (tick == 11) p.stone(wall);
+                    if (tick == 18) p.serverLevel().setBlockAndUpdate(wall, p.blocks.get(wall));
+                    p.step();
+                    if (tick == 10 || tick == 17) near(t, p.state().gaze(), 10, "7-tick obstruction grace");
+                    if (tick < 47) t.assertTrue(p.state().marks().isEmpty(), "early charm at tick " + tick);
+                    else {
+                        var mark = p.state().get(target);
+                        t.assertTrue(mark != null && mark.expires == p.state().now() + 300, "40 visible ticks / duration");
+                        t.succeed();
+                    }
+                } catch (RuntimeException | Error failure) { p.close(); throw failure; }
+                if (tick == 47) p.close();
+            });
+        }
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void extendedGazeAndExpiry(GameTestHelper t) {
+        try (var p = new Binder(t).bond("silk_step", "scent_snare", "unbroken_thread")) {
+            p.wear(SinSlots.RELIC, new ItemStack(LustItems.VEIL.get()));
+            // Stay in the test chunk regardless of the randomized origin. A horizontal 23-block ray
+            // may leave the ticking area or intersect another test running in the same batch.
+            p.setXRot(-90);
+            var e = p.enemy(0, 0);
+            e.setPos(p.position().add(0, 23, 0));
+            t.assertTrue(p.state().aim(28) == e && p.state().aim(20) == null, "extended ray must see only this target");
+            near(t, p.state().range(), 28, "extended gaze range");
+            for (int i = 0; i < 23; i++) p.step();
+            near(t, p.state().gaze(), 23, "visible gaze ticks");
+            t.assertTrue(p.state().get(e) == null, "premature extended gaze");
+            p.step();
+            var mark = p.state().get(e);
+            t.assertTrue(mark != null && mark.expires == p.state().now() + 400, "24-tick gaze / veil extension");
+            mark.add(20);
+            mark.expires = p.state().now();
+            p.setXRot(0);
+            p.step();
+            near(t, p.getHealth(), 18.5, "expiry backlash");
+            t.assertTrue(p.state().marks().isEmpty(), "expired mark");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void allyConfigAndScale(GameTestHelper t) {
+        var allies = SinCrownConfig.LUST_ALLOW_ALLY_TRANSFER;
+        var scale = SinCrownConfig.LUST_POWER;
+        boolean initial = allies.get();
+        double power = scale.get();
+        try (var p = new Binder(t).bond()) {
+            var pet = EntityType.WOLF.create(t.getLevel());
+            p.targets.add(pet);
+            pet.tame(p);
+            pet.setPos(p.position().add(1, 0, 0));
+            t.getLevel().addFreshEntity(pet);
+            allies.set(false);
+            t.assertTrue(p.state().mark(pet) == null, "pet ignored ally opt-out");
+            allies.set(true);
+            p.bind(pet);
+            scale.set(.5);
+            near(t, p.state().power(), .7, "configured power");
+        } finally {
+            allies.set(initial);
+            scale.set(power);
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust_curtain", timeoutTicks=265)
+    public static void theaterDeadlineAndReentry(GameTestHelper t) {
+        var p = new Binder(t).bond();
+        p.gift();
+        var e = p.enemy(0, 3);
+        long start = p.state().now();
+        t.assertTrue(SinEngine.cast(p, 4), "open theater");
+        for (int i = 1; i <= 241; i++) {
+            int tick = i;
+            t.runAfterDelay(tick, () -> {
+                try {
+                    p.step();
+                    long age = p.state().now() - start;
+                    if (age < 240) {
+                        t.assertTrue(p.state().active() && e.getHealth() == 500, "premature finale");
+                    } else {
+                        t.assertTrue(!p.state().active() && !SinEngine.cast(p, 4), "reentry during B cooldown");
+                        near(t, 500 - e.getHealth(), 12 + .95 * p.getAttributeValue(Attributes.ATTACK_DAMAGE), "one free R");
+                        t.assertTrue(!p.path().cooldowns().containsKey("thorn_kiss"), "free R started a cooldown");
+                    }
+                    if (tick == 241) {
+                        t.assertTrue(age >= 240, "server deadline not reached");
+                        p.close();
+                        t.succeed();
+                    }
+                } catch (RuntimeException | Error failure) { p.close(); throw failure; }
+            });
+        }
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void alliedLeechAndGoldShieldOrder(GameTestHelper t) {
+        try (var p = new Binder(t).bond("thorn_vow", "velvet_leech"); var ally = new Binder(t)) {
+            var board = t.getLevel().getScoreboard();
+            var team = board.addPlayerTeam("lust_allies");
+            try {
+                board.addPlayerToTeam(p.getScoreboardName(), team);
+                board.addPlayerToTeam(ally.getScoreboardName(), team);
+                team.setAllowFriendlyFire(false);
+                ally.setPos(p.position().add(2, 0, 0));
+                p.bind(ally);
+                com.sincrown.greed.GreedState.shield(p, 12);
+                p.setHealth(12);
+                p.receive(p.damageSources().generic(), 10);
+                near(t, p.getHealth(), 12, "teammate must shield instead of healing");
+                near(t, ally.getHealth(), 16.4, "friendly transfer");
+                near(t, com.sincrown.greed.GreedState.goldShield(p), 4.4, "gold paid before transfer");
+                near(t, p.state().shield(), .432, "caster missing shield");
+                near(t, ally.state().shield(), .432, "ally missing shield");
+            } finally { board.removePlayerTeam(team); }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="lust")
+    public static void snapshotProtocol(GameTestHelper t) {
+        var hud = new LustHudPayload(412, 23, 24, 5, .576f, 6.25f, 5000000000L);
+        var mark = new LustLinksPayload.Mark(713, 3.25f, 5000000001L, 400, 32769, 2.5f);
+        var links = new LustLinksPayload(401, 28, 44.8f, 713, List.of(mark));
+        var clear = new LustLinksPayload(401, 20, 0, -1, List.of());
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            LustHudPayload.CODEC.encode(buf, hud);
+            LustLinksPayload.CODEC.encode(buf, links);
+            LustLinksPayload.CODEC.encode(buf, clear);
+            t.assertTrue(hud.equals(LustHudPayload.CODEC.decode(buf)), "HUD roundtrip");
+            t.assertTrue(links.equals(LustLinksPayload.CODEC.decode(buf)), "link roundtrip");
+            t.assertTrue(clear.equals(LustLinksPayload.CODEC.decode(buf)) && !buf.isReadable(), "unlink roundtrip");
+        } finally { buf.release(); }
+        t.succeed();
+    }
+}

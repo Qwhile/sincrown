@@ -369,6 +369,73 @@ BANQUET = {"rasp": .46}
 GLUTTONY = {"bubbles": 17}
 
 
+# --------------------------------------------------------------- 色欲 · 绯丝与荆棘
+LUST = {
+    "cello": ((1, .78, .165), (2.002, .52, .115), (3.007, .33, .09), (4.02, .12, .06),
+              (6.05, .22, .036), (9.12, .1, .024)),
+    "harp": ((1, .58, .32), (2.001, .23, .19), (3.004, .14, .085), (5.02, .08, .04)),
+    "strings": (0, 2, 3, 5, 7, 8, 11, 12, 14, 15, 17, 19),
+    "thorns": ((0, 1), (.013, .6), (.037, .38), (.068, .17)),
+}
+
+
+# The garden shares the path’s playing techniques, but its marble galleries
+# carry a softer, longer resonance and a second trail of barbs.
+GARDEN = {
+    "cello": ((1, .72, .23), (2.003, .60, .145), (3.01, .40, .11), (4.018, .19, .08),
+              (5.03, .14, .058), (8.09, .09, .025)),
+    "harp": ((1, .62, .46), (2.001, .22, .24), (3.004, .17, .16), (4.01, .09, .08)),
+    "strings": (0, 1, 4, 5, 7, 8, 10, 12, 13, 16, 17, 19),
+    "thorns": ((0, 1), (.009, .65), (.031, .33), (.065, .46), (.087, .22)),
+    "porcelain": ((1, .68, .11), (2.68, .34, .075), (4.13, .23, .042), (6.58, .10, .017)),
+}
+
+
+# The stage answers the garden in D harmonic minor. Harder finger release,
+# doubled bass partials and a second, delayed cluster of barbs.
+ASMODEUS = {
+    "cello": ((1, .88, .29), (2.002, .69, .19), (3.01, .41, .13), (4.016, .24, .075),
+              (6.04, .27, .051), (9.08, .14, .028)),
+    "harp": ((1, .56, .38), (2.002, .29, .19), (3.006, .24, .125), (5.018, .15, .061)),
+    "strings": (0, 2, 3, 5, 7, 8, 11, 12, 14, 15, 17, 19),
+    "thorns": ((0, 1), (.007, .6), (.021, .34), (.072, .58), (.081, .36), (.104, .19)),
+    "porcelain": GARDEN["porcelain"],
+}
+
+
+def lust_pizzicato(t, hz, at=0, *, theme=LUST):
+    u = np.maximum(t - at, 0)
+    string = additive(u, hz, theme["cello"])
+    # Brief finger release, then the warm knock of the sound box.
+    finger = filtered_noise(t, 850, 4800, 2800) * envelope(u, .0008, .008)
+    box = np.sin(tau * (106*u - .56*np.exp(-82*u))) * envelope(u, .002, .042)
+    return string + .65*finger + .38*box
+
+
+def lust_gliss(t, root, start, span, count, *, theme=LUST):
+    strings = theme["strings"][:count]
+    if span < 0:
+        strings = strings[::-1]
+    wave = np.zeros_like(t)
+    for i, interval in enumerate(strings):
+        progress = i / (count - 1)
+        at = start + abs(span) * progress**.86
+        wave += (.7 - .25*progress) * additive(np.maximum(t-at, 0), root*2**(interval/12), theme["harp"])
+    return wave
+
+
+def lust_lash(t, at, seed, *, theme=LUST):
+    # Silk swishes into a single crack, followed by successively quieter barbs.
+    air = filtered_noise(t, 160, 2200, seed) * np.exp(-((t-at+.035)/.045)**2)
+    grit = filtered_noise(t, 1050, 8200, seed+1)
+    snap = np.zeros_like(t)
+    for delay, gain in theme["thorns"]:
+        u = np.maximum(t-at-delay, 0)
+        flick = np.sin(tau * (98*u - 1.35*np.exp(-120*u)))
+        snap += gain * (flick + 2*grit) * envelope(u, .00065, .014)
+    return 1.65*air + snap
+
+
 # ---------------------------------------------------------------- 懒惰 · 停摆
 SLOTH = {
     "pendulum_partials": ((1, .76, .21), (2.04, .32, .11), (5.71, .19, .048), (13.2, .15, .017)),
@@ -473,6 +540,9 @@ def belphegor_heave(t, seed):
 THEMES = {
     "BANQUET": BANQUET,
     "GLUTTONY": GLUTTONY,
+    "LUST": LUST,
+    "GARDEN": GARDEN,
+    "ASMODEUS": ASMODEUS,
     "SLOTH": SLOTH,
     "SLUMBER": SLUMBER,
     "BELPHEGOR": BELPHEGOR,

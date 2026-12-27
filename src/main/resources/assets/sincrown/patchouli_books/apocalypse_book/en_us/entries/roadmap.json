@@ -12,17 +12,17 @@
     {
       "type": "patchouli:text",
       "title": "03–04 · First skills",
-      "text": "Envy steals. Greed invests with $(k:key.sincrown.greed_vault). Wrath retaliates. $(l:sincrown:gluttony)Gluttony$() tries new foods. $(l:sincrown:sloth)Sloth$() charges hits.$(br2)At 100 karma learn the rank II trunk. Save one more point for an active. Forge a weapon or relic. G opens Curios."
+      "text": "Envy steals. Greed invests with $(k:key.sincrown.greed_vault). Wrath counters. $(l:sincrown:gluttony)Gluttony$() tastes. $(l:sincrown:sloth)Sloth$() charges. $(l:sincrown:lust)Lust$() charms.$(br2)At 100 karma learn the rank II trunk. Save a point for an active. Craft a weapon or relic. G opens Curios."
     },
     {
       "type": "patchouli:text",
       "title": "05–07 · Expedition",
-      "text": "Light a gate with its key. Inside, sneak-use it every 5s for a 4s beam to a tower. Carry three matching cores or seals, including $(l:sincrown:slumber_realm)Clockwork Seals$(), to find a sanctum. Use the stack on its altar."
+      "text": "Choose any realm. Light its gate with its key. Inside, sneak-use the key every 5s and follow the beam.$(br2)Carry 3 matching tokens, like $(l:sincrown:slumber_realm)Clockwork$() or $(l:sincrown:crimson_garden)Vow Seals$(), to find the sanctum. Use the stack on its altar."
     },
     {
       "type": "patchouli:text",
       "title": "08 · Beyond",
-      "text": "Press G to equip a mark. Switch paths or team up to clear other realms and raise the world tier. See the $(l:sincrown:feast_ritual)Feast ritual$() and $(l:sincrown:synergy_guide)synergy guide$()."
+      "text": "Prepare for the $(l:sincrown:feast_ritual)Feast$() or $(l:sincrown:asmodeus)Asmodeus$(). Press G to equip your mark.$(br2)Switch paths or team up. Only the first world clear of each realm advances its tier. See the $(l:sincrown:synergy_guide)synergy guide$()."
     }
   ]
 }

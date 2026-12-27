@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:thorn_whipblade"
+    },
+    "title": {
+      "translate": "advancement.sincrown.thorn_whipblade.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.thorn_whipblade.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_lust",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "sincrown:thorn_whipblade"
+      }
+    }
+  }
+}

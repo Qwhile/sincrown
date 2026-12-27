@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "sincrown:rose_pavilion",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 8,
+    "separation": 6,
+    "salt": 6924113,
+    "exclusion_zone": {
+      "other_set": "sincrown:crimson_theater",
+      "chunk_count": 4
+    }
+  }
+}

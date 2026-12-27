@@ -1,5 +1,5 @@
 {
-  "name": "Five Paths and Stats",
+  "name": "Six Paths and Stats",
   "category": "sincrown:origin",
   "icon": "minecraft:echo_shard",
   "sortnum": -1,
@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Eclipse Trinity",
-      "text": "Chain any three of five paths on one foe within 6s. Solo, clear two realms and trigger two other marks with your main path. The foe takes more damage. You heal, gain ward and cut cooldowns.$(br2)See $(l:sincrown:sloth)Sloth$() for its four pairs."
+      "text": "Chain 3 of 6 paths on one foe in 6s. Solo, clear two realms and trigger two marks alongside your path. Expose the foe, heal, gain shield and cut cooldowns.$(br2)For pairs, see $(l:sincrown:sloth)Sloth$() and $(l:sincrown:lust)Lust$()."
     }
   ]
 }

@@ -1,1 +1,16 @@
-{"nodes": []}
+{
+  "nodes": [
+    {"id":"lust_awakening","branch":"trunk","x":0,"y":0,"prerequisites":[],"karma":0,"rank":1,"cost":1,"icon":"sincrown:textures/skill/lust_awakening.png"},
+    {"id":"crimson_bond","branch":"trunk","x":0,"y":24,"prerequisites":["lust_awakening"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/crimson_bond.png"},
+    {"id":"thorn_kiss","branch":"kiss","x":-52,"y":48,"prerequisites":["crimson_bond"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/thorn_kiss.png","slot":1,"action":"thorn_kiss","cooldown":120},
+    {"id":"shared_agony","branch":"kiss","x":-52,"y":72,"prerequisites":["thorn_kiss"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/shared_agony.png"},
+    {"id":"devoted_finale","branch":"kiss","x":-52,"y":96,"prerequisites":["shared_agony"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/devoted_finale.png"},
+    {"id":"silk_step","branch":"silk","x":0,"y":48,"prerequisites":["crimson_bond"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/silk_step.png","slot":2,"action":"silk_step","cooldown":140},
+    {"id":"scent_snare","branch":"silk","x":0,"y":72,"prerequisites":["silk_step"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/scent_snare.png"},
+    {"id":"unbroken_thread","branch":"silk","x":0,"y":96,"prerequisites":["scent_snare"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/unbroken_thread.png"},
+    {"id":"thorn_vow","branch":"vow","x":52,"y":48,"prerequisites":["crimson_bond"],"karma":100,"rank":2,"cost":1,"icon":"sincrown:textures/skill/thorn_vow.png","slot":3,"action":"thorn_vow","cooldown":180},
+    {"id":"velvet_leech","branch":"vow","x":52,"y":72,"prerequisites":["thorn_vow"],"karma":200,"rank":3,"cost":1,"icon":"sincrown:textures/skill/velvet_leech.png"},
+    {"id":"scapegoat_oath","branch":"vow","x":52,"y":96,"prerequisites":["velvet_leech"],"karma":300,"rank":3,"cost":1,"icon":"sincrown:textures/skill/scapegoat_oath.png"},
+    {"id":"crimson_theater","branch":"trunk","x":0,"y":122,"prerequisites":["devoted_finale","unbroken_thread","scapegoat_oath"],"karma":1100,"rank":4,"cost":1,"icon":"sincrown:textures/skill/crimson_theater.png","slot":4,"action":"crimson_theater","cooldown":1200}
+  ]
+}

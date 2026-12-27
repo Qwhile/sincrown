@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.sincrown.altar.AltarStructureValidator;
 import com.sincrown.data.SinData;
 import com.sincrown.banquet.RotBanquet;
+import com.sincrown.garden.GardenRealm;
 import com.sincrown.slumber.SlumberRealm;
 import com.sincrown.slumber.Belphegor;
 import com.sincrown.fissure.CinderFissure;
@@ -23,7 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.function.Supplier;
 
 public final class Guidance {
-    private static final int KARMA = 1, MARK = 2, ALTAR = 4, SLOTH_GEAR = 1 << 16;
+    private static final int KARMA = 1, MARK = 2, ALTAR = 4, SLOTH_GEAR = 1 << 16, LUST_GEAR = 1 << 17;
     private static final Supplier<AttachmentType<Integer>> FLAGS = SinData.TYPES.register("guide_milestones",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
     private static final Supplier<AttachmentType<Guidance>> STATE = SinData.TYPES.register("guide_state",
@@ -40,7 +41,9 @@ public final class Guidance {
         BANQUET(SinType.GLUTTONY, RotBanquet.LEVEL, RotBanquet.KEY, RotBanquet.SEAL, GluttonyItems.CLEAVER,
                 GluttonyItems.SATCHEL, "banquet_cellar", "star_feast_sanctum"),
         SLUMBER(SinType.SLOTH, SlumberRealm.LEVEL, SlumberRealm.KEY, SlumberRealm.SEAL, SlothItems.HAMMER,
-                SlothItems.CROWN, "stopped_clocktower", "eternal_belfry");
+                SlothItems.CROWN, "stopped_clocktower", "eternal_belfry"),
+        GARDEN(SinType.LUST, GardenRealm.LEVEL, GardenRealm.KEY, GardenRealm.SEAL, LustItems.WHIP,
+                LustItems.VEIL, "rose_pavilion", "crimson_theater");
         final SinType path;
         final ResourceKey<Level> dimension;
         final Supplier<Item> key, seal, weapon, relic;
@@ -58,6 +61,8 @@ public final class Guidance {
         }
         int count(ServerPlayer p) { return p.getInventory().countItem(seal.get()); }
         boolean encounterNearby(ServerPlayer p) {
+            if (this == GARDEN) return !p.serverLevel().getEntitiesOfClass(com.sincrown.garden.Asmodeus.class,
+                    p.getBoundingBox().inflate(64), boss -> boss.isAlive() && p.distanceToSqr(boss.altar().getCenter()) <= 48 * 48).isEmpty();
             return this == SLUMBER && !p.serverLevel().getEntitiesOfClass(Belphegor.class,
                     p.getBoundingBox().inflate(49), b -> b.isAlive() && b.distanceToSqr(p) <= 49 * 49).isEmpty();
         }
@@ -108,7 +113,7 @@ public final class Guidance {
         int step, next = 0;
         if (realm != null) step = data.cleared(realm.path) ? 8 : (count >= 3 || realm.encounterNearby(p)) ? 7 : 6;
         else if (data.envyCleared() || data.greedCleared() || data.wrathCleared() || data.gluttonyCleared()
-                || data.slothCleared()) step = 8;
+                || data.slothCleared() || data.lustCleared()) step = 8;
         else if (path == null) step = (p.getData(FLAGS) & ALTAR) == 0 ? 1 : 2;
         else {
             var build = data.paths().get(path);
@@ -119,11 +124,12 @@ public final class Guidance {
             } else {
                 step = 4;
                 for (var r : Realm.values()) if (r.path == path) {
-                    int flag = r == Realm.SLUMBER ? SLOTH_GEAR : 8 << r.ordinal();
-                    if ((p.getData(FLAGS) & flag) == 0 && (has(p, r.weapon) || has(p, r.relic)
-                            || com.sincrown.data.SinSlots.equipped(p, com.sincrown.data.SinSlots.RELIC, r.relic.get())))
-                        p.setData(FLAGS, p.getData(FLAGS) | flag);
-                    if ((p.getData(FLAGS) & flag) != 0) step = 5;
+                    int flag = switch (r) {
+                        case SLUMBER -> SLOTH_GEAR;
+                        case GARDEN -> LUST_GEAR;
+                        default -> 8 << r.ordinal();
+                    };
+                    if (geared(p, flag, r.weapon, r.relic)) step = 5;
                 }
             }
         }
@@ -131,6 +137,15 @@ public final class Guidance {
     }
 
     private static boolean has(ServerPlayer p, Supplier<Item> item) { return p.getInventory().countItem(item.get()) > 0; }
+
+    private static boolean geared(ServerPlayer p, int flag, Supplier<Item> weapon, Supplier<Item> relic) {
+        int flags = p.getData(FLAGS);
+        if ((flags & flag) != 0) return true;
+        if (!has(p, weapon) && !has(p, relic)
+                && !com.sincrown.data.SinSlots.equipped(p, com.sincrown.data.SinSlots.RELIC, relic.get())) return false;
+        p.setData(FLAGS, flags | flag);
+        return true;
+    }
 
     static void sync(ServerPlayer p) {
         var packet = poll(p);
@@ -145,7 +160,8 @@ public final class Guidance {
         if ((flags & KARMA) == 0 && data.paths().values().stream().anyMatch(v -> v.karma() >= 100)) reminders |= KARMA;
         if ((flags & MARK) == 0 && (!data.marks().isEmpty() || has(p, EnvyItems.MARK) || has(p, GreedItems.MARK)
                 || has(p, GluttonyItems.MARK) || GluttonyItems.mark(p) || has(p, WrathItems.MARK) || EnvyItems.equipped(p, EnvyItems.MARK) || GreedItems.equipped(p, GreedItems.MARK)
-                || WrathItems.equipped(p, WrathItems.MARK) || has(p, SlothItems.MARK) || SlothItems.mark(p))) reminders |= MARK;
+                || WrathItems.equipped(p, WrathItems.MARK) || has(p, SlothItems.MARK) || SlothItems.mark(p)
+                || has(p, LustItems.MARK) || LustItems.mark(p))) reminders |= MARK;
         if (reminders == 0 && next.equals(state.last)) return null;
         if (reminders != 0) p.setData(FLAGS, flags | reminders);
         state.last = next;

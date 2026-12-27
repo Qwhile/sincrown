@@ -235,6 +235,9 @@ public final class SlothDamage {
         return SlothPower.vulnerability((float)KarmaScaling.primary(owner, SinType.SLOTH));
     }
     public static float guard(ServerPlayer p, DamageSource src, float damage, float raw) {
+        return absorb(p, reduce(p, src, damage, raw));
+    }
+    public static float reduce(ServerPlayer p, DamageSource src, float damage, float raw) {
         var s = of(p);
         if (s.stance && s.hold.id().equals("stasis_veil") && src.getEntity() instanceof LivingEntity attacker
                 && (SinTargets.rewards(p, attacker) || attacker instanceof ServerPlayer && SinTargets.canTarget(p, attacker))
@@ -246,7 +249,10 @@ public final class SlothDamage {
         if (src.getEntity() instanceof LivingEntity attacker && SinTargets.isBoss(attacker)
                 && (ultimate(p) || p.serverLevel().players().stream().anyMatch(owner -> owner != p
                     && owner.isAlliedTo(p) && insideField(owner, p)))) damage *= .8f;
-        damage *= 1 - reduction(p);
+        return damage * (1 - reduction(p));
+    }
+    public static float absorb(ServerPlayer p, float damage) {
+        var s = of(p);
         float blocked = Math.min(shield(p), damage);
         if (blocked > 0) { s.shield -= blocked; sync(p); }
         return damage - blocked;

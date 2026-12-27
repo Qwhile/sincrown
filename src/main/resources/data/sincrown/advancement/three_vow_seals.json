@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:vow_seal"
+    },
+    "title": {
+      "translate": "advancement.sincrown.three_vow_seals.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.three_vow_seals.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:enter_garden",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sincrown:vow_seal",
+            "count": {
+              "min": 3
+            }
+          }
+        ]
+      }
+    }
+  }
+}

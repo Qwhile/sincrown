@@ -13,6 +13,7 @@ import com.sincrown.SinCrown;
 import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.sloth.SlothEcho;
+import com.sincrown.lust.LustEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.wrath.WrathCombat;
 import com.sincrown.greed.GreedCombat;
@@ -167,6 +168,7 @@ public final class EnvyCombat {
     }
 
     private static void incoming(LivingIncomingDamageEvent event) {
+        if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         var victim = event.getEntity();
         if (!(victim.level() instanceof ServerLevel)) return;
         if (victim instanceof ServerPlayer p && of(p).evade > now(p)
@@ -196,7 +198,7 @@ public final class EnvyCombat {
     private static void hit(LivingDamageEvent.Post event) {
         LivingEntity victim = event.getEntity();
         if (!(victim.level() instanceof ServerLevel level)) return;
-        if (victim instanceof ServerPlayer hurt) {
+        if (victim instanceof ServerPlayer hurt && !(event.getSource() instanceof com.sincrown.lust.LustTransferDamage)) {
             EnvyBenefits.absorbed(hurt, event.getReduction(DamageContainer.Reduction.ABSORPTION));
             if (event.getNewDamage() > 0 && hurt.isAlive() && event.getSource().getEntity() instanceof LivingEntity mob)
                 EnvyBenefits.transfer(hurt, mob);
@@ -462,7 +464,8 @@ public final class EnvyCombat {
 
     public static boolean hasStolenGreed(ServerPlayer p) {
         return hasStolenSkill(p) && !WrathEcho.SKILLS.contains(of(p).stolenSkill)
-                && !GluttonyEcho.SKILLS.contains(of(p).stolenSkill) && !SlothEcho.SKILLS.contains(of(p).stolenSkill);
+                && !GluttonyEcho.SKILLS.contains(of(p).stolenSkill) && !SlothEcho.SKILLS.contains(of(p).stolenSkill)
+                && !LustEcho.SKILLS.contains(of(p).stolenSkill);
     }
 
     public static boolean hasStolenSkill(ServerPlayer p) {
@@ -476,6 +479,7 @@ public final class EnvyCombat {
         var s = of(p);
         String key = s.stolenSkill;
         Runnable effect = SlothEcho.SKILLS.contains(key) ? SlothReflection.prepare(p, key)
+                : LustEcho.SKILLS.contains(key) ? LustReflection.prepare(p, key)
                 : GluttonyEcho.SKILLS.contains(key) ? () -> com.sincrown.gluttony.GluttonyCombat.echo(p, key)
                 : WrathEcho.SKILLS.contains(key) ? WrathCombat.echo(p, s.stolenSkill)
                 : GreedCombat.echo(p, s.stolenSkill);
@@ -509,7 +513,7 @@ public final class EnvyCombat {
             }
             case "omniscient_mimicry" -> {
                 var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho || castTarget instanceof WrathEcho
-                        || castTarget instanceof GluttonyEcho || SlothEcho.source(castTarget))
+                        || castTarget instanceof GluttonyEcho || SlothEcho.source(castTarget) || LustEcho.source(castTarget))
                         ? castTarget : nearby(p, p, 16).stream().max(Comparator.comparingDouble(EnvyCombat::power)).orElse(null);
                 yield strongest == null ? null : () -> EnvyBenefits.mimic(p, strongest);
             }

@@ -12,6 +12,7 @@ import com.sincrown.SinCrown;
 import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.sloth.SlothEcho;
+import com.sincrown.lust.LustEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
 import com.sincrown.registry.GreedItems;
@@ -127,6 +128,7 @@ final class EnvyBenefits {
     }
 
     private static String skill(ServerPlayer p, LivingEntity source) {
+        if (LustEcho.source(source)) return LustEcho.SKILLS.get(of(p).lustRotation);
         if (SlothEcho.source(source)) return SlothEcho.SKILLS.get(of(p).slothRotation);
         if (GluttonyEcho.source(source)) return GluttonyEcho.SKILLS.get(of(p).feastRotation);
         if (WrathEcho.source(source)) return WrathEcho.SKILLS.get(of(p).wrathRotation);
@@ -143,7 +145,9 @@ final class EnvyBenefits {
         if (id.isEmpty()) return;
         of(p).stolenSkill = id;
         of(p).stolenSkillUntil = now(p) + 240;
-        if (SlothEcho.source(source)) {
+        if (LustEcho.source(source)) {
+            of(p).lustRotation = (of(p).lustRotation + 1) % LustEcho.SKILLS.size();
+        } else if (SlothEcho.source(source)) {
             of(p).slothRotation = (of(p).slothRotation + 1) % SlothEcho.SKILLS.size();
         } else if (GluttonyEcho.source(source)) {
             of(p).feastRotation = (of(p).feastRotation + 1) % GluttonyEcho.SKILLS.size();
@@ -164,7 +168,7 @@ final class EnvyBenefits {
         return () -> {
             copy(p, ally);
             if (WrathEcho.source(ally)) WrathState.lend(ally);
-            if (SlothEcho.source(ally)) shield(ally, 6);
+            if (SlothEcho.source(ally) || LustEcho.source(ally)) shield(ally, 6);
             if (GluttonyEcho.source(ally)) com.sincrown.gluttony.GluttonyState.shield(ally, 6);
             EnvyFx.arc(ally, p);
             ModSounds.envy(p, ModSounds.RIVAL);
@@ -179,7 +183,8 @@ final class EnvyBenefits {
         float scale = active(p, "pilfer_boon");
         boolean taken = false;
         gold(p, victim, false);
-        boolean copyEffect = !SlothEcho.source(victim) && !GluttonyEcho.source(victim) && (cross(p) || !WrathEcho.source(victim));
+        boolean copyEffect = !LustEcho.source(victim) && !SlothEcho.source(victim) && !GluttonyEcho.source(victim)
+                && (cross(p) || !WrathEcho.source(victim));
         if (copyEffect) for (var effect : List.copyOf(victim.getActiveEffects())) {
             if (!effect.getEffect().value().isBeneficial() || p.hasEffect(effect.getEffect())) continue;
             int cap = Math.round((equipped(p, MASK) ? 320 : 240) * scale);
@@ -284,7 +289,8 @@ final class EnvyBenefits {
         }
         s.copyUntil = of(ally).edgeUntil = now(p) + 240;
         s.nextCopy = now(p) + 360;
-        if (p.isAlliedTo(ally) && (WrathEcho.source(ally) || GluttonyEcho.source(ally) || SlothEcho.source(ally)))
+        if (p.isAlliedTo(ally) && (WrathEcho.source(ally) || GluttonyEcho.source(ally)
+                || SlothEcho.source(ally) || LustEcho.source(ally)))
             s.rival = ally.getUUID();
         if (p.isAlliedTo(ally) && GreedState.knows(ally, "greed_awakening")) {
             s.rival = ally.getUUID();

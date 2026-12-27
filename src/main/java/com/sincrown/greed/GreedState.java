@@ -202,6 +202,12 @@ public final class GreedState {
         s.shieldUntil = now(p) + 120;
     }
 
+    public static float absorbDeferred(ServerPlayer p, float damage) {
+        float used = Math.min(goldShield(p), damage);
+        if (used > 0) spend(p, used);
+        return damage - used;
+    }
+
     static void spend(ServerPlayer p, float amount) {
         var s = of(p);
         s.shield = Math.max(0, s.shield - amount);

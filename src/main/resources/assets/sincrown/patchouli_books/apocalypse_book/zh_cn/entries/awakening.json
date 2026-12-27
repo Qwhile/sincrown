@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "原罪伊始",
-      "text": "日蚀那天，城里每面镜子都晚了一息。人已离开，倒影却留在镜中，伸手去够一顶破碎的王冠。$(br2)王冠裂为七环。两环沉睡，五环在等各自的主人。$(br2)如果你在水面看不见自己，就照下面的图样造一座祭坛。"
+      "text": "日蚀那天，城里每面镜子都晚了一息。人已离开，倒影却留在镜中，伸手去够一顶破碎的王冠。$(br2)王冠裂为七环。一环沉睡，六环在等各自的主人。$(br2)如果你在水面看不见自己，就照下面的图样造一座祭坛。"
     },
     {
       "type": "patchouli:crafting",
@@ -43,7 +43,7 @@
     {
       "type": "patchouli:text",
       "title": "献给下一环",
-      "text": "可选$(l:sincrown:envy)嫉妒$()、$(l:sincrown:greed)贪婪$()、$(l:sincrown:wrath)暴怒$()、$(l:sincrown:gluttony)暴食$()或$(l:sincrown:sloth)懒惰$()。$(br2)右键基座放上或取回物品。转途时每座放一枚紫水晶碎片，成功才消耗。各途径独立保留业力、技能和冷却，副罪印记随身保留。"
+      "text": "可选$(l:sincrown:envy)嫉妒$()、$(l:sincrown:greed)贪婪$()、$(l:sincrown:wrath)暴怒$()、$(l:sincrown:gluttony)暴食$()、$(l:sincrown:sloth)懒惰$()或$(l:sincrown:lust)色欲$()。$(br2)右键基座放上或取回物品。转途时每座放一枚紫水晶碎片，成功才消耗。各途径独立保留业力、技能和冷却，副罪印记随身保留。"
     },
     {
       "type": "patchouli:crafting",

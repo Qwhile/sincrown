@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:garden_key"
+    },
+    "title": {
+      "translate": "advancement.sincrown.enter_garden.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.enter_garden.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_lust",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "sincrown:crimson_garden"
+      }
+    }
+  }
+}

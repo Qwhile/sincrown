@@ -29,6 +29,8 @@ public final class SinNetwork {
         void accept(WrathHudPayload wrath);
         void accept(SlothHudPayload sloth);
         void accept(SlothFieldPayload field);
+        void accept(LustHudPayload hud);
+        void accept(LustLinksPayload links);
         void accept(PlayerStatsHudPayload msg);
         void accept(SkillFeedbackS2CPayload msg);
         void accept(GuidancePayload msg);
@@ -44,7 +46,9 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("12").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("13").executesOn(HandlerThread.MAIN);
+        registrar.playToClient(LustHudPayload.TYPE, LustHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(LustLinksPayload.TYPE, LustLinksPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(SoundDebugPayload.TYPE, SoundDebugPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(ProcPayload.TYPE, ProcPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(RadarPayload.TYPE, RadarPayload.CODEC, (msg, ctx) -> receiver.accept(msg));

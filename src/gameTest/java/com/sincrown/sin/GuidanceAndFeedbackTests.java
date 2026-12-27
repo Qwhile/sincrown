@@ -65,7 +65,7 @@ public final class GuidanceAndFeedbackTests {
             t.assertTrue(Guidance.progress(inside,realm).step()==6 && Guidance.progress(inside,realm).count()==2, "tower");
             inside.getInventory().add(new ItemStack(realm.seal.get()));
             t.assertTrue(Guidance.progress(inside,realm).step()==7, "sanctum");
-            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony().defeatSloth());
+            SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony().defeatSloth().defeatLust());
             t.assertTrue(Guidance.progress(inside,realm).step()==8, "personal clear");
         }
         t.succeed();
@@ -118,6 +118,16 @@ public final class GuidanceAndFeedbackTests {
         sleeper.getInventory().add(new ItemStack(clock.seal.get(),3));
         t.assertTrue(Guidance.progress(sleeper,clock).step()==7 && Guidance.progress(sleeper,clock).realm().equals("sloth"), "clock altar");
         sleeper.discard();
+        var garden = Guidance.Realm.GARDEN;
+        var visitor = reader(level);
+        visitor.setShiftKeyDown(true);
+        visitor.setItemInHand(hand, new ItemStack(garden.key.get()));
+        t.assertTrue(garden.tower.equals("rose_pavilion") && garden.sanctum.equals("crimson_theater")
+                && Wayfinding.pulse(visitor,hand,garden) && Wayfinding.deadline(visitor)==level.getGameTime()+100, "garden key");
+        visitor.getInventory().add(new ItemStack(garden.seal.get(),3));
+        var theater = Guidance.progress(visitor,garden);
+        t.assertTrue(theater.step()==7 && theater.count()==3 && theater.realm().equals("lust"), "theater guidance");
+        visitor.discard();
         var feast = Guidance.Realm.BANQUET;
         var guest = reader(level);
         guest.setShiftKeyDown(true);

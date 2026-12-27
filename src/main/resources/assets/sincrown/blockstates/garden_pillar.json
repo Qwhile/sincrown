@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "sincrown:block/garden_pillar"
+    },
+    "axis=x": {
+      "model": "sincrown:block/garden_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "sincrown:block/garden_pillar",
+      "x": 90
+    }
+  }
+}

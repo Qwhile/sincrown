@@ -13,6 +13,8 @@ import com.sincrown.data.SinWorldData;
 import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.sloth.SlothEcho;
+import com.sincrown.lust.LustEcho;
+import com.sincrown.garden.GardenMob;
 import com.sincrown.slumber.SlumberMob;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
@@ -57,7 +59,8 @@ final class EnvyEssence {
         this.borrower = new WeakReference<>(p);
         this.until = until;
         feast = borrow && GluttonyEcho.source(victim) ? GluttonyEcho.sample(victim) : null;
-        power = !borrow ? WrathState.NONE : SlothEcho.source(victim) ? SlothEcho.sample(victim) : WrathEcho.sample(victim);
+        power = !borrow ? WrathState.NONE : LustEcho.source(victim) ? LustEcho.sample(victim)
+                : SlothEcho.source(victim) ? SlothEcho.sample(victim) : WrathEcho.sample(victim);
         var share = ultimate ? ULTIMATE : masked ? MASKED : NORMAL;
         double baseAttack = original(victim, ATTACK_DAMAGE);
         // Ranged mobs and ritual mirrors may have no attack attribute at all.
@@ -125,7 +128,8 @@ final class EnvyEssence {
         }
         // Replacing a loan on the same victim is one change of ceiling, not a heal followed by a drain.
         release(p, victim);
-        var loan = new EnvyEssence(p, victim, time + (ultimate || GluttonyEcho.source(victim) || SlothEcho.source(victim) ? 240 : 200), masked, ultimate,
+        boolean extended = ultimate || GluttonyEcho.source(victim) || SlothEcho.source(victim) || LustEcho.source(victim);
+        var loan = new EnvyEssence(p, victim, time + (extended ? 240 : 200), masked, ultimate,
                 trigger != Trigger.PASSIVE && EnvyCombat.knows(p, "envy_awakening"));
         s.essence = loan;
         ProcFeed.emit(p, "essence", (float)loan.attack, loan.life);
@@ -139,7 +143,7 @@ final class EnvyEssence {
         attribute(p, ARMOR_TOUGHNESS, KEY, loan.toughness);
         EnvyBenefits.grantEssenceGuard(p, loan.life);
         if (!SinTargets.isBoss(victim) && !(victim instanceof ServerPlayer
-                && (WrathEcho.source(victim) || GluttonyEcho.source(victim) || SlothEcho.source(victim)))) {
+                && (WrathEcho.source(victim) || GluttonyEcho.source(victim) || SlothEcho.source(victim) || LustEcho.source(victim)))) {
             var t = victim.getData(TARGET);
             t.loans.put(p.getUUID(), loan);
             weaken(victim, t);
@@ -202,7 +206,7 @@ final class EnvyEssence {
 
     // Allies receive full independent bonuses, but only the strongest drain per stat affects the mob.
     private static void weaken(LivingEntity victim, Target t) {
-        if (victim instanceof WrathEcho || victim instanceof GluttonyEcho || victim instanceof SlumberMob) return;
+        if (victim instanceof WrathEcho || victim instanceof GluttonyEcho || victim instanceof SlumberMob || victim instanceof GardenMob) return;
         double attack = 0, toughness = 0;
         double armor = 0, life = 0;
         double[] drain = new double[GreedStat.values().length];

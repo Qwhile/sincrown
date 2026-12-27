@@ -137,7 +137,7 @@ def check_tree(path, tree, actions):
         parents = node["prerequisites"]
         require(isinstance(parents, list) and len(set(parents)) == len(parents), f"{key}: bad prerequisites")
         graph[key] = parents
-        if path.stem in ("envy", "greed", "wrath", "gluttony", "sloth"):
+        if path.stem in ("envy", "greed", "wrath", "gluttony", "sloth", "lust"):
             require(node["icon"] == f"sincrown:textures/skill/{key}.png", f"{key}: wrong icon")
     visited = set()
 
@@ -188,6 +188,10 @@ def check_jar(jar, resources):
         require(version and version[1].decode() == release_version(), "wrong JAR mod ID or version")
         for name in ("SlumberMob", "SlumberRealm", "Belphegor", "DreamLink"):
             require(f"com/sincrown/slumber/{name}.class" in entries, f"missing JAR class: {name}")
+        for name in ("garden/GardenRealm", "garden/GardenTerraces", "garden/GardenMob", "garden/PorcelainDancer",
+                     "garden/Asmodeus", "garden/GardenLink", "garden/AsmodeusRewards", "client/GardenBossFx",
+                     "garden/ThornSiren", "lust/LustEcho", "client/GardenPetals", "client/GardenMobFx"):
+            require(f"com/sincrown/{name}.class" in entries, f"missing JAR class: {name}")
         extra = {n for n in entries if n.startswith(("assets/", "data/")) and not n.endswith("/")}
         for file in resources.rglob("*"):
             name = file.relative_to(resources).as_posix()
@@ -219,6 +223,19 @@ def check_belphegor_motion(assets):
     require({key: values[0] for key, values in stats.items()} == expected, "Belphegor 20 Hz clip coverage")
 
 
+def check_asmodeus_motion(assets):
+    from unittest.mock import patch
+    from art_pipeline import asmodeus
+
+    # Re-read the packaged clips, not the animator’s authoring poses. Include the last sample.
+    with patch.object(asmodeus, "ASSETS", assets):
+        stats = asmodeus.validate()
+    ticks = dict(idle=80, decoys=120, censers=120, curtain=30, waltz=60, bow=50, strangle=30, stagger=80, death=20)
+    expected = {f"animation.asmodeus.{key}": length + 1 for key, length in ticks.items()}
+    expected.update({f"animation.{mob}.idle": 41 for mob in ("puppet_decoy", "scent_censer")})
+    require({key: values[0] for key, values in stats.items()} == expected, "Asmodeus 20 Hz clip coverage")
+
+
 def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     errors = []
     resources = assets.parents[1]
@@ -234,7 +251,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     def check(path, action, *args):
         try:
             return action(*args)
-        except (ValueError, TypeError, OSError, RuntimeError, KeyError, IndexError, AttributeError, EOFError,
+        except (ValueError, TypeError, OSError, RuntimeError, KeyError, IndexError, AttributeError, ImportError, EOFError,
                 OverflowError, AssertionError) as exc:
             errors.append(f"{path}: {exc}")
             return None
@@ -280,8 +297,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     def event_check(event, value):
         require(isinstance(value["sounds"], list) and value["sounds"], "expected nonempty sounds list")
         count = len(value["sounds"])
-        if event.startswith(("sloth_", "slumber_", "belphegor_")):
-            require(count == (2 if event == "slumber_ambient_addition" else 1), "unexpected Sloth sample count")
+        if event.startswith(("sloth_", "slumber_", "belphegor_", "lust_", "garden_", "asmodeus_")):
+            require(count == (2 if event.endswith("_ambient_addition") else 1), f"unexpected sample count: {event}")
         if event.endswith("_ambient_addition"):
             require(2 <= count <= 3, "expected two or three ambient variants")
         for index, entry in enumerate(value["sounds"], 1):
@@ -293,7 +310,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             volume = item.get("volume", 1)
             require(type(volume) in (float, int) and 0 < volume <= 1 and type(item.get("stream", False)) is bool,
                     f"invalid volume or stream flag: {item}")
-            if event.startswith(("slumber_", "belphegor_")) and event != "slumber_ambient":
+            if event.startswith(("slumber_", "belphegor_", "garden_", "asmodeus_")) and not event.endswith("_ambient"):
                 require(not item.get("stream"), "Slumber one-shots must not stream")
             if event.endswith("_ambient"):
                 require(count == 1 and item.get("stream") is True, "ambient loop must use stream: true")
@@ -303,13 +320,13 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             files.add(path)
 
     durations = {"mirror_ambient": 32, "treasury_ambient": 34, "fissure_ambient": 32,
-                 "banquet_ambient": 32, "slumber_ambient": 32}
+                 "banquet_ambient": 32, "slumber_ambient": 32, "garden_ambient": 32}
 
     def sound_check(path):
         # check_ogg applies the builder's decoded seam checks to every *_ambient.ogg.
         frames = check_ogg(path)
-        if path.stem.startswith(("sloth_", "slumber_", "belphegor_")) and path.stem != "slumber_ambient":
-            require(frames.shape[1] == 1, "Sloth sound must be mono")
+        if path.stem.startswith(("sloth_", "slumber_", "belphegor_", "lust_", "garden_", "asmodeus_")) and path.stem not in durations:
+            require(frames.shape[1] == 1, f"expected mono sample: {path.stem}")
         if path.stem in durations:
             require(frames.shape == (durations[path.stem] * RATE, 2), "incorrect ambient duration or channels")
 
@@ -414,33 +431,42 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     slumber_drops = slumber_blocks - {"slumber_summon_altar", "slumber_portal"}
     slumber_types = {"KEEPER": "clockwork_dreamkeeper", "WEAVER": "veil_dreamweaver", "BUBBLE": "dream_bubble",
                      "BOSS": "slumber_lord_belphegor", "CORE": "waking_core", "PROXY": "proxy_anchor"}
+    garden_blocks = {"garden_" + b for b in ("stone", "frame", "bricks", "pillar", "crystal", "summon_altar", "portal")}
+    garden_drops = garden_blocks - {"garden_summon_altar", "garden_portal"}
+    garden_types = {"DANCER": "porcelain_dancer", "SIREN": "thorn_siren", "PERFUME": "perfume_bolt",
+                    "BOSS": "asmodeus", "DECOY": "puppet_decoy", "CENSER": "scent_censer"}
     recipes = catalog(data/"recipe")
 
     def check_registry():
         registration = "\n".join(source(f) for f in ("registry/ModBlocks", "registry/EnvyItems", "registry/GreedItems",
                                                     "registry/WrathItems", "registry/GluttonyItems", "registry/SlothItems",
+                                                    "registry/LustItems", "garden/GardenRealm",
                                                     "rift/MirrorRift", "treasury/SunkenTreasury", "fissure/CinderFissure",
                                                     "banquet/RotBanquet", "slumber/SlumberRealm"))
         blocks.update(re.findall(r'BLOCKS\.register(?:SimpleBlock)?\(\s*"(\w+)"', registration))
         items.update(re.findall(r'ITEMS\.register(?:SimpleItem)?\(\s*"(\w+)"', registration))
-        block_items = blocks - {"mirror_portal", "treasury_portal", "cinder_portal", "banquet_portal", "slumber_portal"}
-        realm = source("slumber/SlumberRealm")
-        fields = dict(re.findall(r'(\w+)\s*=\s*BLOCKS\.register(?:SimpleBlock)?\(\s*"(\w+)"', realm))
-        listed = re.search(r'List\.of\(([^)]+)\)\)\s*ITEMS\.registerSimpleBlockItem\(block\)', realm)
-        require(set(fields.values()) == slumber_blocks and listed and
-                {fields[k.strip()] for k in listed[1].split(",")} == slumber_blocks - {"slumber_portal"},
-                "Slumber block items must cover all blocks except the portal")
+        block_items = blocks - {"mirror_portal", "treasury_portal", "cinder_portal", "banquet_portal", "slumber_portal", "garden_portal"}
+        for name, expected, portal in (("slumber/SlumberRealm", slumber_blocks, "slumber_portal"),
+                                       ("garden/GardenRealm", garden_blocks, "garden_portal")):
+            realm = source(name)
+            fields = dict(re.findall(r'(\w+)\s*=\s*BLOCKS\.register(?:SimpleBlock)?\(\s*"(\w+)"', realm))
+            listed = re.search(r'List\.of\(([^)]+)\)\)\s*ITEMS\.registerSimpleBlockItem\(block\)', realm)
+            require(set(fields.values()) == expected and listed and
+                    {fields[k.strip()] for k in listed[1].split(",")} == expected - {portal},
+                    f"{name}: block items must cover all blocks except the portal")
         items.update(block_items)
         types = dict(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("envy/MirrorMob") + source("treasury/TreasuryMob") + source("fissure/FissureMob") + source("banquet/BanquetMob")))
         types.update(re.findall(r'(\w+)\s*=\s*link\("(\w+)"', source("banquet/BanquetMob")))
         types.update(re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("seed/SinSeedRupture")))
         natives = re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("slumber/SlumberMob"))
+        garden = re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("garden/GardenMob"))
+        require(len(garden) == len(garden_types) and dict(garden) == garden_types, "Garden entity registry")
         # SlumberMob.BOSS and MirrorMob.BOSS are independent registrations.
-        entities = [*types.items(), *natives]
+        entities = [*types.items(), *natives, *garden]
         mobs.update(mob for _, mob in entities)
         require(len(natives) == len(slumber_types) and dict(natives) == slumber_types,
                 f"Slumber entity registry: {set(natives) ^ set(slumber_types.items())}")
-        require(len(blocks) == 35 and len(items) == 82 and len(mobs) == len(entities) == 29, "registry coverage changed")
+        require(len(blocks) == 42 and len(items) == 98 and len(mobs) == len(entities) == 35, "registry coverage changed")
         require(not re.search(r'DeferredSpawnEggItem\(\s*SlumberMob\.(BOSS|CORE|PROXY)\b', registration),
                 "unexpected Slumber encounter spawn egg")
         require(slumber_blocks <= blocks and {"slumber_key", "clockwork_seal", "clockwork_dreamkeeper_spawn_egg",
@@ -455,6 +481,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             variants = parsed[assets/"blockstates"/(block+".json")]["variants"]
             axes = {"mirror_pillar": "xyz", "mirror_portal": "xz", "treasury_pillar": "xyz", "treasury_portal": "xz",
                     "fissure_pillar": "xyz", "cinder_portal": "xz", "banquet_pillar": "xyz", "banquet_portal": "xz",
+                    "garden_pillar": "xyz", "garden_portal": "xz",
                     "slumber_pillar": "xyz", "slumber_portal": "xz"}.get(block)
             require(set(variants) == ({f"axis={x}" for x in axes} if axes else {""}) and
                     all(v["model"] == "sincrown:block/"+block for v in variants.values()), f"{block}: invalid variants")
@@ -468,7 +495,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 continue
             if item != "apocalypse_book":
                 require(f"item.sincrown.{item}" in en, f"untranslated item {item}")
-            if item.endswith("_spawn_egg"):
+            if item.endswith("_spawn_egg") and item[:-10] not in garden_types.values():
                 require(obj["parent"] == "minecraft:item/template_spawn_egg" and item[:-10] in mobs,
                         f"{item}: unknown egg or model")
             else:
@@ -483,7 +510,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             if mob in ("honeycomb_grub", "maw_attendant", "star_eater_beelzebub", "star_morsel", "gastric_gland"): owner="BanquetMob"
             if mob == 'sin_seed_rupture': owner = 'SinSeedRupture'
             if mob in slumber_types.values(): owner = "SlumberMob"
+            if mob in garden_types.values(): owner = "GardenMob"
             require(f"registerEntityRenderer({owner}.{field}.get()," in client, f"missing renderer {mob}")
+            if owner == "GardenMob":
+                renderer = "net.minecraft.client.renderer.entity.ThrownItemRenderer" if mob == "perfume_bolt" else "NativeRenderer"
+                require(f"registerEntityRenderer({owner}.{field}.get(), {renderer}::new)" in client, f"{mob}: renderer")
+                if mob == "perfume_bolt":
+                    require("LustItems.PETAL" in source("garden/PerfumeBolt"), "perfume bolt requires a petal")
+                    continue
             if owner == "SlumberMob":
                 renderer = "DreamBubbleRenderer" if mob == "dream_bubble" else "NativeRenderer"
                 require(f"registerEntityRenderer({owner}.{field}.get(), {renderer}::new)" in client,
@@ -513,7 +547,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         for biome, loop, chance in (("mirror_rift", "mirror_ambient", .009),
                                     ("sunken_treasury", "treasury_ambient", .008),
                                     ("cinder_fissure", "fissure_ambient", .011), ("rot_banquet", "banquet_ambient", .008),
-                                    ("slumber_realm", "slumber_ambient", .008)):
+                                    ("slumber_realm", "slumber_ambient", .008), ("crimson_garden", "garden_ambient", .008)):
             effects = parsed[data/f"worldgen/biome/{biome}.json"]["effects"]
             addition = loop + "_addition"
             require(loop in sounds and addition in sounds and effects["ambient_sound"] == f"sincrown:{loop}"
@@ -534,7 +568,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             categories = catalog(root/"categories")
             entries = catalog(root/"entries")
             used, layout = set(), {}
-            require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury", "fissure", "banquet", "slumber"} and len(entries) >= 20
+            require(set(categories) == {"origin", "overload", "rift", "sanctum", "treasury", "fissure", "banquet", "slumber", "garden"} and len(entries) >= 20
                     and {"roadmap", "synergy_guide", "treasury_ritual","sovereign_duel","wrath","fissure_gate","fissure_hunt","wrath_echo","banquet_gate","banquet_hunt",
                          "gluttony","feast_ritual","beelzebub_duel","blood_ritual","behemoth_duel"} <= entries.keys()
                     and {local(e["category"]) for e in entries.values()} == set(categories),
@@ -545,6 +579,18 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             require({"sloth", "slumber_realm", "belphegor"} <=
                     {name for name, entry in entries.items() if entry["category"] == "sincrown:slumber"},
                     f"{locale}: incomplete Slumber chapter")
+            require({name for name, entry in entries.items() if entry["category"] == "sincrown:garden"} ==
+                    {"lust", "crimson_garden", "asmodeus"}, f"{locale}: incomplete Garden chapter")
+            rose_gate, = [page for page in entries["crimson_garden"]["pages"] if page["type"] == "patchouli:multiblock"]
+            gate = rose_gate["multiblock"]
+            require(rose_gate.get("enable_visualize") is True and gate["mapping"] ==
+                    {"0": "sincrown:garden_frame", "F": "sincrown:garden_frame"} and
+                    gate["pattern"] == [["_FF_"], ["F  F"], ["F  F"], ["F  F"], ["_0F_"]],
+                    f"{locale}: invalid Garden frame projection")
+            for entry, fields in (("crimson_garden", ("DANCER", "SIREN")), ("asmodeus", ("BOSS", "DECOY", "CENSER"))):
+                previews = {page["entity"] for page in entries[entry]["pages"]
+                            if page["type"] == "patchouli:entity" and page.get("scale", 1) > 0}
+                require({"sincrown:"+garden_types[k] for k in fields} <= previews, f"{locale}/{entry}: missing preview")
             realm_pages = entries["slumber_realm"]["pages"]
             projection, = [page for page in realm_pages if page["type"] == "patchouli:multiblock"]
             gate = projection["multiblock"]
@@ -655,6 +701,14 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             "veil_crown": ("awaken_sloth", "veil_crown", "recipe_crafted"),
             "defeat_belphegor": ("three_clockwork_seals", "sloth_core", "impossible"),
             "eternal_slumber": ("defeat_belphegor", "sloth_core", "impossible"),
+            "awaken_lust": ("root", "mark_of_lust", "impossible"),
+            "enter_garden": ("awaken_lust", "garden_key", "changed_dimension"),
+            "three_vow_seals": ("enter_garden", "vow_seal", "inventory_changed"),
+            "thorn_whipblade": ("awaken_lust", "thorn_whipblade", "recipe_crafted"),
+            "crimson_veil": ("awaken_lust", "crimson_veil", "recipe_crafted"),
+            "defeat_asmodeus": ("three_vow_seals", "lust_core", "impossible"),
+            "crimson_theater": ("defeat_asmodeus", "mark_of_lust", "impossible"),
+            "charge_whip": ("defeat_asmodeus", "thorn_whipblade", "recipe_crafted"),
             "awaken_gluttony": ("root","amber_marrow","impossible"),
             "maw_cleaver": ("awaken_gluttony","maw_cleaver","recipe_crafted"),
             "bottomless_maw": ("awaken_gluttony","bottomless_maw","recipe_crafted"),
@@ -697,19 +751,20 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 trigger = criterion["trigger"]
                 if trigger == "minecraft:recipe_crafted":
                     recipe_id = criterion["conditions"]["recipe_id"]
-                    if key in ("stasis_hammer", "veil_crown", "charge_hammer"):
+                    if key in ("stasis_hammer", "veil_crown", "charge_hammer", "thorn_whipblade", "crimson_veil", "charge_whip"):
                         require(recipe_id == "sincrown:"+key, f"{key}: expected matching recipe")
                     recipe = recipes[local(recipe_id)]
                     require(recipe["result"]["id"] == ui["icon"]["id"], f"{key}: mismatched craft target")
                 elif trigger == "minecraft:changed_dimension":
                     target = {"enter_rift":"mirror_rift", "enter_treasury":"sunken_treasury","enter_fissure":"cinder_fissure","enter_banquet":"rot_banquet",
-                              "enter_slumber": "slumber_realm"}[key]
+                              "enter_slumber": "slumber_realm", "enter_garden": "crimson_garden"}[key]
                     require(criterion["conditions"]["to"] == "sincrown:"+target, "wrong destination")
                 elif trigger == "minecraft:inventory_changed":
                     item, = criterion["conditions"]["items"]
                     require((key == "three_seals" and item["items"] == "sincrown:vault_seal" and item["count"] == {"min":3})
                              or (key == "three_feast_seals" and item["items"] == "sincrown:feast_seal" and item["count"] == {"min":3})
                              or (key == "three_blood_seals" and item["items"] == "sincrown:blood_seal" and item["count"] == {"min":3})
+                             or (key == "three_vow_seals" and item["items"] == "sincrown:vow_seal" and item["count"] == {"min":3})
                              or (key == "three_clockwork_seals" and item["items"] == "sincrown:clockwork_seal" and item["count"] == {"min":3})
                              or (key == "three_cores" and item["items"] == "sincrown:shattered_mirror_core"
                              and item["count"] == {"min":3}) or (key == "root" and item["items"] == "patchouli:guide_book"
@@ -738,30 +793,34 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 "Belphegor.claim(player)" in source("SinCrown"), "missing deferred Sloth rewards or claim hook")
 
     def check_survival():
-        personal_rewards = {"sincrown:sloth_core", "sincrown:mark_of_sloth"}
+        sloth_rewards = {"sincrown:sloth_core", "sincrown:mark_of_sloth"}
+        lust_rewards = {"sincrown:lust_core", "sincrown:mark_of_lust"}
+        personal_rewards = sloth_rewards | lust_rewards
         drops = blocks - {"mirror_portal", "mirror_summon_altar", "treasury_portal", "treasury_summon_altar", "cinder_portal", "blood_summon_altar", "banquet_portal", "feast_summon_altar",
-                          "slumber_portal", "slumber_summon_altar"}
+                          "slumber_portal", "slumber_summon_altar", "garden_portal", "garden_summon_altar"}
         pickaxe = parsed[resources/"data/minecraft/tags/block/mineable/pickaxe.json"]["values"]
         for block in sorted(drops):
             loot = parsed[data/"loot_table/blocks"/(block+".json")]
             # Both clouds are hand-breakable; stone blocks still require a pickaxe.
             require((block in {"sleep_cloud", "rising_cloud"} or "sincrown:"+block in pickaxe)
                     and "sincrown:"+block in strings(loot), f"{block}: no recovery")
-            if block in slumber_drops:
+            if block in slumber_drops or block in garden_drops:
                 pool, = loot["pools"]
                 require(loot["type"] == "minecraft:block" and not loot.get("functions") and not pool.get("functions")
                         and pool["rolls"] == 1 and not pool.get("bonus_rolls") and pool.get("conditions", []) in
                         ([], [{"condition": "minecraft:survives_explosion"}]) and
                         pool["entries"] == [{"type": "minecraft:item", "name": "sincrown:"+block}], f"{block}: must drop itself")
-        for block in slumber_blocks - slumber_drops:
+        for block in (slumber_blocks - slumber_drops) | (garden_blocks - garden_drops):
             require(not (data/f"loot_table/blocks/{block}.json").exists(), f"{block}: unexpected loot table")
         for name, table in catalog(data/"loot_table").items():
             for key in strings(table):
                 if key.startswith("sincrown:"):
                     require(local(key) in items, f"{name}: unregistered loot {key}")
-                    require(key not in personal_rewards, f"{name}: personal Sloth reward in ordinary loot: {key}")
+                    require(key not in personal_rewards, f"{name}: personal boss reward in ordinary loot: {key}")
                     if key == "sincrown:clockwork_seal":
                         require(name == "chests/stopped_clocktower", f"{name}: unexpected clockwork seal source")
+                    if key == "sincrown:vow_seal":
+                        require(name == "chests/rose_pavilion", f"{name}: unexpected seal source")
         shards = parsed[data/"tags/item/mirror_shards.json"]["values"]
         require(set(shards) == {"sincrown:hollow_mirror_shard", "sincrown:rift_shard"}, "missing shard alternative")
         require(recipes["apocalypse_book"]["result"]["components"]["patchouli:book"] == "sincrown:apocalypse_book",
@@ -771,7 +830,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         materials = {"bone", "honey_block", "honeycomb", "leather", "book", "charcoal", "cobbled_deepslate", "gold_ingot", "amethyst_shard",
                      "iron_ingot", "iron_axe", "iron_sword", "diamond_sword", "obsidian", "diamond", "gold_block",
                      "magma_block", "blaze_rod", "iron_block", "deepslate_bricks", "magma_cream",
-                     "packed_ice", "clock", "phantom_membrane"}
+                     "packed_ice", "clock", "phantom_membrane", "string", "chain", "rose_bush", "ender_pearl"}
         accessible = {"minecraft:"+item for item in materials}
         inputs = {}
         for name, spec in recipes.items():
@@ -791,12 +850,12 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                             parsed[data/"tags/item"/(local(p["tag"])+".json")]["values"] for p in parts]
             result = spec["result"]["id"]
             require(local(result) in items or result == "patchouli:guide_book", f"{name}: bad craft output")
-            require(result not in personal_rewards, f"{name}: personal Sloth reward is craftable")
+            require(result not in personal_rewards, f"{name}: personal boss reward is craftable")
             require(result != "sincrown:clockwork_seal", f"{name}: clockwork seal must come from the tower")
 
         for name, count in (("slumber_key", 1), ("slumber_frame", 4)):
             require(recipes[name]["result"].get("count", 1) == count, f"{name}: incorrect output count")
-        for name in ("stasis_hammer", "veil_crown", "slumber_key", "slumber_frame"):
+        for name in ("stasis_hammer", "veil_crown", "slumber_key", "slumber_frame", "garden_frame", "garden_key"):
             require(recipes[name]["type"].startswith("minecraft:crafting_")
                     and recipes[name]["result"]["id"] == "sincrown:" + name
                     and inputs[name] and all(group and set(group) <= accessible for group in inputs[name]),
@@ -823,7 +882,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                  "sincrown:mirror_stone", "sincrown:mirror_rift_key",
                  "sincrown:gilded_blackstone_frame", "sincrown:treasury_key",
                  "sincrown:cinder_frame", "sincrown:fissure_key", "sincrown:banquet_frame", "sincrown:banquet_key",
-                 "sincrown:slumber_frame", "sincrown:slumber_key"} <= accessible, "circular opening progression")
+                 "sincrown:slumber_frame", "sincrown:slumber_key", "sincrown:garden_frame", "sincrown:garden_key"} <= accessible, "circular opening progression")
         # Awakening pays coins before the player enters any dimension.
         accessible.add("sincrown:greed_coin")
         accessible.add("sincrown:blood_cinder")
@@ -849,20 +908,22 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         accessible.update(("sincrown:amber_honey_cluster","sincrown:banquet_bricks","sincrown:banquet_pillar"))
         accessible.update(("sincrown:blood_crystal_cluster","sincrown:fissure_bricks","sincrown:fissure_pillar"))
         accessible.add("sincrown:gilded_crystal_cluster")
-        accessible.update("sincrown:"+block for block in slumber_drops)
+        accessible.update("sincrown:"+block for block in slumber_drops | garden_drops)
         for table in ("entities/hollow_stalker", "entities/mirror_sentinel", "chests/mirror_watchtower",
                       "entities/gilded_taxman", "entities/vault_warden", "chests/sealed_vault_tower",
                       "entities/honeycomb_grub", "entities/maw_attendant", "chests/banquet_cellar",
                       "entities/blister_leech", "entities/maw_stalker", "chests/slag_bastion",
+                      "entities/porcelain_dancer", "entities/thorn_siren", "chests/rose_pavilion",
                       "entities/clockwork_dreamkeeper", "entities/veil_dreamweaver", "chests/stopped_clocktower"):
             accessible.update(s for s in strings(parsed[data/"loot_table"/(table+".json")]) if s.startswith("sincrown:"))
         pending = reachable()
-        require(pending == {"charge_shardblade", "charge_reaper"}, f"unreachable pre-boss recipes: {pending}")
+        require(pending == {"charge_shardblade", "charge_reaper", "charge_whip"},
+                f"unreachable pre-boss recipes: {pending}")
         accessible.update(("sincrown:greed_core", "sincrown:mark_of_greed"))
         accessible.update(("sincrown:envy_core", "sincrown:mark_of_envy", "sincrown:rift_shard",
                            "sincrown:fractured_emerald_crystal"))
         altars = {"mirror_summon_altar", "treasury_summon_altar", "blood_summon_altar", "feast_summon_altar",
-                  "slumber_summon_altar"}
+                  "slumber_summon_altar", "garden_summon_altar"}
         required = {"sincrown:"+i for i in items - altars if not i.endswith("_spawn_egg")}
         require("WrathItems.MARK, WrathItems.CORE" in source("fissure/BloodFurnaceBehemoth")
                 and "sincrown:blood_seal" in accessible, "missing Moloch offering or personal loot")
@@ -872,19 +933,75 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 and "sincrown:feast_seal" in accessible, "missing Beelzebub offering or personal loot")
         accessible.add("sincrown:mark_of_gluttony")
         require("sincrown:clockwork_seal" in accessible and personal_rewards.isdisjoint(accessible)
-                and "sincrown:slumber_crystal" in accessible and not reachable(),
+                and "sincrown:slumber_crystal" in accessible and reachable() == {"charge_whip"},
                 "Hammer recharge must be available before the belfry victory; personal loot must not")
         check_belphegor_rewards()
-        accessible.update(personal_rewards)
+        accessible.update(sloth_rewards)
+        require(reachable() == {"charge_whip"} and "sincrown:vow_seal" in accessible and lust_rewards.isdisjoint(accessible),
+                "Lust recharge must require the theater victory")
+        realm, boss, rewards = map(source, ("garden/GardenRealm", "garden/Asmodeus", "garden/AsmodeusRewards"))
+        require("GardenMob.BOSS.get().create(" in realm and "garden.sincrown.pending" not in realm and
+                "stack.getCount() >= 3" in realm and "stack.is(SEAL.get())" in realm and
+                "if (!level.addFreshEntity(boss)) return false;" in realm and realm.count(".shrink(") == 1 and
+                realm.index(".addFreshEntity(boss)") < realm.index("seals.shrink(3)"), "Garden offering transaction")
+        require("AsmodeusRewards.complete(" in boss and "SinEngine.completeDimension(server, LUST, winners)" in rewards
+                and ".reserveLust(" in rewards and ".claimLust(" in rewards and ".defeatLust()" in rewards
+                and "LustItems.MARK, LustItems.CORE" in rewards and "grantCapstone(PathProgress.THEATER, 4)" in rewards,
+                "Asmodeus: missing personal loot or permanent capstone")
+        world = source("data/SinWorldData")
+        require('put("lust_rewards",' in world and 'getCompound("lust_rewards")' in world and
+                "AsmodeusRewards.claim(player)" in source("SinCrown"), "missing Lust rewards or claim hook")
+        accessible.update(lust_rewards)
         pending = reachable()
-        require(not pending, f"unreachable recipes after five bosses: {pending}")
-        require(required <= accessible, f"unreachable survival items: {required - accessible}")
+        require(not pending and required <= accessible, f"survival gaps: {pending}, {required - accessible}")
         commands = source("command/SinCommands")
+        require("case LUST -> java.util.List.of(LustItems.CORE.get(), LustItems.MARK.get())" in commands and
+                "case LUST -> data.defeatLust()" in commands, "missing /sincrown boss clear lust [sanctum]")
         require('literal("boss").then(victory)' in commands and 'victory = literal("clear")' in commands
                 and re.search(r'List\.of\([^)]*SinType\.SLOTH\b[^)]*\)\)\s*\{\s*victory\.then', commands)
                 and 'literal("sanctum")' in commands
                 and "case SLOTH -> java.util.List.of(SlothItems.CORE.get(), SlothItems.MARK.get())" in commands,
                 "missing /sincrown boss clear sloth [sanctum] debug rewards")
+
+    def check_lust():
+        nodes = parsed[data/"skill_trees/lust.json"]["nodes"]
+        keys = ("lust_awakening crimson_bond thorn_kiss shared_agony devoted_finale silk_step scent_snare "
+                "unbroken_thread thorn_vow velvet_leech scapegoat_oath crimson_theater").split()
+        require([n["id"] for n in nodes] == keys, "Lust roster")
+        require({n["slot"]: (n["action"], n["cooldown"]) for n in nodes if n.get("slot")} ==
+                {1: ("thorn_kiss", 120), 2: ("silk_step", 140), 3: ("thorn_vow", 180),
+                 4: ("crimson_theater", 1200)}, "Lust actions and cooldowns")
+        for node, ref in zip(nodes, parsed[data/"skill_trees/sloth.json"]["nodes"], strict=True):
+            key = node["id"]
+            require(all(node.get(k) == ref.get(k) for k in ("x", "y", "rank", "karma", "slot")), key+": layout")
+            for part in ("live", "full"):
+                require(f"detail.sincrown.{part}.{key}" in en, key+": missing "+part)
+            with Image.open(assets/"textures/skill"/(key+".png")) as image:
+                require(image.size == (16, 16) and image.getbbox(), key+": icon")
+        gear = {"thorn_whipblade", "crimson_veil", "mark_of_lust", "lust_core", "thorn_petal"}
+        require(gear <= items, "missing Lust gear")
+        for key in gear:
+            side = 16 if key == "thorn_petal" else 32
+            with Image.open(assets/"textures/item"/(key+".png")) as image:
+                require(image.size == (side, side) and image.getbbox(), key+": item")
+        for slot, key in (("sin_relic", "crimson_veil"), ("sin_mark", "mark_of_lust")):
+            require("sincrown:"+key in parsed[data.parent/"curios/tags/item"/(slot+".json")]["values"], key)
+        for key, size in {"title": (110, 16), "plate": (116, 30), "learned": (26, 26), "mark": (32, 32),
+                          "petal": (16, 16), "wing": (32, 16)}.items():
+            with Image.open(assets/"textures/gui"/f"lust_{key}.png") as image:
+                require(image.size == size and image.getbbox(), "Lust HUD: "+key)
+        for key in ("lust_transfer", "lust_pierce", "lust_strike", "lust_sting"):
+            require(parsed[data/"damage_type"/(key+".json")]["scaling"] == "never", key)
+            for tag in ("bypasses_armor", "bypasses_cooldown"):
+                values = parsed[data.parent/"minecraft/tags/damage_type"/(tag+".json")]["values"]
+                require(("sincrown:"+key in values) == (key != "lust_strike" or tag == "bypasses_cooldown"), key+tag)
+        charge = recipes["charge_whip"]
+        require(charge["type"] == "minecraft:smithing_transform"
+                and charge["base"]["item"] == charge["result"]["id"] == "sincrown:thorn_whipblade"
+                and charge["template"]["item"] == "sincrown:lust_core"
+                and charge["addition"]["item"] == "sincrown:thorn_petal"
+                and charge["result"]["components"]["sincrown:lust_energy"] == 100, "invalid whip recharge")
+        require(sum(k.startswith("lust_") for k in events) == 11, "Lust sounds")
 
     def check_sloth():
         nodes = parsed[data/"skill_trees/sloth.json"]["nodes"]
@@ -1166,15 +1283,16 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         world = data/"worldgen"
         with Image.open(assets/f"textures/environment/{sky_name}.png") as im:
             sky = np.asarray(im)
-            require(im.size==(1024,512) and np.array_equal(sky[:,0],sky[:,-1]) and
-                    np.all(sky[256]==list(biome["effects"]["fog_color"].to_bytes(3,"big"))), "sky seam or horizon")
+            expected = (2048, 1024) if key == "sincrown:crimson_garden" else (1024, 512)
+            require(im.size == expected and np.array_equal(sky[:,0], sky[:,-1]) and
+                    np.all(sky[im.height//2] == list(biome["effects"]["fog_color"].to_bytes(3,"big"))), "sky seam or horizon")
         for name in (towers, altar):
             need(data/"structure"/(name+".nbt"), name)
             start = parsed[world/"structure"/(name+".json")]
             spread = parsed[world/"structure_set"/(name+".json")]
             pool = parsed[world/"template_pool"/(name+".json")]
             element = pool["elements"][0]["element"]
-            if key == "sincrown:slumber_realm":
+            if key in ("sincrown:slumber_realm", "sincrown:crimson_garden"):
                 require(start["type"] == "minecraft:jigsaw" and start["start_height"] == {"absolute": 64}
                         and "project_start_to_heightmap" not in start and start["size"] == 1,
                         f"{name}: expected one jigsaw at Y=64")
@@ -1204,6 +1322,94 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 frames = np.asarray(im).reshape(16,width,width,4)
                 require(len({f.tobytes() for f in frames})>=8,"static strip "+name)
                 if width==16: require(np.all((frames[...,3]>0)&(frames[...,3]<255)), "translucent strip alpha: "+name)
+
+    def check_garden():
+        from art_pipeline import garden_structures
+        key = "sincrown:crimson_garden"
+        dimension = parsed[data/"dimension/crimson_garden.json"]
+        generator = dimension["generator"]
+        dim_type = parsed[data/"dimension_type/crimson_garden.json"]
+        require(dimension["type"] == dim_type["effects"] == key and dim_type["min_y"] == 0
+                and dim_type["height"] == 192 and generator["type"] == "sincrown:garden_terraces"
+                and generator["biome_source"] == {"type": "minecraft:fixed", "biome": key}, "Garden dimension wiring")
+        realm = source("garden/GardenRealm")
+        client = source("client/SinCrownClient")
+        require('GENERATORS.register("garden_terraces",' in realm and 'register("garden_return",' in source("garden/GardenPortal")
+                and 'register(SinCrown.id("crimson_garden"), new RiftSky("garden_sky"))' in client
+                and "GardenPetals::emit" in client and "GardenMobFx::render" in client, "Garden registration")
+        frame = recipes["garden_frame"]
+        require(frame["result"]["count"] == 4 and sorted(x["item"] for x in frame["ingredients"]) ==
+                ["minecraft:deepslate_bricks"]*4 + ["minecraft:obsidian"]*4 + ["minecraft:rose_bush"], "frame cost or yield")
+        require(recipes["garden_key"]["result"].get("count", 1) == 1, "garden key yield")
+        biome = parsed[data/"worldgen/biome/crimson_garden.json"]
+        spawns = biome["spawners"]["monster"]
+        hosts = {"sincrown:porcelain_dancer", "sincrown:thorn_siren"}
+        require({s["type"] for s in spawns} == hosts and all(s["weight"] > 0 and 1 <= s["minCount"] <= s["maxCount"]
+                for s in spawns) and set(parsed[data/"tags/entity_type/sin_seed/lust.json"]["values"]) == hosts,
+                "Garden spawn or Lust seed pool")
+        supplies = {"minecraft:"+k for k in ("amethyst_shard", "string", "iron_ingot", "gold_ingot", "bread")}
+        strips = (("block/garden_portal", 16), ("item/garden_key", 32), ("item/vow_seal", 32))
+        check_realm_assets(key, biome, "rose_pavilion", "crimson_theater", "vow_seal", supplies,
+                           "garden_portal", strips, "garden_sky")
+        for name in ("rose_pavilion", "crimson_theater"):
+            garden_structures.validate(data/"structure"/(name+".nbt"), {"sincrown:"+b for b in blocks})
+        require("AutoGlowingGeoLayer" in source("client/NativeRenderer"), "missing Garden glow layer")
+        for mob, drop, moves in (("porcelain_dancer", "porcelain_silk", {"charge": 16, "dash": 6, "stun": 40}),
+                                 ("thorn_siren", "thorn_petal", {"cast": 24, "interrupt": 16})):
+            loot = parsed[data/f"loot_table/entities/{mob}.json"]
+            require(loot["type"] == "minecraft:entity" and "sincrown:"+drop in strings(loot), mob+": missing material")
+            for suffix in ("", "_glowmask"):
+                with Image.open(assets/f"textures/entity/{mob}{suffix}.png") as im:
+                    require(im.size == (64, 64) and im.getbbox(), mob+suffix)
+            with Image.open(assets/f"textures/item/{mob}_spawn_egg.png") as egg:
+                require(egg.size == (16, 16) and egg.getbbox(), mob+": egg")
+            animations = parsed[assets/f"animations/{mob}.animation.json"]["animations"]
+            require(set(animations) == {f"animation.{mob}.{action}" for action in ("idle", "walk", *moves)}
+                    and all(clip["loop"] == name.endswith((".idle", ".walk")) for name, clip in animations.items()),
+                    mob+": invalid actions or loops")
+            for action, ticks in moves.items():
+                require(animations[f"animation.{mob}.{action}"]["animation_length"]*20 == ticks, f"{mob}: {action} timing")
+        cues = ("open travel guide seal dancer_charge dancer_dash dancer_stun siren_cast siren_shot snare interrupt "
+                "ambient ambient_addition").split()
+        require({k for k in events if k.startswith("garden_")} == {"garden_"+c for c in cues}, "Garden sounds")
+        for name in ("envy", "greed", "wrath", "gluttony", "sloth"):
+            require("combo.sincrown.lust_" + name in en, "Lust resonance: " + name)
+
+    def check_asmodeus():
+        require("GardenBossFx::hud" in source("client/SinCrownClient") and
+                "GardenBossFx.render(" in source("client/SanctumFx"), "missing theater warnings")
+        # Most action labels are selected dynamically and never appear as literal translatable keys.
+        for field in ("phase1 phase2 phase3 decoys censers curtain waltz bow strangle stagger1 stagger2 "
+                      "sheltered uncovered interrupt strangle_warning reward busy").split():
+            key = "garden.sincrown." + field
+            arity = {"decoys": 2, "censers": 3, "busy": 0}.get(field, 0 if field.startswith("phase") else 1)
+            for lang in (en, zh):
+                args = re.findall(r"%(?:([0-9]+)[$])?s", lang[key].replace("%%", ""))
+                require(sorted(int(arg or i) for i, arg in enumerate(args, 1)) == list(range(1, arity + 1)),
+                        f"{key}: wrong action arguments")
+        tags = [parsed[resources/f"data/{namespace}/tags/entity_type/bosses.json"]["values"]
+                for namespace in ("c", "sincrown")]
+        for field in ("BOSS", "DECOY", "CENSER"):
+            mob = garden_types[field]
+            require(all(("sincrown:"+mob in tag) == (field == "BOSS") for tag in tags), f"{mob}: boss immunity")
+            require(mob+"_spawn_egg" not in items and not (data/f"loot_table/entities/{mob}.json").exists(),
+                    f"{mob}: unexpected spawn egg or entity loot")
+            geo, = parsed[assets/f"geo/{mob}.geo.json"]["minecraft:geometry"]
+            size = 128 if field == "BOSS" else 64
+            require(geo["description"]["texture_width"] == geo["description"]["texture_height"] == size and
+                    all(b.get("cubes") for b in geo["bones"]), f"{mob}: atlas or empty bone")
+            for suffix in (".png", "_glowmask.png"):
+                with Image.open(assets/"textures/entity"/(mob+suffix)) as im:
+                    require(im.size == (size, size) and im.mode == "RGBA" and im.getbbox(), f"{mob}: {suffix}")
+            if field == "BOSS":
+                require(len(geo["bones"]) == 24, "Asmodeus anatomy")
+        cues = "summon decoys break absorb censers curtain stagger waltz bow strangle phase death".split()
+        require({name for name in events if name.startswith("asmodeus_")} == {"asmodeus_"+cue for cue in cues},
+                "Asmodeus sound events")
+        sounds = source("registry/ModSounds")
+        for cue in cues:
+            require(f'Map.entry("{cue}", new LustCue(register("asmodeus_{cue}"), SoundEvents.' in sounds,
+                    f"asmodeus_{cue}: missing vanilla layer")
 
     def check_slumber():
         key = "sincrown:slumber_realm"
@@ -1523,12 +1729,16 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         check("Greed assets", check_greed)
         check("Gluttony assets", check_gluttony)
         check("Sloth assets", check_sloth)
+        check("Lust assets", check_lust)
         check("Wrath assets", check_wrath)
         check("Mirror Rift",check_rift)
         check("Sunken Treasury",check_treasury)
         check("Cinder Fissure",check_fissure)
         check("Rot Banquet",check_banquet)
         check("Slumber Realm", check_slumber)
+        check("Crimson Garden", check_garden)
+        check("Asmodeus and theater devices", check_asmodeus)
+        check("Asmodeus motion", check_asmodeus_motion, assets)
         check("Slumber assets", check_slumber_art)
         check("Belphegor", check_belphegor)
         check("Belphegor motion", check_belphegor_motion, assets)
@@ -1555,6 +1765,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 for ref in re.findall(r'"([a-z0-9_]+)"', options):
                     texture("gui/" + ref, file)
             screen = {"LiveHud": f"live.{namespace}.", "GreedVaultScreen": f"vault.{namespace}.",
+                      "LustHud": f"hud.{namespace}.lust_",
                       "SlothHud": f"hud.{namespace}.sloth_"}.get(file.stem, f"tree.{namespace}.")
             for prefix, call in ((f"altar.{namespace}.", "label"), (screen, "text")):
                 for key in re.findall(r'\b'+call+r'\("([a-z0-9_]+)"\s*[,)]', code):
@@ -1580,8 +1791,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         summary += (f", {len(blocks)} blocks, {len(items)} items, {len(mobs)} entities, "
                     f"{len(list(assets.rglob('*.geo.json')))} rigs, {len(list(data.rglob('*.nbt')))} structures, "
                     f"{len(recipes)} recipes, {len(catalog(data/'advancement'))} advancements; "
-                    "5 survival realms; clockwork_seal -> slumber_lord_belphegor -> mark_of_sloth, "
-                    "slumber_crystal -> charge_hammer")
+                    "6 realms; 6 bosses; rose_pavilion -> vow_seal -> crimson_theater -> asmodeus -> personal rewards")
     return summary
 
 

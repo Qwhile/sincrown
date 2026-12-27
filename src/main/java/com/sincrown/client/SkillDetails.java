@@ -56,6 +56,7 @@ final class SkillDetails {
     static Component live(SinType path, SkillNode node) {
         var player = SinCrownClient.player();
         if (player == null) return null;
+        if (path == SinType.LUST) return LustHud.live(node.id());
         var data = player.data();
         boolean cross = data.main().orElse(null) != path && SinData.branch(node.id());
         float a = cross ? SinCrownConfig.CROSS_ACTIVE.get().floatValue() : 1;

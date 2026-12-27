@@ -218,6 +218,27 @@ public final class BelphegorTests {
         t.succeed();
     }
 
+    @GameTest(template=EMPTY, batch="belphegor_lust")
+    public static void redirectedDamageRespectsBothFloors(GameTestHelper t) {
+        try (var a = new Arena(t, 1, 1)) {
+            a.tick(40);
+            a.learn(SinType.LUST, "lust_awakening crimson_bond");
+            var s = com.sincrown.lust.LustState.of(a.p);
+            var edge = s.mark(a.boss);
+            t.assertTrue(edge != null, "boss refused charm");
+            for (int phase = 1; phase <= 2; phase++) {
+                float floor = a.boss.getMaxHealth() * (phase == 1 ? .65f : .30f);
+                a.boss.setHealth(floor + 3);
+                a.boss.invulnerableTime = 20;
+                com.sincrown.lust.LustCombat.redirect(a.p, a.p.damageSources().mobAttack(a.boss), 500, 0);
+                t.assertTrue(near(a.boss.getHealth(), floor) && near(edge.drain(1), 3), "phase overflow leaked into Pain");
+                a.tick(1);
+                t.assertTrue(a.boss.phase() == phase + 1, "skipped a phase");
+            }
+        }
+        t.succeed();
+    }
+
     @GameTest(template=EMPTY, batch="belphegor_clock")
     public static void pressAndBubbles(GameTestHelper t) {
         try (var a = new Arena(t,2,1)) {

@@ -1,0 +1,75 @@
+{
+  "name": "Asmodeus",
+  "category": "sincrown:garden",
+  "icon": "sincrown:lust_core",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Offer 3 stacked Vow Seals at the $(l:sincrown:crimson_garden)theater$(). Split up the decoys and pick a rose pillar each.$(br2)His health stops at 65% and 30%. Save your burst for a stagger."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:asmodeus",
+      "scale": 0.45,
+      "text": "Lord of Crimson Thorns. Fight near the altar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Joining the fight",
+      "text": "Stay within 48 blocks of the altar. No active fighters? The fight pauses.$(br2)Base health: 280. Add 50% per extra fighter, up to four players. Multiply by 1 + 9.5% per tier above I. Server scaling and caps apply."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:puppet_decoy",
+      "scale": 0.8,
+      "text": "I · Marionettes$(br)Follow both red threads."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cut both strings",
+      "text": "At 100–65%, break both decoys in 6s. He takes ×1.4 damage for 4s. The first three successes each drop Porcelain Silk.$(br2)Miss one and he absorbs it, heals 8%, gains 18 shield and repels players within 8 blocks."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:scent_censer",
+      "scale": 0.68,
+      "text": "II · Waltz of Misplaced Love$(br)Break 3 or hit him."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Two ways to win",
+      "text": "At 65–30% he resists 20%. In 6s, break all 3 censers OR drain 12% of his max health. Lost shield counts. Censer damage does not.$(br2)Success heals each fighter for 6 and grants 6 shield. He takes ×1.5 damage for 5s."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:garden_pillar",
+      "text": "Hide behind one of four outer rose pillars. Check for “Sheltered”.$(br2)Thorn Curtain hits at 6s. The next 1.5s are recovery, not time to hide!"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "III · Final Soliloquy",
+      "text": "Below 30%, he resists 35%. Expect three lunges in 3s, each aimed anew at the nearest player. Reach: 8 blocks.$(br2)Step across the warning line, not along it. Count to three before you turn back."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Red timer, gold limit",
+      "text": "After lunge three he bows in place and takes ×1.6 damage for 2.5s. The shrinking red ring starts with the bow.$(br2)Red tells time. The gold line stays fixed. When the bow ends you have 1.5s to get beyond 5.5 blocks."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Thorn Strangle",
+      "text": "Thorn Strangle hits 4s after the bow starts, the instant red runs out. Inside or on the gold line? A hit restores 5% health and 16 shield to him.$(br2)Ranged fighters can stay outside throughout the bow."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Personal rewards",
+      "text": "Deal real health or shield damage to Asmodeus, a decoy or a censer. You need not land the last hit.$(br2)Each contributor earns a share. Respawn or log back in to claim it. Only the first world victory advances the tier."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_lust",
+      "text": "Each earns a Mark of Lust, a Lust Core and free permanent rank IV $(l:sincrown:lust)Crimson Theater$().$(br2)Smith the blade with a core and petal, not a seal."
+    }
+  ]
+}

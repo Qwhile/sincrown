@@ -9,6 +9,7 @@ import com.sincrown.data.SinSlots;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.gluttony.GluttonyState;
 import com.sincrown.greed.GreedState;
+import com.sincrown.lust.LustState;
 import com.sincrown.registry.*;
 import com.sincrown.sloth.SlothInput;
 import com.sincrown.sloth.SlothState;
@@ -306,10 +307,102 @@ public final class CrossPathTests {
         t.succeed();
     }
 
+    @GameTest(template=EMPTY, batch="garden_pairs")
+    public static void gardenPairsBothOrders(GameTestHelper t) {
+        for (var path : List.of(ENVY, GREED, WRATH, GLUTTONY, SLOTH)) for (boolean first : List.of(true, false)) {
+            try (var l = new Hero(t, LUST); var ally = new Hero(t, path)) {
+                t.assertTrue(SinEngine.unlock(l, LUST, "crimson_bond"), "learn bond");
+                var target = l.target();
+                var state = LustState.of(l);
+                var edge = state.mark(target);
+                var side = l.target();
+                side.setPos(target.position().add(3, 0, 0));
+                state.mark(side);
+                if (path == WRATH || path == GLUTTONY) l.setHealth(10);
+                (first ? l : ally).hit(target);
+                (first ? ally : l).hit(target);
+                t.assertTrue(l.events.size() == 2 && l.events.getFirst().getPhase() == SinResonanceEvent.Phase.PRE
+                        && l.events.getLast().getPhase() == SinResonanceEvent.Phase.POST && l.events.getLast().getDamage() > 0
+                        && l.events.getLast().getPaths().equals(Set.of(LUST, path)) && l.events.getLast().getPlayers().equals(Set.of(l, ally))
+                        && edge.pain() == 6 && l.path(LUST).karma() == 1108, "garden pair " + path + "/" + first);
+                switch (path) {
+                    case ENVY -> t.assertTrue(side.getHealth() < 500 && ally.getAbsorptionAmount() >= 4, "mirror and ward");
+                    case GREED -> t.assertTrue(GreedState.goldShield(l) == 5 && ally.drops().stream()
+                            .anyMatch(e -> e.getItem().is(Items.GOLD_NUGGET)), "gold shield and drop");
+                    case WRATH -> t.assertTrue(WrathState.bloodShield(l) == 4 && l.getHealth() == 14, "blood ward and heal");
+                    case GLUTTONY -> t.assertTrue(GluttonyState.shield(l) == 4 && l.getHealth() == 14
+                            && GluttonyState.mass(ally) >= 20, "feast healing and mass");
+                    case SLOTH -> t.assertTrue(state.shield() == 4 && target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "stillness");
+                    default -> throw new AssertionError(path);
+                }
+                l.hit(target);
+                ally.hit(target);
+                t.assertTrue(l.events.size() == 2 && edge.pain() == 6, "pair lock or reaction recursion");
+            }
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="garden_relays")
+    public static void gardenSkillsMarksAndMixedBuild(GameTestHelper t) {
+        for (boolean first : List.of(true, false)) try (var l = new Hero(t, LUST); var ally = new Hero(t, ENVY)) {
+            var target = l.target();
+            t.assertTrue(SinEngine.unlock(l, LUST, "crimson_bond") && SinEngine.unlock(l, LUST, "thorn_kiss"), "learn R");
+            if (!first) ally.hit(target);
+            t.assertTrue(SinEngine.cast(l, 1), "cast R");
+            if (first) ally.hit(target);
+            t.assertTrue(l.events.size() == 2 && l.events.getLast().getPaths().equals(Set.of(LUST, ENVY)), "skill relay");
+        }
+        try (var ally = new Hero(t, WRATH)) {
+            ally.mark(0, LustItems.MARK.get());
+            var target = ally.target();
+            ally.hit(target);
+            t.assertTrue(ally.events.size() == 2 && ally.events.getLast().getPlayers().equals(Set.of(ally))
+                    && ally.events.getLast().getPaths().equals(Set.of(WRATH, LUST)), "shallow charm proc");
+            ally.hit(ally.target());
+            t.assertTrue(ally.events.size() == 2, "shallow cooldown bypass");
+        }
+        try (var ally = new Hero(t, ENVY)) {
+            SinEngine.update(ally, d -> d.defeatEnvy().update(ENVY, d.paths().get(ENVY).grantMimicry(4)).grantChaotic(1));
+            var target = ally.target();
+            t.assertTrue(SinEngine.unlock(ally, LUST, "thorn_kiss") && SinEngine.equip(ally, 1, LUST, "thorn_kiss")
+                    && SinEngine.cast(ally, 1), "equip cross R");
+            t.assertTrue(ally.events.size() == 2 && ally.events.getLast().getPaths().equals(Set.of(LUST, ENVY))
+                    && ally.events.getLast().getTarget() == target, "missing mixed pair");
+        }
+        t.succeed();
+    }
+
+    @GameTest(template=EMPTY, batch="garden_trinity")
+    public static void gardenThirdPathAndKarmaWindow(GameTestHelper t) {
+        try (var l = new Hero(t, LUST); var g = new Hero(t, GREED); var s = new Hero(t, SLOTH)) {
+            for (int i = 0; i < 5; i++) {
+                var target = l.target();
+                l.hit(target);
+                g.hit(target);
+                s.hit(target);
+                t.assertTrue(l.events.size() == (i + 1) * 4 && l.events.getLast().isTrinity()
+                        && l.events.getLast().getPaths().equals(Set.of(LUST, GREED, SLOTH)), "trinity after pair lock");
+                if (i == 0) t.assertTrue(l.earned("tri_sin_resonance") && l.path(LUST).karma() == 1123, "first trinity");
+                if (i == 1) t.assertTrue(l.path(LUST).karma() == 1140, "window beyond 35");
+            }
+            t.assertTrue(l.path(LUST).karma() == 1150, "Lust bypassed shared karma cap");
+        }
+        try (var l = new Hero(t, LUST); var w = new Hero(t, WRATH)) {
+            LustState.of(l).theater();
+            LustState.of(l).finish();
+            CrossSkills.crown(w, WRATH, w.level().getGameTime() + 240);
+            t.assertTrue(CrossSkills.dualUntil(l) == 0, "expired theater paired");
+            LustState.of(l).theater();
+            t.assertTrue(CrossSkills.dualUntil(l) > l.level().getGameTime(), "active theater did not pair");
+        }
+        t.succeed();
+    }
+
     @GameTest(template=EMPTY, batch="slumber_world")
-    public static void anyThreeOfFiveCrowns(GameTestHelper t) {
+    public static void anyThreeOfSixCrowns(GameTestHelper t) {
         var paths = SinResonanceManager.PATHS;
-        t.assertTrue(paths.size() == 5 && paths.contains(SLOTH) && paths.containsAll(PARTNERS), "five paths");
+        t.assertTrue(paths.size() == 6 && paths.contains(SLOTH) && paths.contains(LUST) && paths.containsAll(PARTNERS), "six paths");
         var server = t.getLevel().getServer();
         var storage = server.overworld().getDataStorage();
         var previous = SinWorldData.get(server);

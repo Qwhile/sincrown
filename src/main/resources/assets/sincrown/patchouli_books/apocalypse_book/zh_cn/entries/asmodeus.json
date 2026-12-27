@@ -1,0 +1,75 @@
+{
+  "name": "绯棘之主·阿斯蒙蒂斯",
+  "category": "sincrown:garden",
+  "icon": "sincrown:lust_core",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "在$(l:sincrown:crimson_garden)猩红剧场$()献上一叠 3 枚誓约花印。先分好左右两具替身，每人认准一根玫瑰柱。$(br2)魔君的生命锁在 65% 和 30%，大招留给破招后的硬直。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:asmodeus",
+      "scale": 0.45,
+      "text": "绯棘之主。离台太远就不算参战。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "入场与位阶",
+      "text": "留在祭坛 48 格内。没有有效参战者时战斗暂停。$(br2)基础生命 280，每多一人加 50%，至多计 4 人。再乘位阶系数：一阶为 1，此后每阶加 0.095。最终数值受服务器倍率和上限影响。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:puppet_decoy",
+      "scale": 0.8,
+      "text": "一 · 牵线木偶$(br)沿红丝找两具替身。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "断线再集火",
+      "text": "100% 至 65%。6 秒内击破两具替身瓷偶，立刻转火本体。硬直 4 秒，承伤 ×1.4。前三次成功各掉一份瓷偶丝束。$(br2)漏一具，他就吸回替身，回 8% 生命、补 18 盾，震退 8 格内的玩家。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:scent_censer",
+      "scale": 0.68,
+      "text": "二 · 错爱圆舞$(br)拆灯或集火，只有 6 秒。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "两种破招",
+      "text": "65% 至 30%，常态免伤 20%。6 秒内拆掉全部 3 座绯香灯柱，或让本体实损达到最大生命的 12%。破盾也算，打灯不算本体伤害。$(br2)成功时全队回 6 生命、得 6 盾。魔君瘫痪 5 秒，承伤 ×1.5。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:garden_pillar",
+      "text": "来不及就提前撤退。让外圈四根玫瑰柱之一挡在你与魔君之间。看到「已遮蔽」再停。$(br2)6 秒归零时荆棘谢幕打遍全场。之后的 1.5 秒是后摇，不是躲避时间！"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "三 · 谢幕独白",
+      "text": "30% 以下，常态免伤 35%。3 秒内连刺三次。每一刺都重新瞄准最近的人，最远 8 格。$(br2)看准预警线横移，别沿线往后跑。数完三刺再回头。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "红环计时，金线定界",
+      "text": "第三刺后他原地鞠躬，力竭 2.5 秒，承伤 ×1.6。鞠躬时红环就开始收缩。$(br2)红环只计时，金线不动。鞠躬结束还剩 1.5 秒。立刻越过金线，离他超过 5.5 格。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "荆棘绞杀",
+      "text": "从鞠躬起算共 4 秒。红环收尽的瞬间，金圈内和线上都会中招。只要命中，他就回 5% 生命、补 16 盾。$(br2)别追着红环跑。远程队员留在金线外，等绞杀结束再靠近。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "个人战果",
+      "text": "亲自让本体、替身瓷偶或绯香灯柱实际掉血或损盾即可贡献，不必抢最后一击。$(br2)每人独立结算。阵亡者复活、离线者重新登录后可补领。只有世界首胜推进堕落位阶。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:mark_of_lust",
+      "text": "每位贡献者独得迷心权柄与色欲核心，免费永久获得四阶$(l:sincrown:lust)猩红剧场$()。$(br2)把核心带回锻造台，配鞭剑和绯棘花瓣充能。别拿誓约花印代替核心。"
+    }
+  ]
+}

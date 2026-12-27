@@ -61,7 +61,7 @@ final class EnvyState {
     }
 
     UUID mirror, bounty, rival;
-    int wrathRotation, feastRotation, slothRotation;
+    int wrathRotation, feastRotation, slothRotation, lustRotation;
     String stolenSkill = "";
     long stolenSkillUntil, recentPlunder, nextGold;
     double[] rivalryPoints = new double[com.sincrown.greed.GreedStat.values().length];

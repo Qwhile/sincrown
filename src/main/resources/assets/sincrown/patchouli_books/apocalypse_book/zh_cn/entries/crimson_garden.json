@@ -1,0 +1,89 @@
+{
+  "name": "残香花苑 · 三印赴约",
+  "category": "sincrown:garden",
+  "icon": "sincrown:garden_key",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "六域平行开放，不必先学$(l:sincrown:lust)色欲$()。带上镐、火把和搭桥石料。进门后记好回程路，再循花香上藤阶。$(br2)按 $(k:key.sincrown.guidance) 开关主线指引。花苑钥既能开门，也能指路。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:garden_frame",
+      "text": "每批 4 块。做三批，用 10 块围出外宽 4 格、高 5 格的竖门。四角可省。"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "enable_visualize": true,
+      "multiblock": {
+        "pattern": [
+          [
+            "_FF_"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "_0F_"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:garden_frame",
+          "F": "sincrown:garden_frame"
+        },
+        "symmetrical": false
+      },
+      "name": "绯棘门框",
+      "text": "投影对准地面。门洞宽 2 高 3，留空。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:garden_key",
+      "text": "持钥右键门框，站进门内稍候。钥匙可反复用。回程门会送你回自己的出发地。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:porcelain_dancer",
+      "scale": 0.76,
+      "text": "红丝绷紧时打中舞偶，截断三连冲刺。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:thorn_siren",
+      "scale": 0.73,
+      "text": "躲开香弹。脚下开花时立刻出圈。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:porcelain_silk",
+      "text": "瓷面舞偶起手牵线 0.8 秒。打中就能令它昏迷 2 秒。错过了就侧闪，趁它再次牵线时反击。$(br2)舞偶掉落瓷偶丝束。别把它与剧场里的替身弄混。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:thorn_petal",
+      "text": "香弹使人虚弱，花圈会减速。棘冠花妖施法需 1.2 秒。贴近到 2.75 格内命中，或用牵丝换步与它交换位置，打断施法。$(br2)留好花瓣，能给$(l:sincrown:lust)鞭剑充能$()。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:vow_seal",
+      "text": "在花苑潜行右键花苑钥，每 5 秒可寻路一次。循光束找未开箱的悬丝花亭。沿藤阶登顶，开中央箱。$(br2)三座不同花亭各取一枚。把三印交给持钥的人。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:garden_pillar",
+      "text": "带齐三印再用钥，光束改指猩红剧场。认清外圈四根玫瑰柱，每根宽厚各 3 格。$(br2)别拆柱！从台心跑到柱后，确认退路没有障碍。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:garden_summon_altar",
+      "text": "选非和平难度，清空台上空间。等附近战斗结束，先读$(l:sincrown:asmodeus)魔君战法$()。$(br2)一人手持同一叠 3 枚誓约花印右键召唤台。生存模式召唤成功才扣三印。"
+    }
+  ]
+}

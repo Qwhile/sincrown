@@ -6,6 +6,7 @@ import com.sincrown.data.SinData;
 import com.sincrown.gluttony.GluttonyState;
 import com.sincrown.gluttony.GluttonyDamage;
 import com.sincrown.sloth.SlothKarma;
+import com.sincrown.lust.LustState;
 import com.sincrown.sloth.SlothDamage;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.SinCrown;
@@ -47,13 +48,13 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class SinResonanceManager {
     private record Mark(UUID owner, SinType path, long expires) {}
     private static final int WINDOW = 120;
-    static final List<SinType> PATHS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH);
+    static final List<SinType> PATHS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH, SinType.LUST);
     // Keep the legacy two-hit sequence separate: its 3s lock must never swallow the third player.
     private static final class Pool {
         final Map<SinType, Mark> mains = new EnumMap<>(SinType.class);
         final Map<SinType, Mark> echoes = new EnumMap<>(SinType.class);
         final Map<SinType, Mark> mixed = new EnumMap<>(SinType.class);
-        Mark relay, proc, slothPartner;
+        Mark relay, proc, castPartner;
         long pairReady, trinityReady, vulnerable;
     }
 
@@ -67,17 +68,22 @@ public final class SinResonanceManager {
     @FunctionalInterface private interface Reaction {
         void apply(ServerPlayer attacker, ServerPlayer partner, LivingEntity target, float amount);
     }
-    private static final Map<Pair, Reaction> REACTIONS = Map.of(
-            Pair.of(SinType.SLOTH, SinType.ENVY), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.ENVY),
-            Pair.of(SinType.SLOTH, SinType.GREED), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.GREED),
-            Pair.of(SinType.SLOTH, SinType.WRATH), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.WRATH),
-            Pair.of(SinType.SLOTH, SinType.GLUTTONY), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.GLUTTONY),
-            Pair.of(SinType.GLUTTONY, SinType.ENVY), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.ENVY),
-            Pair.of(SinType.GLUTTONY, SinType.GREED), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.GREED),
-            Pair.of(SinType.GLUTTONY, SinType.WRATH), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.WRATH),
-            Pair.of(SinType.ENVY, SinType.GREED), SinResonanceManager::gilded,
-            Pair.of(SinType.WRATH, SinType.ENVY), (p, ally, e, amount) -> forge(p, ally, e, amount, true),
-            Pair.of(SinType.WRATH, SinType.GREED), (p, ally, e, amount) -> forge(p, ally, e, amount, false));
+    private static final Map<Pair, Reaction> REACTIONS = Map.ofEntries(
+            Map.entry(Pair.of(SinType.SLOTH, SinType.ENVY), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.ENVY)),
+            Map.entry(Pair.of(SinType.SLOTH, SinType.GREED), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.GREED)),
+            Map.entry(Pair.of(SinType.SLOTH, SinType.WRATH), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.WRATH)),
+            Map.entry(Pair.of(SinType.SLOTH, SinType.GLUTTONY), (p, ally, e, amount) -> slumber(p, ally, e, amount, SinType.GLUTTONY)),
+            Map.entry(Pair.of(SinType.GLUTTONY, SinType.ENVY), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.ENVY)),
+            Map.entry(Pair.of(SinType.GLUTTONY, SinType.GREED), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.GREED)),
+            Map.entry(Pair.of(SinType.GLUTTONY, SinType.WRATH), (p, ally, e, amount) -> feast(p, ally, e, amount, SinType.WRATH)),
+            Map.entry(Pair.of(SinType.ENVY, SinType.GREED), SinResonanceManager::gilded),
+            Map.entry(Pair.of(SinType.WRATH, SinType.ENVY), (p, ally, e, amount) -> forge(p, ally, e, amount, true)),
+            Map.entry(Pair.of(SinType.WRATH, SinType.GREED), (p, ally, e, amount) -> forge(p, ally, e, amount, false)),
+            Map.entry(Pair.of(SinType.LUST, SinType.ENVY), (p, ally, e, amount) -> garden(p, ally, e, amount, SinType.ENVY)),
+            Map.entry(Pair.of(SinType.LUST, SinType.GREED), (p, ally, e, amount) -> garden(p, ally, e, amount, SinType.GREED)),
+            Map.entry(Pair.of(SinType.LUST, SinType.WRATH), (p, ally, e, amount) -> garden(p, ally, e, amount, SinType.WRATH)),
+            Map.entry(Pair.of(SinType.LUST, SinType.GLUTTONY), (p, ally, e, amount) -> garden(p, ally, e, amount, SinType.GLUTTONY)),
+            Map.entry(Pair.of(SinType.LUST, SinType.SLOTH), (p, ally, e, amount) -> garden(p, ally, e, amount, SinType.SLOTH)));
     private static final Supplier<AttachmentType<Long>> EDGE = SinData.TYPES.register("tempered_edge",
             () -> AttachmentType.builder(() -> 0L).build());
 
@@ -105,18 +111,20 @@ public final class SinResonanceManager {
         boolean mixed = path != main && data.mastered() && data.carries(path);
         if (mixed) pool.mixed.put(path, new Mark(p.getUUID(), path, time + WINDOW));
         else if (path != main) imprint(p, target, path);
-        boolean slothRelay = pool.relay != null && pool.relay.path() == SinType.SLOTH && owner(pool.relay, target, time) != null;
-        boolean rested = pool.proc != null && pool.proc.path() == SinType.SLOTH && pool.proc.owner().equals(p.getUUID())
-                && pool.proc.expires() > time && wears(p, SinType.SLOTH);
-        if (path == main && (main == SinType.GLUTTONY || main == SinType.SLOTH || slothRelay || rested)) {
+        boolean primed = pool.relay != null && directRelay(pool.relay.path()) && owner(pool.relay, target, time) != null;
+        boolean proc = pool.proc != null && directRelay(pool.proc.path()) && pool.proc.owner().equals(p.getUUID())
+                && pool.proc.expires() > time && wears(p, pool.proc.path());
+        if (path == main && (main == SinType.GLUTTONY || directRelay(main) || primed || proc)) {
             hit(p, target);
             return;
         }
         if (recordHit(p, target, main, pool, time) || time < pool.pairReady) return;
         if (mixed) pair(p, null, target, Pair.of(main, path), pool, time);
-        // Direct shadow casts can prime Sloth without changing the existing gold-shell / shatter combo.
-        else if (path == main) pool.slothPartner = pool.mains.get(main);
+        // Let a subsequent Sloth or Lust hit consume a cast without disrupting the gold-shell combo.
+        else if (path == main) pool.castPartner = pool.mains.get(main);
     }
+
+    private static boolean directRelay(SinType path) { return path == SinType.SLOTH || path == SinType.LUST; }
 
     private static SinResonanceEvent event(SinResonanceEvent.Phase phase, ServerPlayer p, LivingEntity target,
             Set<SinType> paths, Set<ServerPlayer> players, float amount) {
@@ -129,7 +137,7 @@ public final class SinResonanceManager {
         var reaction = REACTIONS.get(pair);
         if (reaction == null) return false;
         pool.pairReady = now + 60;
-        pool.relay = pool.proc = pool.slothPartner = null;
+        pool.relay = pool.proc = pool.castPartner = null;
         var paths = Set.of(pair.first(), pair.second());
         var players = ally == null ? Set.of(p) : Set.of(p, ally);
         var pre = event(SinResonanceEvent.Phase.PRE, p, target, paths, players, damage(p, target, ally == null));
@@ -144,10 +152,14 @@ public final class SinResonanceManager {
     }
 
     // Both types pierce armor and immunity frames. Tag the extra hit to prevent recursion.
-    public static final class ReactionDamage extends DamageSource {
+    public static class ReactionDamage extends DamageSource {
         private final boolean settled;
         private ReactionDamage(ServerPlayer p, net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type, boolean settled) {
-            super(p.registryAccess().holderOrThrow(type), p);
+            this(p.registryAccess().holderOrThrow(type), p, settled);
+        }
+        protected ReactionDamage(net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> type,
+                                 ServerPlayer owner, boolean settled) {
+            super(type, owner);
             this.settled = settled;
         }
     }
@@ -199,7 +211,15 @@ public final class SinResonanceManager {
         if (!SinTargets.rewards(player, target)) return;
         var main = player.getData(SinData.PLAYER).main().orElseThrow();
         if (main == SinType.SLOTH) SlothKarma.award(player, points);
+        else if (main == SinType.LUST) LustState.of(player).resonanceKarma(target, points);
         else if (main != SinType.GREED) SinEngine.karma(player, main, points, true);
+    }
+
+    private static void garden(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
+        burst(p, target, amount, other == SinType.WRATH);
+        reward(p, target, partner == null ? 4 : 8);
+        if (partner != null) reward(partner, target, 8);
+        CrossSkills.garden(p, partner, target, amount, other);
     }
 
     private static void slumber(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
@@ -284,6 +304,7 @@ public final class SinResonanceManager {
             case GREED -> GreedItems.equipped(p, GreedItems.MARK);
             case GLUTTONY -> com.sincrown.registry.GluttonyItems.mark(p);
             case SLOTH -> com.sincrown.registry.SlothItems.mark(p);
+            case LUST -> com.sincrown.registry.LustItems.mark(p);
             case WRATH -> WrathItems.equipped(p, WrathItems.MARK);
             default -> false;
         };
@@ -335,7 +356,7 @@ public final class SinResonanceManager {
                 for (var map : List.of(pool.mains, pool.echoes, pool.mixed)) map.values().removeIf(m -> id.equals(m.owner()));
                 if (pool.relay != null && id.equals(pool.relay.owner())) pool.relay = null;
                 if (pool.proc != null && id.equals(pool.proc.owner())) pool.proc = null;
-                if (pool.slothPartner != null && id.equals(pool.slothPartner.owner())) pool.slothPartner = null;
+                if (pool.castPartner != null && id.equals(pool.castPartner.owner())) pool.castPartner = null;
             }
             p.removeData(TRACKED);
         }
@@ -365,7 +386,7 @@ public final class SinResonanceManager {
     private static void onDefeat(LivingDeathEvent event) {
         if (event.getEntity() instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer player
                 && !player.isSpectator() && !player.isAlliedTo(event.getEntity())) {
-            player.getData(SinData.PLAYER).main().filter(sin -> sin != SinType.ENVY && sin != SinType.GREED && sin != SinType.WRATH && sin != SinType.GLUTTONY && sin != SinType.SLOTH && SinPath.get(sin).implemented())
+            player.getData(SinData.PLAYER).main().filter(sin -> sin != SinType.ENVY && sin != SinType.GREED && sin != SinType.WRATH && sin != SinType.GLUTTONY && sin != SinType.SLOTH && sin != SinType.LUST && SinPath.get(sin).implemented())
                     .ifPresent(sin -> SinEngine.karma(player, sin, 1, true));
         }
     }
@@ -439,7 +460,7 @@ public final class SinResonanceManager {
         pool.mains.clear();
         pool.echoes.clear();
         pool.mixed.clear();
-        pool.relay = pool.proc = pool.slothPartner = null;
+        pool.relay = pool.proc = pool.castPartner = null;
         double attack = players.stream().mapToDouble(a -> a.getAttributeValue(Attributes.ATTACK_DAMAGE)).average().orElseThrow();
         double amount = (40 + attack * 1.4) * factor(p, target);
         var participants = Set.copyOf(players);
@@ -459,12 +480,12 @@ public final class SinResonanceManager {
             } else CrossSkills.shield(ally, 8);
             if (GreedState.knows(ally, "greed_awakening"))
                 GreedCombat.drop(ally, target, new ItemStack(GreedItems.COIN.get()));
-            if (ally.getData(SinData.PLAYER).main().orElse(null) == SinType.SLOTH) reward(ally, target, solo ? 8 : 15);
+            if (directRelay(ally.getData(SinData.PLAYER).main().orElse(null))) reward(ally, target, solo ? 8 : 15);
             SinEngine.update(ally, data -> {
                 var main = data.main().orElseThrow();
                 for (var type : PATHS) {
                     var path = data.paths().get(type).shorten(now, .25);
-                    if (type == main && type != SinType.GREED && type != SinType.SLOTH && SinTargets.rewards(ally, target))
+                    if (type == main && type != SinType.GREED && !directRelay(type) && SinTargets.rewards(ally, target))
                         path = path.withKarma(path.karma() + SinCrownConfig.karmaGain(solo ? 8 : 15));
                     data = data.update(type, path);
                 }
@@ -493,14 +514,14 @@ public final class SinResonanceManager {
         if (recordHit(player, target, sin, pool, now)) return true;
         if (pool.pairReady > now) return false;
         var owner = owner(mark, target, now);
-        if (sin == SinType.SLOTH && (owner == null || owner == player) && pool.slothPartner != null) {
-            var caster = owner(pool.slothPartner, target, now);
-            if (caster != null && caster != player) { owner = caster; mark = pool.slothPartner; }
+        if (directRelay(sin) && (owner == null || owner == player) && pool.castPartner != null) {
+            var caster = owner(pool.castPartner, target, now);
+            if (caster != null && caster != player) { owner = caster; mark = pool.castPartner; }
         }
         if (owner != null && owner != player && pair(player, owner, target, Pair.of(sin, mark.path()), pool, now)) return true;
         var solo = pool.proc;
         SinType echo = null;
-        if (solo != null && (sin != SinType.WRATH || solo.path() == SinType.SLOTH)
+        if (solo != null && (sin != SinType.WRATH || directRelay(solo.path()))
                 && solo.owner().equals(player.getUUID()) && now < solo.expires()
                 && wears(player, solo.path()) && player.getData(SinData.PLAYER).hasSkill(sin, sin.getSerializedName() + "_awakening")
                 && solo.path() != sin) echo = solo.path();
@@ -509,7 +530,7 @@ public final class SinResonanceManager {
             else if (wears(player, SinType.GREED)) echo = SinType.GREED;
         } else if (ownMark && echo == null && wears(player, SinType.WRATH)) echo = SinType.WRATH;
         if (ownMark && echo == null && sin != SinType.GLUTTONY && wears(player, SinType.GLUTTONY)) echo = SinType.GLUTTONY;
-        if (ownMark && echo == null && (sin == SinType.GLUTTONY || sin == SinType.SLOTH)) {
+        if (ownMark && echo == null && (sin == SinType.GLUTTONY || directRelay(sin))) {
             if (wears(player, SinType.ENVY)) echo = SinType.ENVY;
             else if (wears(player, SinType.GREED)) echo = SinType.GREED;
         }

@@ -13,6 +13,7 @@ import com.sincrown.registry.GreedItems;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.sloth.SlothCombat;
+import com.sincrown.lust.LustState;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -256,6 +257,81 @@ public final class CrossSkills {
         slash(p, true);
     }
 
+    /** The shared burst is paid by the resonance manager. Only existing links gain Pain:
+     * a borrowed skill or a reaction must not manufacture the Lust passive. */
+    static void garden(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
+        boolean solo = partner == null;
+        var party = solo ? List.of(p) : List.of(p, partner);
+        var caster = !solo && partner.getData(SinData.PLAYER).main().orElse(null) == other ? partner : p;
+        int aid = solo ? 2 : 4;
+        for (var ally : party) {
+            if (ally.getData(SinData.PLAYER).main().orElse(null) == LUST) {
+                var state = LustState.of(ally);
+                var edge = state.get(target);
+                if (edge != null) edge.add(aid * 1.5f);
+            }
+        }
+        switch (other) {
+            case ENVY -> {
+                for (var ally : party) {
+                    if (ally.getData(SinData.PLAYER).main().orElse(null) == ENVY) EnvyCombat.resonate(ally, solo);
+                    else EnvyCombat.ward(ally, aid);
+                }
+                // A single reflected burst on the nearest secondary link, not a new hit chain.
+                for (var ally : party) if (ally.getData(SinData.PLAYER).main().orElse(null) == LUST) {
+                    LustState.of(ally).marks().stream().map(com.sincrown.lust.CharmMark::target)
+                            .filter(e -> e != target && !SinTargets.resonanceImmune(e) && SinTargets.canTarget(ally, e)
+                                    && SinTargets.canTarget(p, e) && (solo || SinTargets.canTarget(partner, e)))
+                            .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(target)))
+                            .ifPresent(e -> echo(ally, e, amount * .35f));
+                }
+            }
+            case GREED -> {
+                for (var ally : party) GreedState.shield(ally, solo ? 3 : 5);
+                if (SinTargets.rewards(caster, target)) {
+                    GreedCombat.drop(caster, target, new ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, solo ? 1 : 2));
+                    if (SinTargets.isElite(target)) GreedCombat.drop(caster, target, new ItemStack(GreedItems.COIN.get()));
+                }
+            }
+            case WRATH -> {
+                for (var ally : party) {
+                    WrathState.ward(ally, aid);
+                    ally.heal(aid);
+                }
+            }
+            case GLUTTONY -> {
+                for (var ally : party) {
+                    GluttonyState.shield(ally, aid);
+                    ally.heal(aid);
+                }
+                GluttonyState.gain(caster, solo ? 12 : 20);
+                if (target.isAlive()) target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.POISON, 60), caster);
+            }
+            case SLOTH -> {
+                SlothCombat.still(caster, target);
+                for (var ally : party) {
+                    LustState.of(ally).shield(aid);
+                    long now = ally.server.overworld().getGameTime();
+                    SinEngine.update(ally, data -> {
+                        var main = data.main().orElseThrow();
+                        return data.update(main, data.paths().get(main).refund(now, solo ? 10 : 20, null));
+                    });
+                }
+            }
+            default -> throw new IllegalStateException("Unknown Garden partner " + other);
+        }
+        ring(target, 2, false, dust(SinPath.get(LUST).accent()), dust(SinPath.get(other).accent()));
+        for (var ally : party) notify(ally, "lust_" + other.getSerializedName());
+        ModSounds.resonate(p.serverLevel(), target);
+        ModSounds.lust(p, "mark");
+    }
+
+    /** An early finale closes the matching window, but does not cancel a dual already earned. */
+    public static void closeTheater(ServerPlayer p) {
+        if (p.hasData(EFFECTS) && p.getData(EFFECTS).path == LUST) p.getData(EFFECTS).crown = 0;
+    }
+
     static void slumber(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
         boolean solo = partner == null;
         var players = solo ? List.of(p) : List.of(p, partner);
@@ -368,6 +444,7 @@ public final class CrossSkills {
         notify(p, "dual");
         ring(p, 2, false, JADE, GOLD);
         if (s.path == SLOTH) ModSounds.slumber(p, "resonance");
+        else if (s.path == LUST) ModSounds.lust(p, "theater");
         else ModSounds.envy(p, ModSounds.BLOOD_SHADOW);
     }
 
