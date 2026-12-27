@@ -34,7 +34,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Treasure Sense: Appraise goods and see ore and unopened chests through walls.$(br2)Blood cost: Spend health to cast. Keep more than half a heart."
+      "text": "Treasure Sense: Appraise goods and see ore and unopened chests through walls.$(br2)Blood cost: $(l:sincrown:wrath)Wrath$() skills spend only health above half a heart."
     },
     {
       "type": "patchouli:text",

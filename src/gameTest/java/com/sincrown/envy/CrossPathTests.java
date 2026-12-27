@@ -628,8 +628,9 @@ public final class CrossPathTests {
             t.assertTrue(path.karma()==1108 && path.cooldowns().get("blood_cleave")==now+90
                     && w.getHealth()==20 && WrathState.bloodShield(w)==4 && GreedState.goldShield(w)==8,"solo trinity rewards");
             double wBaseAttack = w.getAttributeValue(Attributes.ATTACK_DAMAGE);
-            double cleave = 21.6*1.12*1.12*(1+.75*wAtk*.15/.8);
-            double burst = (40 + 1.4*wBaseAttack)*.7*(1+.75*wAtk*.15/.8)*1.15;
+            double fury = 1 + .75*wAtk*.309375; // 17/20 HP after casting.
+            double cleave = 21.6*1.12*1.12*fury;
+            double burst = (40 + 1.4*wBaseAttack)*.7*fury*1.15;
             t.assertTrue(near(210-target.getHealth(),cleave+burst),"solo damage "+(210-target.getHealth())+" expected "+(cleave+burst));
         }
         t.succeed();
@@ -714,8 +715,9 @@ public final class CrossPathTests {
             var b=pair.spawn(EntityType.RAVAGER); b.setPos(mob.position().add(-2,0,0));
             var c=pair.spawn(EntityType.RAVAGER); c.setPos(mob.position().add(0,0,3.8));
             mob.getData(TARGET).marks.put(e.getUUID(),new Mark(3,EnvyCombat.now(e)+200));
+            double hp = 100 - 24.85*(1+WrathState.power(w).attack());
             t.assertTrue(!SinResonanceManager.hit(e,mob) && SinResonanceManager.hit(w,mob),"relay");
-            t.assertTrue(near(mob.getHealth(),75.15) && near(a.getHealth(),75.15) && near(b.getHealth(),75.15) && c.getHealth()==100
+            t.assertTrue(near(mob.getHealth(),hp) && near(a.getHealth(),hp) && near(b.getHealth(),hp) && c.getHealth()==100
                     && stacks(e,mob)==0 && meter(e).heat==15 && WrathState.fury(w)==1,"two refracted rays + mark");
             t.assertTrue(WrathState.bloodShield(w)==4 && e.getAbsorptionAmount()==4
                     && w.getData(SinData.PLAYER).paths().get(WRATH).karma()==1108
@@ -746,7 +748,8 @@ public final class CrossPathTests {
                 && pair.count(Items.GOLD_NUGGET)==2 && pair.count(GreedItems.COIN.get())==1,"molten rewards");
         CuriosApi.getCuriosInventory(w).orElseThrow().setEquippedCurio("sin_mark",0,new ItemStack(GreedItems.MARK.get()));
         var solo=pair.spawn(EntityType.RAVAGER);
-        t.assertTrue(!SinResonanceManager.hit(w,solo) && SinResonanceManager.hit(w,solo) && near(solo.getHealth(),100-21.95) && pair.count(Items.GOLD_NUGGET)==4
+        double soloDamage = 21.95*(1+WrathState.power(w).attack());
+        t.assertTrue(!SinResonanceManager.hit(w,solo) && SinResonanceManager.hit(w,solo) && near(solo.getHealth(),100-soloDamage) && pair.count(Items.GOLD_NUGGET)==4
                 && pair.count(GreedItems.COIN.get())==2 && w.getData(SinData.PLAYER).paths().get(WRATH).karma()==1112,"solo edge");
         t.runAfterDelay(59,()->t.assertTrue(!SinResonanceManager.hit(w,solo),"early unlock"));
         t.runAfterDelay(82,()->{
@@ -778,8 +781,6 @@ public final class CrossPathTests {
             t.assertTrue(Math.abs(power.attack()-WrathState.power(w).attack()*.5)<.001 && Math.abs(power.guard()-WrathState.power(w).guard()*.5)<.001
                     && w.getMaxHealth()==before && w.getData(SinData.PLAYER).paths().get(WRATH).cooldowns().isEmpty(),"player power/drain: "+power);
             w.setPos(e.position().add(7,0,0));
-            e.setHealth(2);
-            t.assertTrue(!SinEngine.cast(e,3) && e.getHealth()==2 && EnvyCombat.ownsEcho(e,"blood_cleave"),"vitality rejection");
             var mob=pair.spawn(EntityType.RAVAGER);
             mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
             e.setHealth(10);

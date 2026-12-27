@@ -6,7 +6,17 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Choose the flame and awaken via $(k:key.sincrown.tree). Hits shed cinders. Take enemy hits and fight back for karma. Hazards and blood costs do not count. Fury peaks at low health. Keep more than half a heart after casting."
+      "text": "Choose the flame and awaken via $(k:key.sincrown.tree). Hits shed cinders. Fight back after enemy hits for karma. Hazards and blood costs do not count.$(br2)On the Wrath path, Fury starts at 15% and peaks at 20% HP."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Casting at 1 HP",
+      "text": "Blood costs stop at 1 HP (half a heart). Spend only what you can spare. Wards and golden hearts are untouched.$(br2)Even at 1 HP you can cast, start Boiling and build Relentless Fury. Cooldowns still apply."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Drain",
+      "text": "Weapons and skills drain more as HP falls.$(br2)Awakening: 6–10%, up to 6 HP every 1s.$(br)Furnace: 8–14%, up to 8 HP every 0.75s.$(br)Edge: 14–20%, up to 12 HP every 0.75s.$(br)Incarnation: 28%, up to 12 HP every 0.4s."
     },
     {
       "type": "patchouli:text",
@@ -20,21 +30,21 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Learn Blood Furnace first. Food healing drops briefly after burning blood. Potions and golden apples still work. Leap with $(k:key.sincrown.slot_2) to stack Embers, then cleave with $(k:key.sincrown.slot_1) to pierce and heal."
+      "text": "Leap with $(k:key.sincrown.slot_2) to stack Embers. Cleave with $(k:key.sincrown.slot_1) to detonate them. Blood spent adds damage. Even at 1 HP, detonations heal.$(br2)While boiling, food heals 75% less. Drain, potions and golden apples still work."
     },
     {
       "type": "patchouli:text",
-      "text": "Press $(k:key.sincrown.slot_3) to gain a large blood ward and brief protection. Taking a hit counters and refunds cooldown. Otherwise rally nearby teammates. Low health or surviving a lethal hit raises ward capacity."
+      "text": "Roar with $(k:key.sincrown.slot_3). A full payment grants a ward worth half max HP. Paying less scales it down to 60% at 1 HP.$(br2)Counter a hit to refund cooldown or rally allies if unhurt. Low HP or a death save raises ward capacity."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:cinder_greataxe",
-      "text": "Hits charge the axe. Burn blood to sweep and detonate Embers. Higher attack strengthens the arc."
+      "text": "Hits charge the axe. Right-click to sweep and detonate Embers even at 1 HP. Costs 20 energy. Cooldown: 2s."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "sincrown:cinder_vambrace",
-      "text": "Wear in the relic slot. Burn less health without losing Roar ward. Stack more Embers and greatly raise low-health power."
+      "text": "Wear in the relic slot for 20% lower blood costs. Pay that cost for a full Roar ward. Raise the Ember cap and Fury bonuses."
     },
     {
       "type": "patchouli:crafting",

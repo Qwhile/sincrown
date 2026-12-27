@@ -10,6 +10,8 @@ import com.sincrown.sin.SinType;
 import com.sincrown.sin.SkillPower;
 import com.sincrown.skill.SkillNode;
 import com.sincrown.sloth.SlothPower;
+import com.sincrown.wrath.WrathCombat;
+import com.sincrown.wrath.WrathState;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -63,11 +65,13 @@ final class SkillDetails {
         float kPrimary = (float) KarmaScaling.primary(data, path);
         float kDefense = (float) KarmaScaling.defense(data, path);
         float atk = value(RAW_ATTACK), hp = value(HEALTH), max = Math.max(1,value(MAX_HP));
-        float cost = path == SinType.WRATH && node.slot() > 0 ? value(Field.COSTS[node.slot()-1]) : 0;
+        float price = path == SinType.WRATH && node.slot() > 0 ? value(Field.COSTS[node.slot()-1]) : 0;
+        float cost = WrathCombat.bloodCost(hp, price);
         boolean mask = value(MASK)>0, lens = value(LENS)>0, brace = value(BRACE)>0;
         boolean peak = value(INCARNATE)>0, rush = value(RUSH)>0;
         float power = SinCrownConfig.WRATH_POWER.get().floatValue();
-        float m = Math.clamp((1 - (hp-cost)/max)/.8f, 0, 1);
+        float raw = WrathState.missingFraction(hp-cost, max);
+        float m = WrathState.mainPower(raw);
         float factor = (1 + value(DAMAGE)/100) * Math.max(1, value(AFFINITY));
         if (path == SinType.SLOTH) {
             var s = SlothHud.snapshot();
@@ -133,16 +137,21 @@ final class SkillDetails {
                 float missing = node.slot()==4 || peak ? 1 : m;
                 float attack = (brace ? 95 : high ? 75 : 50) * missing * wAtkScale;
                 float guard = Math.min(75, (brace ? 56 : high ? 46 : 32) * missing * wDefScale);
-                yield new float[]{attack * power, Math.min(90, guard * power), cost};
+                float drain = WrathState.drainRate(raw, high, data.hasSkill(path, "hemorrhage_edge"), peak);
+                yield new float[]{attack * power, Math.min(90, guard * power), node.slot()==4 ? cost : 100*drain};
             }
             case "blood_cleave" -> new float[]{cost, SkillPower.cleave(atk,cost)*damage, SkillPower.ember(atk,peak)*damage};
-            case "hemorrhage_edge" -> new float[]{35*b,peak ? 28 : 16*b};
+            case "hemorrhage_edge" -> new float[]{35*b, cross ? (hp < max*.5f ? 16*b : 0)
+                    : 100*WrathState.drainRate(raw, true, true, peak)};
             case "execution_verdict" -> new float[]{branch(b,40,18),branch(b,30,13), (max-hp)*branch(b,.15f,.06f)};
             case "fissure_leap" -> new float[]{cost,SkillPower.leap(atk)*damage,12*a};
             case "scorch_trail" -> new float[]{SkillPower.scorch(atk)*b*factor,15*b};
             case "relentless_fury" -> new float[]{branch(b,8,3.5f), (cross ? 2 : SkillPower.furyPerStack(atk,peak))*b*factor};
-            case "crimson_roar" -> new float[]{cost, Math.min(max*.5f*a,
-                    Math.max(0, Math.max(hp-cost < max*.5f ? 24 : 16, max*.5f*a) - value(BLOOD))), SkillPower.roar(atk)*damage};
+            case "crimson_roar" -> {
+                float ward = max*.5f*a*WrathCombat.wardFactor(cost, price);
+                float room = Math.max(hp-cost < max*.5f ? 24 : 16, ward) - value(BLOOD);
+                yield new float[]{cost, Math.clamp(room, 0f, ward), SkillPower.roar(atk)*damage};
+            }
             case "undying_ember" -> new float[]{branch(b,8,3.5f),cross ? 90 : 45};
             case "blood_oath" -> new float[]{branch(b,25,12),branch(b,3,1.5f)};
             default -> new float[]{atk};
@@ -150,7 +159,6 @@ final class SkillDetails {
         Object[] args = new Object[values.length];
         for (int i=0;i<args.length;i++) args[i] = num(values[i]);
         var result = detail("now").copy().append(detail("live."+node.id(),args));
-        if (cost > 0 && hp <= cost+1) result.append(detail("unsafe"));
         return result;
     }
 

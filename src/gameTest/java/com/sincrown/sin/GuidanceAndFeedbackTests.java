@@ -159,8 +159,9 @@ public final class GuidanceAndFeedbackTests {
         var before = CombatHud.snapshot(p);
         double primary = KarmaScaling.primary(p, WRATH);
         double defense = KarmaScaling.defense(p, WRATH);
-        float beforeFurnace = Math.round(.75 * .75 * primary * 10000) / 100f;
-        float beforeGuard = Math.round(.75 * .46 * defense * 10000) / 100f;
+        double fury = .15 + .85 * .75;
+        float beforeFurnace = Math.round(fury * .75 * primary * 10000) / 100f;
+        float beforeGuard = Math.round(fury * .46 * defense * 10000) / 100f;
         t.assertTrue(before.get(GUARD)==beforeGuard && before.get(COST_Z)==4 && before.get(FURNACE)==beforeFurnace,
                 "cost and power: "+before.get(GUARD)+"/"+before.get(FURNACE));
         t.assertTrue(SinEngine.cast(p,3), "roar");

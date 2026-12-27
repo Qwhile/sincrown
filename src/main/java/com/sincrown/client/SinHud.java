@@ -110,7 +110,7 @@ final class SinHud {
             if (ticks > 0) {
                 centered(g, mc.font, Component.literal(Long.toString((ticks + 19) / 20)), x + 13, 39, 20, 0xFFFFFF);
             }
-            highlight(g, mc, n, source, slot, ticks, now, echo, blood, x, delta.getGameTimeDeltaPartialTick(false));
+            highlight(g, mc, n, source, slot, ticks, now, echo, x, delta.getGameTimeDeltaPartialTick(false));
             draw(g, "keycap", x + 2, 53, 22, 13);
             centered(g, mc.font, SinCrownClient.SLOTS.get(slot - 1).getTranslatedKeyMessage(), x + 13, 56, 17, GOLD);
         }
@@ -294,7 +294,7 @@ final class SinHud {
     }
 
     private static void highlight(GuiGraphics g, Minecraft mc, SkillNode n, SinType source, int slot, long ticks,
-                                  long now, boolean echo, boolean blood, int x, float partial) {
+                                  long now, boolean echo, int x, float partial) {
         int i = slot - 1;
         if (n.id().equals(equipped[i]) && readyAt[i] > 0 && ticks <= 0 && now - readyAt[i] < 9) {
             pulseUntil[i] = now + 9;
@@ -319,12 +319,6 @@ final class SinHud {
             HudStyle.tint(g, 1, 1, 1, glow);
             draw(g, source == SinType.SLOTH ? "sloth_focus" : "focus", x-3, 27, 32, 32);
             HudStyle.resetTint(g);
-        }
-        int costSlot = blood ? com.sincrown.wrath.WrathEcho.SKILLS.indexOf(mirror.stolenSkill()) : n.slot()-1;
-        if ((source == SinType.WRATH || blood) && LiveHud.value(com.sincrown.network.PlayerStatsHudPayload.Field.HEALTH)
-                <= 1 + LiveHud.value(com.sincrown.network.PlayerStatsHudPayload.Field.COSTS[costSlot]) * (blood ? .5f : 1)) {
-            g.renderOutline(x+3, 33, 20, 20, 0xFFE73742);
-            for (int j = 0; j < 15; j++) g.fill(x+5+j, 49-j, x+7+j, 52-j, 0xED8C0617);
         }
     }
 

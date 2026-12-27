@@ -98,7 +98,7 @@ public final class WrathState {
     LivingEntity focus;
     long nextHit, nextBurst, nextDrain, nextOath, undying, anchored, surge, rally, counter, boiling;
     long incarnate, frenzy, nextFuryHit, nextTrail, nextScorch, nextHeavy, nextBlock;
-    float drained;
+    float drained, directCleave;
     int fury, primed;
     boolean saved, onTrail, retaliated;
     Vec3 launch;
@@ -150,18 +150,32 @@ public final class WrathState {
                 * (counterUntil(p) > now(p) ? .5f : 1f);
     }
 
+    public static float missingFraction(float health, float maxHealth) {
+        return Math.clamp(1f - health / maxHealth, 0f, .8f) / .8f;
+    }
+
+    public static float mainPower(float raw) {
+        return .15f + .85f * raw;
+    }
+
+    public static float drainRate(float raw, boolean furnace, boolean edge, boolean incarnate) {
+        if (incarnate) return .28f;
+        float core = furnace ? .08f + .06f * raw : .06f + .04f * raw;
+        return edge ? core + .06f : core;
+    }
+
     public static Power power(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator()) return NONE;
-        float m = Math.clamp(1f - p.getHealth() / p.getMaxHealth(), 0f, .8f) / .8f;
+        float raw = missingFraction(p.getHealth(), p.getMaxHealth());
         var path = p.getData(SinData.PLAYER).main().orElse(null);
         if (path != SinType.WRATH) {
             if (path == null || !equipped(p, MARK)) return NONE;
-            m *= (float)SinWorldData.get(p.server).markMultiplier(path);
-            return scaled(m, .28f, .20f);
+            float mark = raw * (float)SinWorldData.get(p.server).markMultiplier(path);
+            return scaled(mark, .28f, .20f);
         }
         boolean peak = present(p) && of(p).incarnate > now(p);
-        if (peak) m = 1;
-        else if (!knows(p, "wrath_awakening")) return NONE;
+        if (!peak && !knows(p, "wrath_awakening")) return NONE;
+        float m = peak ? 1f : mainPower(raw);
         boolean braced = equipped(p, VAMBRACE);
         boolean furnace = peak || knows(p, "blood_furnace");
         float attack = m * (braced ? .95f : furnace ? .75f : .50f);

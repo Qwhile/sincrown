@@ -14,7 +14,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Envy can borrow Fury and a rotating skill. Press $(k:key.sincrown.slot_3) to cast at reduced blood cost. Keep more than half a heart. Rivalry also lets you borrow from a Wrath teammate and grant ward."
+      "text": "Envy can borrow Fury and a rotating skill. Press $(k:key.sincrown.slot_3) to cast at half cost with the same 1 HP floor as $(l:sincrown:wrath)Wrath$(). Rivalry also lets you borrow from a Wrath teammate and grant ward."
     }
   ]
 }

@@ -219,10 +219,8 @@ public final class TrackAndCrossBuildTests {
                 t.assertTrue(forged.equals(packet) && !SinEngine.equip(p, forged.slot(), forged.sourcePath(), forged.skillId())
                         && p.data().binding(4).id().equals(PathProgress.MIMICRY), "replaced ultimate");
             } finally { buf.release(); }
-            p.setHealth(4.99f);
-            t.assertTrue(!SinEngine.cast(p,1) && p.path(WRATH).cooldowns().isEmpty(), "gate");
-            p.setHealth(6);
-            t.assertTrue(SinEngine.cast(p,1) && p.getHealth()==2 && Math.abs(WrathState.bloodShield(p)-7)<.01
+            p.setHealth(1);
+            t.assertTrue(SinEngine.cast(p,1) && p.getHealth()==1 && Math.abs(WrathState.bloodShield(p)-7*.6)<.01
                     && !WrathState.boiling(p) && WrathState.power(p).attack()==0, "cross burn");
             p.setHealth(20);
             t.assertTrue(SinEngine.equip(p,2,WRATH,"crimson_roar") && !SinEngine.cast(p,2)
@@ -240,7 +238,7 @@ public final class TrackAndCrossBuildTests {
             p.hit(1); // Consume the awakening strike so the comparison isolates Verdict.
             e.setHealth(50);
             p.hit(10);
-            t.assertTrue(Math.abs(50 - e.getHealth() - 14) < .01, "native verdict");
+            t.assertTrue(Math.abs(50 - e.getHealth() - 14 * (1 + WrathState.power(p).attack())) < .01, "native verdict");
             SinEngine.select(p, GREED);
             p.master();
             e.setHealth(50);

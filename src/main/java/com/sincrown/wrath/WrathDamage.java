@@ -207,12 +207,24 @@ final class WrathDamage {
     }
 
     static void drain(ServerPlayer p, float dealt) {
+        if (!SinDamage.positive(dealt) || !p.isAlive() || p.isSpectator()) return;
         var s = of(p);
-        boolean peak = s.incarnate > now(p);
-        if (s.nextDrain <= now(p) && (peak || p.getHealth() < p.getMaxHealth() * .5f && knows(p, "hemorrhage_edge"))) {
-            s.nextDrain = now(p) + (peak ? 8 : main(p) ? 20 : 40);
-            leech(p, dealt * (peak ? .28f : .16f * passive(p, "hemorrhage_edge")));
+        long time = now(p);
+        if (time < s.nextDrain) return;
+        if (!main(p)) {
+            if (p.getHealth() >= p.getMaxHealth() * .5f || !knows(p, "hemorrhage_edge")) return;
+            s.nextDrain = time + 40;
+            leech(p, dealt * .16f * passive(p, "hemorrhage_edge"));
+            return;
         }
+        boolean peak = s.incarnate > time;
+        if (!peak && !knows(p, "wrath_awakening")) return;
+        boolean furnace = knows(p, "blood_furnace");
+        boolean edge = knows(p, "hemorrhage_edge");
+        float rate = drainRate(missingFraction(p.getHealth(), p.getMaxHealth()), furnace, edge, peak);
+        float cap = peak || edge ? 12 : furnace ? 8 : 6;
+        s.nextDrain = time + (peak ? 8 : furnace ? 15 : 20);
+        leech(p, Math.min(cap, dealt * rate));
     }
 
     private static void verdict(ServerPlayer p) {
@@ -256,9 +268,11 @@ final class WrathDamage {
             }
         }
         if (!SinDamage.weapon(event.getSource())) {
-            // Cleave drains once from the entire arc. Reactions, thorns and secondary pierce never drain.
-            if (event.getSource() instanceof SinDamage.VaultHit || event.getSource().is(com.sincrown.envy.EnvyCombat.SHADOW)
-                    || event.getSource().is(FLAME) && !(event.getSource() instanceof CrossSkills.Impact)) drain(p, dealt);
+            // The cleave loop sums direct hits only; health deltas would also include nested reactions.
+            if (event.getSource().is(FLAME) && event.getSource() instanceof CrossSkills.Impact)
+                of(p).directCleave = dealt;
+            else if (event.getSource() instanceof SinDamage.VaultHit || event.getSource().is(com.sincrown.envy.EnvyCombat.SHADOW)
+                    || event.getSource().is(FLAME)) drain(p, dealt);
             return;
         }
         var stack = p.getMainHandItem();

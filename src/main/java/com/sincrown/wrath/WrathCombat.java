@@ -15,7 +15,6 @@ import java.util.List;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,16 +97,17 @@ public final class WrathCombat {
         return equipped(p, VAMBRACE) ? base * .8f : base;
     }
 
-    private static float cost(ServerPlayer p, float base) {
-        float price = price(p, base);
-        if (p.getHealth() > price + 1) return price;
-        p.displayClientMessage(Component.translatable("message.sincrown.vitality"), true);
-        ModSounds.wrath(p, ModSounds.HOLLOW);
-        return 0;
+    public static float bloodCost(float hp, float price) {
+        return Math.max(0f, Math.min(price, hp - 1f));
     }
 
-    private static void burn(ServerPlayer p, float price) {
-        p.setHealth(Math.max(1, p.getHealth() - price));
+    public static float wardFactor(float paid, float price) {
+        float ratio = price > 0 ? Math.clamp(paid / price, 0f, 1f) : 1f;
+        return .6f + .4f * ratio;
+    }
+
+    private static void burn(ServerPlayer p, float paid) {
+        if (paid > 0) p.setHealth(p.getHealth() - paid);
         var s = of(p);
         if (knows(p, "blood_furnace")) s.boiling = now(p) + 100;
         if (knows(p, "relentless_fury") && (main(p) || p.getData(com.sincrown.data.SinData.PLAYER).carries(SinType.WRATH))) s.enrage(p);
@@ -135,14 +135,15 @@ public final class WrathCombat {
 
     private static Runnable prepare(ServerPlayer p, String action, boolean echo) {
         float base = baseCost(p, action);
-        float price = cost(p, echo ? base / 2 : base);
-        if (price == 0) return null;
+        if (base == 0) return null; // Unknown action, not a zero-payment cast.
+        float price = price(p, echo ? base / 2 : base);
         return () -> {
-            burn(p, price);
+            float paid = bloodCost(p.getHealth(), price);
+            burn(p, paid);
             switch (action) {
-                case "blood_cleave" -> cleave(p, true, price);
+                case "blood_cleave" -> cleave(p, true, paid);
                 case "fissure_leap" -> leap(p);
-                case "crimson_roar" -> roar(p, base);
+                case "crimson_roar" -> roar(p, base, wardFactor(paid, price));
                 case PathProgress.INCARNATE -> {
                     var s = of(p);
                     s.incarnate = now(p) + 240;
@@ -161,17 +162,17 @@ public final class WrathCombat {
         if (!ready(p) || !stack.is(AXE.get()) || stack != p.getMainHandItem() && stack != p.getOffhandItem()
                 || p.getCooldowns().isOnCooldown(AXE.get())) return false;
         int energy = stack.getOrDefault(ENERGY.get(), 0);
-        float price = cost(p, p.getMaxHealth() * .1f);
-        if (price == 0 || energy < 20) return false;
+        if (energy < 20) return false;
+        float paid = bloodCost(p.getHealth(), price(p, p.getMaxHealth() * .1f));
         stack.set(ENERGY.get(), energy - 20);
         p.getCooldowns().addCooldown(AXE.get(), 40);
-        burn(p, price);
-        cleave(p, false, price);
+        burn(p, paid);
+        cleave(p, false, paid);
         of(p).refresh(p);
         return true;
     }
 
-    private static void cleave(ServerPlayer p, boolean heavy, float price) {
+    private static void cleave(ServerPlayer p, boolean heavy, float paid) {
         var s = of(p);
         long time = now(p);
         boolean rewardedBurst = false;
@@ -183,9 +184,11 @@ public final class WrathCombat {
             int count = b == null ? 0 : b.count(time);
             boolean immune = SinTargets.isBoss(e) || e.getAttribute(Attributes.ARMOR) == null;
             float scale = heavy ? active(p, "blood_cleave") : 1;
-            float base = SkillPower.cleave(attack, price) * (heavy ? scale : .8f);
+            float base = SkillPower.cleave(attack, paid) * (heavy ? scale : .8f);
             float before = e.getHealth();
+            s.directCleave = 0;
             if (!strike(p, e, base, false, heavy)) continue;
+            dealt += Math.min(before, s.directCleave);
             if (heavy && !main(p)) com.sincrown.sin.SinResonanceManager.skill(p, e, SinType.WRATH);
             if (heavy && e.isAlive()) {
                 if (e instanceof com.sincrown.fissure.BloodFurnaceBehemoth boss) boss.fracture(p);
@@ -203,7 +206,6 @@ public final class WrathCombat {
                 pierced += hp - e.getHealth();
                 sparks(e);
             }
-            dealt += Math.max(0, before - e.getHealth());
         }
         if (heavy && dealt > 0) WrathDamage.drain(p, dealt);
         if (burst > 0) {
@@ -220,9 +222,9 @@ public final class WrathCombat {
         ModSounds.wrath(p, heavy ? ModSounds.CLEAVE : ModSounds.ARC);
     }
 
-    private static void roar(ServerPlayer p, float base) {
+    private static void roar(ServerPlayer p, float base, float factor) {
         var s = of(p);
-        s.grant(p, base * 2.5f * active(p, "crimson_roar"), true);
+        s.grant(p, base * 2.5f * active(p, "crimson_roar") * factor, true);
         var debuff = p.getActiveEffects().stream().map(MobEffectInstance::getEffect)
                 .filter(effect -> effect.value().getCategory() == MobEffectCategory.HARMFUL).findFirst();
         debuff.ifPresent(p::removeEffect);

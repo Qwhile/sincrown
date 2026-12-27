@@ -247,8 +247,9 @@ public final class ModpackApiTests {
                 SinResonanceManager.hit(b, e);
                 t.assertTrue(e.getHealth() == 200 && e.getAbsorptionAmount() == 28 && calls.size() == 2
                         && calls.getLast().getDamage() == 0, "pierce must respect absorption and report zero HP loss");
+                float pierce = 40 * (1 + WrathState.power(b).attack());
                 SinResonanceManager.pierce(b, e, 40);
-                t.assertTrue(e.getHealth() == 188 && e.getAbsorptionAmount() == 0 && calls.size() == 2
+                t.assertTrue(Math.abs(200-e.getHealth() - (pierce-28)) < .001 && e.getAbsorptionAmount() == 0 && calls.size() == 2
                         && WrathState.embers(b, e) == 0, "secondary damage re-entered combat hooks");
             } finally { NeoForge.EVENT_BUS.unregister(listener); }
         }

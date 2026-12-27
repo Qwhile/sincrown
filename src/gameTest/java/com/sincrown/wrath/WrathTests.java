@@ -269,13 +269,13 @@ public final class WrathTests {
             p.setHealth(12);
             double kAtk = com.sincrown.sin.KarmaScaling.primary(p, WRATH);
             double kDef = com.sincrown.sin.KarmaScaling.defense(p, WRATH);
-            near(t, p.receive(source, 5), baseline * (1 - .5 * .32 * kDef), "final guard");
+            near(t, p.receive(source, 5), baseline * (1 - .575 * .32 * kDef) / (1 - .15 * .32 * kDef), "final guard");
             var mob = EntityType.RAVAGER.create(t.getLevel());
             try {
                 of(p).nextHit = now(p) + 80;
                 p.setHealth(12);
                 p.hit(mob, 10);
-                near(t, mob.getMaxHealth() - mob.getHealth(), 10 * (1 + .50 * .5 * kAtk), "half-power melee");
+                near(t, mob.getMaxHealth() - mob.getHealth(), 10 * (1 + .50 * .575 * kAtk), "mid-health melee");
                 p.setHealth(3);
                 near(t, power(p).guard(), .32 * kDef, "tier I cap");
                 SinEngine.unlock(p, WRATH, TREE[1]);
@@ -290,23 +290,72 @@ public final class WrathTests {
     }
 
     @GameTest(template = EMPTY, batch = "wrath")
+    public static void coreLifeSteal(GameTestHelper t) {
+        try (var awakening = player(t); var furnace = player(t,1); var edge = player(t,1,2,3)) {
+            near(t, power(awakening).attack(), .15 * .70, "awakening starts at 15%");
+            near(t, power(awakening).guard(), .15 * .384, "awakening guard");
+            near(t, power(furnace).attack(), .15 * 1.05, "furnace starts at 15%");
+            near(t, power(furnace).guard(), .15 * .552, "furnace guard");
+            checkDrain(t, awakening, .08, .10, 20, 6);
+            checkDrain(t, furnace, .11, .14, 15, 8);
+            checkDrain(t, edge, .17, .20, 15, 12);
+            of(edge).incarnate = now(edge)+240;
+            checkDrain(t, edge, .28, .28, 8, 12);
+            furnace.wear(SinSlots.MARK, new ItemStack(MARK.get()));
+            SinEngine.select(furnace, ENVY);
+            furnace.setHealth(20);
+            near(t, power(furnace).attack(), 0, "mark has no floor");
+            furnace.setHealth(12);
+            near(t, power(furnace).attack(), .14, "mark stays linear");
+        }
+        t.succeed();
+    }
+
+    private static void checkDrain(GameTestHelper t, Fighter p, double mid, double low, int ticks, int cap) {
+        var target = EntityType.RAVAGER.create(t.getLevel());
+        try {
+            var s = of(p);
+            s.nextHit = now(p)+80;
+            s.nextDrain = now(p);
+            p.setHealth(12);
+            target.hurt(p.damageSources().thorns(p), 1);
+            WrathDamage.strike(p, target, 2, true);
+            near(t, p.getHealth(), 12, "no thorns or secondary drain");
+            float before = target.getHealth();
+            p.hit(target, 4);
+            near(t, p.getHealth(), 12 + (before-target.getHealth())*mid, "weapon drain above half");
+            t.assertTrue(s.nextDrain == now(p)+ticks, "drain interval "+ticks);
+            p.setHealth(1);
+            WrathDamage.drain(p, 10);
+            near(t, p.getHealth(), 1, "shared cooldown");
+            s.nextDrain = now(p);
+            WrathDamage.drain(p, 10);
+            near(t, p.getHealth(), 1 + 10*low, "low-health drain");
+            p.setHealth(1);
+            s.nextDrain = now(p);
+            WrathDamage.drain(p, 300);
+            near(t, p.getHealth(), 1 + cap, "single drain cap");
+        } finally { target.discard(); }
+    }
+
+    @GameTest(template = EMPTY, batch = "wrath")
     public static void vitalityGate(GameTestHelper t) {
-        try (var p = player(t,1,2,5,8)) {
-            p.setHealth(3.99f);
-            for (int i = 1; i <= 3; i++) t.assertTrue(!SinEngine.cast(p,i), "cast below gate");
-            SinEngine.castWithFeedback(p, 1);
-            t.assertTrue(p.message != null && p.message.equals(Component.translatable("message.sincrown.vitality"))
-                    && p.path().cooldowns().isEmpty() && !boiling(p), "overwritten message or committed cooldown");
-            near(t, p.getHealth(), 3.99, "failed cast cost");
+        for (float hp : new float[]{4, 3.99f, 2, 1}) try (var p = player(t,1,2,5,6,7,8)) {
+            p.setHealth(hp);
             p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100));
-            p.setHealth(4);
-            of(p).grant(p, 4, false);
-            t.assertTrue(!SinEngine.cast(p, 1), "exact threshold must fail");
-            p.setHealth(4.1f);
-            t.assertTrue(SinEngine.cast(p, 1), "above threshold");
-            near(t, p.getHealth(), 1.1, "unreduced price");
+            var state = of(p);
+            state.grant(p, 4, false);
+            SinEngine.castWithFeedback(p, 1);
+            near(t, p.getHealth(), 1, "cleave floor at "+hp);
+            t.assertTrue(p.message == null && state.fury==1 && boiling(p) && !SinEngine.cast(p,1), "cleave and cooldown");
+            state.boiling = 0;
+            t.assertTrue(SinEngine.cast(p,2) && boiling(p) && state.fury==2, "leap at half a heart");
+            near(t, p.getHealth(), 1, "zero cost leap");
+            p.setHealth(hp);
+            t.assertTrue(SinEngine.cast(p,3) && state.fury==3, "roar at "+hp);
+            near(t, p.getHealth(), 1, "roar floor");
             near(t, p.getAbsorptionAmount(), 4, "gold hearts spent");
-            near(t, of(p).shield(now(p)), 4, "blood shield spent");
+            near(t, state.shield(now(p)), 4 + 6 + (hp-1), "old ward plus scaled roar");
         }
         t.succeed();
     }
@@ -315,7 +364,6 @@ public final class WrathTests {
     public static void vambrace(GameTestHelper t) {
         try (var p = player(t,1,8)) {
             p.setHealth(4.3f);
-            t.assertTrue(!SinEngine.cast(p, 3), "base cost bypassed");
             p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60));
@@ -381,7 +429,7 @@ public final class WrathTests {
             p.setHealth(7);
             double kAtk = com.sincrown.sin.KarmaScaling.primary(p, WRATH);
             t.assertTrue(SinEngine.cast(p, 1), "cleave");
-            near(t, p.getHealth(), 13, "three embers");
+            near(t, p.getHealth(), 20, "drain plus three embers");
             near(t, before - boss.getHealth(), 21.6 * (1 + .75 * kAtk) * 1.25, "peak cleave and boss fallback");
             near(t, back.getHealth(), back.getMaxHealth(), "hit behind");
             t.assertTrue(mob.getArmorValue()==2 && of(p).brands.get(mob).count(now(p))==0
@@ -404,7 +452,7 @@ public final class WrathTests {
             p.causeFallDamage(20,1,p.damageSources().fall());
             var s = of(p);
             t.assertTrue(s.launch == null && s.surge == now(p)+80 && s.shield(now(p))==12 && s.brands.get(mob).count(now(p))==2, "landing");
-            near(t, p.getHealth(),17,"fall damage");
+            near(t, p.getHealth(), 17 + (100-mob.getHealth()) * .09125, "leap drain without fall damage");
             near(t,p.getAttributeValue(Attributes.MOVEMENT_SPEED),speed*1.25,"surge speed");
             near(t,p.getAttributeValue(Attributes.ATTACK_SPEED),4*1.38,"surge and fury");
             t.assertTrue(p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)==1, "knockback");
@@ -424,7 +472,7 @@ public final class WrathTests {
             t.getLevel().addFreshEntity(mob);
             t.assertTrue(SinEngine.cast(p,3), "roar");
             p.receive(p.damageSources().mobAttack(mob), 8);
-            near(t,of(p).shield(now(p)),10-4*(1 - .25 * .46 * com.sincrown.sin.KarmaScaling.defense(1114)),"anvil + furnace");
+            near(t,of(p).shield(now(p)),10-4*(1 - .3625 * .46 * com.sincrown.sin.KarmaScaling.defense(1114)),"anvil + furnace");
             t.assertTrue(mob.getHealth()<mob.getMaxHealth() && p.path().karma()==1118 &&
                     p.path().cooldowns().get("crimson_roar")==now(p)+120,"counter hit or refund");
             p.receive(p.damageSources().mobAttack(mob), 2);
@@ -523,14 +571,11 @@ public final class WrathTests {
             t.assertTrue(p.path().points()==1 && p.path().hasGift(PathProgress.INCARNATE),"free gift");
             commands.performPrefixedCommand(source,"sincrown skill reset wrath");
             SinEngine.karma(p, WRATH, 0, false);
-            p.setHealth(6.99f);
-            t.assertTrue(!SinEngine.cast(p,4),"ultimate vitality");
-            p.setHealth(20);
+            p.setHealth(1);
             t.assertTrue(p.path().points()==12 && SinEngine.cast(p,4) && !SinEngine.cast(p,4),"gift retention");
             var s = of(p);
             near(t, power(p).guard(),.46,"gift guard");
             near(t, power(p).attack(),.75,"peak lock");
-            p.receive(p.damageSources().magic(),28);
             t.assertTrue(s.saved && p.getHealth()==2 && s.shield(now(p))==6 && s.incarnate==now(p)+240,"flashpoint");
             s.incarnate = now(p);
             p.step();
@@ -553,10 +598,16 @@ public final class WrathTests {
             p.hit(mob, 4);
             t.assertTrue(axe.get(ENERGY.get())==50 && of(p).brands.get(mob).count(now(p))==1 && level.getEntitiesOfClass(
                     ItemEntity.class,mob.getBoundingBox().inflate(2), e -> e.getItem().is(CINDER.get())).size()==1,"cinder cadence");
+            p.setHealth(1);
+            axe.set(ENERGY.get(), 19);
+            t.assertTrue(!WrathCombat.arc(p,axe) && !p.getCooldowns().isOnCooldown(AXE.get()), "insufficient energy");
+            axe.set(ENERGY.get(), 50);
+            t.assertTrue(WrathCombat.arc(p,axe) && !WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==30, "free blood, paid energy and cooldown");
+            near(t, p.getHealth(), 1, "arc floor during drain cooldown");
+            p.getCooldowns().removeCooldown(AXE.get());
             p.setHealth(2.7f);
-            t.assertTrue(!WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==50 && !p.getCooldowns().isOnCooldown(AXE.get()),"rejected arc");
             p.wear(SinSlots.RELIC, new ItemStack(VAMBRACE.get()));
-            t.assertTrue(WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==30 && p.path().karma()==1102 && boiling(p),"discount arc");
+            t.assertTrue(WrathCombat.arc(p,axe) && axe.get(ENERGY.get())==10 && p.path().karma()==1102 && boiling(p),"discount arc");
             near(t,p.getHealth(),1.1,"arc price");
             var input = new SmithingRecipeInput(new ItemStack(CORE.get()),axe,new ItemStack(CINDER.get()));
             var result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING,input,level).orElseThrow().value()
@@ -631,6 +682,7 @@ public final class WrathTests {
                         "trail burn or slow");
                 near(t,p.getAttributeValue(Attributes.MOVEMENT_SPEED),speed*1.40,"trail haste");
                 s.nextHit = now(p)+80;
+                s.nextDrain = now(p)+15; // Hold Fury constant across the three attacks.
                 float hp = mob.getHealth();
                 p.hit(mob,4);
                 double kAtk = com.sincrown.sin.KarmaScaling.primary(p, WRATH);
@@ -699,9 +751,11 @@ public final class WrathTests {
             near(t,s.brands.get(mob).count(now(p)+160),0,"expiry");
             var arrow = EntityType.ARROW.create(t.getLevel());
             mob.hurt(p.damageSources().arrow(arrow, p), 10);
-            near(t,mob.getMaxHealth()-mob.getHealth(),6.8,"projectile against effective 13 armor");
+            double arrowDamage = 10 * (1 + .95 * .15 * 1.4);
+            near(t,mob.getMaxHealth()-mob.getHealth(),arrowDamage * (1-(13-arrowDamage/2)/25),"projectile against effective 13 armor");
             mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
             p.setHealth(4);
+            s.nextDrain = now(p);
             mob.invulnerableTime = 0;
             mob.hurt(p.damageSources().indirectMagic(arrow, p), 42);
             near(t,p.getHealth(),16,"spell life steal cap");
@@ -720,6 +774,7 @@ public final class WrathTests {
             target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
             target.getAttribute(Attributes.ARMOR).setBaseValue(0);
             t.getLevel().addFreshEntity(target);
+            of(p).nextDrain = now(p)+15;
             for (int attack : new int[]{10,30}) {
                 p.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attack);
                 p.setHealth(20);
@@ -727,10 +782,19 @@ public final class WrathTests {
                 target.invulnerableTime = 0;
                 WrathCombat.prepare(p, "blood_cleave").run();
                 near(t, p.getHealth(), 17, "blood price");
-                near(t, 500 - target.getHealth(), (attack == 10 ? 31.5 : 53.5) * (1 + .15 / .8 * .75 * com.sincrown.sin.KarmaScaling.primary(p, WRATH)), "cleave after burn");
+                near(t, 500 - target.getHealth(), (attack == 10 ? 31.5 : 53.5) * (1 + .309375 * 1.05), "cleave after burn");
             }
-            p.setHealth(4);
-            t.assertTrue(WrathCombat.prepare(p, "blood_cleave") == null, "exactly one health remaining is unsafe");
+            p.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(1);
+            for (float hp : new float[]{4, 2, 1}) {
+                p.setHealth(hp);
+                target.setHealth(500);
+                WrathCombat.prepare(p, "blood_cleave").run();
+                near(t, 500-target.getHealth(), (17.1 + 1.5*(hp-1))*2.05, "paid blood damage");
+            }
+            of(p).nextDrain = now(p);
+            of(p).brand(p, target, 1);
+            t.assertTrue(SinEngine.cast(p, 1), "zero-payment detonation");
+            near(t, p.getHealth(), 1 + 17.1*2.05*.14 + 3, "direct damage drain plus Ember heal");
         } finally { target.discard(); }
         t.succeed();
     }
