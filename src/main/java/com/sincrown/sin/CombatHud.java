@@ -15,6 +15,7 @@ import com.sincrown.network.SkillFeedbackS2CPayload;
 import com.sincrown.wrath.WrathCombat;
 import com.sincrown.wrath.WrathState;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -36,14 +37,6 @@ public final class CombatHud {
 
     public static void register() {
         ProcFeed.register();
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) -> {
-            if (e.getSource().getEntity() instanceof ServerPlayer p && e.getEntity() != p && e.getNewDamage() > 0
-                    && !(e.getSource() instanceof SinResonanceManager.ReactionDamage)
-                    && !SinDamage.weapon(e.getSource()) && !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.THORNS)) {
-                boolean pierces = e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR);
-                hit(p, e.getEntity(), pierces ? "pierce" : "damage_hit", e.getNewDamage(), pierces ? 0xFFCA65 : 0xFF9580);
-            }
-        });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) engage(p);
             if (e.getSource().getEntity() instanceof ServerPlayer p) engage(p);
@@ -60,6 +53,33 @@ public final class CombatHud {
             }
             if (p.tickCount % 10 == 0) Guidance.sync(p);
         });
+    }
+
+    /** Called once per hit from the shared health sample, before any chained attacks. */
+    public static void damage(ServerPlayer p, LivingEntity target, DamageSource source, float lost) {
+        if (!SinDamage.positive(lost) || !p.server.isSameThread() || !SinTargets.eligible(p, target)) return;
+        // Keep the hit position even when a lethal hit removes the entity before the packet arrives.
+        var head = target.position().add(0, target.getBbHeight(), 0);
+        PacketDistributor.sendToPlayer(p, new SkillFeedbackS2CPayload(p.getId(), target.getId(), "damage_hit",
+                damageColor(source), lost, p.position(), head, 0));
+    }
+
+    static int damageColor(DamageSource source) {
+        // Reactions reuse vanilla-facing damage keys for armor rules, not necessarily for their origin.
+        if (source instanceof SinResonanceManager.Burst burst)
+            return burst.path == null ? 0xD893FF : SinPath.get(burst.path).accent();
+        var key = source.typeHolder().unwrapKey().orElse(null);
+        if (key == null || !SinCrown.MODID.equals(key.location().getNamespace())) return 0xFFFFFF;
+        SinType path = switch (key.location().getPath()) {
+            case "gluttony_maw", "gluttony_acid" -> SinType.GLUTTONY;
+            case "sloth_pressure", "sloth_pierce" -> SinType.SLOTH;
+            case "vault_hit" -> SinType.GREED;
+            case "lust_transfer", "lust_sting", "lust_strike", "lust_pierce" -> SinType.LUST;
+            case "reflection" -> SinType.ENVY;
+            case "wrath_flame", "wrath_pierce" -> SinType.WRATH;
+            default -> null;
+        };
+        return path == null ? 0xFFFFFF : SinPath.get(path).accent();
     }
 
     static void refresh(ServerPlayer p) {

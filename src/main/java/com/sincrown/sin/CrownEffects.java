@@ -128,7 +128,7 @@ public final class CrownEffects {
         long now = p.level().getGameTime();
         if (now >= s.until || (s.path != SinType.ENVY && s.path != SinType.GREED)) return;
         if (s.path == SinType.GREED) {
-            for (var m : nearby(p, 12)) SinResonanceManager.pierce(p, m, 6);
+            for (var m : nearby(p, 12)) SinResonanceManager.pierce(p, m, 6, s.path);
             GreedCombat.drop(p, p, new ItemStack(GreedItems.COIN.get()));
             GreedCombat.ring(p, 4, 28);
         } else {
@@ -161,7 +161,7 @@ public final class CrownEffects {
             s.bursting = true;
             try {
                 float power = com.sincrown.gluttony.GluttonyState.sizeMult(p);
-                for (var m : nearby(p, 5)) SinResonanceManager.pierce(p, m, 5 * power);
+                for (var m : nearby(p, 5)) SinResonanceManager.pierce(p, m, 5 * power, s.path);
             } finally { s.bursting = false; }
         } else if (s.path == SinType.WRATH) {
             s.total += Math.min(event.getNewDamage(), e.getMaxHealth());
@@ -170,7 +170,7 @@ public final class CrownEffects {
             s.total %= 40;
             s.bursting = true;
             try {
-                for (var m : nearby(p, 5)) SinResonanceManager.pierce(p, m, waves * 6f);
+                for (var m : nearby(p, 5)) SinResonanceManager.pierce(p, m, waves * 6f, s.path);
                 p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY(.5), p.getZ(), 42, 2, .3, 2, .06);
             } finally { s.bursting = false; }
         }

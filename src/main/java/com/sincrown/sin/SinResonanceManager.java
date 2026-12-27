@@ -184,15 +184,32 @@ public final class SinResonanceManager {
         burstRaw(p, target, damage * CrownEffects.judgment(target), fire);
     }
 
+    /** A null path denotes a multi-path burst. Keep the original damage types and proc rules. */
+    static final class Burst extends ReactionDamage {
+        final SinType path;
+        Burst(ServerPlayer p, boolean fire, SinType path) {
+            super(p, fire ? WrathCombat.PIERCE : EnvyCombat.SHADOW, false);
+            this.path = path;
+        }
+    }
+
     static void burstRaw(ServerPlayer p, LivingEntity target, float damage, boolean fire) {
+        burstRaw(p, target, damage, fire, null);
+    }
+
+    private static void burstRaw(ServerPlayer p, LivingEntity target, float damage, boolean fire, SinType path) {
         if (!valid(p, target) || !SinDamage.positive(damage)) return;
-        var source = new ReactionDamage(p, fire ? WrathCombat.PIERCE : EnvyCombat.SHADOW, false);
+        var source = new Burst(p, fire, path);
         if (target instanceof EnderDragon dragon) dragon.hurt(dragon.head, source, damage);
         else target.hurt(source, damage);
     }
 
     public static void pierce(ServerPlayer p, LivingEntity target, float damage) {
-        burstRaw(p, target, damage * factor(p, target), true);
+        pierce(p, target, damage, null);
+    }
+
+    public static void pierce(ServerPlayer p, LivingEntity target, float damage, SinType path) {
+        burstRaw(p, target, damage * factor(p, target), true, path);
     }
 
     // ReactionDamage skips the regular path listeners to avoid re-entering the proc chain.

@@ -241,7 +241,7 @@ public final class GreedCombat {
             if (!(event.getSource() instanceof CrossSkills.Impact impact
                     && CrossSkills.shatter(p, e, impact, e.getData(SHELL).caster)))
             {
-                SinResonanceManager.pierce(p, e, SkillPower.midas(SkillPower.attack(p)) * active(p, "midas_touch"));
+                SinResonanceManager.pierce(p, e, SkillPower.midas(SkillPower.attack(p)) * active(p, "midas_touch"), SinType.GREED);
                 drop(p, e, new ItemStack(elite(e) || rich(p) ? Items.GOLD_INGOT : Items.GOLD_NUGGET, 2));
             }
             float extra = Math.max(0, before - e.getHealth());
@@ -279,7 +279,7 @@ public final class GreedCombat {
         }
         if (crowned) {
             ring(e, 2, 16);
-            SinResonanceManager.pierce(p, e, SkillPower.goldenWave(budget(p)));
+            SinResonanceManager.pierce(p, e, SkillPower.goldenWave(budget(p)), SinType.GREED);
             for (var other : enemies(p, e, 4)) if (e.hasLineOfSight(other)) strike(p, other, 8 + SkillPower.attack(p) * .65f);
         }
     }
