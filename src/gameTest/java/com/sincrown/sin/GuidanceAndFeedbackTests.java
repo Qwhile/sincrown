@@ -12,10 +12,13 @@ import com.sincrown.treasury.SunkenTreasury;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -190,6 +193,29 @@ public final class GuidanceAndFeedbackTests {
             t.assertTrue(PlayerStatsHudPayload.CODEC.decode(buf).equals(live) && GuidancePayload.CODEC.decode(buf).equals(guide)
                     && SkillFeedbackS2CPayload.CODEC.decode(buf).equals(fx) && !buf.isReadable(), "codec boundary");
         } finally { buf.release(); }
+        t.succeed();
+    }
+
+    @GameTest(template="bastion/mobs/empty", batch="feed")
+    public static void damageNumberSources(GameTestHelper t) {
+        var p = reader(t.getLevel());
+        t.assertTrue(CombatHud.damageColor(p.damageSources().playerAttack(p)) == 0xFFFFFF, "vanilla hit");
+        var types = java.util.Map.of(
+                GLUTTONY, java.util.List.of("gluttony_maw", "gluttony_acid"),
+                SLOTH, java.util.List.of("sloth_pressure", "sloth_pierce"),
+                GREED, java.util.List.of("vault_hit"),
+                LUST, java.util.List.of("lust_transfer", "lust_pierce", "lust_strike", "lust_sting"),
+                ENVY, java.util.List.of("reflection"),
+                WRATH, java.util.List.of("wrath_flame", "wrath_pierce"));
+        types.forEach((path, ids) -> ids.forEach(id -> {
+            var key = ResourceKey.create(Registries.DAMAGE_TYPE, com.sincrown.SinCrown.id(id));
+            var source = new DamageSource(p.registryAccess().holderOrThrow(key), p);
+            t.assertTrue(CombatHud.damageColor(source) == SinPath.get(path).accent(), id);
+        }));
+        var gold = new SinResonanceManager.Burst(p, true, GREED);
+        t.assertTrue(gold.is(com.sincrown.wrath.WrathCombat.PIERCE)
+                && CombatHud.damageColor(gold) == SinPath.get(GREED).accent(), "pierce is not necessarily Wrath");
+        t.assertTrue(CombatHud.damageColor(new SinResonanceManager.Burst(p, false, null)) == 0xD893FF, "resonance");
         t.succeed();
     }
 

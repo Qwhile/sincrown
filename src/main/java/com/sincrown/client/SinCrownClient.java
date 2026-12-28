@@ -153,6 +153,9 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         NeoForge.EVENT_BUS.addListener(SanctumFx::render);
         NeoForge.EVENT_BUS.addListener(CombatFx::tick);
         NeoForge.EVENT_BUS.addListener(CombatFx::render);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload event) -> {
+            if (event.getLevel().isClientSide()) CombatFx.clear();
+        });
         NeoForge.EVENT_BUS.addListener(LustHud::tick);
         NeoForge.EVENT_BUS.addListener(LustFx::render);
         NeoForge.EVENT_BUS.addListener(ProcOverlay::render);

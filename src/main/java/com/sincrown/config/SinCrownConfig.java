@@ -74,6 +74,9 @@ public final class SinCrownConfig {
             .defineInRange("vignetteIntensity", .65, 0, 1);
     public static final ModConfigSpec.BooleanValue FLOATING_FEEDBACK = CLIENT_BUILDER
             .define("floatingFeedbackEnabled", true);
+    public static final ModConfigSpec.BooleanValue DAMAGE_NUMBERS = CLIENT_BUILDER
+            .comment("Show your damage as floating numbers coloured by source. Requires floatingFeedbackEnabled.")
+            .define("damageNumbersEnabled", true);
     public static final ModConfigSpec.BooleanValue LUST_GLOW = CLIENT_BUILDER
             .define("lustMarkGlowEnabled", true);
     public static final ModConfigSpec.BooleanValue LUST_THREADS = CLIENT_BUILDER

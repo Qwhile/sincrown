@@ -206,7 +206,10 @@ public final class SlothDamage {
             if (event.getNewDamage() > 0) SlothKarma.opener(e, null, false);
             return;
         }
-        float loss = Math.max(0, sample.health - e.getHealth()) + Math.max(0, sample.shield - e.getAbsorptionAmount());
+        // This sample covers all player hits, including vanilla attacks, even without Sloth unlocked.
+        float healthLost = Math.max(0, sample.health - e.getHealth());
+        CombatHud.damage(p, e, src, healthLost);
+        float loss = healthLost + Math.max(0, sample.shield - e.getAbsorptionAmount());
         if (!SinDamage.positive(loss)) return;
         if (src instanceof Pressure pressure) pressure.landed = true;
         var a = sample.attack;

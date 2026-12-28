@@ -45,6 +45,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`guidanceTrackerEnabled`|true|主线指引，默认 J 切换|
 |`vignetteIntensity`|0.65|0–1，边缘光晕强度，0 关闭|
 |`floatingFeedbackEnabled`|true|世界飘字和对应战斗特效|
+|`damageNumbersEnabled`|true|仅显示自己造成的实际扣血，不计吸收和溢出。暴食橙、懒惰蓝、贪婪金、色欲粉、嫉妒绿、暴怒红、跨罪共鸣紫，原版及未知来源白。受 `floatingFeedbackEnabled` 总开关控制，单独关闭不影响其他提示。|
 |`procFeedEnabled`|true|被动触发快报，独立于雷达与横幅|
 |`slumberStarsEnabled`|true|沉眠钟域镜头附近的上升星尘，不影响服务端机制|
 |`gardenPetalsEnabled`|true|残香花苑飘瓣，不改变服务端战斗|
