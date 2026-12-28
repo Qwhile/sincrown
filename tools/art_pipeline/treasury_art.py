@@ -1,14 +1,15 @@
-"""Blackstone cloisonné, animated key and seal, and the hanging scales over the Treasury."""
+"""Blackstone cloisonné, animated key and seal, and the Sunken Treasury sky."""
 from itertools import product
 from math import cos, sin, tau
 import random
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageColor
+from PIL import Image, ImageDraw, ImageColor
 from .common import ASSETS, PREVIEWS, save_png, write_json
 from .greed import INK, SHADE, LO, BRASS, GOLD, HI, WAX, RUBY, GILT, RED
 from .pixel_art import gem, outline, sprite_strip
 from .preview_renderer import block_sheet, sheet
 from .structure_builder import DATA
+from .treasury_sky import sky
 
 BLOCK, ITEM = ASSETS/'textures/block', ASSETS/'textures/item'
 FRAME, BRICK, PILLAR, GEM, ALTAR, PORTAL = NAMES = ('gilded_blackstone_frame','treasury_bricks',
@@ -197,55 +198,6 @@ def model(name):
     result["textures"]["particle"]="sincrown:block/"+(FRAME if name==ALTAR else name)
     if name==PORTAL: result.update(render_type="minecraft:translucent",ambientocclusion=False)
     return result
-
-
-def sky():
-    w,h=1024,512
-    y,x=np.mgrid[:h,:w]
-    angle=tau*x/(w-1)
-    t=y/h
-    rng=random.Random(310)
-    strands=sum(np.cos(angle*i+1.6*np.cos(8*t+i)+rng.random()*tau)/i**.27 for i in (3,7,9,16,24,43,73,125))
-    cloud=np.exp(-((t-.30+.032*strands)/.14)**2)
-    bands=cloud*(.13+np.maximum(0,strands)**2*.14)
-    field=np.array([14,11,10])+bands[...,None]*[130,78,15]+cloud[...,None]*[20,8,16]
-    stars=Image.new('RGB',(w,h))
-    d=ImageDraw.Draw(stars)
-    for _ in range(830):
-        u,v=rng.randrange(24,1000),rng.randrange(27,235)
-        tone=rng.choice((LO,LO,BRASS,GOLD))
-        if rng.random()<.14:
-            d.line((u,v,u,v+rng.randrange(3,40)),LO)
-            d.line((u,v,u,v+3),tone)
-        d.point((u,v),tone)
-    cx,cy=512,147
-    for r in (76,80,97):
-        d.ellipse((cx-r,cy-r,cx+r,cy+r),outline=BRASS if r==80 else LO)
-    for i in range(60):
-        a=i*tau/60
-        d.line([(cx+r*cos(a),cy+r*sin(a)) for r in (82,94 if i%5==0 else 86)],GOLD if i%15==0 else BRASS)
-    d.polygon([(cx,64),(cx+6,108),(cx+3,172),(cx+17,191),(cx-17,191),(cx-3,172),(cx-6,108)],LO,BRASS)
-    d.polygon([(cx-63,125),(cx,104),(cx+63,125),(cx,113)],LO,GOLD)
-    for u in (cx-58,cx+58):
-        for side in (-1,1): d.line((u,124,u+side*23,168),BRASS,2)
-        d.pieslice((u-24,149,u+24,187),0,180,LO,BRASS,2)
-        d.line((u-24,168,u+24,168), GOLD,2)
-        gem(d,u,124,4,GILT)
-        gem(d,u,181,4,RED)
-    gem(d,cx,109,12,GILT)
-    gem(d,cx,109,8,RED)
-    d.line((cx,192,cx,225),BRASS,2)
-    gem(d,cx,210,6,GILT)
-    for blur,gain in ((3,.64),(13,.55)):
-        field+=np.asarray(stars.filter(ImageFilter.GaussianBlur(blur)))*gain
-    field+=np.asarray(stars)
-    fog=np.exp(-((y-256)/32)**2)[...,None]
-    field=field*(1-fog)+fog*[48,32,42]
-    field[:26]=[14,11,10]+(field[:26]-[14,11,10])*(y[:26]/26)[...,None]
-    field[:, -1]=field[:, 0]
-    out=Image.fromarray(np.clip(field,0,255).astype('uint8'))
-    save_png(out,ASSETS/'textures/environment/treasury_sky.png')
-    save_png(out.crop((0,0,w,288)),PREVIEWS/'treasury_sky.png')
 
 
 def build():
