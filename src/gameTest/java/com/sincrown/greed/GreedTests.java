@@ -753,6 +753,48 @@ public final class GreedTests {
         t.succeed();
     }
 
+    private static long midasCooldown(ServerPlayer p) {
+        return p.getData(SinData.PLAYER).paths().get(GREED).cooldowns().getOrDefault("midas_touch", 0L);
+    }
+
+    @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
+    public static void midasWaveCooldown(GameTestHelper t) {
+        var p = player(t, true);
+        var level = t.getLevel();
+        var pos = p.blockPosition().offset(0, 1, 3);
+        var saved = new HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        var mob = EntityType.HUSK.create(level);
+        try {
+            // Clear the whole 3x3x3 around the center so each wave only mines that one block.
+            for (var cursor : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+                var at = cursor.immutable();
+                saved.put(at, level.getBlockState(at));
+                level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            }
+            level.setBlockAndUpdate(pos, Blocks.DIAMOND_ORE.defaultBlockState());
+            long castOre = now(p);
+            t.assertTrue(SinEngine.cast(p, 2) && level.getBlockState(pos).isAir(), "ore wave");
+            t.assertTrue(midasCooldown(p) == castOre + 10, "ore wave cooldown");
+            t.assertTrue(!SinEngine.cast(p, 2), "ore wave did not cool down");
+            refund(p);
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            long castStone = now(p);
+            t.assertTrue(SinEngine.cast(p, 2) && level.getBlockState(pos).isAir(), "stone wave");
+            t.assertTrue(midasCooldown(p) == castStone + 40, "stone wave cooldown");
+            refund(p);
+            mob.setPos(p.position().add(0, 0, 3));
+            t.assertTrue(level.addFreshEntity(mob), "husk spawn");
+            long castHit = now(p);
+            t.assertTrue(SinEngine.cast(p, 2) && mob.getHealth() < mob.getMaxHealth(), "combat wave");
+            t.assertTrue(midasCooldown(p) == castHit + SkillTrees.get(GREED).get("midas_touch").cooldown(), "combat cooldown");
+        } finally {
+            mob.discard();
+            saved.forEach(level::setBlockAndUpdate);
+            p.discard();
+        }
+        t.succeed();
+    }
+
     @GameTest(template = "bastion/mobs/empty", batch = "greed_mining")
     public static void midasSmeltsOreDrops(GameTestHelper t) {
         var p = midasMiner(t);
@@ -787,8 +829,8 @@ public final class GreedTests {
                     && count(drops, Items.RAW_GOLD) == 0 && count(drops, Items.GOLD_NUGGET) == 0, "raw or nugget gold leaked");
             t.assertTrue(raw[3] > 0 && count(drops, Items.COAL) == raw[3], "unmatched coal must keep its actual count");
             long until = p.getData(SinData.PLAYER).paths().get(GREED).cooldowns().getOrDefault("midas_touch", 0L);
-            t.assertTrue(SkillTrees.get(GREED).get("midas_touch").cooldown() == 160 && until == now(p) + 160,
-                    "Midas cooldown must be 160 ticks (until=" + until + ", now=" + now(p) + ")");
+            t.assertTrue(until == now(p) + 10,
+                    "Mining-only Midas wave must cool down in 10 ticks (until=" + until + ", now=" + now(p) + ")");
             t.assertTrue(!SinEngine.cast(p, 2), "cooldown not enforced");
         } finally {
             NeoForge.EVENT_BUS.unregister(record);

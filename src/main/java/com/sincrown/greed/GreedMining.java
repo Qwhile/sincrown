@@ -44,6 +44,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import static com.sincrown.greed.GreedState.*;
 
 final class GreedMining {
+    private static final int ORE_WAVE_COOLDOWN = 10;
+    private static final int STONE_WAVE_COOLDOWN = 40;
+
     // Persist player-placed ore with the chunk. A relog, tool swap or different miner cannot reset it.
     private static final Supplier<AttachmentType<Set<Long>>> PLACED = SinData.TYPES.register("placed_ores", () ->
             AttachmentType.<Set<Long>>builder(() -> new HashSet<>())
@@ -174,6 +177,8 @@ final class GreedMining {
             var level = p.serverLevel();
             var wave = new Wave(p);
             int count = 0;
+            boolean minedOre = false;
+            boolean minedStone = false;
             for (var cursor : BlockPos.betweenClosed(center.offset(-1,-1,-1), center.offset(1,1,1))) {
                 var pos = cursor.immutable();
                 if (!eligible(p, pos)) continue;
@@ -186,6 +191,7 @@ final class GreedMining {
                 if (!state.onDestroyedByPlayer(level, pos, p, true, level.getFluidState(pos))) continue;
                 block.destroy(level, pos, state);
                 if (stone(state)) {
+                    minedStone = true;
                     if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) continue;
                     var gold = p.getRandom().nextFloat() < (rich(p) ? .6f : .16f * active(p, "midas_touch")) ? Items.RAW_GOLD : Items.GOLD_NUGGET;
                     var out = wave.convert(p, new ItemStack(gold), true);
@@ -196,6 +202,7 @@ final class GreedMining {
                         level.addFreshEntity(item);
                     }
                 } else {
+                    minedOre = true;
                     var s = of(p);
                     var previous = s.wave;
                     s.wave = wave;
@@ -208,6 +215,11 @@ final class GreedMining {
             wave.flush(p, center);
             if (count > 0) heat(p, 16);
             ModSounds.greed(p, ModSounds.MIDAS);
+            if (minedOre || minedStone) {
+                int ticks = minedOre ? ORE_WAVE_COOLDOWN : STONE_WAVE_COOLDOWN;
+                SinEngine.update(p, d -> d.update(SinType.GREED,
+                        d.paths().get(SinType.GREED).withCooldown("midas_touch", now(p) + ticks)));
+            }
         };
     }
 
