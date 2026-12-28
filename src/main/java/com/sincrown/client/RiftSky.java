@@ -40,6 +40,7 @@ class RiftSky extends DimensionSpecialEffects {
     void bindSkyShader(int ticks, float partial) {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
     }
+    boolean rotateSkyObjects() { return true; }
     void drawSkyObjects(Matrix4f view, Matrix4f projection, int ticks, float partial) {}
 
     @Override public boolean renderSky(ClientLevel level,int ticks,float partial,Matrix4f modelView,
@@ -60,7 +61,7 @@ class RiftSky extends DimensionSpecialEffects {
                 point(buf,view,i+1,j+1); point(buf,view,i,j+1);
             }
             BufferUploader.drawWithShader(buf.buildOrThrow());
-            drawSkyObjects(view, projection, ticks, partial);
+            drawSkyObjects(rotateSkyObjects() ? view : modelView, projection, ticks, partial);
         } finally {
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);

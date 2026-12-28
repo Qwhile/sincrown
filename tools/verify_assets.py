@@ -1283,7 +1283,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         world = data/"worldgen"
         with Image.open(assets/f"textures/environment/{sky_name}.png") as im:
             sky = np.asarray(im)
-            expected = (2048, 1024) if key == "sincrown:crimson_garden" else (1024, 512)
+            high_res = key in ("sincrown:crimson_garden", "sincrown:sunken_treasury")
+            expected = (2048, 1024) if high_res else (1024, 512)
             require(im.size == expected and np.array_equal(sky[:,0], sky[:,-1]) and
                     np.all(sky[im.height//2] == list(biome["effects"]["fog_color"].to_bytes(3,"big"))), "sky seam or horizon")
         for name in (towers, altar):
@@ -1628,6 +1629,19 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 "gilded_crystal_cluster", "gilded_crystals", "sealed_vault_tower", "gilded_sanctum", "vault_seal",
                 {"minecraft:gold_ingot","minecraft:emerald","sincrown:greed_coin"}, "treasury_portal",
                 (("block/treasury_portal",16),("item/vault_seal",32),("item/treasury_key",32)), "treasury_ambient", "treasury_sky")
+        env = assets/"textures/environment"
+        for name, clamp in (("treasury_sky", False), ("treasury_balance", True)):
+            meta = parsed[env/f"{name}.png.mcmeta"]["texture"]
+            require(meta.get("blur") is True and meta.get("clamp") is clamp, f"{name}: incorrect sky filtering")
+        with Image.open(env/"treasury_balance.png") as atlas:
+            require(atlas.mode == "RGBA" and atlas.size == (2048, 2048), "Treasury balance atlas format")
+            alpha = np.asarray(atlas.getchannel("A"))
+            require(not alpha[:1920, [0, -1]].any() and not alpha[[0, 1919, 1920, -1]].any(),
+                    "Treasury balance: visible edge or light sprite bleed")
+            require(alpha[1984, 64] and not alpha[1920:, 128:].any(), "Treasury balance: misplaced spark")
+            # The pillar must continue through row 1552 (east at eye level), not float above it.
+            require(np.all(alpha[1530:1600, 900:1148] > 240) and alpha[220, 1024] > 240,
+                    "Treasury balance: missing foundation or spire")
         for name,price in (("vault_seal",120),("taxman_ledger",36),("warden_ingot",40)):
             require("sincrown:"+name in parsed[data/"tags/item/greed"/f"value_{price}.json"]["values"], "valuation "+name)
             if price!=120:
