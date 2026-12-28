@@ -161,6 +161,14 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
         return new PathProgress(karma, points, earned, unlocked, timers, activeSlots);
     }
 
+    /** Rewrite an active skill's cooldown once its outcome is known (e.g. a mining-only Midas wave). */
+    public PathProgress withCooldown(String skill, long until) {
+        if (!unlocked.containsKey(skill) || cooldowns.getOrDefault(skill, 0L) == until) return this;
+        var timers = new HashMap<>(cooldowns);
+        timers.put(skill, until);
+        return new PathProgress(karma, points, earned, unlocked, timers, activeSlots);
+    }
+
     public PathProgress reset() {
         var reset = new PathProgress(karma, earned, earned, Map.of(), cooldowns, Map.of());
         for (var slot : activeSlots.entrySet()) {
