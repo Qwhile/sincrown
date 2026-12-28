@@ -7,10 +7,12 @@ import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.ProcFeed;
 import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinType;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -71,17 +73,42 @@ final class GreedMining {
 
     private static boolean stone(BlockState state) { return state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE); }
 
-    private static boolean eligible(ServerPlayer p, BlockPos pos) {
+    /** Vanilla raw and finished mineral storage blocks Midas may chain through. Other storage blocks (hay, bone, ...) are not minerals. */
+    private static final Set<Block> MINERAL_BLOCKS = Set.of(
+            Blocks.RAW_IRON_BLOCK, Blocks.RAW_GOLD_BLOCK, Blocks.RAW_COPPER_BLOCK,
+            Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.COPPER_BLOCK, Blocks.COAL_BLOCK,
+            Blocks.DIAMOND_BLOCK, Blocks.EMERALD_BLOCK, Blocks.LAPIS_BLOCK, Blocks.REDSTONE_BLOCK, Blocks.NETHERITE_BLOCK);
+
+    private static boolean mineral(BlockState state) { return MINERAL_BLOCKS.contains(state.getBlock()); }
+
+    /** Chain links stay separate from ore(): storage blocks keep their normal drops and never count as natural ore. */
+    private static boolean link(BlockState state) { return ore(state) || mineral(state); }
+
+    private static final Predicate<BlockState> SWEEPABLE = state -> stone(state) || ore(state);
+    private static final Predicate<BlockState> LINKABLE = GreedMining::link;
+
+    private enum Mode { SWEEP, CHAIN }
+
+    /** The one safety gate for both modes: loaded first, then border, permission, state, block entity and hardness. Never loads a chunk. */
+    private static BlockState safe(ServerPlayer p, BlockPos pos, Predicate<BlockState> kind) {
         var level = p.serverLevel();
-        if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.mayInteract(p, pos)) return false;
+        if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.mayInteract(p, pos)) return null;
         var state = level.getBlockState(pos);
-        return !state.hasBlockEntity() && state.getDestroySpeed(level, pos) >= 0 && (stone(state) || ore(state));
+        if (state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0 || !kind.test(state)) return null;
+        return state;
+    }
+
+    /** Choose the cast mode for the aimed position; ores/minerals chain, stone/deepslate keep the legacy sweep. */
+    private static Mode mode(ServerPlayer p, BlockPos pos) {
+        var state = safe(p, pos, s -> link(s) || stone(s));
+        return state == null ? null : link(state) ? Mode.CHAIN : Mode.SWEEP;
     }
 
     /** One Midas cast: its tool, this cast's real drops and the gold-nugget pool for the whole sweep. */
     static final class Wave {
         final ItemStack tool = new ItemStack(Items.NETHERITE_PICKAXE);
         private int nuggets, freshNuggets;
+        boolean minedOre, minedStone;
 
         Wave(ServerPlayer p) {
             tool.enchant(p.registryAccess().holderOrThrow(Enchantments.FORTUNE), Math.max(1, Math.round(4 * active(p, "midas_touch"))));
@@ -99,6 +126,10 @@ final class GreedMining {
                 addNuggets(stack.getCount(), fresh);
                 return ItemStack.EMPTY;
             }
+            // Actual drops of the three raw blocks become their finished metal block 1:1.
+            if (stack.is(Items.RAW_IRON_BLOCK)) return new ItemStack(Items.IRON_BLOCK, stack.getCount());
+            if (stack.is(Items.RAW_GOLD_BLOCK)) return new ItemStack(Items.GOLD_BLOCK, stack.getCount());
+            if (stack.is(Items.RAW_COPPER_BLOCK)) return new ItemStack(Items.COPPER_BLOCK, stack.getCount());
             ItemStack result;
             if (stack.is(Items.RAW_GOLD)) {
                 result = new ItemStack(Items.GOLD_INGOT);
@@ -170,57 +201,100 @@ final class GreedMining {
     }
 
     static Runnable wave(ServerPlayer p) {
-        if (!p.mayBuild() || !(p.pick(8, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
-                || !eligible(p, hit.getBlockPos())) return null;
+        if (!p.mayBuild() || !(p.pick(8, 1, false) instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) return null;
         var center = hit.getBlockPos();
+        var mode = mode(p, center);
+        if (mode == null) return null;
         return () -> {
             var level = p.serverLevel();
             var wave = new Wave(p);
-            int count = 0;
-            boolean minedOre = false;
-            boolean minedStone = false;
-            for (var cursor : BlockPos.betweenClosed(center.offset(-1,-1,-1), center.offset(1,1,1))) {
-                var pos = cursor.immutable();
-                if (!eligible(p, pos)) continue;
-                var state = level.getBlockState(pos);
-                if (stone(state) && p.getRandom().nextFloat() >= (rich(p) ? .7f : .28f * active(p, "midas_touch")) && !pos.equals(center)) continue;
-                if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()
-                        || level.getBlockState(pos) != state) continue;
-                var block = state.getBlock();
-                block.playerWillDestroy(level, pos, state, p);
-                if (!state.onDestroyedByPlayer(level, pos, p, true, level.getFluidState(pos))) continue;
-                block.destroy(level, pos, state);
-                if (stone(state)) {
-                    minedStone = true;
-                    if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) continue;
-                    var gold = p.getRandom().nextFloat() < (rich(p) ? .6f : .16f * active(p, "midas_touch")) ? Items.RAW_GOLD : Items.GOLD_NUGGET;
-                    var out = wave.convert(p, new ItemStack(gold), true);
-                    if (!out.isEmpty()) {
-                        var item = new ItemEntity(level, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, out);
-                        item.setDefaultPickUpDelay();
-                        GreedCombat.fresh(item);
-                        level.addFreshEntity(item);
-                    }
-                } else {
-                    minedOre = true;
-                    var s = of(p);
-                    var previous = s.wave;
-                    s.wave = wave;
-                    try { block.playerDestroy(level, p, pos, state, null, wave.tool); }
-                    finally { s.wave = previous; }
-                }
-                count++;
-                level.sendParticles(GreedCombat.GOLD, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, 6, .4, .4, .4, .02);
-            }
+            int count = mode == Mode.CHAIN ? chain(p, level, center, wave) : sweep(p, level, center, wave);
             wave.flush(p, center);
             if (count > 0) heat(p, 16);
             ModSounds.greed(p, ModSounds.MIDAS);
-            if (minedOre || minedStone) {
-                int ticks = minedOre ? ORE_WAVE_COOLDOWN : STONE_WAVE_COOLDOWN;
+            if (wave.minedOre || wave.minedStone) {
+                int ticks = wave.minedOre ? ORE_WAVE_COOLDOWN : STONE_WAVE_COOLDOWN;
                 SinEngine.update(p, d -> d.update(SinType.GREED,
                         d.paths().get(SinType.GREED).withCooldown("midas_touch", now(p) + ticks)));
             }
         };
+    }
+
+    /**
+     * One shared Midas break for both modes: validates the position, fires the break event and the real
+     * destruction/drop hooks with this cast's context, handles the stone branch, and emits particles.
+     * Returns true only when the break completed and is counted (stone with drops disabled keeps the old uncounted path).
+     */
+    private static boolean destroy(ServerPlayer p, ServerLevel level, BlockPos pos, Wave wave, Predicate<BlockState> kind) {
+        var state = safe(p, pos, kind);
+        if (state == null) return false;
+        if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()
+                || level.getBlockState(pos) != state) return false;
+        var block = state.getBlock();
+        block.playerWillDestroy(level, pos, state, p);
+        if (!state.onDestroyedByPlayer(level, pos, p, true, level.getFluidState(pos))) return false;
+        block.destroy(level, pos, state);
+        if (stone(state)) {
+            wave.minedStone = true;
+            if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) return false;
+            var gold = p.getRandom().nextFloat() < (rich(p) ? .6f : .16f * active(p, "midas_touch")) ? Items.RAW_GOLD : Items.GOLD_NUGGET;
+            var out = wave.convert(p, new ItemStack(gold), true);
+            if (!out.isEmpty()) {
+                var item = new ItemEntity(level, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, out);
+                item.setDefaultPickUpDelay();
+                GreedCombat.fresh(item);
+                level.addFreshEntity(item);
+            }
+        } else {
+            wave.minedOre = true;
+            var s = of(p);
+            var previous = s.wave;
+            s.wave = wave;
+            try { block.playerDestroy(level, p, pos, state, null, wave.tool); }
+            finally { s.wave = previous; }
+        }
+        level.sendParticles(GreedCombat.GOLD, pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, 6, .4, .4, .4, .02);
+        return true;
+    }
+
+    /** Aiming at stone or deepslate keeps the original 3x3x3 sweep, its roll order and its stone branch; it never chains. */
+    private static int sweep(ServerPlayer p, ServerLevel level, BlockPos center, Wave wave) {
+        int count = 0;
+        for (var cursor : BlockPos.betweenClosed(center.offset(-1,-1,-1), center.offset(1,1,1))) {
+            var pos = cursor.immutable();
+            var state = safe(p, pos, SWEEPABLE);
+            if (state == null) continue;
+            // Same roll order as before, including the centre's roll before the break event.
+            if (stone(state) && p.getRandom().nextFloat() >= (rich(p) ? .7f : .28f * active(p, "midas_touch")) && !pos.equals(center)) continue;
+            if (destroy(p, level, pos, wave, SWEEPABLE)) count++;
+        }
+        return count;
+    }
+
+    /**
+     * Aiming at an ore, crystal or mineral block: breadth-first across 26 neighbours (diagonals included) and every
+     * chainable type. Only a completed break expands the search; the centre counts toward the 64-block cap.
+     * Failed, protected, unloaded, border-blocked and stone blocks never act as a bridge.
+     */
+    private static int chain(ServerPlayer p, ServerLevel level, BlockPos center, Wave wave) {
+        var queue = new ArrayDeque<BlockPos>();
+        var seen = new HashSet<Long>();
+        queue.add(center.immutable());
+        seen.add(center.asLong());
+        int count = 0;
+        while (!queue.isEmpty() && count < 64) {
+            var pos = queue.poll();
+            if (!destroy(p, level, pos, wave, LINKABLE)) continue;
+            if (++count == 64) break; // the 64th success ends the cast without inspecting its neighbours
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dy == 0 && dz == 0) continue;
+                var next = pos.offset(dx, dy, dz);
+                if (!seen.add(next.asLong()) || !level.isLoaded(next)) continue;
+                if (link(level.getBlockState(next))) queue.add(next);
+            }
+        }
+        return count;
     }
 
     private static void extra(BlockDropsEvent e, ItemStack stack) {
