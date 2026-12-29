@@ -81,12 +81,28 @@ def realm_audio_test(events, prefix, keys):
                 assert pcm.shape == (32*sfx_builder.RATE, 2)
             else:
                 assert pcm.shape[1] == 1
+                if name in ("firmament_charge", "firmament_chant"):
+                    assert len(pcm) == (24 if name.endswith("charge") else 20) * sfx_builder.RATE // 20
                 if name.startswith("garden_"):
                     assert np.abs(pcm[0, 0]) < .015, f"{name}: abrupt attack"
                     ticks = {"garden_dancer_charge": 16, "garden_dancer_dash": 6,
                              "garden_siren_cast": 24, "garden_interrupt": 16}.get(name)
                     if ticks:
                         assert len(pcm) == ticks * sfx_builder.RATE // 20, name
+
+
+def lucifer_audio_test(events):
+    cues = set(sfx_catalog.events_in(groups=("lucifer",), themes=("LUCIFER",)))
+    assert len(cues) == 12 and cues == {key for key in events if key.startswith("lucifer_")}
+    ticks = {"lucifer_sweep": 60, "lucifer_imbalance": 50, "lucifer_judgment": 30, "lucifer_skyfall": 30}
+    for name in cues:
+        assert not sfx_rework.applies(name)
+        assert events[name] == {"subtitle": "subtitles.sincrown." + name, "sounds": ["sincrown:" + name]}
+        pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")
+        assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .01, name
+        assert abs(pcm[0, 0]) < .015, f"{name}: abrupt attack"
+        if name in ticks:
+            assert len(pcm) == ticks[name] * sfx_builder.RATE // 20, name
 
 
 def asmodeus_audio_test(events):
@@ -196,7 +212,7 @@ def run(game_test=False):
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(project_events) == 207 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 218
+        assert len(project_events) == 243 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 255
         assert len(sfx_catalog.events_in(groups=("gluttony",), themes=("GLUTTONY",))) == 14
         for cue in ("charge_crush", "trample_step", "impact_crater", "meteor_impact", "meteor_fall"):
             ev = "gluttony_" + cue
@@ -207,17 +223,19 @@ def run(game_test=False):
                 pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{ref.split(':')[1]}.ogg")
                 assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .02
         asmodeus_audio_test(project_events)
+        lucifer_audio_test(project_events)
         boss_cues = set(sfx_catalog.events_in(groups=("belphegor",), themes=("BELPHEGOR",)))
         assert len(boss_cues) == 12 and boss_cues == {key for key in project_events if key.startswith("belphegor_")}
         realm_audio_test(project_events, "slumber",
                          "cloud lift keeper_wind keeper_slam keeper_break weaver_cast bubble_pop resonance")
+        realm_audio_test(project_events, "firmament", "open travel guide seal charge cleave stun chant ray burst")
         realm_audio_test(project_events, "garden",
                          "open travel guide seal dancer_charge dancer_dash dancer_stun siren_cast siren_shot snare interrupt")
-        assert len(sfx_rework.reworked_events()) == 105
+        assert len(sfx_rework.reworked_events()) == 117
         lust = sfx_catalog.events_in(groups=("lust",), themes=("LUST",))
         assert len(lust) == 11 and all(sfx_rework.applies(name) for name in lust)
         sloth = sfx_catalog.events_in(groups=("sloth",), themes=("SLOTH",))
-        assert len(sloth) == 12 and all(sfx_rework.applies(name) for name in sloth)
+        assert len(sloth) == 16 and all(sfx_rework.applies(name) for name in sloth)
         for name in (*sloth, *lust):
             assert project_events[name]["sounds"] == ["sincrown:" + name]
             pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")

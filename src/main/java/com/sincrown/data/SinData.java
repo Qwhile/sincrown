@@ -176,6 +176,8 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
 
     public boolean eligible(SinType sin, SkillNode node) {
         if (node == null) return false;
+        if (node.id().equals("eclipse_throne")) return sin == SinType.PRIDE && node.slot() == 4
+                && paths.get(sin).karma() >= node.karma() && paths.get(sin).hasGift(node.id());
         if (PathProgress.ETERNAL_SLUMBER.equals(node.id())) return sin == SinType.SLOTH && node.slot() == 4 && hasSlumber();
         if (PathProgress.THEATER.equals(node.id())) return sin == SinType.LUST && node.slot() == 4 && hasTheater();
         return node.rank() <= rank(sin)
@@ -187,7 +189,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
     public record Binding(SinType source, String id) {}
     private static final Set<String> CORE = Set.of("envy_awakening", "peering_eye", "greed_awakening",
             "wrath_awakening", "blood_furnace", "gluttony_awakening", "feast_cycle", "sloth_awakening", "inert_poise",
-            "lust_awakening", "crimson_bond");
+            "lust_awakening", "crimson_bond", "pride_awakening");
 
     public static String capstoneId(SinType sin) {
         return switch (sin) {
@@ -197,6 +199,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
             case GLUTTONY -> PathProgress.ECLIPSE_MAW;
             case SLOTH -> PathProgress.ETERNAL_SLUMBER;
             case LUST -> PathProgress.THEATER;
+            case PRIDE -> "eclipse_throne";
             default -> "";
         };
     }
@@ -222,7 +225,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
         if (PathProgress.THEATER.equals(id) && (owner != SinType.LUST || !hasTheater())) return SkillMode.NONE;
         boolean nativeSkill = paths.get(owner).unlocked().containsKey(id);
         if (main.orElse(null) == owner) return nativeSkill ? SkillMode.MAIN : SkillMode.NONE;
-        return mastered() && SinPath.get(owner).implemented() && branch(id)
+        return owner != SinType.PRIDE && mastered() && SinPath.get(owner).implemented() && branch(id)
                 && (nativeSkill || chaoticUnlocked.contains(key(owner, id))) ? SkillMode.CROSS : SkillMode.NONE;
     }
     public boolean hasSkill(SinType owner, String id) { return skillMode(owner, id) != SkillMode.NONE; }
@@ -267,7 +270,7 @@ public record SinData(Optional<SinType> main, Map<SinType, PathProgress> paths,
     }
     public boolean canBuy(SinType owner, SkillNode node, Map<String, SkillNode> tree) {
         if (node == null || !mastered() || owner == main.orElse(null) || !SinPath.get(owner).implemented()
-                || chaoticPoints < 1 || !branch(node.id()) || node.branch().equals("trunk") || node.slot() == 4
+                || owner == SinType.PRIDE || chaoticPoints < 1 || !branch(node.id()) || node.branch().equals("trunk") || node.slot() == 4
                 || hasSkill(owner, node.id()) || chaoticKarma() < threshold(node, tree)) return false;
         for (var id : node.prerequisites()) {
             var prior = tree.get(id);

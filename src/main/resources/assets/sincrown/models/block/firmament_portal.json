@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "firmament_portal": "sincrown:block/firmament_portal",
+    "particle": "sincrown:block/firmament_portal"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0,
+        7.0
+      ],
+      "to": [
+        16.0,
+        16,
+        9.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#firmament_portal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#firmament_portal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false
+    }
+  ],
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false
+}

@@ -14,6 +14,7 @@ import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.sloth.SlothEcho;
 import com.sincrown.lust.LustEcho;
+import com.sincrown.pride.PrideEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.wrath.WrathCombat;
 import com.sincrown.greed.GreedCombat;
@@ -184,7 +185,7 @@ public final class EnvyCombat {
         if (!SinTargets.canTarget(p, victim)) return;
         long now = now(p);
         float damage = event.getAmount() * (1 + borrowedPower(p).attack());
-        if (SinTargets.isElite(victim) && equipped(p, MARK)) damage *= 1.12f;
+        if (SinTargets.isElite(victim) && equipped(p, MARK)) damage *= 1 + .12f * (float)com.sincrown.data.SinWorldData.get(p.server).markMultiplier(p);
         float bonus = pressure(p, victim);
         damage *= overloadFactor(p) * (1 + bonus);
         if (bonus > 0) ProcFeed.emit(p, "pressure", bonus * 100, guard(p, victim) * 100);
@@ -222,8 +223,7 @@ public final class EnvyCombat {
         var s = of(p);
         long time = now(p);
         if (equipped(p, MARK) && meter(p).authority <= time) {
-            meter(p).authority = time + 360;
-            EnvyBenefits.drain(p, victim, true, dealtDamage);
+            forceMark(p, victim, dealtDamage);
         }
         if (!dealtDamage) return;
         var target = victim.getData(TARGET);
@@ -442,7 +442,9 @@ public final class EnvyCombat {
     }
 
     public static WrathState.Power borrowedPower(ServerPlayer p) {
-        var loan = of(p).essence;
+        var state = of(p);
+        if (state.alliedCrownUntil > now(p)) return state.alliedCrown;
+        var loan = state.essence;
         return loan != null && loan.until > now(p) ? loan.power : WrathState.NONE;
     }
 
@@ -465,7 +467,7 @@ public final class EnvyCombat {
     public static boolean hasStolenGreed(ServerPlayer p) {
         return hasStolenSkill(p) && !WrathEcho.SKILLS.contains(of(p).stolenSkill)
                 && !GluttonyEcho.SKILLS.contains(of(p).stolenSkill) && !SlothEcho.SKILLS.contains(of(p).stolenSkill)
-                && !LustEcho.SKILLS.contains(of(p).stolenSkill);
+                && !PrideEcho.SKILLS.contains(of(p).stolenSkill) && !LustEcho.SKILLS.contains(of(p).stolenSkill);
     }
 
     public static boolean hasStolenSkill(ServerPlayer p) {
@@ -479,6 +481,7 @@ public final class EnvyCombat {
         var s = of(p);
         String key = s.stolenSkill;
         Runnable effect = SlothEcho.SKILLS.contains(key) ? SlothReflection.prepare(p, key)
+                : PrideEcho.SKILLS.contains(key) ? PrideReflection.prepare(p, key)
                 : LustEcho.SKILLS.contains(key) ? LustReflection.prepare(p, key)
                 : GluttonyEcho.SKILLS.contains(key) ? () -> com.sincrown.gluttony.GluttonyCombat.echo(p, key)
                 : WrathEcho.SKILLS.contains(key) ? WrathCombat.echo(p, s.stolenSkill)
@@ -512,8 +515,12 @@ public final class EnvyCombat {
                         ? borrow : () -> EnvyBenefits.pilfer(p, target);
             }
             case "omniscient_mimicry" -> {
+                if (!cross(p) && castTarget instanceof ServerPlayer ally && p.isAlliedTo(ally) && PrideEcho.source(ally)) {
+                    var consent = EnvyBenefits.borrow(p, ally);
+                    if (consent != null) yield consent;
+                }
                 var strongest = hostile(p, castTarget) && (castTarget instanceof ServerPlayer || castTarget instanceof com.sincrown.greed.GreedEcho || castTarget instanceof WrathEcho
-                        || castTarget instanceof GluttonyEcho || SlothEcho.source(castTarget) || LustEcho.source(castTarget))
+                        || castTarget instanceof GluttonyEcho || SlothEcho.source(castTarget) || LustEcho.source(castTarget) || PrideEcho.source(castTarget))
                         ? castTarget : nearby(p, p, 16).stream().max(Comparator.comparingDouble(EnvyCombat::power)).orElse(null);
                 yield strongest == null ? null : () -> EnvyBenefits.mimic(p, strongest);
             }
@@ -580,5 +587,11 @@ public final class EnvyCombat {
             PacketDistributor.sendToPlayer(p, packet);
             s.lastHud = packet;
         }
+    }
+
+    public static void forceMark(ServerPlayer p, LivingEntity victim, boolean dealtDamage) {
+        if (victim == null) { meter(p).authority = 0; return; }
+        meter(p).authority = now(p) + 360;
+        EnvyBenefits.drain(p, victim, true, dealtDamage);
     }
 }

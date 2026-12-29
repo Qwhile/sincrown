@@ -1,0 +1,38 @@
+{
+  "name": "倒悬之王 · 路西法",
+  "category": "sincrown:pride",
+  "icon": "sincrown:pride_core",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "text": "六域通关后，手持同叠三枚诏印右键无主王庭中央王座。48 格内生存玩家参战，无人时战斗暂停。",
+      "entity": "sincrown:lucifer",
+      "scale": 0.4
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "躲开苍白光柱。六秒内击破双冠，获得四秒破绽。前三次各掉一片碎冠金片。超时全队受创，王回血补盾。",
+      "entity": "sincrown:pride_mirror_crown",
+      "scale": 0.4
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "65%：六秒内破三核或打掉本体最大生命的 12%（含盾）。打断可回血补盾。否则躲到未点亮的完整柱后，确认已遮蔽。",
+      "entity": "sincrown:sin_pillar_core",
+      "scale": 0.4
+    },
+    {
+      "type": "patchouli:text",
+      "text": "30%：横移躲三斩。王冠失衡 2.5 秒，随后裁决 1.5 秒。红环归零前离开半径 5.5 格的金线。贡献者各得核心、倒悬权柄和永久王座，掉线可补领。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "锻造台依次放傲慢核心、断冠长剑、碎冠金片。升华永久生效，剑压射程 16 格，冷却两秒，命中随机发动一枚已戴副罪。其他主途径佩戴倒悬权柄，每 15 秒限制一次重击至最大生命的 40%。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:ascend_blade"
+    }
+  ]
+}

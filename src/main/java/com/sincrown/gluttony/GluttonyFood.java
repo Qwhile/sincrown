@@ -83,7 +83,7 @@ public final class GluttonyFood {
     }
     static float markPower(ServerPlayer p) {
         var type = p.getData(SinData.PLAYER).main().orElse(null);
-        return type != null && type != GLUTTONY && GluttonyItems.mark(p) ? (float)SinWorldData.get(p.server).markMultiplier(type) : 0;
+        return type != null && type != GLUTTONY && GluttonyItems.mark(p) ? (float)SinWorldData.get(p.server).markMultiplier(p) : 0;
     }
     public static void onEat(ServerPlayer p, ItemStack stack, int nutrition, float saturation, int before) {
         if (nutrition <= 0 && saturation <= 0) return;

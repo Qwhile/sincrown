@@ -420,6 +420,9 @@ GLUTTONY = {
 
 
 # --------------------------------------------------------------- 色欲 · 绯丝与荆棘
+PRIDE = {"bell": ((1, .83, .32), (2.027, .43, .23), (2.94, .21, .17), (5.32, .13, .12)),
+         "impact": ((1, .86, .12), (1.53, .36, .14), (3.19, .15, .07))}
+
 LUST = {
     "cello": ((1, .78, .165), (2.002, .52, .115), (3.007, .33, .09), (4.02, .12, .06),
               (6.05, .22, .036), (9.12, .1, .024)),
@@ -431,6 +434,10 @@ LUST = {
 
 # The garden shares the path’s playing techniques, but its marble galleries
 # carry a softer, longer resonance and a second trail of barbs.
+FIRMAMENT = {
+    "marble": ((1,.8,.46),(2.72,.35,.17),(4.9,.22,.08),(6.31,.15,.04)),
+    "air": ((1,.6,.63),(1.01,.31,.51),(2,.24,.33),(3.03,.14,.28)),
+}
 GARDEN = {
     "cello": ((1, .72, .23), (2.003, .60, .145), (3.01, .40, .11), (4.018, .19, .08),
               (5.03, .14, .058), (8.09, .09, .025)),
@@ -443,6 +450,11 @@ GARDEN = {
 
 # The stage answers the garden in D harmonic minor. Harder finger release,
 # doubled bass partials and a second, delayed cluster of barbs.
+LUCIFER = {
+    "bell": ((1,.85,.53),(2.01,.52,.37),(2.71,.28,.19),(4.17,.24,.21),(6.76,.13,.12)),
+    "brass": ((1,.77,.36),(1.003,.35,.4),(2,.34,.26),(3.02,.16,.17),(5,.1,.11)),
+}
+
 ASMODEUS = {
     "cello": ((1, .88, .29), (2.002, .69, .19), (3.01, .41, .13), (4.016, .24, .075),
               (6.04, .27, .051), (9.08, .14, .028)),
@@ -590,9 +602,12 @@ def belphegor_heave(t, seed):
 THEMES = {
     "BANQUET": BANQUET,
     "GLUTTONY": GLUTTONY,
+    "PRIDE": PRIDE,
     "LUST": LUST,
+    "FIRMAMENT": FIRMAMENT,
     "GARDEN": GARDEN,
     "ASMODEUS": ASMODEUS,
+    "LUCIFER": LUCIFER,
     "SLOTH": SLOTH,
     "SLUMBER": SLUMBER,
     "BELPHEGOR": BELPHEGOR,

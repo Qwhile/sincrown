@@ -1,1 +1,184 @@
-{"nodes": []}
+{
+  "nodes": [
+    {
+      "id": "pride_awakening",
+      "branch": "trunk",
+      "x": 0,
+      "y": 0,
+      "prerequisites": [],
+      "karma": 0,
+      "rank": 1,
+      "cost": 0,
+      "required_realms": 0,
+      "icon": "sincrown:textures/skill/pride_awakening.png"
+    },
+    {
+      "id": "imperial_verdict",
+      "branch": "trunk",
+      "x": -52,
+      "y": 24,
+      "prerequisites": [
+        "pride_awakening"
+      ],
+      "karma": 100,
+      "rank": 1,
+      "cost": 1,
+      "required_realms": 0,
+      "icon": "sincrown:textures/skill/imperial_verdict.png",
+      "slot": 1,
+      "action": "imperial_verdict",
+      "cooldown": 120
+    },
+    {
+      "id": "solitary_sovereign",
+      "branch": "trunk",
+      "x": 52,
+      "y": 24,
+      "prerequisites": [
+        "pride_awakening"
+      ],
+      "karma": 150,
+      "rank": 1,
+      "cost": 1,
+      "required_realms": 0,
+      "icon": "sincrown:textures/skill/solitary_sovereign.png"
+    },
+    {
+      "id": "disdainful_step",
+      "branch": "trunk",
+      "x": -52,
+      "y": 48,
+      "prerequisites": [
+        "imperial_verdict"
+      ],
+      "karma": 300,
+      "rank": 2,
+      "cost": 1,
+      "required_realms": 2,
+      "icon": "sincrown:textures/skill/disdainful_step.png",
+      "slot": 2,
+      "action": "disdainful_step",
+      "cooldown": 140
+    },
+    {
+      "id": "scorn_the_trivial",
+      "branch": "trunk",
+      "x": 0,
+      "y": 48,
+      "prerequisites": [
+        "pride_awakening"
+      ],
+      "karma": 400,
+      "rank": 2,
+      "cost": 1,
+      "required_realms": 2,
+      "icon": "sincrown:textures/skill/scorn_the_trivial.png"
+    },
+    {
+      "id": "sovereign_echo_i",
+      "branch": "trunk",
+      "x": 52,
+      "y": 48,
+      "prerequisites": [
+        "solitary_sovereign"
+      ],
+      "karma": 500,
+      "rank": 2,
+      "cost": 1,
+      "required_realms": 2,
+      "icon": "sincrown:textures/skill/sovereign_echo_i.png"
+    },
+    {
+      "id": "edict_of_hubris",
+      "branch": "trunk",
+      "x": -52,
+      "y": 72,
+      "prerequisites": [
+        "disdainful_step"
+      ],
+      "karma": 650,
+      "rank": 3,
+      "cost": 1,
+      "required_realms": 4,
+      "icon": "sincrown:textures/skill/edict_of_hubris.png",
+      "slot": 3,
+      "action": "edict_of_hubris",
+      "cooldown": 200
+    },
+    {
+      "id": "sixfold_resonance",
+      "branch": "trunk",
+      "x": 0,
+      "y": 72,
+      "prerequisites": [
+        "scorn_the_trivial"
+      ],
+      "karma": 750,
+      "rank": 3,
+      "cost": 1,
+      "required_realms": 4,
+      "icon": "sincrown:textures/skill/sixfold_resonance.png"
+    },
+    {
+      "id": "cold_witness",
+      "branch": "trunk",
+      "x": 52,
+      "y": 72,
+      "prerequisites": [
+        "sovereign_echo_i"
+      ],
+      "karma": 850,
+      "rank": 3,
+      "cost": 1,
+      "required_realms": 4,
+      "icon": "sincrown:textures/skill/cold_witness.png"
+    },
+    {
+      "id": "crown_aegis",
+      "branch": "trunk",
+      "x": -52,
+      "y": 96,
+      "prerequisites": [
+        "edict_of_hubris"
+      ],
+      "karma": 1100,
+      "rank": 4,
+      "cost": 1,
+      "required_realms": 6,
+      "icon": "sincrown:textures/skill/crown_aegis.png"
+    },
+    {
+      "id": "absolute_contempt",
+      "branch": "trunk",
+      "x": 52,
+      "y": 96,
+      "prerequisites": [
+        "cold_witness"
+      ],
+      "karma": 1100,
+      "rank": 4,
+      "cost": 1,
+      "required_realms": 6,
+      "icon": "sincrown:textures/skill/absolute_contempt.png"
+    },
+    {
+      "id": "eclipse_throne",
+      "branch": "trunk",
+      "x": 0,
+      "y": 122,
+      "prerequisites": [
+        "crown_aegis",
+        "sixfold_resonance",
+        "absolute_contempt"
+      ],
+      "karma": 1100,
+      "rank": 4,
+      "cost": 0,
+      "required_realms": 6,
+      "icon": "sincrown:textures/skill/eclipse_throne.png",
+      "slot": 4,
+      "action": "eclipse_throne",
+      "cooldown": 1200
+    }
+  ]
+}

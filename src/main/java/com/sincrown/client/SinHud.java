@@ -69,6 +69,7 @@ final class SinHud {
                 drawSlots(g, mc, snapshot, world, state, now, delta);
                 SlothHud.drawMeter(g, mc, snapshot.data());
                 if (sin == SinType.GLUTTONY) maw(g, mc, p, now, snapshot.data().rank(sin));
+                else if (sin == SinType.PRIDE) PrideHud.draw(g,mc,snapshot.data(),now);
                 else if (wrath) furnace(g, mc, p, now, snapshot.data().rank(sin));
                 else if (greed) gold(g, mc, p, now, snapshot.data().rank(sin));
                 else if (sin != SinType.SLOTH && sin != SinType.LUST)
@@ -105,6 +106,7 @@ final class SinHud {
             long ticks = snapshot.data().paths().get(source).cooldowns().getOrDefault(n.id(), 0L) - now;
             var mirror = SinCrownClient.combat;
             if (mirror != null && mirror.swap() > now && n.id().equals("envy_phantom")) ticks = 0;
+            if (source == SinType.PRIDE && slot == 4 && PrideHud.active(now)) ticks = 0;
             if (source == SinType.LUST && slot == 4 && LustHud.canClose(now)) ticks = 0;
             boolean echo = state != null && n.id().equals("pilfer_boon") && state.stolenSkillUntil() > now;
             if (echo) ticks = 0;

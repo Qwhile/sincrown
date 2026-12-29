@@ -1277,6 +1277,233 @@
       "sincrown:asmodeus_death"
     ]
   },
+  "pride_verdict": {
+    "subtitle": "subtitles.sincrown.pride_verdict",
+    "sounds": [
+      "sincrown:pride_verdict"
+    ]
+  },
+  "pride_step": {
+    "subtitle": "subtitles.sincrown.pride_step",
+    "sounds": [
+      "sincrown:pride_step"
+    ]
+  },
+  "pride_edict": {
+    "subtitle": "subtitles.sincrown.pride_edict",
+    "sounds": [
+      "sincrown:pride_edict"
+    ]
+  },
+  "pride_throne": {
+    "subtitle": "subtitles.sincrown.pride_throne",
+    "sounds": [
+      "sincrown:pride_throne"
+    ]
+  },
+  "pride_finale": {
+    "subtitle": "subtitles.sincrown.pride_finale",
+    "sounds": [
+      "sincrown:pride_finale"
+    ]
+  },
+  "pride_cap": {
+    "subtitle": "subtitles.sincrown.pride_cap",
+    "sounds": [
+      "sincrown:pride_cap"
+    ]
+  },
+  "pride_witness": {
+    "subtitle": "subtitles.sincrown.pride_witness",
+    "sounds": [
+      "sincrown:pride_witness"
+    ]
+  },
+  "pride_blade": {
+    "subtitle": "subtitles.sincrown.pride_blade",
+    "sounds": [
+      "sincrown:pride_blade"
+    ]
+  },
+  "firmament_ambient": {
+    "subtitle": "subtitles.sincrown.firmament_ambient",
+    "sounds": [
+      {
+        "name": "sincrown:firmament_ambient",
+        "stream": true,
+        "volume": 0.55
+      }
+    ]
+  },
+  "firmament_ambient_addition": {
+    "subtitle": "subtitles.sincrown.firmament_ambient_addition",
+    "sounds": [
+      {
+        "name": "sincrown:firmament_ambient_addition_1",
+        "volume": 0.4
+      },
+      {
+        "name": "sincrown:firmament_ambient_addition_2",
+        "volume": 0.4
+      }
+    ]
+  },
+  "firmament_open": {
+    "subtitle": "subtitles.sincrown.firmament_open",
+    "sounds": [
+      "sincrown:firmament_open"
+    ]
+  },
+  "firmament_travel": {
+    "subtitle": "subtitles.sincrown.firmament_travel",
+    "sounds": [
+      "sincrown:firmament_travel"
+    ]
+  },
+  "firmament_guide": {
+    "subtitle": "subtitles.sincrown.firmament_guide",
+    "sounds": [
+      "sincrown:firmament_guide"
+    ]
+  },
+  "firmament_seal": {
+    "subtitle": "subtitles.sincrown.firmament_seal",
+    "sounds": [
+      "sincrown:firmament_seal"
+    ]
+  },
+  "firmament_charge": {
+    "subtitle": "subtitles.sincrown.firmament_charge",
+    "sounds": [
+      "sincrown:firmament_charge"
+    ]
+  },
+  "firmament_cleave": {
+    "subtitle": "subtitles.sincrown.firmament_cleave",
+    "sounds": [
+      "sincrown:firmament_cleave"
+    ]
+  },
+  "firmament_stun": {
+    "subtitle": "subtitles.sincrown.firmament_stun",
+    "sounds": [
+      "sincrown:firmament_stun"
+    ]
+  },
+  "firmament_chant": {
+    "subtitle": "subtitles.sincrown.firmament_chant",
+    "sounds": [
+      "sincrown:firmament_chant"
+    ]
+  },
+  "firmament_ray": {
+    "subtitle": "subtitles.sincrown.firmament_ray",
+    "sounds": [
+      "sincrown:firmament_ray"
+    ]
+  },
+  "firmament_burst": {
+    "subtitle": "subtitles.sincrown.firmament_burst",
+    "sounds": [
+      "sincrown:firmament_burst"
+    ]
+  },
+  "lucifer_summon": {
+    "subtitle": "subtitles.sincrown.lucifer_summon",
+    "sounds": [
+      "sincrown:lucifer_summon"
+    ]
+  },
+  "lucifer_mirrors": {
+    "subtitle": "subtitles.sincrown.lucifer_mirrors",
+    "sounds": [
+      "sincrown:lucifer_mirrors"
+    ]
+  },
+  "lucifer_break": {
+    "subtitle": "subtitles.sincrown.lucifer_break",
+    "sounds": [
+      "sincrown:lucifer_break"
+    ]
+  },
+  "lucifer_absorb": {
+    "subtitle": "subtitles.sincrown.lucifer_absorb",
+    "sounds": [
+      "sincrown:lucifer_absorb"
+    ]
+  },
+  "lucifer_cores": {
+    "subtitle": "subtitles.sincrown.lucifer_cores",
+    "sounds": [
+      "sincrown:lucifer_cores"
+    ]
+  },
+  "lucifer_skyfall": {
+    "subtitle": "subtitles.sincrown.lucifer_skyfall",
+    "sounds": [
+      "sincrown:lucifer_skyfall"
+    ]
+  },
+  "lucifer_stagger": {
+    "subtitle": "subtitles.sincrown.lucifer_stagger",
+    "sounds": [
+      "sincrown:lucifer_stagger"
+    ]
+  },
+  "lucifer_sweep": {
+    "subtitle": "subtitles.sincrown.lucifer_sweep",
+    "sounds": [
+      "sincrown:lucifer_sweep"
+    ]
+  },
+  "lucifer_imbalance": {
+    "subtitle": "subtitles.sincrown.lucifer_imbalance",
+    "sounds": [
+      "sincrown:lucifer_imbalance"
+    ]
+  },
+  "lucifer_judgment": {
+    "subtitle": "subtitles.sincrown.lucifer_judgment",
+    "sounds": [
+      "sincrown:lucifer_judgment"
+    ]
+  },
+  "lucifer_phase": {
+    "subtitle": "subtitles.sincrown.lucifer_phase",
+    "sounds": [
+      "sincrown:lucifer_phase"
+    ]
+  },
+  "lucifer_death": {
+    "subtitle": "subtitles.sincrown.lucifer_death",
+    "sounds": [
+      "sincrown:lucifer_death"
+    ]
+  },
+  "sloth_bow_draw": {
+    "subtitle": "subtitles.sincrown.sloth_bow_draw",
+    "sounds": [
+      "sincrown:sloth_bow_draw"
+    ]
+  },
+  "sloth_bow_loose": {
+    "subtitle": "subtitles.sincrown.sloth_bow_loose",
+    "sounds": [
+      "sincrown:sloth_bow_loose"
+    ]
+  },
+  "sloth_bow_volley": {
+    "subtitle": "subtitles.sincrown.sloth_bow_volley",
+    "sounds": [
+      "sincrown:sloth_bow_volley"
+    ]
+  },
+  "sloth_bow_hit": {
+    "subtitle": "subtitles.sincrown.sloth_bow_hit",
+    "sounds": [
+      "sincrown:sloth_bow_hit"
+    ]
+  },
   "gluttony_charge_crush": {
     "subtitle": "subtitles.sincrown.gluttony_charge_crush",
     "sounds": [

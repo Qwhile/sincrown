@@ -17,6 +17,7 @@ import com.sincrown.sin.SinEngine;
 import com.sincrown.sin.SinResonanceManager;
 import com.sincrown.skill.SkillTrees;
 import io.netty.buffer.Unpooled;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.block.Blocks;
@@ -87,7 +89,7 @@ public final class SlothTests {
         void brace(int slot, int sequence, int ticks) {
             if (!SlothInput.press(this, slot, sequence)) throw new AssertionError("rejected hold " + slot);
             var s = of(this);
-            s.hold = new SlothInput.Hold(slot, sequence, s.hold.id(), now(this)-ticks, null);
+            s.hold = new SlothInput.Hold(slot, sequence, s.hold.id(), now(this)-ticks);
             SlothInput.tick(this);
         }
         void step() {
@@ -649,66 +651,25 @@ public final class SlothTests {
         t.succeed();
     }
 
-    @GameTest(template=EMPTY, batch="sloth_hammer")
-    public static void hammerAndCurios(GameTestHelper t) {
+    @GameTest(template=EMPTY, batch="sloth")
+    public static void bowRecipeAndCurios(GameTestHelper t) {
         try (var p = new Sleeper(t)) {
             var inventory = CuriosApi.getCuriosInventory(p).orElseThrow();
             inventory.getStacksHandler(SinSlots.RELIC).orElseThrow().getStacks().setStackInSlot(0, new ItemStack(SlothItems.CROWN.get()));
             inventory.getStacksHandler(SinSlots.MARK).orElseThrow().getStacks().setStackInSlot(0, new ItemStack(SlothItems.MARK.get()));
             t.assertTrue(SlothItems.relic(p) && SlothItems.mark(p), "inactive Curios slots");
             var level = t.getLevel();
-            var input = new SmithingRecipeInput(new ItemStack(SlumberRealm.CRYSTAL.get()), new ItemStack(SlothItems.HAMMER.get()),
-                    new ItemStack(Items.AMETHYST_SHARD));
-            var stack = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, level).orElseThrow().value()
-                    .assemble(input, level.registryAccess());
-            t.assertTrue(stack.is(SlothItems.HAMMER.get()) && stack.getOrDefault(SlothItems.ENERGY.get(), 0) == 100, "forge energy");
-            p.setItemInHand(InteractionHand.MAIN_HAND, stack);
-            of(p).charge = 80;
-            var mob = p.enemy();
-            t.getLevel().addFreshEntity(mob);
-            t.assertTrue(!SlothInput.beginHammer(p, stack) && !p.isUsingItem() && p.path().cooldowns().isEmpty()
-                    && stack.getOrDefault(SlothItems.ENERGY.get(), 0) == 100, "hammer bypassed locked R");
-            t.assertTrue(SinEngine.unlock(p, SLOTH, "heavy_slump"), "unlock hammer R");
-            stack.use(level, p, InteractionHand.MAIN_HAND);
-            t.assertTrue(p.isUsingItem(), "start hammer");
-            p.releaseUsingItem();
-            int energy = stack.getOrDefault(SlothItems.ENERGY.get(), -1);
-            t.assertTrue(energy == 90 && mob.getHealth() < 500, "hammer hit / energy: " + energy);
-            t.assertTrue(p.path().cooldowns().getOrDefault("heavy_slump", 0L) > level.getGameTime()
-                    && !SinEngine.cast(p, 1), "hammer did not commit R cooldown");
-            SlothInput.releaseHammer(p, stack);
-            t.assertTrue(stack.getOrDefault(SlothItems.ENERGY.get(), -1) == energy, "duplicate hammer release");
-        }
-        t.succeed();
-    }
-
-    @GameTest(template=EMPTY, batch="sloth_energy")
-    public static void hammerCombatAndRest(GameTestHelper t) {
-        try (var p = new Sleeper(t, "stasis_veil")) {
-            var stack = new ItemStack(SlothItems.HAMMER.get());
-            stack.set(SlothItems.ENERGY.get(), 0);
-            p.setItemInHand(InteractionHand.MAIN_HAND, stack);
-            var enemy = p.enemy();
-            t.getLevel().addFreshEntity(enemy);
-            of(p).charge = 60;
-            enemy.hurt(p.damageSources().playerAttack(p), 2);
-            near(t, stack.get(SlothItems.ENERGY.get()), 10, "high charge hit");
-            p.brace(3, 1, 6);
-            SlothDamage.guard(p, p.damageSources().mobAttack(enemy), 4, 4);
-            t.assertTrue(SlothInput.release(p, 3, 1, false), "counter release");
-            near(t, stack.get(SlothItems.ENERGY.get()), 28, "counter hit");
-            enemy.invulnerableTime = 0;
-            enemy.setHealth(1);
-            of(p).charge = 100;
-            enemy.hurt(p.damageSources().playerAttack(p), 3);
-            near(t, stack.get(SlothItems.ENERGY.get()), 53, "full hit plus kill");
-            of(p).charge = 100;
-            of(p).quiet = 0;
-            for (int i=0; i<20; i++) p.step();
-            near(t, stack.get(SlothItems.ENERGY.get()), 58, "rest at full");
-            stack.set(SlothItems.ENERGY.get(), 99);
-            for (int i=0; i<10; i++) p.step();
-            near(t, stack.get(SlothItems.ENERGY.get()), 100, "overflow cap");
+            var grid = CraftingInput.of(3, 3, List.of(
+                    new ItemStack(Blocks.PACKED_ICE), new ItemStack(Items.DIAMOND), new ItemStack(Items.STRING),
+                    new ItemStack(Blocks.PACKED_ICE), new ItemStack(Items.CLOCK), new ItemStack(Items.STRING),
+                    new ItemStack(Blocks.PACKED_ICE), new ItemStack(Items.DIAMOND), new ItemStack(Items.STRING)));
+            var stack = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value()
+                    .assemble(grid, level.registryAccess());
+            t.assertTrue(stack.is(SlothItems.BOW.get()), "longbow recipe");
+            var legacy = CraftingInput.of(1, 1, List.of(new ItemStack(SlothItems.LEGACY_HAMMER.get())));
+            var converted = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, legacy, level).orElseThrow().value()
+                    .assemble(legacy, level.registryAccess());
+            t.assertTrue(converted.is(SlothItems.BOW.get()), "legacy hammer conversion");
         }
         t.succeed();
     }

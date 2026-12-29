@@ -88,6 +88,12 @@ public final class SinCommands {
             reset.then(literal(id).executes(c -> reset(c, type)));
         }
         var victory = literal("clear");
+        victory.then(literal("pride").executes(c -> {
+            var p = self(c);
+            SinEngine.update(p, d -> d.update(SinType.PRIDE,
+                    d.paths().get(SinType.PRIDE).grantCapstone("eclipse_throne", 4)));
+            return info(c.getSource(), p);
+        }));
         for (var type : java.util.List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH, SinType.LUST)) {
             victory.then(literal(type.getSerializedName()).executes(c -> clear(self(c), type, false, c.getSource()))
                     .then(literal("sanctum").executes(c -> clear(self(c), type, true, c.getSource()))));

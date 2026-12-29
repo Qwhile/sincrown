@@ -12,7 +12,7 @@ public final class KarmaWindow {
             Codec.LONG.fieldOf("half_until").forGetter(w -> w.halfUntil)
     ).apply(i, KarmaWindow::new));
 
-    // At most 50 timestamps. Each point expires separately, including across relogs.
+    // At most 60 timestamps. Each point expires separately, including across relogs.
     private final ArrayDeque<Long> paid = new ArrayDeque<>();
     private long halfUntil;
 
@@ -24,13 +24,17 @@ public final class KarmaWindow {
     }
 
     public int claim(long now, int points) {
+        return claim(now, points, 35, 50);
+    }
+
+    public int claim(long now, int points, int threshold, int ceiling) {
         while (!paid.isEmpty() && paid.getFirst() <= now - 1200) paid.removeFirst();
-        int full = Math.min(points, Math.max(0, 35 - paid.size()));
+        int full = Math.min(points, Math.max(0, threshold - paid.size()));
         int halves = points - full + (halfUntil > now ? 1 : 0);
-        int amount = Math.min(50 - paid.size(), full + halves / 2);
+        int amount = Math.min(ceiling - paid.size(), full + halves / 2);
         for (int i = 0; i < amount; i++) paid.addLast(now);
         // Two one-point pickups beyond 35 must pay exactly one, never two or zero.
-        if (paid.size() == 50 || halves % 2 == 0) halfUntil = 0;
+        if (paid.size() == ceiling || halves % 2 == 0) halfUntil = 0;
         else if (points > full) halfUntil = now + 1200;
         return amount;
     }

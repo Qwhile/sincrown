@@ -121,7 +121,8 @@ public final class OpeningTests {
             checkProjection(test, core, "en_us");
             var sin = SinType.ENVY;
             test.assertTrue(!AltarRitual.choose(player, sin), "bypassed interaction");
-            test.assertTrue(AltarRitual.open(player, core) && !AltarRitual.choose(player, SinType.PRIDE), "dormant path");
+            test.assertTrue(AltarRitual.open(player, core) && AltarRitual.choose(player, SinType.PRIDE), "pride unavailable");
+            player.setData(SinData.PLAYER, SinData.empty());
             test.assertTrue(AltarRitual.open(player, core), "valid altar failed");
             level.removeBlock(north, false);
             test.assertTrue(!AltarRitual.choose(player, sin), "ignored dismantled altar");

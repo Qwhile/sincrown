@@ -100,7 +100,7 @@ public final class CrossSkills {
         s.haste = time + 5;
         // One extra tick of recovery every five ticks, including cooldowns started during the buff.
         SinEngine.update(p, data -> {
-            for (var type : PATHS) {
+            for (var type : SinType.values()) {
                 var path = data.paths().get(type);
                 if (!path.cooldowns().isEmpty()) data = data.update(type, path.refund(time, 1, null));
             }
@@ -329,7 +329,11 @@ public final class CrossSkills {
 
     /** An early finale closes the matching window, but does not cancel a dual already earned. */
     public static void closeTheater(ServerPlayer p) {
-        if (p.hasData(EFFECTS) && p.getData(EFFECTS).path == LUST) p.getData(EFFECTS).crown = 0;
+        closeCrown(p,LUST);
+    }
+
+    public static void closeCrown(ServerPlayer p, SinType path) {
+        if (p.hasData(EFFECTS) && p.getData(EFFECTS).path == path) p.getData(EFFECTS).crown = 0;
     }
 
     static void slumber(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
@@ -422,21 +426,23 @@ public final class CrossSkills {
 
     private static void matchCrown(ServerPlayer p, Effects s, long now) {
         if (s.crown <= now || s.dual > now) return;
-        if (!PATHS.contains(s.path) || p.getData(SinData.PLAYER).main().orElse(null) != s.path) return;
+        if (s.path == null || p.getData(SinData.PLAYER).main().orElse(null) != s.path) return;
         for (var ally : p.serverLevel().players()) {
             if (ally == p || !friendly(p, ally) || p.distanceToSqr(ally) > 144 || !ally.hasData(EFFECTS)) continue;
             var candidate = ally.getData(EFFECTS);
-            if (candidate.path == null || candidate.path == s.path || !PATHS.contains(candidate.path) || candidate.crown <= now
+            if (candidate.path == null || candidate.path == s.path || candidate.crown <= now
                     || candidate.dual > now || ally.getData(SinData.PLAYER).main().orElse(null) != candidate.path) continue;
             dual(ally, now);
             dual(p, now);
             return;
         }
+        if (s.path == SinType.PRIDE && !p.getData(SinData.PLAYER).hasSkill(SinType.PRIDE,"sixfold_resonance")) return;
         if (PATHS.stream().anyMatch(other -> other != s.path && wears(p, other))) dual(p, now);
     }
 
     private static void dual(ServerPlayer p, long now) {
         var s = p.getData(EFFECTS);
+        if (s.path == SinType.PRIDE) com.sincrown.pride.Pride.resonance(p, java.util.Set.of(s.path));
         s.crown = 0; // Consume the pairing once per B, not the underlying skill.
         s.dual = now + 160;
         s.haste = now + 5;

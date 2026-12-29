@@ -1,0 +1,38 @@
+{
+  "name": "Lucifer, the Inverted King",
+  "category": "sincrown:pride",
+  "icon": "sincrown:pride_core",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "text": "After six realms, offer three stacked seals at the Court throne. Survival players within 48 blocks join. An empty arena pauses combat.",
+      "entity": "sincrown:lucifer",
+      "scale": 0.4
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "Dodge pale beams. Break both crowns in six seconds for four seconds of vulnerability. The first three breaks drop gold. Failure heals the king.",
+      "entity": "sincrown:pride_mirror_crown",
+      "scale": 0.4
+    },
+    {
+      "type": "patchouli:entity",
+      "text": "At 65%, break three cores or deal 12% of max HP including shields in six seconds. Interrupt to heal and ward. Otherwise hide behind an intact unlit pillar.",
+      "entity": "sincrown:sin_pillar_core",
+      "scale": 0.4
+    },
+    {
+      "type": "patchouli:text",
+      "text": "At 30%, sidestep three sweeps. Exploit 2.5s of imbalance then flee before the 1.5s judgment ends. Leave the 5.5-block gold ring. Contributors get a core, mark and permanent Throne even after reconnecting."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Smith a Pride Core, Broken Crown Blade and Crown Gold Flake in order. Permanent upgrade: 16 blocks, 2s cooldown and a random worn mark on hit. Other paths can equip Inverted Authority to cap one hit at 40% HP every 15s."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "sincrown:ascend_blade"
+    }
+  ]
+}

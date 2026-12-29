@@ -15,10 +15,11 @@ public final class SkillActions {
     private static final Set<String> GLUTTONY = Set.of("devour_bite", "titan_stomp", "acid_belch", "eclipse_maw");
     private static final Set<String> SLOTH = Set.of("heavy_slump", "sloth_blink", "stasis_veil", "eternal_slumber");
     private static final Set<String> LUST = Set.of("thorn_kiss", "silk_step", "thorn_vow", "crimson_theater");
+    private static final Set<String> PRIDE = Set.of("imperial_verdict", "disdainful_step", "edict_of_hubris", "eclipse_throne");
     private SkillActions() {}
 
     public static boolean supports(String key) {
-        return ACTIONS.contains(key) || GREED.contains(key) || WRATH.contains(key)
+        return PRIDE.contains(key) || ACTIONS.contains(key) || GREED.contains(key) || WRATH.contains(key)
                 || GLUTTONY.contains(key) || SLOTH.contains(key) || LUST.contains(key);
     }
 
@@ -26,6 +27,7 @@ public final class SkillActions {
         var path = binding.source();
         var action = binding.id();
         if (!player.getData(com.sincrown.data.SinData.PLAYER).hasSkill(path, action)) return null;
+        if (path == SinType.PRIDE && PRIDE.contains(action)) return com.sincrown.pride.Pride.prepare(player, action);
         if (path == SinType.LUST && LUST.contains(action)) return () -> com.sincrown.lust.LustSkills.cast(player, action);
         if (path == SinType.SLOTH && SLOTH.contains(action)) return com.sincrown.sloth.SlothCombat.prepare(player, action);
         if (path == SinType.GLUTTONY && GLUTTONY.contains(action)) return com.sincrown.gluttony.GluttonyCombat.prepare(player, action);

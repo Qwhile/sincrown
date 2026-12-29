@@ -15,7 +15,7 @@ import software.bernie.geckolib.util.Color;
 class NativeRenderer<T extends Entity & GeoEntity> extends GeoEntityRenderer<T> {
     @Override protected float getDeathMaxRotation(T entity) {
         // Both bosses already collapse in their authored clips.
-        return entity instanceof com.sincrown.slumber.Belphegor || entity instanceof Asmodeus
+        return entity instanceof com.sincrown.slumber.Belphegor || entity instanceof com.sincrown.firmament.Lucifer || entity instanceof Asmodeus
                 ? 0 : super.getDeathMaxRotation(entity);
     }
 

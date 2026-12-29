@@ -6,6 +6,7 @@ import com.sincrown.treasury.SunkenTreasury;
 import com.sincrown.banquet.RotBanquet;
 import com.sincrown.slumber.SlumberRealm;
 import com.sincrown.garden.GardenRealm;
+import com.sincrown.firmament.FirmamentRealm;
 import com.sincrown.fissure.CinderFissure;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -56,7 +57,8 @@ public final class ModCreativeTabs {
                 out.accept(SlumberRealm.KEY.get());
                 out.accept(SlumberRealm.SEAL.get());
                 out.accept(SlothItems.CORE.get());
-                out.accept(SlothItems.HAMMER.get());
+                out.accept(SlothItems.BOW.get());
+                out.accept(SlothItems.LEGACY_HAMMER.get());
                 out.accept(SlothItems.CROWN.get());
                 out.accept(SlothItems.MARK.get());
                 out.accept(SlumberRealm.KEEPER_EGG.get());
@@ -81,6 +83,17 @@ public final class ModCreativeTabs {
                 out.accept(SunkenTreasury.WARDEN_EGG.get());
 
                 // 色欲
+                out.accept(FirmamentRealm.STONE.get());
+                out.accept(FirmamentRealm.FRAME.get());
+                out.accept(FirmamentRealm.BRICKS.get());
+                out.accept(FirmamentRealm.PILLAR.get());
+                out.accept(FirmamentRealm.ALTAR.get());
+                out.accept(FirmamentRealm.KEY.get());
+                out.accept(FirmamentRealm.SHARD.get());
+                out.accept(FirmamentRealm.DUST.get());
+                out.accept(FirmamentRealm.SEAL.get());
+                out.accept(FirmamentRealm.GUARD_EGG.get());
+                out.accept(FirmamentRealm.CANTOR_EGG.get());
                 out.accept(GardenRealm.STONE.get());
                 out.accept(GardenRealm.FRAME.get());
                 out.accept(GardenRealm.BRICKS.get());
@@ -95,6 +108,11 @@ public final class ModCreativeTabs {
                 out.accept(LustItems.WHIP.get());
                 out.accept(LustItems.VEIL.get());
                 out.accept(LustItems.MARK.get());
+                out.accept(com.sincrown.pride.PrideItems.BLADE.get());
+                out.accept(com.sincrown.pride.PrideItems.CORE.get());
+                out.accept(com.sincrown.pride.PrideItems.MARK.get());
+                out.accept(com.sincrown.firmament.FirmamentRealm.FLAKE.get());
+                out.accept(com.sincrown.pride.PrideItems.CROWN.get());
                 out.accept(GardenRealm.DANCER_EGG.get());
                 out.accept(GardenRealm.SIREN_EGG.get());
 

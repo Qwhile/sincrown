@@ -108,6 +108,7 @@ public final class LustCombat {
                 || src.is(DamageTypes.THORNS) || src.getEntity() == p || src.getDirectEntity() == p;
     }
     public static boolean beforeShields(ServerPlayer p, DamageSource src) {
+        if (com.sincrown.pride.Pride.awake(p)) return true;
         var s = LustState.existing(p);
         return s != null && !excluded(p, src) && !s.marks().isEmpty();
     }

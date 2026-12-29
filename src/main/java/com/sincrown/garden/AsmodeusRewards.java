@@ -25,6 +25,7 @@ public final class AsmodeusRewards {
         var winners = Set.copyOf(contributors);
         var world = SinWorldData.get(server);
         SinEngine.completeDimension(server, LUST, winners);
+        com.sincrown.pride.Pride.realmVictory(server, winners);
         // Reserve the entire party before any player-specific inventory or advancement hooks.
         for (var id : winners) world.reserveLust(id);
         for (var id : winners) {

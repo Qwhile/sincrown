@@ -1,0 +1,25 @@
+{
+  "name": "傲慢 · 目空无人",
+  "category": "sincrown:pride",
+  "icon": "sincrown:unclaimed_crown",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "在原罪祭坛选择傲慢，按$(k:key.sincrown.tree)学习傲慢觉醒。仍可穿戴护甲、鞘翅和摔落保护。单击承伤封顶从38%降至1100业力时的20%，最低15%。触发后2秒内治疗降低40%。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "48格内有生命逝去，过去10秒没有对其出手即可积业，无需目视。普通生灵+4，精英或玩家+10，间隔1.5秒。参与击杀首领+25。封顶+4，共鸣+5。每分钟前40全额，之后减半，最多60。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "满蓄普攻间隔0.5秒附加百分比伤害。通关2、4、6域解封瞬步、敕令和王座层。瞬步承劫后反击；敕令强化输出但抬高承伤上限。击败路西法永久获得王座。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:broken_crown_blade",
+      "recipe2": "sincrown:unclaimed_crown"
+    }
+  ]
+}

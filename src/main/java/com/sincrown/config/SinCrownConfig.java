@@ -44,6 +44,8 @@ public final class SinCrownConfig {
             .define("gluttonyMassBlockDrops", true);
     public static final ModConfigSpec.DoubleValue SLOTH_POWER = SERVER_BUILDER
             .defineInRange("slothPowerScale", 1.0, 0, 10);
+    public static final ModConfigSpec.DoubleValue PRIDE_POWER = SERVER_BUILDER
+            .defineInRange("pridePowerScale", 1.0, 0, 10);
     public static final ModConfigSpec.DoubleValue LUST_POWER = SERVER_BUILDER
             .defineInRange("lustPowerScale", 1.0, 0, 10);
     public static final ModConfigSpec.BooleanValue LUST_ALLOW_ALLY_TRANSFER = SERVER_BUILDER

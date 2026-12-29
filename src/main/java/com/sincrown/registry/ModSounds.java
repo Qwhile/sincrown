@@ -149,26 +149,88 @@ public final class ModSounds {
                 : cue == ECLIPSE || cue == BURST_MAW ? SoundEvents.WARDEN_SONIC_BOOM : SoundEvents.HONEY_BLOCK_SLIDE, .33f, .8f);
     }
 
-    private record LustCue(Supplier<SoundEvent> sound, SoundEvent accent, float accentPitch, float volume) {}
+    private record LayeredCue(Supplier<SoundEvent> sound, SoundEvent accent, float accentPitch, float volume) {}
 
-    private static final Map<String, LustCue> LUST = Map.ofEntries(
-            Map.entry("mark", new LustCue(register("lust_mark"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.54f, .35f)),
-            Map.entry("transfer", new LustCue(register("lust_transfer"), SoundEvents.WARDEN_HEARTBEAT, 1.28f, .44f)),
-            Map.entry("backlash", new LustCue(register("lust_backlash"), SoundEvents.CHAIN_HIT, 1.16f, .67f)),
-            Map.entry("death", new LustCue(register("lust_death"), SoundEvents.AMETHYST_CLUSTER_BREAK, .73f, .58f)),
-            Map.entry("kiss", new LustCue(register("lust_kiss"), SoundEvents.PLAYER_ATTACK_SWEEP, .79f, .82f)),
-            Map.entry("step", new LustCue(register("lust_step"), SoundEvents.ENDERMAN_TELEPORT, 1.47f, .67f)),
-            Map.entry("vow", new LustCue(register("lust_vow"), SoundEvents.WARDEN_HEARTBEAT, .76f, .74f)),
-            Map.entry("theater", new LustCue(register("lust_theater"), SoundEvents.BEACON_ACTIVATE, .81f, .88f)),
-            Map.entry("finale", new LustCue(register("lust_finale"), SoundEvents.GLASS_BREAK, .67f, .94f)),
-            Map.entry("whip", new LustCue(register("lust_whip"), SoundEvents.PLAYER_ATTACK_SWEEP, 1.23f, .76f)),
-            Map.entry("oath", new LustCue(register("lust_oath"), SoundEvents.CHAIN_BREAK, .68f, .88f)));
+    private static final Map<String, LayeredCue> LUST = Map.ofEntries(
+            Map.entry("mark", new LayeredCue(register("lust_mark"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.54f, .35f)),
+            Map.entry("transfer", new LayeredCue(register("lust_transfer"), SoundEvents.WARDEN_HEARTBEAT, 1.28f, .44f)),
+            Map.entry("backlash", new LayeredCue(register("lust_backlash"), SoundEvents.CHAIN_HIT, 1.16f, .67f)),
+            Map.entry("death", new LayeredCue(register("lust_death"), SoundEvents.AMETHYST_CLUSTER_BREAK, .73f, .58f)),
+            Map.entry("kiss", new LayeredCue(register("lust_kiss"), SoundEvents.PLAYER_ATTACK_SWEEP, .79f, .82f)),
+            Map.entry("step", new LayeredCue(register("lust_step"), SoundEvents.ENDERMAN_TELEPORT, 1.47f, .67f)),
+            Map.entry("vow", new LayeredCue(register("lust_vow"), SoundEvents.WARDEN_HEARTBEAT, .76f, .74f)),
+            Map.entry("theater", new LayeredCue(register("lust_theater"), SoundEvents.BEACON_ACTIVATE, .81f, .88f)),
+            Map.entry("finale", new LayeredCue(register("lust_finale"), SoundEvents.GLASS_BREAK, .67f, .94f)),
+            Map.entry("whip", new LayeredCue(register("lust_whip"), SoundEvents.PLAYER_ATTACK_SWEEP, 1.23f, .76f)),
+            Map.entry("oath", new LayeredCue(register("lust_oath"), SoundEvents.CHAIN_BREAK, .68f, .88f)));
 
     public static void lust(ServerPlayer p, String suffix) {
-        LustCue cue = LUST.get(suffix);
+        LayeredCue cue = LUST.get(suffix);
         if (cue == null) throw new IllegalArgumentException("Unknown lust sound: " + suffix);
         layer(p.serverLevel(), p, cue.sound().get(), cue.volume(), 1);
         layer(p.serverLevel(), p, cue.accent(), .28f * cue.volume(), cue.accentPitch());
+    }
+
+    private static final Map<String, LayeredCue> PRIDE = Map.ofEntries(
+            Map.entry("verdict", new LayeredCue(register("pride_verdict"), SoundEvents.PLAYER_ATTACK_SWEEP, 0.72f, .72f)),
+            Map.entry("step", new LayeredCue(register("pride_step"), SoundEvents.ENDERMAN_TELEPORT, 0.79f, .72f)),
+            Map.entry("edict", new LayeredCue(register("pride_edict"), SoundEvents.BEACON_ACTIVATE, 0.86f, .72f)),
+            Map.entry("throne", new LayeredCue(register("pride_throne"), SoundEvents.BEACON_POWER_SELECT, 0.93f, .72f)),
+            Map.entry("finale", new LayeredCue(register("pride_finale"), SoundEvents.GLASS_BREAK, 1.00f, .72f)),
+            Map.entry("cap", new LayeredCue(register("pride_cap"), SoundEvents.WARDEN_HEARTBEAT, 1.07f, .72f)),
+            Map.entry("witness", new LayeredCue(register("pride_witness"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.14f, .72f)),
+            Map.entry("blade", new LayeredCue(register("pride_blade"), SoundEvents.PLAYER_ATTACK_SWEEP, 1.21f, .72f)));
+
+    public static void pride(ServerPlayer p, String suffix) {
+        LayeredCue cue = PRIDE.get(suffix);
+        if (cue == null) throw new IllegalArgumentException("Unknown pride sound: " + suffix);
+        layer(p.serverLevel(), p, cue.sound().get(), cue.volume(), 1);
+        layer(p.serverLevel(), p, cue.accent(), .28f * cue.volume(), cue.accentPitch());
+    }
+
+    private record FirmamentCue(Supplier<SoundEvent> sound, SoundEvent accent, float pitch, SoundSource category) {}
+
+    private static final Map<String, FirmamentCue> FIRMAMENT = Map.ofEntries(
+            Map.entry("ambient", new FirmamentCue(register("firmament_ambient"),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, .62f, SoundSource.AMBIENT)),
+            Map.entry("ambient_addition", new FirmamentCue(register("firmament_ambient_addition"),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, .93f, SoundSource.AMBIENT)),
+            Map.entry("open", new FirmamentCue(register("firmament_open"),
+                    SoundEvents.BEACON_ACTIVATE, .74f, SoundSource.BLOCKS)),
+            Map.entry("travel", new FirmamentCue(register("firmament_travel"),
+                    SoundEvents.ENDERMAN_TELEPORT, 1.28f, SoundSource.BLOCKS)),
+            Map.entry("guide", new FirmamentCue(register("firmament_guide"),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, 1.36f, SoundSource.PLAYERS)),
+            Map.entry("seal", new FirmamentCue(register("firmament_seal"),
+                    SoundEvents.CHAIN_HIT, .82f, SoundSource.PLAYERS)),
+            Map.entry("charge", new FirmamentCue(register("firmament_charge"),
+                    SoundEvents.CHAIN_HIT, 1.42f, SoundSource.HOSTILE)),
+            Map.entry("cleave", new FirmamentCue(register("firmament_cleave"),
+                    SoundEvents.PLAYER_ATTACK_SWEEP, 1.26f, SoundSource.HOSTILE)),
+            Map.entry("stun", new FirmamentCue(register("firmament_stun"),
+                    SoundEvents.GLASS_BREAK, .71f, SoundSource.HOSTILE)),
+            Map.entry("chant", new FirmamentCue(register("firmament_chant"),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, .68f, SoundSource.HOSTILE)),
+            Map.entry("ray", new FirmamentCue(register("firmament_ray"),
+                    SoundEvents.PLAYER_ATTACK_SWEEP, 1.59f, SoundSource.HOSTILE)),
+            Map.entry("burst", new FirmamentCue(register("firmament_burst"),
+                    SoundEvents.AMETHYST_CLUSTER_BREAK, .83f, SoundSource.HOSTILE)));
+
+    public static void firmament(Entity source, String suffix) {
+        firmament(source.level(), source.blockPosition(), suffix);
+    }
+
+    public static void firmament(Level level, BlockPos pos, String suffix) {
+        if (!(level instanceof ServerLevel server)) return;
+        FirmamentCue cue = FIRMAMENT.get(suffix);
+        if (cue == null) throw new IllegalArgumentException("Unknown firmament sound: " + suffix);
+        float volume = switch (suffix) {
+            case "cleave", "ray" -> .62f;
+            case "guide", "seal" -> .72f;
+            default -> .90f;
+        };
+        server.playSound(null, pos, cue.sound().get(), cue.category(), volume, 1);
+        server.playSound(null, pos, cue.accent(), cue.category(), .27f * volume, cue.pitch());
     }
 
     private record GardenCue(Supplier<SoundEvent> sound, SoundEvent accent, float pitch, SoundSource category) {}
@@ -218,24 +280,47 @@ public final class ModSounds {
         server.playSound(null, pos, cue.accent(), cue.category(), .27f * volume, cue.pitch());
     }
 
-    private static final Map<String, LustCue> ASMODEUS = Map.ofEntries(
-            Map.entry("summon", new LustCue(register("asmodeus_summon"), SoundEvents.BEACON_ACTIVATE, .64f, 2.8f)),
-            Map.entry("decoys", new LustCue(register("asmodeus_decoys"), SoundEvents.CHAIN_HIT, 1.39f, 2.3f)),
-            Map.entry("break", new LustCue(register("asmodeus_break"), SoundEvents.GLASS_BREAK, 1.12f, 1.1f)),
-            Map.entry("absorb", new LustCue(register("asmodeus_absorb"), SoundEvents.WARDEN_HEARTBEAT, .73f, 2.3f)),
-            Map.entry("censers", new LustCue(register("asmodeus_censers"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.45f, 2.6f)),
-            Map.entry("curtain", new LustCue(register("asmodeus_curtain"), SoundEvents.WARDEN_SONIC_BOOM, .87f, 2.8f)),
-            Map.entry("stagger", new LustCue(register("asmodeus_stagger"), SoundEvents.AMETHYST_CLUSTER_BREAK, .68f, 2.2f)),
-            Map.entry("waltz", new LustCue(register("asmodeus_waltz"), SoundEvents.CHAIN_HIT, .91f, 2.5f)),
-            Map.entry("bow", new LustCue(register("asmodeus_bow"), SoundEvents.WARDEN_HEARTBEAT, .89f, 2.3f)),
-            Map.entry("strangle", new LustCue(register("asmodeus_strangle"), SoundEvents.PLAYER_ATTACK_SWEEP, .54f, 2.7f)),
-            Map.entry("phase", new LustCue(register("asmodeus_phase"), SoundEvents.BEACON_ACTIVATE, 1.29f, 2.6f)),
-            Map.entry("death", new LustCue(register("asmodeus_death"), SoundEvents.CHAIN_BREAK, .63f, 2.8f)));
+    private static final Map<String, LayeredCue> ASMODEUS = Map.ofEntries(
+            Map.entry("summon", new LayeredCue(register("asmodeus_summon"), SoundEvents.BEACON_ACTIVATE, .64f, 2.8f)),
+            Map.entry("decoys", new LayeredCue(register("asmodeus_decoys"), SoundEvents.CHAIN_HIT, 1.39f, 2.3f)),
+            Map.entry("break", new LayeredCue(register("asmodeus_break"), SoundEvents.GLASS_BREAK, 1.12f, 1.1f)),
+            Map.entry("absorb", new LayeredCue(register("asmodeus_absorb"), SoundEvents.WARDEN_HEARTBEAT, .73f, 2.3f)),
+            Map.entry("censers", new LayeredCue(register("asmodeus_censers"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.45f, 2.6f)),
+            Map.entry("curtain", new LayeredCue(register("asmodeus_curtain"), SoundEvents.WARDEN_SONIC_BOOM, .87f, 2.8f)),
+            Map.entry("stagger", new LayeredCue(register("asmodeus_stagger"), SoundEvents.AMETHYST_CLUSTER_BREAK, .68f, 2.2f)),
+            Map.entry("waltz", new LayeredCue(register("asmodeus_waltz"), SoundEvents.CHAIN_HIT, .91f, 2.5f)),
+            Map.entry("bow", new LayeredCue(register("asmodeus_bow"), SoundEvents.WARDEN_HEARTBEAT, .89f, 2.3f)),
+            Map.entry("strangle", new LayeredCue(register("asmodeus_strangle"), SoundEvents.PLAYER_ATTACK_SWEEP, .54f, 2.7f)),
+            Map.entry("phase", new LayeredCue(register("asmodeus_phase"), SoundEvents.BEACON_ACTIVATE, 1.29f, 2.6f)),
+            Map.entry("death", new LayeredCue(register("asmodeus_death"), SoundEvents.CHAIN_BREAK, .63f, 2.8f)));
 
     public static void asmodeus(Entity source, String suffix) {
         if (!(source.level() instanceof ServerLevel level)) return;
-        LustCue cue = ASMODEUS.get(suffix);
+        LayeredCue cue = ASMODEUS.get(suffix);
         if (cue == null) throw new IllegalArgumentException("Unknown Asmodeus sound: " + suffix);
+        // Only transpose the accent; the main track follows the server’s 20 Hz attack windows.
+        level.playSound(null, source.blockPosition(), cue.sound().get(), SoundSource.HOSTILE, cue.volume(), 1);
+        level.playSound(null, source.blockPosition(), cue.accent(), SoundSource.HOSTILE, .34f, cue.accentPitch());
+    }
+
+    private static final Map<String, LayeredCue> LUCIFER = Map.ofEntries(
+            Map.entry("summon", new LayeredCue(register("lucifer_summon"), SoundEvents.BEACON_ACTIVATE, .64f, 2.8f)),
+            Map.entry("mirrors", new LayeredCue(register("lucifer_mirrors"), SoundEvents.CHAIN_HIT, 1.39f, 2.3f)),
+            Map.entry("break", new LayeredCue(register("lucifer_break"), SoundEvents.GLASS_BREAK, 1.12f, 1.1f)),
+            Map.entry("absorb", new LayeredCue(register("lucifer_absorb"), SoundEvents.WARDEN_HEARTBEAT, .73f, 2.3f)),
+            Map.entry("cores", new LayeredCue(register("lucifer_cores"), SoundEvents.AMETHYST_BLOCK_CHIME, 1.45f, 2.6f)),
+            Map.entry("skyfall", new LayeredCue(register("lucifer_skyfall"), SoundEvents.WARDEN_SONIC_BOOM, .87f, 2.8f)),
+            Map.entry("stagger", new LayeredCue(register("lucifer_stagger"), SoundEvents.AMETHYST_CLUSTER_BREAK, .68f, 2.2f)),
+            Map.entry("sweep", new LayeredCue(register("lucifer_sweep"), SoundEvents.CHAIN_HIT, .91f, 2.5f)),
+            Map.entry("imbalance", new LayeredCue(register("lucifer_imbalance"), SoundEvents.WARDEN_HEARTBEAT, .89f, 2.3f)),
+            Map.entry("judgment", new LayeredCue(register("lucifer_judgment"), SoundEvents.PLAYER_ATTACK_SWEEP, .54f, 2.7f)),
+            Map.entry("phase", new LayeredCue(register("lucifer_phase"), SoundEvents.BEACON_ACTIVATE, 1.29f, 2.6f)),
+            Map.entry("death", new LayeredCue(register("lucifer_death"), SoundEvents.CHAIN_BREAK, .63f, 2.8f)));
+
+    public static void lucifer(Entity source, String suffix) {
+        if (!(source.level() instanceof ServerLevel level)) return;
+        LayeredCue cue = LUCIFER.get(suffix);
+        if (cue == null) throw new IllegalArgumentException("Unknown Lucifer sound: " + suffix);
         // Only transpose the accent; the main track follows the server’s 20 Hz attack windows.
         level.playSound(null, source.blockPosition(), cue.sound().get(), SoundSource.HOSTILE, cue.volume(), 1);
         level.playSound(null, source.blockPosition(), cue.accent(), SoundSource.HOSTILE, .34f, cue.accentPitch());
@@ -255,7 +340,11 @@ public final class ModSounds {
             Map.entry("counter", new SlothCue(register("sloth_counter"), SoundEvents.ANVIL_USE, .83f)),
             Map.entry("slumber", new SlothCue(register("sloth_slumber"), SoundEvents.WARDEN_HEARTBEAT, .52f)),
             Map.entry("finale", new SlothCue(register("sloth_finale"), SoundEvents.WARDEN_SONIC_BOOM, .61f)),
-            Map.entry("mark", new SlothCue(register("sloth_mark"), SoundEvents.AMETHYST_BLOCK_CHIME, .91f)));
+            Map.entry("mark", new SlothCue(register("sloth_mark"), SoundEvents.AMETHYST_BLOCK_CHIME, .91f)),
+            Map.entry("bow_draw", new SlothCue(register("sloth_bow_draw"), SoundEvents.WOOD_HIT, .7f)),
+            Map.entry("bow_loose", new SlothCue(register("sloth_bow_loose"), SoundEvents.ARROW_SHOOT, 1.2f)),
+            Map.entry("bow_volley", new SlothCue(register("sloth_bow_volley"), SoundEvents.BELL_BLOCK, .78f)),
+            Map.entry("bow_hit", new SlothCue(register("sloth_bow_hit"), SoundEvents.SNOW_BREAK, 1.35f)));
 
     public static void sloth(ServerPlayer p, String key) {
         SlothCue cue = SLOTH.get(key);

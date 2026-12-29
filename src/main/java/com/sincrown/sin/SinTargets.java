@@ -58,7 +58,8 @@ public final class SinTargets {
                 || type == EntityType.ENDER_DRAGON || e instanceof FacelessMimic
                 || e instanceof GildedSovereign || e instanceof BloodFurnaceBehemoth
                 || e instanceof com.sincrown.banquet.StarEaterBeelzebub
-                || e instanceof com.sincrown.slumber.Belphegor || e instanceof com.sincrown.garden.Asmodeus;
+                || e instanceof com.sincrown.slumber.Belphegor || e instanceof com.sincrown.garden.Asmodeus
+                || e instanceof com.sincrown.firmament.Lucifer;
     }
 
     public static boolean isElite(LivingEntity e) {

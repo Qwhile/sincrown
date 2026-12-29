@@ -28,6 +28,10 @@
     "sincrown:garden_bricks",
     "sincrown:garden_stone",
     "sincrown:garden_pillar",
-    "sincrown:garden_crystal"
+    "sincrown:garden_crystal",
+    "sincrown:firmament_marble",
+    "sincrown:cracked_gilded_marble",
+    "sincrown:firmament_pillar",
+    "sincrown:firmament_portal_frame"
   ]
 }

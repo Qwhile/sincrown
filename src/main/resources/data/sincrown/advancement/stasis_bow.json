@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": {"id": "sincrown:stasis_bow"},
+    "title": {"translate": "advancement.sincrown.stasis_bow.title"},
+    "description": {"translate": "advancement.sincrown.stasis_bow.description"},
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "parent": "sincrown:awaken_sloth",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {"recipe_id": "sincrown:stasis_bow"}
+    }
+  }
+}

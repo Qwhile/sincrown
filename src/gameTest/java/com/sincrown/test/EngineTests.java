@@ -109,7 +109,7 @@ public final class EngineTests {
             test.assertTrue(inventory.getStacksHandler("sin_mark").orElseThrow().getSlots() == 3
                     && inventory.getStacksHandler("sin_relic").orElseThrow().getSlots() == 1, "missing Curios slots");
             test.assertTrue(SkillTrees.snapshot().size() == 7 && SkillTrees.get(sin).size() == 12, "tree reload failed");
-            test.assertTrue(!SinEngine.select(player, SinType.PRIDE) && SinEngine.select(player, sin), "path check");
+            test.assertTrue(SinEngine.select(player, SinType.PRIDE) && SinEngine.select(player, sin), "path check");
             test.assertTrue(!SinEngine.unlock(player, sin, "peering_eye") && !SinEngine.cast(player, 1), "locked skill");
             SinEngine.karma(player, sin, 1100, false);
             test.assertTrue(!SinEngine.unlock(player, sin, "chain_shatter"), "missing prerequisites accepted");

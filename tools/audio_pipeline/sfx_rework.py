@@ -22,7 +22,7 @@ from audio_pipeline.sfx_layers import clip as _clip
 BANK = Path(__file__).with_name("anyaudio_bank")
 EXCLUDED_GROUPS = frozenset({"ambient"})
 # Slumber and Garden are synthesized end to end; their warning cues must not acquire a lead-in.
-EXCLUDED_THEMES = frozenset({"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH", "SLUMBER", "GARDEN", "BELPHEGOR", "ASMODEUS"})
+EXCLUDED_THEMES = frozenset({"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH", "SLUMBER", "FIRMAMENT", "GARDEN", "BELPHEGOR", "ASMODEUS", "LUCIFER"})
 # Skill-UI cues rebuilt directly in sfx_builder from dedicated AnyAudio bank
 # layers; the generic rework pass would bury their new design under old accents.
 RAW_EVENTS = frozenset({"ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise",
@@ -91,6 +91,13 @@ PROFILES = {
         "sub": (49, .21, .24),
         "tone": (-4.0, 5300, 1.6, 180),
         "wet": .09, "tail": .31, "fade_ms": 12,
+    },
+    "PRIDE": {
+        "lead": ("plate_low", .018, .08),
+        "accents": [("air_magic", .24, .08), ("particles", .32, .05)],
+        "sub": (58, .10, .15),
+        "tone": (-3.2, 6300, 1.3, 195),
+        "wet": .16, "tail": .38, "fade_ms": 3,
     },
     "LUST": {
         "lead": ("air_magic", .025, .055),

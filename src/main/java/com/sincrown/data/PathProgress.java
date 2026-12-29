@@ -30,7 +30,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
 
     public int rank() {
         if (hasMimicryGift() || hasGift(SOVEREIGNTY) || hasGift(INCARNATE) || hasGift(ECLIPSE_MAW)
-                || hasGift(ETERNAL_SLUMBER) || hasGift(THEATER)) return 4;
+                || hasGift(ETERNAL_SLUMBER) || hasGift(THEATER) || hasGift("eclipse_throne")) return 4;
         return Math.min(4, 1 + karma / 100);
     }
 
@@ -44,7 +44,7 @@ public record PathProgress(int karma, int points, int earned, Map<String, Intege
     public static final String THEATER = "crimson_theater";
 
     public static boolean giftOnly(String id) {
-        return ETERNAL_SLUMBER.equals(id) || THEATER.equals(id);
+        return "eclipse_throne".equals(id) || ETERNAL_SLUMBER.equals(id) || THEATER.equals(id);
     }
 
     public static boolean isCapstone(String id) {

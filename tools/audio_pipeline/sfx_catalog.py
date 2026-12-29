@@ -20,14 +20,20 @@ CATALOG = {
     "gluttony": {"gluttony_"+name: ("GLUTTONY",) for name in
                  ("bite", "stomp", "belch", "eclipse", "burst_maw", "gulp", "feast", "backlash", "release",
                   "charge_crush", "trample_step", "impact_crater", "meteor_impact", "meteor_fall")},
+    "pride": {"pride_"+name: ("PRIDE",) for name in
+              "verdict step edict throne finale cap witness blade".split()},
     "lust": {"lust_"+name: ("LUST",) for name in
              "mark transfer backlash death kiss step vow theater finale whip oath".split()},
+    "firmament": {"firmament_"+name: ("FIRMAMENT",) for name in
+                   "open travel guide seal charge cleave stun chant ray burst".split()},
     "garden": {"garden_"+name: ("GARDEN",) for name in
                "open travel guide seal dancer_charge dancer_dash dancer_stun siren_cast siren_shot snare interrupt".split()},
     "asmodeus": {"asmodeus_"+name: ("ASMODEUS",) for name in
                  "summon decoys break absorb censers curtain stagger waltz bow strangle phase death".split()},
+    "lucifer": {"lucifer_"+name: ("LUCIFER",) for name in
+                 "summon mirrors break absorb cores skyfall stagger sweep imbalance judgment phase death".split()},
     "sloth": {"sloth_"+name: ("SLOTH",) for name in
-              "stance full refund slump crush blink mist veil counter slumber finale mark".split()},
+              "stance full refund slump crush blink mist veil counter slumber finale mark bow_draw bow_loose bow_volley bow_hit".split()},
     "slumber": {"slumber_"+name: ("SLUMBER",) for name in
                 "cloud lift keeper_wind keeper_slam keeper_break weaver_cast bubble_pop resonance".split()},
     "belphegor": {"belphegor_"+name: ("BELPHEGOR",) for name in
@@ -146,6 +152,8 @@ CATALOG = {
         "banquet_ambient_addition": ("AMBIENT",),
         "slumber_ambient": ("AMBIENT", "SLUMBER"),
         "slumber_ambient_addition": ("AMBIENT", "SLUMBER"),
+        "firmament_ambient": ("AMBIENT", "FIRMAMENT"),
+        "firmament_ambient_addition": ("AMBIENT", "FIRMAMENT"),
         "garden_ambient": ("AMBIENT", "GARDEN"),
         "garden_ambient_addition": ("AMBIENT", "GARDEN"),
         "fissure_ambient": ("AMBIENT",),
