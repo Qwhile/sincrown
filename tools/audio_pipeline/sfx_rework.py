@@ -26,7 +26,9 @@ EXCLUDED_THEMES = frozenset({"AMBIENT", "BOSS", "SOVEREIGN", "MOLOCH", "SLUMBER"
 # Skill-UI cues rebuilt directly in sfx_builder from dedicated AnyAudio bank
 # layers; the generic rework pass would bury their new design under old accents.
 RAW_EVENTS = frozenset({"ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise",
-                        "greed_ledger", "greed_midas", "sin_seed_crack", "sin_seed_birth", "sin_seed_prime"})
+                        "greed_ledger", "greed_midas", "sin_seed_crack", "sin_seed_birth", "sin_seed_prime",
+                        "gluttony_charge_crush", "gluttony_trample_step", "gluttony_impact_crater",
+                        "gluttony_meteor_impact", "gluttony_meteor_fall"})
 
 # Lead = soft pre-swell (layer, seconds, gain); fade_ms is the dry-cue attack fade.
 # accents = recorded AnyAudio layer snippets mixed around the onset.

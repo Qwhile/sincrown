@@ -366,7 +366,57 @@ def ambient_additions():
 
 
 BANQUET = {"rasp": .46}
-GLUTTONY = {"bubbles": 17}
+GLUTTONY = {
+    "bubbles": 17,
+    # AnyAudio BaseSFX layers (prj_n1gxrnr0): layered recorded foley mixed with sub drops.
+    # spec: (length_s, sub_hz, sub_gain, bubble_hz, bubble_gain, wet, peak, target_rms,
+    #        layers=[(bank_id, seconds, gain, at, pitch, offset, cutoff, fade_in, fade_out)])
+    "mass_specs": {
+        "charge_crush": (
+            1.15, 54, .72, 210, .22, .30, .82, .17,
+            (
+                ("maw_slam_body", .42, .95, 0.0, 0.94, 0.0, None, .001, .09),
+                ("maw_step_b", .50, .62, 0.012, 0.90, 0.0, 5200, .002, .08),
+                ("maw_rubble", 1.15, .72, .028, 0.96, 0.0, None, .003, .32),
+                ("maw_landslide", .75, .26, .12, 1.05, .08, 3800, .02, .30),
+            ),
+        ),
+        "trample_step": (
+            0.88, 46, .88, 135, .20, .34, .80, .16,
+            (
+                ("maw_step_a", .85, .95, 0.0, 0.92, 0.0, None, .001, .22),
+                ("maw_quake_bed", .88, .42, 0.0, 1.0, .2, 260, .01, .35),
+                ("maw_landslide", .62, .24, .03, 1.08, .1, 2900, .01, .22),
+            ),
+        ),
+        "impact_crater": (
+            1.85, 40, 1.05, 165, .20, .40, .84, .18,
+            (
+                ("maw_boom_tail", 1.85, .92, 0.0, 0.90, 0.0, 5600, .002, .42),
+                ("maw_slam_body", .40, .78, 0.0, 0.84, 0.0, 4200, .001, .08),
+                ("maw_rubble", 1.45, .68, .02, 0.90, .05, None, .004, .42),
+                ("maw_landslide", 1.20, .38, .08, 0.95, .05, 3400, .015, .30),
+            ),
+        ),
+        "meteor_impact": (
+            2.85, 34, 1.30, 92, .26, .52, .86, .19,
+            (
+                ("maw_boom_tail", 2.45, 1.05, 0.0, 0.78, 0.0, None, .002, .65),
+                ("maw_flame_burst", 1.30, .88, 0.0, 0.90, 0.0, None, .006, .42),
+                ("maw_slam_body", .40, .85, 0.0, 0.78, 0.0, 3600, .001, .09),
+                ("maw_quake_bed", 2.70, .85, .02, 0.90, .3, 220, .02, .70),
+                ("maw_rubble", 1.90, .62, .06, 0.85, .1, None, .01, .55),
+            ),
+        ),
+        "meteor_fall": (
+            1.35, 0, 0.0, 0, 0.0, .30, .72, .13,
+            (
+                ("maw_fall_whoosh", 1.30, .95, 0.0, 1.05, 0.0, None, .02, .35),
+                ("maw_air_rise", 1.20, .72, .08, 0.95, .1, None, .02, .38),
+            ),
+        ),
+    },
+}
 
 
 # --------------------------------------------------------------- 色欲 · 绯丝与荆棘

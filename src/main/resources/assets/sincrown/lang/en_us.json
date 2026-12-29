@@ -1300,5 +1300,10 @@
   "subtitles.sincrown.asmodeus_bow": "Asmodeus bows in exhaustion",
   "subtitles.sincrown.asmodeus_strangle": "The thorns tighten for the kill",
   "subtitles.sincrown.asmodeus_phase": "Asmodeus opens the next act",
-  "subtitles.sincrown.asmodeus_death": "The last string snaps as Asmodeus dies"
+  "subtitles.sincrown.asmodeus_death": "The last string snaps as Asmodeus dies",
+  "subtitles.sincrown.gluttony_charge_crush": "Massive charge shatters walls",
+  "subtitles.sincrown.gluttony_trample_step": "Titan foot cracks the topsoil",
+  "subtitles.sincrown.gluttony_impact_crater": "Heavy body craters the ground",
+  "subtitles.sincrown.gluttony_meteor_impact": "Star-cinder meteor detonates",
+  "subtitles.sincrown.gluttony_meteor_fall": "Meteor whistles down from the sky"
 }

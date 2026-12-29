@@ -40,16 +40,17 @@ public final class GluttonyMassImpact {
     public enum Tier { T0, T1, T2, T3, T4 }
 
     private static final class Motion {
-        boolean initialized, wasAirborne, lastTickElytra, sawElytra;
+        boolean initialized, wasAirborne, lastTickElytra, sawElytra, fallWhistled;
         int airTicks;
         double peakY, prevX, prevZ;
         float recentFallSpeed, lastFallEventDist;
-        long nextTrample, lastImpact;
+        long nextTrample, lastImpact, lastTrampleSound;
         final Map<UUID, Long> chargeHits = new HashMap<>(), trampleHits = new HashMap<>();
         void clearAir() {
             wasAirborne = false;
             lastTickElytra = false;
             sawElytra = false;
+            fallWhistled = false;
             airTicks = 0;
             peakY = 0;
             recentFallSpeed = 0;
@@ -281,6 +282,15 @@ public final class GluttonyMassImpact {
             m.recentFallSpeed = Math.max(m.recentFallSpeed * 0.85f, Math.max(0f, down));
             m.lastTickElytra = p.isFallFlying();
             if (m.lastTickElytra) m.sawElytra = true;
+            if (!m.fallWhistled && tier != Tier.T0 && tier != Tier.T1 && m.airTicks >= 5) {
+                float threshold = impactMinHeight(tier);
+                boolean diveReady = m.lastTickElytra && m.recentFallSpeed >= 1.2f || m.peakY - p.getY() >= threshold;
+                if (diveReady && !p.isShiftKeyDown()) {
+                    m.fallWhistled = true;
+                    float pitch = tier == Tier.T4 ? 0.82f : tier == Tier.T3 ? 0.94f : 1.05f;
+                    level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.METEOR_FALL.get(), SoundSource.PLAYERS, 0.85f, pitch);
+                }
+            }
         }
 
         double dx = p.getX() - m.prevX, dz = p.getZ() - m.prevZ;
@@ -371,8 +381,15 @@ public final class GluttonyMassImpact {
         if (broken > 0 || hits > 0) {
             level.sendParticles(ParticleTypes.EXPLOSION, p.getX() + fwd.x * 1.2, p.getY() + 0.6,
                     p.getZ() + fwd.z * 1.2, Math.min(4, 1 + broken / 4), 0.35, 0.3, 0.35, 0.02);
+            float pitch = switch (tier) {
+                case T1 -> 1.14f;
+                case T2 -> 1.02f;
+                case T3 -> 0.92f;
+                default -> 0.80f;
+            };
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.MASS_CHARGE.get(), SoundSource.PLAYERS, 0.85f, pitch);
             level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR,
-                    SoundSource.PLAYERS, 0.55f, 0.85f);
+                    SoundSource.PLAYERS, 0.22f, 0.8f);
         }
     }
 
@@ -416,7 +433,11 @@ public final class GluttonyMassImpact {
 
         level.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 0.1, p.getZ(), 1 + (tier == Tier.T4 ? 1 : 0), 0.2, 0.05, 0.2, 0);
         level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.15, p.getZ(), 4, 0.35, 0.08, 0.35, 0.01);
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.16f, 1.45f);
+        if (now - m.lastTrampleSound >= 10) {
+            m.lastTrampleSound = now;
+            float pitch = tier == Tier.T4 ? 0.88f : tier == Tier.T3 ? 1.0f : 1.12f;
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.MASS_TRAMPLE.get(), SoundSource.PLAYERS, 0.72f, pitch);
+        }
     }
 
     private static void resolveLanding(ServerPlayer p, Tier tier, double drop, float fallEventDist, float recentSpeed,
@@ -452,9 +473,9 @@ public final class GluttonyMassImpact {
 
         if (tier == Tier.T4) {
             GluttonyState.shield(p, 12);
-            ModSounds.maw(p, ModSounds.BURST_MAW);
-            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.9f, 0.6f);
-            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0f, 0.7f);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.METEOR_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.5f, 0.6f);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6f, 0.7f);
             level.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 0.5, p.getZ(), 22, radius * 0.35, 0.4, radius * 0.35, 0.05);
             level.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 0.2, p.getZ(), 60, radius * 0.4, 0.25, radius * 0.4, 0.08);
             level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.5, p.getZ(), 80, radius * 0.45, 1.2, radius * 0.45, 0.08);
@@ -466,9 +487,10 @@ public final class GluttonyMassImpact {
                 level.sendParticles(ParticleTypes.END_ROD, px, p.getY() + 0.3, pz, 2, 0.1, 0.2, 0.1, 0.01);
             }
         } else {
-            ModSounds.maw(p, ModSounds.STOMP);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.MASS_IMPACT.get(), SoundSource.PLAYERS,
+                    tier == Tier.T3 ? 0.95f : 0.85f, tier == Tier.T3 ? 0.98f : 1.10f);
             level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS,
-                    tier == Tier.T3 ? 0.8f : 0.5f, 0.8f);
+                    tier == Tier.T3 ? 0.45f : 0.3f, 0.8f);
             level.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 0.3, p.getZ(), tier == Tier.T3 ? 10 : 6,
                     radius * 0.3, 0.3, radius * 0.3, 0.03);
             level.sendParticles(ParticleTypes.LARGE_SMOKE, p.getX(), p.getY() + 0.3, p.getZ(), 18,

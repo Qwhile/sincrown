@@ -18,7 +18,8 @@ CATALOG = {
     "banquet": {name: ("BANQUET",) for name in
                 "grub_idle grub_hurt grub_spit grub_burst attendant_idle attendant_hurt attendant_death attendant_gorge attendant_choke banquet_resonance".split()},
     "gluttony": {"gluttony_"+name: ("GLUTTONY",) for name in
-                 ("bite", "stomp", "belch", "eclipse", "burst_maw", "gulp", "feast", "backlash", "release")},
+                 ("bite", "stomp", "belch", "eclipse", "burst_maw", "gulp", "feast", "backlash", "release",
+                  "charge_crush", "trample_step", "impact_crater", "meteor_impact", "meteor_fall")},
     "lust": {"lust_"+name: ("LUST",) for name in
              "mark transfer backlash death kiss step vow theater finale whip oath".split()},
     "garden": {"garden_"+name: ("GARDEN",) for name in

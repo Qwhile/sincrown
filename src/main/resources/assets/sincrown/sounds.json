@@ -1276,5 +1276,40 @@
     "sounds": [
       "sincrown:asmodeus_death"
     ]
+  },
+  "gluttony_charge_crush": {
+    "subtitle": "subtitles.sincrown.gluttony_charge_crush",
+    "sounds": [
+      "sincrown:gluttony_charge_crush_1",
+      "sincrown:gluttony_charge_crush_2"
+    ]
+  },
+  "gluttony_trample_step": {
+    "subtitle": "subtitles.sincrown.gluttony_trample_step",
+    "sounds": [
+      "sincrown:gluttony_trample_step_1",
+      "sincrown:gluttony_trample_step_2"
+    ]
+  },
+  "gluttony_impact_crater": {
+    "subtitle": "subtitles.sincrown.gluttony_impact_crater",
+    "sounds": [
+      "sincrown:gluttony_impact_crater_1",
+      "sincrown:gluttony_impact_crater_2"
+    ]
+  },
+  "gluttony_meteor_impact": {
+    "subtitle": "subtitles.sincrown.gluttony_meteor_impact",
+    "sounds": [
+      "sincrown:gluttony_meteor_impact_1",
+      "sincrown:gluttony_meteor_impact_2"
+    ]
+  },
+  "gluttony_meteor_fall": {
+    "subtitle": "subtitles.sincrown.gluttony_meteor_fall",
+    "sounds": [
+      "sincrown:gluttony_meteor_fall_1",
+      "sincrown:gluttony_meteor_fall_2"
+    ]
   }
 }
