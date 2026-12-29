@@ -1104,7 +1104,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             for tag in ("bypasses_armor","bypasses_cooldown"):
                 values = parsed[data.parent/"minecraft/tags/damage_type"/(tag+".json")]["values"]
                 require(("sincrown:"+key in values)==(key=="gluttony_acid" or tag=="bypasses_cooldown"),tag+key)
-        require(sum(k.startswith("gluttony_") for k in events)==9,"Gluttony sounds")
+        require(sum(k.startswith("gluttony_") for k in events)==14,"Gluttony sounds")
 
     def check_wrath():
         nodes = parsed[data/"skill_trees/wrath.json"]["nodes"]

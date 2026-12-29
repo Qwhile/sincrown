@@ -41,6 +41,22 @@
       "type": "patchouli:spotlight",
       "text": "Other paths may eat while full to gain Maw Ward.",
       "item": "sincrown:mark_of_gluttony"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "With Gluttony main and awakened, growing mass grants mobility plus ram, stomp and landing impact; at 0 mass none apply. Mobility scales with gluttonyMobilityScale: up to +40% speed, +0.65 jump velocity, +65 extra blocks of fall immunity above vanilla's 3, 3.0 total step height, +4/+3.5 entity/block reach, and up to 35% slower attack speed. Sneak keeps all stats."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Ram (ground sprint): T0 (mass < 20) has no destruction. T1 Gatebreaker (20 ≤ mass < 45) shatters blocks ahead up to hardness 2.0 (dirt, sand, stone, cobble, planks, logs) and damages and knocks back enemies. T2 Earthsplitter raises the cap to 2.5. T3 Citybreaker (75 ≤ mass < 120) reaches 3.0 (deepslate, common ores, copper; not cobbled deepslate 3.5 or iron 5.0). T4 Eclipse Maw (mass 145) reaches 5.0 (iron blocks, diamond blocks, iron bars) with a larger radius."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Stomps: from T2 (45 ≤ mass < 75), every 5 ticks topsoil up to hardness 0.6 within radius 0.8 on the layer under your feet (grass, dirt, sand, gravel) is crushed with no drops and 1.8-block minor damage. T3 raises the cap to 1.5 (stone, stone bricks; not cobble) and radius to 1.1. T4 reaches 2.0 (cobble and wood break; deepslate 3.0 does not) and radius 1.5. $(br2)Landing impacts: from T2, a 6+ block fall shatters up to hardness 0.6 in radius. T3 needs 5+ blocks and shatters up to 1.5. T4 Star-Cinder Meteor needs 2.5 blocks, 20-tick cooldown, shatters up to 3.5 (max 2 blocks deep), grants 12 Maw Ward and heavy area damage. Strength is softly capped at 60."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Elytra dives need pre-landing downward speed ≥ 1.2 blocks/tick, converted to equivalent height up to 49.5 blocks plus up to 20% drop bonus; level gliding converts nothing. $(br2)Always protected: blast resistance ≥ 1200 (obsidian, crying obsidian, netherite, ancient debris, anvils), bedrock (hardness -1), block entities (chests, furnaces, beacons), the Sin Altar, pedestals and all portals; claim checks (mayInteract, fireBlockBreak) apply. $(br2)Sneak (Shift): keeps mobility, triggers no ram or stomp, and landing deals no impact destruction or area damage while fall damage is cancelled. Stomps never drop items; ram and impact drops follow gluttonyMassBlockDrops, with master switches gluttonyMassDestruction and gluttonyImpactScale."
     }
   ]
 }

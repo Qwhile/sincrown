@@ -137,6 +137,11 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> FEAST = register("gluttony_feast");
     public static final Supplier<SoundEvent> BACKLASH = register("gluttony_backlash");
     public static final Supplier<SoundEvent> RELEASE = register("gluttony_release");
+    public static final Supplier<SoundEvent> MASS_CHARGE = register("gluttony_charge_crush");
+    public static final Supplier<SoundEvent> MASS_TRAMPLE = register("gluttony_trample_step");
+    public static final Supplier<SoundEvent> MASS_IMPACT = register("gluttony_impact_crater");
+    public static final Supplier<SoundEvent> METEOR_IMPACT = register("gluttony_meteor_impact");
+    public static final Supplier<SoundEvent> METEOR_FALL = register("gluttony_meteor_fall");
 
     public static void maw(ServerPlayer p, Supplier<SoundEvent> cue) {
         layer(p.serverLevel(), p, cue.get(), .85f, 1);

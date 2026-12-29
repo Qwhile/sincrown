@@ -427,6 +427,51 @@ def gluttony_cues():
         yield key,reverb(np.tanh(wave),2200+i,.25),zh,en
 
 
+def gluttony_mass_cues():
+    """Five mass-impact events with 2 recorded AnyAudio variants each."""
+    specs = sfx_themes.GLUTTONY["mass_specs"]
+    labels = {
+        "charge_crush": ("巨躯冲撞碎壁", "Massive charge shatters walls"),
+        "trample_step": ("巨足踏裂表土", "Titan foot cracks the topsoil"),
+        "impact_crater": ("重躯坠地崩裂", "Heavy body craters the ground"),
+        "meteor_impact": ("蚀星星烬陨爆", "Star-cinder meteor detonates"),
+        "meteor_fall": ("陨星破空坠啸", "Meteor whistles down from the sky"),
+    }
+    for i, (key, (length, sub_hz, sub_gain, bub_hz, bub_gain, wet, peak, target_rms, layers)) in enumerate(specs.items()):
+        variants = []
+        for variant in range(2):
+            t = timeline(length)
+            mix = np.zeros(len(t))
+            for lname, seconds, gain, at, pitch, offset, cutoff, fi, fo in layers:
+                wave = sfx_layers.clip(lname, seconds, pitch=pitch * (1.0 if variant == 0 else 1.075), offset=offset + variant * .11)
+                if cutoff:
+                    wave = sfx_layers.lowpass(wave, cutoff * (1.0 if variant == 0 else 1.08))
+                wave = sfx_layers.fade(wave, fi, fo)
+                mix = sfx_layers.place(mix, wave, at + (variant * .006), gain * (1.0 if variant == 0 else 0.96))
+            mix = mix[:len(t)]
+            if sub_gain > 0:
+                # Tight sub-bass drop for ground-breaking weight.
+                sub = np.sin(tau * (sub_hz * t - 1.35 * (1 - np.exp(-28 * t)))) * envelope(t, .003, length * .24)
+                mix += sub * sub_gain
+            if bub_gain > 0:
+                rng = np.random.default_rng(4400 + i * 17 + variant)
+                for b in range(round(length * 14)):
+                    start = rng.uniform(.02, length * .45)
+                    dt = np.maximum(0, t - start)
+                    pop = np.sin(tau * (dt * rng.uniform(bub_hz, bub_hz * 2.4) + dt**2 * 900)) * envelope(dt, .002, .022)
+                    mix += bub_gain * pop
+            # Air tail riser for the falling meteor cue.
+            if key == "meteor_fall":
+                sweep = np.sin(tau * (70 * t + 38 * t**2)) * np.clip(t / length, 0, 1) ** 1.8 * np.exp(-np.maximum(0, t - length * .82) / .07)
+                mix += .55 * sweep
+            wave = np.tanh(mix * 1.05)
+            wet_wave = reverb(wave, 6200 + i * 13 + variant, .55 if key != "meteor_impact" else .85)
+            combined = .88 * wave + wet * wet_wave[:len(wave)]
+            variants.append(fade_edges(combined, .003, min(.18, length * .12)))
+        zh, en = labels[key]
+        yield key, variants, zh, en, peak, target_rms
+
+
 def pride_cues():
     theme = sfx_themes.PRIDE
     for i, (key, hz, length, delay, air, zh, en) in enumerate((
@@ -1482,6 +1527,8 @@ def build(assets=ASSETS):
         publish(assets, "greed_"+name, samples, zh, en)
     for name, samples, zh, en in gluttony_cues():
         publish(assets, "gluttony_"+name, samples, zh, en)
+    for name, variants, zh, en, peak, target_rms in gluttony_mass_cues():
+        publish(assets, "gluttony_"+name, variants, zh, en, peak=peak, target_rms=target_rms)
     for name, samples, zh, en in sloth_cues():
         publish(assets, "sloth_"+name, samples, zh, en)
     for name, samples, zh, en in pride_cues():

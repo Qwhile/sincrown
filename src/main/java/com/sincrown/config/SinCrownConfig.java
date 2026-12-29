@@ -30,6 +30,18 @@ public final class SinCrownConfig {
             .defineInRange("gluttonyPowerScale", 1.0, 0.0, 10.0);
     public static final ModConfigSpec.DoubleValue GLUTTONY_MAX_SCALE = SERVER_BUILDER
             .defineInRange("gluttonyMaxScale", 3.2, 1.5, 4.0);
+    public static final ModConfigSpec.DoubleValue GLUTTONY_MOBILITY = SERVER_BUILDER
+            .comment("Scales mass-driven movement, jump, safe fall, step and reach growth, plus the attack-speed penalty. 0 disables them.")
+            .defineInRange("gluttonyMobilityScale", 1.0, 0.0, 3.0);
+    public static final ModConfigSpec.DoubleValue GLUTTONY_IMPACT = SERVER_BUILDER
+            .comment("Scales entity damage from Gluttony charge, trample and landing impacts.")
+            .defineInRange("gluttonyImpactScale", 1.0, 0.0, 5.0);
+    public static final ModConfigSpec.BooleanValue GLUTTONY_MASS_DESTRUCTION = SERVER_BUILDER
+            .comment("Allow Gluttony mass charge, trample and landing impacts to break protected-gated blocks.")
+            .define("gluttonyMassDestruction", true);
+    public static final ModConfigSpec.BooleanValue GLUTTONY_MASS_BLOCK_DROPS = SERVER_BUILDER
+            .comment("Drop items from blocks broken by charge and landing impacts. Walking trample never drops items.")
+            .define("gluttonyMassBlockDrops", true);
     public static final ModConfigSpec.DoubleValue SLOTH_POWER = SERVER_BUILDER
             .defineInRange("slothPowerScale", 1.0, 0, 10);
     public static final ModConfigSpec.DoubleValue PRIDE_POWER = SERVER_BUILDER

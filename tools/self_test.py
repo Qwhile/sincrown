@@ -212,7 +212,16 @@ def run(game_test=False):
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(project_events) == 238 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 245
+        assert len(project_events) == 243 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 255
+        assert len(sfx_catalog.events_in(groups=("gluttony",), themes=("GLUTTONY",))) == 14
+        for cue in ("charge_crush", "trample_step", "impact_crater", "meteor_impact", "meteor_fall"):
+            ev = "gluttony_" + cue
+            assert not sfx_rework.applies(ev) and len(project_events[ev]["sounds"]) == 2
+            assert project_events[ev]["subtitle"] == "subtitles.sincrown." + ev
+            for entry in project_events[ev]["sounds"]:
+                ref = entry if isinstance(entry, str) else entry["name"]
+                pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{ref.split(':')[1]}.ogg")
+                assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .02
         asmodeus_audio_test(project_events)
         lucifer_audio_test(project_events)
         boss_cues = set(sfx_catalog.events_in(groups=("belphegor",), themes=("BELPHEGOR",)))

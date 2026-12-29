@@ -1,5 +1,5 @@
 {
-  "source": "AnyAudio BaseSFX + GeneralUser GS (via anyaudio_music) + reference plate + Freesound CC0 (Skill UI rework + Greed ledger bell)",
+  "source": "AnyAudio BaseSFX + GeneralUser GS (via anyaudio_music) + reference plate + Freesound CC0 (Skill UI rework + Greed ledger bell + Gluttony mass impact layers from AnyAudio project prj_n1gxrnr0)",
   "project": "prj_hoycdljl",
   "layers": [
     {
@@ -471,6 +471,116 @@
       "durationSec": 0.72,
       "sourceProject": "prj_8hye4hdd",
       "pack": "Freesound CC0"
+    },
+    {
+      "id": "maw_step_a",
+      "sound": "BaseSFX 脚步-庞然大物或体型巨大的怪兽-行走 9.38s (巨兽单步重踏) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 0.95,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_step_a.wav",
+      "durationSec": 0.95,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_step_b",
+      "sound": "BaseSFX 脚步-庞然大物或体型巨大的怪兽-奔跑 4.65s (巨兽奔跑重踏) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 0.56,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_step_b.wav",
+      "durationSec": 0.56,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_step_c",
+      "sound": "BaseSFX 脚步-庞然大物或体型巨大的怪兽-行走 7.28s (巨兽行走落脚) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 0.95,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_step_c.wav",
+      "durationSec": 0.95,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_quake_bed",
+      "sound": "BaseSFX OUTBED-自然灾害-地震轰隆声 3.45-6.65s (低沉地鸣垫层) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 3.2,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_quake_bed.wav",
+      "durationSec": 3.2,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_slam_body",
+      "sound": "BaseSFX 身体撞墙 0.23s (单次重躯撞墙, 排除后续连击) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 0.42,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_slam_body.wav",
+      "durationSec": 0.42,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_rubble",
+      "sound": "BaseSFX 崩塌轰鸣有一点瓦砾声 0.46s (碎岩崩落与瓦砾) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 1.65,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_rubble.wav",
+      "durationSec": 1.65,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_landslide",
+      "sound": "BaseSFX 山体滑坡-建筑倒塌-较短 0.86s (土石崩裂滑动) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 1.3,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_landslide.wav",
+      "durationSec": 1.3,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_boom_tail",
+      "sound": "BaseSFX 爆炸-低沉-较远-带有长尾音 0.18s (低频爆炸长尾) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 2.11,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_boom_tail.wav",
+      "durationSec": 2.11,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_flame_burst",
+      "sound": "BaseSFX 火焰呼啸-呼呼声 1.45s (火焰喷薄爆发) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 1.05,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_flame_burst.wav",
+      "durationSec": 1.05,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_air_rise",
+      "sound": "BaseSFX 法术-气流-玄幻 0.28s (玄幻气流蓄力啸) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 1.05,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_air_rise.wav",
+      "durationSec": 1.05,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
+    },
+    {
+      "id": "maw_fall_whoosh",
+      "sound": "BaseSFX whoosh-转场-slow-hard 2.35s (沉重下坠破空) (AnyAudio prj_n1gxrnr0 分层素材)",
+      "inSec": 0,
+      "outSec": 1.3,
+      "file": "tools/audio_pipeline/anyaudio_bank/maw_fall_whoosh.wav",
+      "durationSec": 1.3,
+      "sourceProject": "prj_n1gxrnr0",
+      "pack": "BaseSFX (via AnyAudio)"
     }
   ],
   "projects": [
@@ -478,6 +588,7 @@
     "prj_u42pi1ny",
     "prj_yjiu15ow",
     "prj_tb8nbfx6",
-    "prj_8hye4hdd"
+    "prj_8hye4hdd",
+    "prj_n1gxrnr0"
   ]
 }
