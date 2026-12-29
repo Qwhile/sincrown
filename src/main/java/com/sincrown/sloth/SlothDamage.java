@@ -4,7 +4,6 @@ import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.registry.ModSounds;
-import com.sincrown.registry.SlothItems;
 import com.sincrown.sin.*;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -29,6 +28,7 @@ import static com.sincrown.sloth.SlothState.*;
 public final class SlothDamage {
     public static final ResourceKey<DamageType> PRESSURE = ResourceKey.create(Registries.DAMAGE_TYPE, SinCrown.id("sloth_pressure"));
     public static final ResourceKey<DamageType> PIERCE = ResourceKey.create(Registries.DAMAGE_TYPE, SinCrown.id("sloth_pierce"));
+    public static final ResourceKey<DamageType> ARROW = ResourceKey.create(Registries.DAMAGE_TYPE, SinCrown.id("sloth_arrow"));
     private static final Supplier<AttachmentType<Volley>> SHOT = SinData.TYPES.register("sloth_shot",
             () -> AttachmentType.builder(Volley::new).build());
     private static final Supplier<AttachmentType<Exposure>> EXPOSED = SinData.TYPES.register("sloth_exposure",
@@ -48,6 +48,7 @@ public final class SlothDamage {
         final float q, spent, penetration;
         final boolean weapon, counter;
         boolean committed, hit, kill, quick, retaliated, refunded;
+        final java.util.Set<UUID> resonanceHits = new java.util.HashSet<>();
         float overflow, actual;
         Attack(float q, float spent, float penetration, boolean weapon, boolean counter) {
             this.q = q;
@@ -86,10 +87,10 @@ public final class SlothDamage {
             commit(p);
             actual += loss;
             if (!SinTargets.rewards(p, e)) return;
-            int award = 0, energy = 0;
+            int award = 0;
             if (q >= 60) {
-                if (!hit) { hit = true; award += q >= 100 ? 5 : 3; energy += q >= 100 ? 15 : 10; }
-                if (!e.isAlive() && !kill) { kill = true; award += 3; energy += 10; }
+                if (!hit) { hit = true; award += q >= 100 ? 5 : 3; }
+                if (!e.isAlive() && !kill) { kill = true; award += 3; }
                 boolean crossed = sample.floor > 0 && sample.health > sample.floor && e.getHealth() <= sample.floor + .001f;
                 if (!e.isAlive() || crossed) {
                     float best = SlothPower.refund(spent, sample.theoretical, loss, passive(p, "lingering_weight"));
@@ -97,8 +98,7 @@ public final class SlothDamage {
                 }
             }
             if (opener && !quick) { quick = true; award += 4; }
-            if (counter && !retaliated) { retaliated = true; award += 5; energy += 18; }
-            if (sample.source.getDirectEntity() == p) SlothItems.recharge(p, energy);
+            if (counter && !retaliated) { retaliated = true; award += 5; }
             SlothKarma.award(p, award);
         }
     }
@@ -117,10 +117,38 @@ public final class SlothDamage {
     private static void hurt(LivingEntity e, DamageSource src, float amount) {
         if (e instanceof EnderDragon d) d.hurt(d.head, src, amount); else e.hurt(src, amount);
     }
-    static void expose(ServerPlayer p, LivingEntity e, float bonus) {
+    static void expose(ServerPlayer p, LivingEntity e, float bonus) { exposeFor(p, e, bonus, 60); }
+    static void exposeFor(ServerPlayer p, LivingEntity e, float bonus, int ticks) {
         var old = e.getData(EXPOSED);
-        if (old.until <= now(p) || old.bonus <= bonus) e.setData(EXPOSED, new Exposure(now(p) + 60, bonus));
+        if (old.until <= now(p) || old.bonus <= bonus) e.setData(EXPOSED, new Exposure(now(p) + ticks, bonus));
     }
+    static Attack bowAttack(float q, float spent, float penetration) {
+        return new Attack(q, spent, penetration, true, false);
+    }
+
+    /** Binds a pre-built Attack to one arrow; every arrow of the volley shares the same instance. */
+    static void launchBow(ServerPlayer p, Projectile projectile, Attack attack) {
+        var v = new Volley();
+        v.owner = p.getUUID();
+        v.lifetime = of(p).lifetime;
+        v.attack = attack;
+        projectile.setData(SHOT, v);
+        activity(p);
+    }
+
+    /** True only for the first arrow of one volley that lands on this target. */
+    public static boolean claimResonance(Projectile arrow, LivingEntity target) {
+        if (!arrow.hasData(SHOT)) return true;
+        var attack = arrow.getData(SHOT).attack;
+        return attack == null || attack.resonanceHits.add(target.getUUID());
+    }
+
+    static void arrowHurt(ServerPlayer p, SlothArrow arrow, LivingEntity e, float amount) {
+        if (!SinTargets.canTarget(p, e) || !SinDamage.positive(amount)) return;
+        var source = new DamageSource(p.registryAccess().holderOrThrow(ARROW), arrow, p);
+        hurt(e, source, amount);
+    }
+
     public static void launch(ServerPlayer p, Projectile projectile, Object volley) {
         var s = of(p);
         if (s.volleyKey != volley) {
@@ -133,13 +161,18 @@ public final class SlothDamage {
         projectile.setData(SHOT, s.volley);
     }
     private static Attack weapon(ServerPlayer p, DamageSource source) {
-        if (!SinDamage.weapon(source) || of(p).casting || of(p).stance) return null;
+        if (!SinDamage.weapon(source)) return null;
+        boolean bow = source.getDirectEntity() instanceof SlothArrow;
+        if (!bow && (of(p).casting || of(p).stance)) return null;
         if (source.getDirectEntity() == p && source.is(DamageTypes.PLAYER_ATTACK))
             return swings.computeIfAbsent(source, ignored -> basic(p));
         if (!(source.getDirectEntity() instanceof Projectile shot) || !shot.hasData(SHOT)) return null;
         var v = shot.getData(SHOT);
         if (!p.getUUID().equals(v.owner) || v.lifetime != of(p).lifetime) return null;
-        if (v.attack == null) v.attack = basic(p);
+        if (v.attack == null) {
+            if (bow) return null;
+            v.attack = basic(p);
+        }
         return v.attack;
     }
     private static Attack basic(ServerPlayer p) {

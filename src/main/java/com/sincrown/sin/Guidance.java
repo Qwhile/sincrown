@@ -41,7 +41,7 @@ public final class Guidance {
                 WrathItems.VAMBRACE, "slag_bastion", "anvil_sanctum"),
         BANQUET(SinType.GLUTTONY, RotBanquet.LEVEL, RotBanquet.KEY, RotBanquet.SEAL, GluttonyItems.CLEAVER,
                 GluttonyItems.SATCHEL, "banquet_cellar", "star_feast_sanctum"),
-        SLUMBER(SinType.SLOTH, SlumberRealm.LEVEL, SlumberRealm.KEY, SlumberRealm.SEAL, SlothItems.HAMMER,
+        SLUMBER(SinType.SLOTH, SlumberRealm.LEVEL, SlumberRealm.KEY, SlumberRealm.SEAL, SlothItems.BOW,
                 SlothItems.CROWN, "stopped_clocktower", "eternal_belfry"),
         GARDEN(SinType.LUST, GardenRealm.LEVEL, GardenRealm.KEY, GardenRealm.SEAL, LustItems.WHIP,
                 LustItems.VEIL, "rose_pavilion", "crimson_theater"),

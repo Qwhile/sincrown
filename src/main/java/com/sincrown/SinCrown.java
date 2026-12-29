@@ -54,6 +54,7 @@ public final class SinCrown {
         com.sincrown.registry.GluttonyItems.register(modBus);
         com.sincrown.gluttony.GluttonyCombat.register();
         com.sincrown.registry.SlothItems.register(modBus);
+        com.sincrown.sloth.SlothBow.register(modBus);
         com.sincrown.firmament.FirmamentMob.register(modBus);
         com.sincrown.pride.Pride.register(modBus);
         com.sincrown.registry.LustItems.register(modBus);

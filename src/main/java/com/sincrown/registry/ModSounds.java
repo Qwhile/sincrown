@@ -335,7 +335,11 @@ public final class ModSounds {
             Map.entry("counter", new SlothCue(register("sloth_counter"), SoundEvents.ANVIL_USE, .83f)),
             Map.entry("slumber", new SlothCue(register("sloth_slumber"), SoundEvents.WARDEN_HEARTBEAT, .52f)),
             Map.entry("finale", new SlothCue(register("sloth_finale"), SoundEvents.WARDEN_SONIC_BOOM, .61f)),
-            Map.entry("mark", new SlothCue(register("sloth_mark"), SoundEvents.AMETHYST_BLOCK_CHIME, .91f)));
+            Map.entry("mark", new SlothCue(register("sloth_mark"), SoundEvents.AMETHYST_BLOCK_CHIME, .91f)),
+            Map.entry("bow_draw", new SlothCue(register("sloth_bow_draw"), SoundEvents.WOOD_HIT, .7f)),
+            Map.entry("bow_loose", new SlothCue(register("sloth_bow_loose"), SoundEvents.ARROW_SHOOT, 1.2f)),
+            Map.entry("bow_volley", new SlothCue(register("sloth_bow_volley"), SoundEvents.BELL_BLOCK, .78f)),
+            Map.entry("bow_hit", new SlothCue(register("sloth_bow_hit"), SoundEvents.SNOW_BREAK, 1.35f)));
 
     public static void sloth(ServerPlayer p, String key) {
         SlothCue cue = SLOTH.get(key);

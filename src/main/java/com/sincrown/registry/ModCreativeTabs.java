@@ -57,7 +57,8 @@ public final class ModCreativeTabs {
                 out.accept(SlumberRealm.KEY.get());
                 out.accept(SlumberRealm.SEAL.get());
                 out.accept(SlothItems.CORE.get());
-                out.accept(SlothItems.HAMMER.get());
+                out.accept(SlothItems.BOW.get());
+                out.accept(SlothItems.LEGACY_HAMMER.get());
                 out.accept(SlothItems.CROWN.get());
                 out.accept(SlothItems.MARK.get());
                 out.accept(SlumberRealm.KEEPER_EGG.get());

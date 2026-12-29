@@ -486,16 +486,17 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         mobs.update(mob for _, mob in entities)
         require(len(natives) == len(slumber_types) and dict(natives) == slumber_types,
                 f"Slumber entity registry: {set(natives) ^ set(slumber_types.items())}")
-        require(len(blocks) == 48 and len(items) == 114 and len(mobs) == len(entities) == 40, "registry coverage changed")
+        require(len(blocks) == 48 and len(items) == 115 and len(mobs) == len(entities) == 40, "registry coverage changed")
         require(not re.search(r'DeferredSpawnEggItem\(\s*SlumberMob\.(BOSS|CORE|PROXY)\b', registration),
                 "unexpected Slumber encounter spawn egg")
         require(slumber_blocks <= blocks and {"slumber_key", "clockwork_seal", "clockwork_dreamkeeper_spawn_egg",
                 "veil_dreamweaver_spawn_egg"} <= items and "slumber_portal" not in items, "Slumber blocks or items")
-        require({"stasis_hammer", "veil_crown", "mark_of_sloth", "sloth_core"} <= items, "missing Sloth items")
+        require({"stasis_bow", "stasis_hammer", "veil_crown", "mark_of_sloth", "sloth_core"} <= items, "missing Sloth items")
         require(set(catalog(assets/"blockstates")) == set(catalog(assets/"models/block")) == blocks,
                 "blockstates or block models differ from registered blocks")
-        require(set(catalog(assets/"models/item")) == items | {"apocalypse_book"},
-                "item models differ from registered items and Patchouli cover")
+        require(set(catalog(assets/"models/item")) == items | {"apocalypse_book", "stasis_bow_pulling_0",
+                "stasis_bow_pulling_1", "stasis_bow_pulling_2"},
+                "item models differ from registered items, bow pull states and Patchouli cover")
         for block in sorted(blocks):
             require(f"block.sincrown.{block}" in en, f"untranslated block {block}")
             variants = parsed[assets/"blockstates"/(block+".json")]["variants"]
@@ -669,7 +670,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                     layout_page = {k:v for k,v in page.items() if k not in ("name", "title", "text")}
                     layout_page["references"] = sorted(re.findall(r"\$\(([lk]:[^)]+)\)", page.get("text","")))
                     chapter["pages"].append(layout_page)
-            require(used == set(recipes), f"{locale}: missing recipes {set(recipes) - used}")
+            require(used == set(recipes) - {"legacy_hammer_to_bow"}, f"{locale}: missing recipes {set(recipes) - used - {'legacy_hammer_to_bow'}}")
             require(original is None or original == layout, f"{locale}: book layouts or IDs differ")
             original = layout
     def check_skills():
@@ -718,7 +719,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             "awaken_sloth": ("root", "mark_of_sloth", "impossible"),
             "enter_slumber": ("awaken_sloth", "slumber_key", "changed_dimension"),
             "three_clockwork_seals": ("enter_slumber", "clockwork_seal", "inventory_changed"),
-            "stasis_hammer": ("awaken_sloth", "stasis_hammer", "recipe_crafted"),
+            "stasis_bow": ("awaken_sloth", "stasis_bow", "recipe_crafted"),
             "veil_crown": ("awaken_sloth", "veil_crown", "recipe_crafted"),
             "defeat_belphegor": ("three_clockwork_seals", "sloth_core", "impossible"),
             "eternal_slumber": ("defeat_belphegor", "sloth_core", "impossible"),
@@ -744,8 +745,6 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             "cinder_vambrace": ("awaken_wrath","cinder_vambrace","recipe_crafted"),
             "blood_furnace_behemoth": ("three_blood_seals","wrath_core","impossible"),
         }
-        if "charge_hammer" in milestones:
-            branches["charge_hammer"] = ("defeat_belphegor", "stasis_hammer", "recipe_crafted")
         required = {"root", "awaken", "enter_rift", "three_cores", "shardblade", "mask", "faceless_mimic"} | set(branches)
         require(set(milestones) == required, f"missing or unknown milestone: {set(milestones) ^ required}")
         for key, record in milestones.items():
@@ -773,7 +772,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 trigger = criterion["trigger"]
                 if trigger == "minecraft:recipe_crafted":
                     recipe_id = criterion["conditions"]["recipe_id"]
-                    if key in ("stasis_hammer", "veil_crown", "charge_hammer", "thorn_whipblade", "crimson_veil", "charge_whip"):
+                    if key in ("stasis_bow", "veil_crown", "thorn_whipblade", "crimson_veil", "charge_whip"):
                         require(recipe_id == "sincrown:"+key, f"{key}: expected matching recipe")
                     recipe = recipes[local(recipe_id)]
                     require(recipe["result"]["id"] == ui["icon"]["id"], f"{key}: mismatched craft target")
@@ -875,19 +874,15 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             require(result not in personal_rewards, f"{name}: personal boss reward is craftable")
             require(result != "sincrown:clockwork_seal", f"{name}: clockwork seal must come from the tower")
 
+        # Legacy-save conversion is deliberately not reachable from fresh survival ingredients.
+        inputs.pop("legacy_hammer_to_bow", None)
         for name, count in (("slumber_key", 1), ("slumber_frame", 4)):
             require(recipes[name]["result"].get("count", 1) == count, f"{name}: incorrect output count")
-        for name in ("stasis_hammer", "veil_crown", "slumber_key", "slumber_frame", "garden_frame", "garden_key"):
+        for name in ("stasis_bow", "veil_crown", "slumber_key", "slumber_frame", "garden_frame", "garden_key"):
             require(recipes[name]["type"].startswith("minecraft:crafting_")
                     and recipes[name]["result"]["id"] == "sincrown:" + name
                     and inputs[name] and all(group and set(group) <= accessible for group in inputs[name]),
                     f"{name}: must be craftable from vanilla materials alone")
-        charge = recipes["charge_hammer"]
-        require(charge["type"] == "minecraft:smithing_transform"
-                and charge["base"]["item"] == charge["result"]["id"] == "sincrown:stasis_hammer"
-                and charge["template"]["item"] == "sincrown:slumber_crystal"
-                and charge["addition"]["item"] == "minecraft:amethyst_shard"
-                and charge["result"]["components"]["sincrown:sloth_energy"] == 100, "invalid hammer recharge")
 
         def reachable():
             pending = set(inputs)
@@ -947,7 +942,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                            "sincrown:fractured_emerald_crystal"))
         altars = {"mirror_summon_altar", "treasury_summon_altar", "blood_summon_altar", "feast_summon_altar",
                   "slumber_summon_altar", "garden_summon_altar", "firmament_summon_altar"}
-        required = {"sincrown:"+i for i in items - altars if not i.endswith("_spawn_egg")}
+        required = {"sincrown:"+i for i in items - altars if not i.endswith("_spawn_egg") and i != "stasis_hammer"}
         require("WrathItems.MARK, WrathItems.CORE" in source("fissure/BloodFurnaceBehemoth")
                 and "sincrown:blood_seal" in accessible, "missing Moloch offering or personal loot")
         accessible.update(("sincrown:mark_of_wrath","sincrown:wrath_core"))
@@ -1056,30 +1051,36 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             require(all(node.get(k) == ref.get(k) for k in ("x", "y", "rank", "karma", "slot")), key+": layout")
             with Image.open(assets/"textures/skill"/(key+".png")) as image:
                 require(image.size == (16, 16) and image.getbbox(), key+": icon")
-        for name in ("stasis_hammer", "veil_crown", "mark_of_sloth", "sloth_core"):
+        for name in ("stasis_bow", "stasis_hammer", "veil_crown", "mark_of_sloth", "sloth_core"):
             size = 16 if name == "sloth_core" else 32
             with Image.open(assets/"textures/item"/(name+".png")) as image:
                 require(image.size == (size, size) and image.getbbox(), name+": item")
+        for i in range(3):
+            with Image.open(assets/"textures/item"/f"stasis_bow_pulling_{i}.png") as image:
+                require(image.size == (32, 32) and image.getbbox(), f"bow pull {i}")
+            require(parsed[assets/"models/item"/f"stasis_bow_pulling_{i}.json"]["parent"] == "minecraft:item/generated",
+                    f"bow pull model {i}")
         require(parsed[assets/"models/item/stasis_hammer.json"]["parent"] == "minecraft:item/handheld", "hammer pose")
+        with Image.open(assets/"textures/entity/stasis_arrow.png") as image:
+            require(image.size == (32, 32) and image.getbbox(), "stasis arrow texture")
         for slot, item in (("sin_relic", "veil_crown"), ("sin_mark", "mark_of_sloth")):
             require("sincrown:"+item in parsed[data.parent/"curios/tags/item"/(slot+".json")]["values"], item)
         for name, size in {"title": (110, 16), "plate": (116, 32), "flow": (98, 4), "prime": (98, 4),
                            "learned": (32, 32), "focus": (32, 32)}.items():
             with Image.open(assets/"textures/gui"/f"sloth_{name}.png") as image:
                 require(image.size == size and image.getbbox(), "Sloth HUD: "+name)
-        for key in ("sloth_pressure", "sloth_pierce"):
+        for key in ("sloth_pressure", "sloth_pierce", "sloth_arrow"):
             require(parsed[data/"damage_type"/(key+".json")]["scaling"] == "never", key)
             for tag in ("bypasses_armor", "bypasses_cooldown"):
                 values = parsed[data.parent/"minecraft/tags/damage_type"/(tag+".json")]["values"]
                 require(("sincrown:"+key in values) == (key == "sloth_pierce" or tag == "bypasses_cooldown"),
                         f"{tag}: {key}")
-        require(sum(k.startswith("sloth_") for k in events) == 12, "Sloth sounds")
+        require(sum(k.startswith("sloth_") for k in events) == 16, "Sloth sounds")
         for key in keys:
             for part in ("full", "live"):
                 require(f"detail.sincrown.{part}.{key}" in en, f"{key}: missing {part} tooltip")
-        for item in ("stasis_hammer", "veil_crown", "mark_of_sloth"):
+        for item in ("stasis_bow", "stasis_hammer", "veil_crown", "mark_of_sloth"):
             require(f"item.sincrown.{item}.hint" in en, "missing hint: "+item)
-        require("%s" in en["item.sincrown.stasis_hammer.hint"], "missing hammer energy argument")
 
     def check_gluttony():
         nodes = parsed[data/"skill_trees/gluttony.json"]["nodes"]

@@ -28,6 +28,7 @@ public final class SinNetwork {
         void accept(GluttonyHudPayload data);
         void accept(WrathHudPayload wrath);
         void accept(SlothHudPayload sloth);
+        void accept(SlothBowHudPayload bow);
         void accept(SlothFieldPayload field);
         void accept(PrideHudPayload hud);
         void accept(LustHudPayload hud);
@@ -60,6 +61,7 @@ public final class SinNetwork {
         registrar.playToClient(GluttonyHudPayload.TYPE, GluttonyHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(WrathHudPayload.TYPE, WrathHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(SlothHudPayload.TYPE, SlothHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
+        registrar.playToClient(SlothBowHudPayload.TYPE, SlothBowHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(SlothFieldPayload.TYPE, SlothFieldPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(GreedHudPayload.TYPE, GreedHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToServer(OpenVaultC2SPayload.TYPE, OpenVaultC2SPayload.CODEC,

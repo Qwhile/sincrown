@@ -32,7 +32,7 @@ CATALOG = {
     "lucifer": {"lucifer_"+name: ("LUCIFER",) for name in
                  "summon mirrors break absorb cores skyfall stagger sweep imbalance judgment phase death".split()},
     "sloth": {"sloth_"+name: ("SLOTH",) for name in
-              "stance full refund slump crush blink mist veil counter slumber finale mark".split()},
+              "stance full refund slump crush blink mist veil counter slumber finale mark bow_draw bow_loose bow_volley bow_hit".split()},
     "slumber": {"slumber_"+name: ("SLUMBER",) for name in
                 "cloud lift keeper_wind keeper_slam keeper_break weaver_cast bubble_pop resonance".split()},
     "belphegor": {"belphegor_"+name: ("BELPHEGOR",) for name in

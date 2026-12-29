@@ -61,6 +61,57 @@ def hammer():
     return cut(im)
 
 
+def bow_frame(stage=0):
+    im, d = paper()
+    upper = [(11, 3), (17, 4), (22, 7), (26, 11), (28, 16)]
+    lower = [(11, 29), (17, 28), (22, 25), (26, 21), (28, 16)]
+    for points in (upper, lower):
+        for width, color in ((5, NIGHT), (3, SILVER), (1, BLUE)):
+            for i in range(len(points) - 1):
+                d.line((*points[i], *points[i + 1]), fill=color, width=width)
+        d.line([(12, 4), (18, 5), (22, 8), (26, 12)], ICE)
+        d.point((16, 5), ICE)
+    # Moonstone flakes riveted along the limbs.
+    for x, y in ((18, 6), (23, 10), (25, 14), (18, 26), (23, 22), (25, 18)):
+        star(d, x, y, DREAM if y < 16 else BLUE, ICE)
+    # Clock-face grip where the bow is held.
+    d.ellipse((22, 12, 30, 20), SLATE, SILVER)
+    d.ellipse((24, 14, 28, 18), VOID, BLUE)
+    d.line([(26, 15), (26, 16), (27, 15)], DREAM)
+    d.point((27, 17), ICE)
+    # The string pulls toward the archer as charge grows.
+    mid = (11 - (0, 3, 5)[stage], 16)
+    d.line((11, 3, *mid), BLUE, 2)
+    d.line((*mid, 11, 29), BLUE, 2)
+    d.line((11, 3, *mid), ICE)
+    d.line((*mid, 11, 29), ICE)
+    if stage:
+        d.line((mid[0], mid[1], 29, 16), NIGHT, 4)
+        d.line((mid[0], mid[1], 29, 16), SILVER, 2)
+        d.line((mid[0] + 1, 16, 28, 16), ICE)
+        d.polygon([(29, 13), (32, 16), (29, 19), (27, 16)], SILVER, ICE)
+        d.point((mid[0], 16), DREAM)
+    # White stasis powder gathers at the nock.
+    for x, y in ((mid[0] - 2, 13), (mid[0] + 1, 11), (mid[0] - 3, 18), (mid[0] + 2, 20)):
+        d.point((max(0, x), y), ICE)
+    return cut(im)
+
+
+def arrow_icon():
+    im, d = paper()
+    d.line((5, 27, 26, 6), NIGHT, 5)
+    d.line((5, 27, 26, 6), SILVER, 3)
+    d.line((7, 25, 27, 5), ICE)
+    d.polygon([(25, 3), (30, 2), (29, 7), (26, 6)], SILVER, ICE)
+    for x, y in ((4, 23), (7, 27), (3, 26)):
+        d.polygon([(x, y), (x + 4, y - 3), (x + 4, y + 1)], DREAM, SILVER)
+        d.point((x + 1, y), ICE)
+    for x, y in ((11, 21), (15, 17), (19, 13)):
+        d.point((x, y), ICE)
+        d.point((x + 2, y + 2), BLUE)
+    return cut(im)
+
+
 def crown():
     im, d = paper()
     # A scalloped veil hangs below the rigid circlet; the beads follow its folds.
@@ -293,12 +344,30 @@ def build():
     nodes = read_json(ASSETS.parents[1]/'data/sincrown/skill_trees/sloth.json')['nodes']
     skills = {n['id']: glyph(n['id']) for n in nodes}
     gear = {'stasis_hammer': hammer(), 'veil_crown': crown(), 'mark_of_sloth': mark(),
-            'sloth_core': glyph('sloth_core')}
+            'sloth_core': glyph('sloth_core'), 'stasis_bow': bow_frame(0),
+            'stasis_bow_pulling_0': bow_frame(0), 'stasis_bow_pulling_1': bow_frame(1),
+            'stasis_bow_pulling_2': bow_frame(2)}
     for key in gear:
         kind = 'handheld' if key == 'stasis_hammer' else 'generated'
         write_json(ASSETS/'models/item'/f'{key}.json', {'parent': 'minecraft:item/'+kind,
                    'textures': {'layer0': 'sincrown:item/'+key}})
-    sheet([texture('item',k,v) for k,v in gear.items()], PREVIEWS/'sloth_gear.png', 4)
+    bow_display = {
+        'thirdperson_righthand': {'rotation': [0, -90, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+        'thirdperson_lefthand': {'rotation': [0, 90, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+        'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [0, 0, 0], 'scale': [.6, .6, .6]},
+        'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [0, 0, 0], 'scale': [.6, .6, .6]},
+    }
+    write_json(ASSETS/'models/item'/'stasis_bow.json', {
+        'parent': 'minecraft:item/generated', 'textures': {'layer0': 'sincrown:item/stasis_bow'},
+        'display': bow_display,
+        'overrides': [
+            {'predicate': {'sincrown:pulling': 1}, 'model': 'sincrown:item/stasis_bow_pulling_0'},
+            {'predicate': {'sincrown:pulling': 1, 'sincrown:pull': .4}, 'model': 'sincrown:item/stasis_bow_pulling_1'},
+            {'predicate': {'sincrown:pulling': 1, 'sincrown:pull': .8}, 'model': 'sincrown:item/stasis_bow_pulling_2'},
+        ]})
+    arrow_path = ASSETS/'textures/entity/stasis_arrow.png'
+    save_png(arrow_icon(), arrow_path)
+    sheet([texture('item',k,v) for k,v in gear.items()] + [arrow_path], PREVIEWS/'sloth_gear.png', 4)
     sheet([texture('skill',k,v) for k,v in skills.items()], PREVIEWS/'sloth_skills.png', 4)
     ui = {'title': frame(110,16), 'plate': frame(116,32), 'flow': bar(BLUE), 'prime': bar(DREAM),
           'learned': slot(False), 'focus': slot(True)}

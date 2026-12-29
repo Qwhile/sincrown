@@ -1,0 +1,98 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "sincrown:item/stasis_bow"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "sincrown:pulling": 1
+      },
+      "model": "sincrown:item/stasis_bow_pulling_0"
+    },
+    {
+      "predicate": {
+        "sincrown:pulling": 1,
+        "sincrown:pull": 0.4
+      },
+      "model": "sincrown:item/stasis_bow_pulling_1"
+    },
+    {
+      "predicate": {
+        "sincrown:pulling": 1,
+        "sincrown:pull": 0.8
+      },
+      "model": "sincrown:item/stasis_bow_pulling_2"
+    }
+  ]
+}

@@ -55,16 +55,16 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 ### v0.7.1 资源与回归入口
 
 - [色欲装备与 HUD](tools/art_pipeline/lust.py)、[花苑美术](tools/art_pipeline/garden_art.py)、[原生怪](tools/art_pipeline/garden_mobs.py)和[建筑](tools/art_pipeline/garden_structures.py)由资源管线生成。回读花亭藤阶与中心箱、剧场四处 3×3×10 玫瑰柱及环道净空。对照[原生怪图集](tools/previews/garden_mob_atlas.png)和[魔君图集](tools/previews/asmodeus_atlas.png)及各动作四视图复查轮廓、关节与发光层。[阿斯蒙蒂斯生成器](tools/art_pipeline/asmodeus.py)采用 128×128、24 骨、八种动作加死亡动画；两种机关各用独立骨架与循环 `idle`。按 20 Hz 含首尾帧回读几何与动作，检查离地净空。
-- **全量核对口径，不是通过记录**：42 方块、98 物品、35 种实体、31 套骨架、12 座结构、43 配方、43 项进度（本版新增 8 项，含 `charge_whip`）。声音事件 202 个、OGG 文件 208 个，环境变体分开计。核对 `lust_*`、`garden_*` 与 12 个 `asmodeus_*` 事件的注册、双语字幕、44.1 kHz Vorbis 实际解码和原版叠音。
+- **全量核对口径，不是通过记录**：48 方块、115 物品、40 种实体、36 套骨架、14 座结构、48 配方、44 项进度（含 `stasis_bow`）。声音事件 238 个、OGG 文件 245 个，环境变体分开计。核对 `lust_*`、`garden_*` 与 12 个 `asmodeus_*` 事件的注册、双语字幕、44.1 kHz Vorbis 实际解码和原版叠音。
 - `LustTests.sustainedBossDuel`：1100 初始业力、9 攻击、无剧场，固定凋灵 12 秒，按每 12 刻一次普攻、每秒 8 点来伤及各两次 R/V/Z 检查存活与 65～85 DPS。此场景不模拟魔君阶段锁。
 - `LustTests`、`sin.CrossPathTests`、`LustEchoTests` 覆盖连线、代伤、五组双罪双向触发、混搭、三罪和技影。`GardenTests`、`GardenMobTests` 检查维度、寻路、建筑和原生怪。[AsmodeusTests](src/gameTest/java/com/sincrown/garden/AsmodeusTests.java) 检查献印、缩放封顶、代伤和懒惰溢出锁血、末刻破偶、双路线打断、实景遮蔽、金线边界、暂停读档、离线补领与重复胜利。
 - **仍需单独实测**：在普通存档做自然生成、往返和三印召唤；用同构建的独立服与多客户端核对各自轮廓、绯丝与原版发光、柱后读条、鞠躬计时、视听同步、背包溢出和重连补领。资源静检或 GameTest 不替代这些体验检查。
 
 ### 懒惰 · 输入、伤害与共鸣
 
-- `SinNetwork` 保留 `cast_skill` 给非懒惰绑定。懒惰原生与混搭都走 `skill_press` / `skill_release`，只上传槽位、配对序号和释放时的取消标志。`SlothInput` 按服务端游戏刻计时，5 刻入架势、40 刻自动释放；释放时复核绑定、资格与冷却。主手巨锤直接进入重击架势，校验同一物品栈，施放成功才扣 20 点 `sincrown:sloth_energy`。服务端在关键事件和差量采样时下发 `sloth_hud`（架势中每 2 刻、平时每 5 刻比较）。`sloth_field` 仅向追踪者广播领域半径和剩余刻数。四个通道均必需，同协议号的旧构建也不能混用。
+- `SinNetwork` 保留 `cast_skill` 给非懒惰绑定。懒惰原生与混搭都走 `skill_press` / `skill_release`，只上传槽位、配对序号和释放时的取消标志。`SlothInput` 按服务端游戏刻计时，5 刻入架势、40 刻自动释放；释放时复核绑定、资格与冷却。主手停摆长弓由 `SlothBow` 独立服务端状态机处理：24～100 刻拉弓、根数 1～6、15～40 刻冷却、每轮共享一次 `SlothDamage.Attack`，首根命中才扣怠势；`sloth_bow` 载荷下发拉弓、根数、冷却与最多 3 个目标。`sloth_field` 仅向追踪者广播领域半径和剩余刻数。新增/变动的通道均需同协议版本。
 - `SlothState` 分开保存怠势和本次架势的有效值，预紧不回写。`SlothPower.curve` 在 50 / 75 / 100 点时提供 35% / 95% / 230% 基础增伤；`slothPowerScale` 默认 1，范围 0～10，不缩放武器基础伤害。`sloth_karma` 的滚动窗口跨死亡保留；怠势、架势、独立盾和领域计时不存档。
-- `SlothDamage` 在主手发射时标记投射物，同一轮共享扣费与奖励。`LivingIncomingDamageEvent` 处理增伤与穿甲，六域首领在 `LivingDamageEvent.Pre` 经 `SlothDamage.limit` 保留阶段倍率之后、锁血之前的金额；`Post` 只按生命与吸收的实际损失结算。击杀或触及阶段线的溢出返还取单次攻击中的最高值，不逐目标叠加。
+- `SlothDamage` 在主手发射时标记投射物，同一轮共享扣费与奖励；长弓在放箭时预建 Attack 并把 `sincrown:sloth_arrow` 加入原版 `bypasses_cooldown`，多箭不被受击无敌帧吞伤害，且每轮仅按目标去重一次共鸣。`LivingIncomingDamageEvent` 处理增伤与穿甲，六域首领在 `LivingDamageEvent.Pre` 经 `SlothDamage.limit` 保留阶段倍率之后、锁血之前的金额；`Post` 只按生命与吸收的实际损失结算。击杀或触及阶段线的溢出返还取单次攻击中的最高值，不逐目标叠加。
 - `SinResonanceManager.PATHS` 覆盖六途径。`CrossSkills.slumber` 按另一途径分派冷却返还、金盾掉宝、血盾震荡或治疗护盾；`SlothCombat.still` 将无法减速的目标转为易伤。`SlothEcho` 读取攻防快照，`SlothReflection` 只重施单次点按技影，不模拟长按、不转移怠势。`sin_seed/sloth.json` 只收发条守梦人与垂幕织梦者。
 
 ### 沉眠钟域 · 停摆之主贝尔芬格
