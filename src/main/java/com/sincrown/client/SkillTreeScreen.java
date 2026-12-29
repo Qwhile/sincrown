@@ -22,7 +22,7 @@ public final class SkillTreeScreen extends Screen {
     private boolean dragging, moved;
     private static final int HEAD = 46, FOOT = 40, SIDE = 86;
 
-    private static final List<SinType> TABS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH, SinType.LUST);
+    private static final List<SinType> TABS = List.of(SinType.ENVY, SinType.GREED, SinType.WRATH, SinType.GLUTTONY, SinType.SLOTH, SinType.LUST, SinType.PRIDE);
     private SinType viewed;
     private SkillNode pointed;
     private SinData data() { return SinCrownClient.player().data(); }
@@ -46,6 +46,7 @@ public final class SkillTreeScreen extends Screen {
 
     private SinType path() { return viewed == null ? data().main().orElse(null) : viewed; }
     private boolean ready(PathProgress p, SkillNode n) {
+        if (n.requiredRealms() > SinCrownClient.world().cleared().size()) return false;
         return visiting() ? data().canBuy(path(), n, tree()) : data().eligible(path(), n) && p.canUnlock(n);
     }
     private List<SkillNode> nodes() {
@@ -123,7 +124,7 @@ public final class SkillTreeScreen extends Screen {
                 .forEach(line -> lines.add(Component.literal(line.getString())));
         boolean learned = data().hasSkill(path(), n.id());
         boolean giftOnly = PathProgress.giftOnly(n.id());
-        boolean exclusive = !SinData.branch(n.id()) || n.branch().equals("trunk");
+        boolean exclusive = path() == SinType.PRIDE || !SinData.branch(n.id()) || n.branch().equals("trunk");
         if (visiting()) {
             var state = exclusive ? "exclusive" : !data().mastered() ? "sealed" : learned ? "restored"
                     : ready(p,n) ? "buy" : "locked";
@@ -137,7 +138,7 @@ public final class SkillTreeScreen extends Screen {
             lines.add(giftOnly ? (learned ? text("gift") : boss())
                     : p.hasGift(n.id()) ? text("gift") : PathProgress.INCARNATE.equals(n.id()) ? text("wrath_gift")
                     : text("cost", n.karma(), n.rank(), n.cost()));
-            if (n.rank() == 4 && !giftOnly) lines.add(boss().copy().withStyle(data().cleared(path()) ? ChatFormatting.GREEN : ChatFormatting.RED));
+            if (path() != SinType.PRIDE && n.rank() == 4 && !giftOnly) lines.add(boss().copy().withStyle(data().cleared(path()) ? ChatFormatting.GREEN : ChatFormatting.RED));
             lines.add(text(learned ? "learned" : ready(p,n) ? "unlock" : "locked").copy().withStyle(ChatFormatting.GOLD));
         }
         if (!giftOnly && !p.hasGift(n.id()) && !PathProgress.INCARNATE.equals(n.id())) for (var id : n.prerequisites()) {
@@ -149,7 +150,7 @@ public final class SkillTreeScreen extends Screen {
                 slot == 0 ? "—" : SinCrownClient.SLOTS.get(slot-1).getTranslatedKeyMessage()));
         if (learned && n.slot() > 0 && n.slot() < 4) lines.add(text("equip", SinCrownClient.SLOTS.get(0).getTranslatedKeyMessage(),
                 SinCrownClient.SLOTS.get(1).getTranslatedKeyMessage(), SinCrownClient.SLOTS.get(2).getTranslatedKeyMessage()).copy().withStyle(ChatFormatting.AQUA));
-        var live = visiting() && !learned ? null : SkillDetails.live(path(), n);
+        var live = path() != SinType.PRIDE && visiting() && !learned ? null : SkillDetails.live(path(), n);
         if (live != null) live = SkillDetails.core(data(), path(), n, live);
         if (live != null) font.getSplitter().splitLines(live, Math.min(width - 26, 235), live.getStyle())
                 .forEach(line -> lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GREEN)));
@@ -221,6 +222,7 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private Component boss() {
+        if (path() == SinType.PRIDE) return Component.translatable("pride.sincrown.gift");
         if (path() == SinType.LUST) return text("lust_gift");
         return path() == SinType.SLOTH ? text("sloth_gift") : text("boss", Component.translatable(SinPath.get(path()).translationKey()));
     }

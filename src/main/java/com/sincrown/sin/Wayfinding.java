@@ -75,7 +75,8 @@ public final class Wayfinding {
                 Math.round(delta.horizontalDistance()), Component.translatable("way.sincrown." + id)), true);
         PacketDistributor.sendToPlayer(p, new SkillFeedbackS2CPayload(p.getId(), -1, "navigate",
                 SinPath.get(realm.path).accent(), 0, p.getEyePosition(), end, 0));
-        if (realm == Realm.GARDEN) ModSounds.garden(p, "guide");
+        if (realm == Realm.FIRMAMENT) ModSounds.firmament(p, "guide");
+        else if (realm == Realm.GARDEN) ModSounds.garden(p, "guide");
         else {
             p.playNotifySound(ModSounds.WAYFIND.get(), SoundSource.PLAYERS, .75f, 1);
             p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .55f, 1.35f);
@@ -115,7 +116,7 @@ public final class Wayfinding {
             var point = box.getCenter().atY(box.minY() + (tower ? 29 : 5));
             double distance = distance(origin, point);
             if (distance < best && level.getWorldBorder().isWithinBounds(point)) {
-                if (tower && !unopened(level, point, id.equals(Realm.GARDEN.tower))) continue;
+                if (tower && !unopened(level, point, id.equals(Realm.GARDEN.tower) || id.equals(Realm.FIRMAMENT.tower))) continue;
                 nearest = point;
                 best = distance;
             }
@@ -123,10 +124,10 @@ public final class Wayfinding {
         return Optional.ofNullable(nearest);
     }
 
-    private static boolean unopened(ServerLevel level, BlockPos point, boolean garden) {
+    private static boolean unopened(ServerLevel level, BlockPos point, boolean inspectSaved) {
         if (level.isLoaded(point)) return level.getBlockEntity(point) instanceof RandomizableContainer chest
                 && chest.getLootTable() != null;
-        if (!garden) return true;
+        if (!inspectSaved) return true;
         // A previous pavilion may unload before the third pulse. Read its saved chest,
         // but never promote an unexplored target to terrain or feature generation.
         var pos = new ChunkPos(point);

@@ -392,6 +392,7 @@ public final class Belphegor extends PathfinderMob implements Enemy, GeoEntity {
         var world = SinWorldData.get(server);
         // completeDimension deduplicates the world clear separately from each player's first victory.
         SinEngine.completeDimension(server, SLOTH, Set.copyOf(contributors.keySet()));
+        com.sincrown.pride.Pride.realmVictory(server, Set.copyOf(contributors.keySet()));
         for (var id : contributors.keySet()) {
             world.reserveSloth(id);
             var p = server.getPlayerList().getPlayer(id);

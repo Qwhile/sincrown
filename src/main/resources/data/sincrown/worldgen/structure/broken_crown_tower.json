@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:jigsaw",
+  "biomes": "sincrown:inverted_firmament",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "start_pool": "sincrown:broken_crown_tower",
+  "size": 1,
+  "start_height": {
+    "absolute": 112
+  },
+  "max_distance_from_center": 48,
+  "use_expansion_hack": false
+}

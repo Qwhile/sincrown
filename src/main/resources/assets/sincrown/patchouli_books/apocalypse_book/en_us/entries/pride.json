@@ -1,0 +1,25 @@
+{
+  "name": "Pride · Above All",
+  "category": "sincrown:pride",
+  "icon": "sincrown:unclaimed_crown",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Choose Pride at the altar. Press $(k:key.sincrown.tree) to awaken. Armor utility, elytra and Feather Falling remain. The hit cap falls from 38% to 20% at 1100 karma, down to 15%. Capping cuts healing by 40% for 2s."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Deaths within 48 blocks grant 4 karma, or 10 for elites and players. No sight required. Leave them untouched for 10s. Witness interval: 1.5s. Boss assists grant 25, capped hits 4, resonance 5. Per minute: 40 full, then half, up to 60."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Charged attacks add damage every 0.5s. Clear 2, 4 and 6 realms to open Step, Edict and Throne tiers. Step into danger to store a counter. Edict raises both damage and risk. Defeat Lucifer for the Throne."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:broken_crown_blade",
+      "recipe2": "sincrown:unclaimed_crown"
+    }
+  ]
+}

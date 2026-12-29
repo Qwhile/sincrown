@@ -13,6 +13,7 @@ import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.sloth.SlothEcho;
 import com.sincrown.lust.LustEcho;
+import com.sincrown.pride.PrideEcho;
 import com.sincrown.wrath.WrathState;
 import com.sincrown.greed.*;
 import com.sincrown.registry.GreedItems;
@@ -66,6 +67,7 @@ final class EnvyBenefits {
     }
 
     static void shield(ServerPlayer p, float amount) {
+        if (com.sincrown.pride.Pride.aegis(p, amount)) return;
         var s = of(p);
         float reserve = s.essence == null ? 0 : s.essence.remaining;
         float extra = Math.clamp(guardCap(p) - reserve - s.shield, 0, amount);
@@ -128,6 +130,7 @@ final class EnvyBenefits {
     }
 
     private static String skill(ServerPlayer p, LivingEntity source) {
+        if (PrideEcho.source(source)) return PrideEcho.SKILLS.get(of(p).prideRotation);
         if (LustEcho.source(source)) return LustEcho.SKILLS.get(of(p).lustRotation);
         if (SlothEcho.source(source)) return SlothEcho.SKILLS.get(of(p).slothRotation);
         if (GluttonyEcho.source(source)) return GluttonyEcho.SKILLS.get(of(p).feastRotation);
@@ -145,7 +148,9 @@ final class EnvyBenefits {
         if (id.isEmpty()) return;
         of(p).stolenSkill = id;
         of(p).stolenSkillUntil = now(p) + 240;
-        if (LustEcho.source(source)) {
+        if (PrideEcho.source(source)) {
+            of(p).prideRotation ^= 1;
+        } else if (LustEcho.source(source)) {
             of(p).lustRotation = (of(p).lustRotation + 1) % LustEcho.SKILLS.size();
         } else if (SlothEcho.source(source)) {
             of(p).slothRotation = (of(p).slothRotation + 1) % SlothEcho.SKILLS.size();
@@ -167,6 +172,10 @@ final class EnvyBenefits {
                 || !p.isAlliedTo(ally) || p.distanceToSqr(ally) > 144 || skill(p, ally).isEmpty()) return null;
         return () -> {
             copy(p, ally);
+            if (PrideEcho.source(ally)) {
+                s.alliedCrown = PrideEcho.sample(ally);
+                s.alliedCrownUntil = now(p)+240;
+            }
             if (WrathEcho.source(ally)) WrathState.lend(ally);
             if (SlothEcho.source(ally) || LustEcho.source(ally)) shield(ally, 6);
             if (GluttonyEcho.source(ally)) com.sincrown.gluttony.GluttonyState.shield(ally, 6);
@@ -183,7 +192,7 @@ final class EnvyBenefits {
         float scale = active(p, "pilfer_boon");
         boolean taken = false;
         gold(p, victim, false);
-        boolean copyEffect = !LustEcho.source(victim) && !SlothEcho.source(victim) && !GluttonyEcho.source(victim)
+        boolean copyEffect = !PrideEcho.source(victim) && !LustEcho.source(victim) && !SlothEcho.source(victim) && !GluttonyEcho.source(victim)
                 && (cross(p) || !WrathEcho.source(victim));
         if (copyEffect) for (var effect : List.copyOf(victim.getActiveEffects())) {
             if (!effect.getEffect().value().isBeneficial() || p.hasEffect(effect.getEffect())) continue;
@@ -204,7 +213,7 @@ final class EnvyBenefits {
 
     static void drain(ServerPlayer p, LivingEntity victim, boolean authority, boolean dealtDamage) {
         if (authority) SinResonanceManager.imprint(p, victim, SinType.ENVY);
-        float taken = Math.min(victim.getAbsorptionAmount(), equipped(p, MASK) ? 4 : 2);
+        float taken = Math.min(victim.getAbsorptionAmount(), (equipped(p, MASK) ? 4 : 2) * (authority ? (float)com.sincrown.data.SinWorldData.get(p.server).markMultiplier(p) : 1));
         if (taken > 0) {
             victim.setAbsorptionAmount(victim.getAbsorptionAmount() - taken);
             shield(p, taken);
@@ -290,7 +299,7 @@ final class EnvyBenefits {
         s.copyUntil = of(ally).edgeUntil = now(p) + 240;
         s.nextCopy = now(p) + 360;
         if (p.isAlliedTo(ally) && (WrathEcho.source(ally) || GluttonyEcho.source(ally)
-                || SlothEcho.source(ally) || LustEcho.source(ally)))
+                || SlothEcho.source(ally) || LustEcho.source(ally) || PrideEcho.source(ally)))
             s.rival = ally.getUUID();
         if (p.isAlliedTo(ally) && GreedState.knows(ally, "greed_awakening")) {
             s.rival = ally.getUUID();

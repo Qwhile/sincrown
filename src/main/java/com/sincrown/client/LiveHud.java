@@ -135,13 +135,13 @@ final class LiveHud {
     static int bossBottom;
     static boolean tracking(Minecraft mc) {
         return guide != null && SinCrownConfig.GUIDANCE_TRACKER.get() && bossBottom == 0
-                && !SanctumFx.inBelfryFight(mc) && !GardenBossFx.inTheaterFight(mc);
+                && !SanctumFx.inBelfryFight(mc) && !GardenBossFx.inTheaterFight(mc) && !LuciferFx.inCourtFight(mc);
     }
 
     static void render(GuiGraphics g, Minecraft mc, DeltaTracker delta) {
         int w = g.guiWidth(), h = g.guiHeight();
         ProcOverlay.draw(g, mc, delta.getGameTimeDeltaPartialTick(false));
-        boolean bossBars = bossBottom > 0 || SanctumFx.inBelfryFight(mc) || GardenBossFx.inTheaterFight(mc);
+        boolean bossBars = bossBottom > 0 || SanctumFx.inBelfryFight(mc) || GardenBossFx.inTheaterFight(mc) || LuciferFx.inCourtFight(mc);
         boolean track = tracking(mc);
         if (track) {
             HudStyle.pushScaleAround(g, 0, 0);
@@ -157,6 +157,8 @@ final class LiveHud {
                 if (main == SinType.SLOTH && guide.step() == 5) task = text("task5_sloth");
                 if (main == SinType.LUST && guide.step() == 5) task = text("task5_lust");
                 if (guide.realm().equals("sloth") && guide.step() == 7) task = text("task7_sloth");
+                if (guide.realm().equals("pride") && guide.step() == 6) task = text("task6_pride", guide.count());
+                if (guide.realm().equals("pride") && guide.step() == 7) task = text("task7_pride");
                 if (guide.realm().equals("lust") && guide.step() == 6) task = text("task6_lust", guide.count());
                 if (guide.realm().equals("lust") && guide.step() == 7) task = text("task7_lust");
                 if (guide.step() == 3) {

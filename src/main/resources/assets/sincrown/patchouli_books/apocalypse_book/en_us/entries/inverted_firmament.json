@@ -1,0 +1,69 @@
+{
+  "name": "Inverted Firmament · Three Seals",
+  "category": "sincrown:pride",
+  "icon": "sincrown:firmament_key",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Memorize the gate and follow the chain bridges between islands."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:firmament_portal_frame",
+      "text": "Craft three batches. Corners are optional."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "enable_visualize": true,
+      "multiblock": {
+        "pattern": [
+          [
+            "_FF_"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "_0F_"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:firmament_portal_frame",
+          "F": "sincrown:firmament_portal_frame"
+        },
+        "symmetrical": false
+      },
+      "name": "Firmament Gate",
+      "text": "Leave the 2 by 3 opening empty."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:firmament_key",
+      "text": "Use any of the six realm cores. Use the key on the frame. The return gate remembers your departure."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:faceless_praetorian",
+      "scale": 0.55,
+      "text": "Keep six blocks away. During the 1.2 s windup, strike rapidly, use a skill or dodge. A miss or interruption exposes it to 50% more damage for 2 s."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:crown_cantor",
+      "scale": 0.73,
+      "text": "The Cantor shields enemies and chants for one second. Hit it up close or displace it while chanting to detonate it among enemies."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:sovereign_seal",
+      "text": "Sneak and use the key every five seconds to locate an unopened tower. Climb the spiral and take the seal from its central chest. With three seals, follow the key to the Unclaimed Court. Pass the six pillars and offer three seals in one stack. A successful summon consumes them."
+    }
+  ]
+}

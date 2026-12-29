@@ -33,6 +33,25 @@ import static com.sincrown.sin.SinType.*;
 @GameTestHolder
 @PrefixGameTestTemplate(false)
 public final class GuidanceAndFeedbackTests {
+    public static void firmamentRoute(GameTestHelper t, FakePlayer p) {
+        var sky=p.serverLevel();
+        var realm=Guidance.Realm.FIRMAMENT;
+        var tower=Wayfinding.locate(sky,p.position(),realm.tower,true).orElseThrow();
+        var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)sky.getBlockEntity(tower);
+        t.assertTrue(chest!=null && chest.getLootTable()!=null,"tower chest at beam endpoint");
+        chest.unpackLootTable(p);
+        t.assertTrue(!Wayfinding.locate(sky,p.position(),realm.tower,true).orElseThrow().equals(tower),"opened tower repeated");
+        p.getInventory().add(new ItemStack(realm.seal.get(),3));
+        var court=Wayfinding.locate(sky,p.position(),realm.sanctum,false).orElseThrow();
+        t.assertTrue(Guidance.progress(p).step()==7 && sky.getBlockState(court).is(com.sincrown.firmament.FirmamentRealm.ALTAR),"court endpoint");
+        com.sincrown.firmament.LuciferTests.offerAtCourt(t,p,court);
+        for (int x=-16;x<=16;x++) for (int z=-16;z<=16;z++) {
+            double r=Math.hypot(x,z);
+            if (r>=13 && r<=16) t.assertTrue(!sky.isEmptyBlock(court.offset(x,-1,z))
+                    && sky.isEmptyBlock(court.offset(x,0,z)) && sky.isEmptyBlock(court.offset(x,1,z)),"blocked retreat");
+        }
+    }
+
     private static FakePlayer reader(ServerLevel level) {
         return new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Reader"));
     }
@@ -69,7 +88,11 @@ public final class GuidanceAndFeedbackTests {
             inside.getInventory().add(new ItemStack(realm.seal.get()));
             t.assertTrue(Guidance.progress(inside,realm).step()==7, "sanctum");
             SinEngine.update(inside,d -> d.defeatEnvy().defeatGreed().defeatWrath().defeatGluttony().defeatSloth().defeatLust());
-            t.assertTrue(Guidance.progress(inside,realm).step()==8, "personal clear");
+            if (realm == Guidance.Realm.FIRMAMENT) {
+                t.assertTrue(Guidance.progress(inside,realm).step()==7, "six victories must not clear the court");
+                inside.getInventory().clearContent();
+                t.assertTrue(Guidance.progress(inside,realm).step()==6, "lost seals return guidance to tower");
+            } else t.assertTrue(Guidance.progress(inside,realm).step()==8, "personal clear");
         }
         t.succeed();
     }

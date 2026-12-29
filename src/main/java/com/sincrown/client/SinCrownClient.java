@@ -13,6 +13,7 @@ import com.sincrown.treasury.TreasuryMob;
 import com.sincrown.banquet.BanquetMob;
 import com.sincrown.slumber.SlumberMob;
 import com.sincrown.garden.GardenMob;
+import com.sincrown.firmament.FirmamentMob;
 import com.sincrown.fissure.FissureMob;
 import com.sincrown.network.EnvyHudPayload;
 import com.sincrown.network.GreedHudPayload;
@@ -81,6 +82,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             e.register(SinCrown.id("mirror_rift"), new EnvySky());
             e.register(SinCrown.id("rot_banquet"),new BanquetSky());
             e.register(SinCrown.id("slumber_realm"), new RiftSky("slumber_sky"));
+            e.register(SinCrown.id("inverted_firmament"), new FirmamentSky());
             e.register(SinCrown.id("crimson_garden"), new RiftSky("garden_sky"));
             e.register(SinCrown.id("cinder_fissure"),new FissureSky());
             e.register(SinCrown.id("sunken_treasury"),new TreasurySky());
@@ -101,12 +103,17 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             event.registerEntityRenderer(SlumberMob.BOSS.get(), NativeRenderer::new);
             event.registerEntityRenderer(SlumberMob.CORE.get(), NativeRenderer::new);
             event.registerEntityRenderer(SlumberMob.PROXY.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FirmamentMob.GUARD.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FirmamentMob.CANTOR.get(), NativeRenderer::new);
             event.registerEntityRenderer(GardenMob.DANCER.get(), NativeRenderer::new);
             event.registerEntityRenderer(GardenMob.SIREN.get(), NativeRenderer::new);
             event.registerEntityRenderer(GardenMob.PERFUME.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
             event.registerEntityRenderer(GardenMob.BOSS.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FirmamentMob.BOSS.get(), NativeRenderer::new);
             event.registerEntityRenderer(GardenMob.DECOY.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FirmamentMob.MIRROR.get(), NativeRenderer::new);
             event.registerEntityRenderer(GardenMob.CENSER.get(), NativeRenderer::new);
+            event.registerEntityRenderer(FirmamentMob.CORE.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.BEELZEBUB.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.GLAND.get(), NativeRenderer::new);
             event.registerEntityRenderer(BanquetMob.MORSEL.get(), NativeRenderer::new);
@@ -135,6 +142,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         modBus.addListener((RegisterGuiLayersEvent event) -> {
             event.registerAboveAll(SinCrown.id("karma"), SinHud::render);
             event.registerAboveAll(SinCrown.id("garden_boss"), GardenBossFx::hud);
+            event.registerAboveAll(SinCrown.id("lucifer_boss"), LuciferFx::hud);
             event.registerAboveAll(SinCrown.id("sound_debug"), SoundDebugOverlay::renderLayer);
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) -> LiveHud.bossBottom = 0);
@@ -166,6 +174,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             SlothKeys.clear();
             SanctumFx.clearFields();
             SlothHud.clear();
+            PrideHud.hud = null;
             LustHud.clear();
             LiveHud.clear();
             SoundDebugOverlay.clear();
@@ -241,6 +250,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             wrath = null;
             SlothKeys.cancel();
             SlothHud.clear();
+            PrideHud.hud = null;
             LustHud.clearOwn();
             ProcOverlay.clear();
         }
@@ -250,6 +260,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     @Override public void accept(WrathHudPayload data) { wrath = data; }
     @Override public void accept(SlothHudPayload data) { SlothHud.update(data); }
     @Override public void accept(SlothFieldPayload data) { SanctumFx.field(data); }
+    @Override public void accept(com.sincrown.network.PrideHudPayload data) { PrideHud.hud = data; }
     @Override public void accept(LustHudPayload data) { LustHud.update(data); }
     @Override public void accept(LustLinksPayload data) { LustHud.update(data); }
     @Override public void accept(EnvyHudPayload data) { combat = data; }

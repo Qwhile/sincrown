@@ -60,6 +60,8 @@ public final class SinEngine {
                 .containsAll(before.paths().get(SinType.LUST).unlocked().keySet())
                 || before.hasTheater() && !after.hasTheater() || !before.loadouts().equals(after.loadouts()))
             LustState.clear(player);
+        if (changed || !after.paths().get(SinType.PRIDE).unlocked().keySet()
+                .containsAll(before.paths().get(SinType.PRIDE).unlocked().keySet())) com.sincrown.pride.Pride.clear(player);
         player.setData(SinData.PLAYER, after);
         if (changed) SinSlots.refresh(player);
         boolean mainKarma = after.main().isPresent() && before.paths().get(after.main().get()).karma()
@@ -97,7 +99,7 @@ public final class SinEngine {
     public static boolean unlock(ServerPlayer player, SinType sin, String id) {
         if (!ready(player) || !SinPath.get(sin).implemented()) return false;
         var node = SkillTrees.get(sin).get(id);
-        if (node == null) return false;
+        if (node == null || node.requiredRealms() > SinWorldData.get(player.server).cleared().size()) return false;
         if (player.getData(SinData.PLAYER).main().orElse(null) != sin)
             return update(player, data -> data.unlockChaotic(sin, id, SkillTrees.get(sin)));
         return update(player, data -> data.eligible(sin, node)
@@ -142,6 +144,8 @@ public final class SinEngine {
                 || !id.equals(node.action()) || !SinPath.get(sin).implemented()) return Cast.NOT_READY;
         if (data.skillMode(sin, id) == SinData.SkillMode.MAIN
                 && (!data.eligible(sin, node) || !path.canCast(node, node.slot(), Long.MAX_VALUE))) return Cast.NOT_READY;
+        if (node.requiredRealms() > SinWorldData.get(player.server).cleared().size()) return Cast.NOT_READY;
+        if (sin == SinType.PRIDE && slot == 4 && com.sincrown.pride.Pride.finish(player)) return feedback(player, id);
         // Recast closes the active theater without replacing its original cooldown.
         if (sin == SinType.LUST && slot == 4) {
             var state = LustState.of(player);
@@ -170,7 +174,7 @@ public final class SinEngine {
         if (!free && !update(player, current -> current.update(sin, path.startCooldown(node, now, mainSloth)))) return Cast.NOT_READY;
         if (slot == 4) {
             com.sincrown.sloth.SlothCombat.cast(player, action);
-            CrownEffects.start(player, sin);
+            if (sin != SinType.PRIDE) CrownEffects.start(player, sin);
         } else CrownEffects.cast(player, () -> com.sincrown.sloth.SlothCombat.cast(player, action));
         return feedback(player, node.action());
     }

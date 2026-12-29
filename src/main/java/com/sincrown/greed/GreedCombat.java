@@ -212,7 +212,7 @@ public final class GreedCombat {
             var s = of(p);
             if (!event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) damage *= affinity(p);
             if (equipped(p, MARK)) {
-                if (elite(e)) damage *= 1.12f;
+                if (elite(e)) damage *= 1 + .12f * (float)com.sincrown.data.SinWorldData.get(p.server).markMultiplier(p);
                 damage *= edgeFactor(p);
             }
             if (e.getUUID().equals(s.bounty) && s.bountyUntil > now(p)) {
@@ -251,12 +251,7 @@ public final class GreedCombat {
             ModSounds.greed(p, ModSounds.COIN);
         }
         if (!event.getSource().is(com.sincrown.envy.EnvyCombat.SHADOW) && equipped(p, MARK) && vault(p).authority <= time) {
-            vault(p).authority = time + 360;
-            SinResonanceManager.proc(p, e, SinType.GREED);
-            s.edge = time + 100;
-            shield(p, 4);
-            drop(p, e, new ItemStack(Items.GOLD_NUGGET));
-            ModSounds.greed(p, ModSounds.COIN);
+            forceMark(p,e);
         }
         if (e.getUUID().equals(s.bounty) && s.bountyUntil > time && elite(e)
                 && s.bountyHealth - e.getHealth() >= .2f * e.getMaxHealth()) claim(p, e);
@@ -525,5 +520,14 @@ public final class GreedCombat {
                 GreedEconomy.refine(p);
             refresh(p);
         }
+    }
+
+    public static void forceMark(ServerPlayer p, LivingEntity e) {
+        vault(p).authority = e == null ? 0 : now(p) + 360;
+        if (e != null) SinResonanceManager.proc(p, e, SinType.GREED);
+        of(p).edge = now(p) + 100;
+        shield(p, 4 * (float)com.sincrown.data.SinWorldData.get(p.server).markMultiplier(p));
+        if (e != null) drop(p, e, new ItemStack(Items.GOLD_NUGGET));
+        ModSounds.greed(p, ModSounds.COIN);
     }
 }

@@ -80,6 +80,7 @@ final class SanctumFx {
         }
         if (e instanceof StarEaterBeelzebub boss) banquet(l, boss, t);
         if (e instanceof Asmodeus boss) GardenBossFx.tick(l, boss);
+        if (e instanceof com.sincrown.firmament.Lucifer boss) LuciferFx.tick(l, boss);
         if (e instanceof Belphegor boss) sleepers.put(boss, true);
         if (e instanceof DreamLink link && !link.core()) proxies.put(link, true);
         if (e instanceof BanquetLink link && l.getEntity(link.ownerId()) instanceof StarEaterBeelzebub boss) {
@@ -195,7 +196,7 @@ final class SanctumFx {
 
     static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        if (warnings.isEmpty() && sleepers.isEmpty() && proxies.isEmpty() && fields.isEmpty() && GardenBossFx.empty()
+        if (warnings.isEmpty() && sleepers.isEmpty() && proxies.isEmpty() && fields.isEmpty() && GardenBossFx.empty() && LuciferFx.empty()
                 && SlothHud.radius() == 0 && SlothKeys.preview == null) return;
         var mc = Minecraft.getInstance();
         var camera = event.getCamera().getPosition();
@@ -224,6 +225,7 @@ final class SanctumFx {
             }
         }
         GardenBossFx.render(lines, mc, partial);
+        LuciferFx.render(lines, mc, partial);
         warnings.forEach((boss, state) -> {
             if (boss.level() == mc.level && boss.isAlive() && boss.distanceToSqr(camera) < 72*72)
                 warning(lines, boss, state, partial);

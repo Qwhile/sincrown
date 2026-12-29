@@ -28,9 +28,14 @@ public final class SinWorldData extends SavedData {
     private final HashMap<UUID, Integer> pendingGluttony = new HashMap<>();
     private final HashMap<UUID, Integer> pendingSloth = new HashMap<>();
     private final HashMap<UUID, Integer> pendingLust = new HashMap<>();
+    private final HashMap<UUID, Integer> pendingPride = new HashMap<>();
     private int override;
     private MinecraftServer server;
     private final EnumMap<SinType, Set<UUID>> winners = new EnumMap<>(SinType.class);
+
+    public boolean won(SinType sin, UUID id) {
+        return winners.getOrDefault(sin, Set.of()).contains(id);
+    }
 
     public boolean recordWinner(SinType sin, UUID id) {
         if (!winners.computeIfAbsent(sin, key -> new HashSet<>()).add(id)) return false;
@@ -107,6 +112,15 @@ public final class SinWorldData extends SavedData {
     public int claimLust(UUID player) {
         return claim(pendingLust, player);
     }
+    public void reservePride(UUID player) {
+        recordWinner(SinType.PRIDE, player);
+        pendingPride.merge(player, 1, Integer::sum);
+        setDirty();
+    }
+
+    public int claimPride(UUID player) {
+        return claim(pendingPride, player);
+    }
 
     private int claim(HashMap<UUID, Integer> rewards, UUID player) {
         Integer count = rewards.remove(player);
@@ -146,6 +160,13 @@ public final class SinWorldData extends SavedData {
         return 3 + (main == SinType.PRIDE ? prideStage() : 0);
     }
 
+    public double markMultiplier(net.minecraft.server.level.ServerPlayer player) {
+        var data = player.getData(SinData.PLAYER);
+        double base = markMultiplier(data.main().orElse(null));
+        return data.main().orElse(null) == SinType.PRIDE && data.hasSkill(SinType.PRIDE, "sovereign_echo_i")
+                ? Math.min(2.1, base + .55 * com.sincrown.pride.Pride.curve(data)) : base;
+    }
+
     public double markMultiplier(SinType main) {
         return main == SinType.PRIDE ? 1 + 0.1 * prideStage() : 1;
     }
@@ -177,6 +198,9 @@ public final class SinWorldData extends SavedData {
         var lust = new CompoundTag();
         pendingLust.forEach((id, count) -> lust.putInt(id.toString(), count));
         tag.put("lust_rewards", lust);
+        var pride = new CompoundTag();
+        pendingPride.forEach((id, count) -> pride.putInt(id.toString(), count));
+        tag.put("pride_rewards", pride);
         return tag;
     }
 
@@ -201,6 +225,8 @@ public final class SinWorldData extends SavedData {
         for (String id : sloth.getAllKeys()) data.pendingSloth.put(UUID.fromString(id), sloth.getInt(id));
         var lust = tag.getCompound("lust_rewards");
         for (String id : lust.getAllKeys()) if (lust.getInt(id) > 0) data.pendingLust.put(UUID.fromString(id), lust.getInt(id));
+        var pride = tag.getCompound("pride_rewards");
+        for (String id : pride.getAllKeys()) if (pride.getInt(id) > 0) data.pendingPride.put(UUID.fromString(id), pride.getInt(id));
         var gluttony = tag.getCompound("gluttony_rewards");
         for (String id : gluttony.getAllKeys()) data.pendingGluttony.put(UUID.fromString(id), gluttony.getInt(id));
         return data;

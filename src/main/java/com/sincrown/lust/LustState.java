@@ -94,6 +94,7 @@ public final class LustState {
     }
     public void invulnerable(int ticks) { immuneEnd = now() + ticks; }
     public void shield(float amount) {
+        if (com.sincrown.pride.Pride.aegis(p, amount)) return;
         if (!SinDamage.positive(amount)) return;
         shield = Math.min(SHIELD_CAP, shield() + amount);
         shieldEnd = now() + 120;
@@ -151,6 +152,7 @@ public final class LustState {
         m.renew(shallow ? 160 : LustItems.relic(p) ? 400 : 300, shallow);
         return m;
     }
+    public void forceMark(LivingEntity e) { nextMark = 0; if (e != null) shallow(e); }
     void shallow(LivingEntity e) {
         if (main() || data().main().isEmpty() || now() < nextMark || !LustItems.mark(p) || !SinTargets.canTarget(p, e)) return;
         if (mark(e, true) != null) {
@@ -165,8 +167,8 @@ public final class LustState {
         if (n == 0) return 0;
         if (active()) return Math.min(.75f, .75f * scale());
         if (!main()) {
-            float fraction = n > 1 ? .18f : marks.getFirst().shallow
-                    ? .15f * (float) SinWorldData.get(p.server).markMultiplier(data().main().orElse(LUST)) : .12f;
+            float fraction = n > 1 ? .18f : marks.getFirst().shallow ? .15f : .12f;
+            if (marks.stream().anyMatch(m -> m.shallow)) fraction *= SinWorldData.get(p.server).markMultiplier(p);
             return Math.min(.60f, fraction * scale());
         }
         float fraction = switch (n) { case 1 -> .35f; case 2 -> .42f; case 3 -> .48f; case 4 -> .54f; default -> .58f; };

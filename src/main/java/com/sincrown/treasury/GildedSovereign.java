@@ -218,6 +218,7 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
         if (contributors.isEmpty() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var server = level.getServer();
         SinEngine.completeDimension(server, GREED, contributors);
+        com.sincrown.pride.Pride.realmVictory(server, contributors);
         var world = SinWorldData.get(server);
         for (var id : contributors) {
             world.reserveGreed(id);

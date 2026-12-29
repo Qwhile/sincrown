@@ -1,0 +1,1109 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "firmament_crystal": "sincrown:block/firmament_crystal",
+    "firmament_pillar": "sincrown:block/firmament_pillar",
+    "firmament_pillar_top": "sincrown:block/firmament_pillar_top",
+    "firmament_portal_frame": "sincrown:block/firmament_portal_frame",
+    "firmament_summon_altar": "sincrown:block/firmament_summon_altar",
+    "particle": "sincrown:block/firmament_summon_altar"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        2,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        2,
+        1.0
+      ],
+      "to": [
+        15.0,
+        3,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        3,
+        1.0
+      ],
+      "to": [
+        4.0,
+        11,
+        4.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        3,
+        12.0
+      ],
+      "to": [
+        4.0,
+        11,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        12.0,
+        3,
+        1.0
+      ],
+      "to": [
+        15.0,
+        11,
+        4.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        12.0,
+        3,
+        12.0
+      ],
+      "to": [
+        15.0,
+        11,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            5,
+            2,
+            11,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.0,
+        4,
+        7.0
+      ],
+      "to": [
+        9.0,
+        5,
+        9.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            6,
+            10,
+            10,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            6,
+            10,
+            10,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            6,
+            10,
+            10,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            6,
+            10,
+            10,
+            12
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        6.0,
+        5,
+        6.0
+      ],
+      "to": [
+        10.0,
+        7,
+        10.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            6,
+            12,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            6,
+            12,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            6,
+            12,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            6,
+            12,
+            10
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        5.0,
+        7,
+        5.0
+      ],
+      "to": [
+        11.0,
+        9,
+        11.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            2,
+            2,
+            14,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            2,
+            2,
+            14,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            2,
+            2,
+            14,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            2,
+            2,
+            14,
+            6
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        6.0,
+        9,
+        6.0
+      ],
+      "to": [
+        10.0,
+        10,
+        10.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        1.0,
+        11,
+        1.0
+      ],
+      "to": [
+        15.0,
+        12,
+        15.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_pillar_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#firmament_portal_frame",
+          "uv": [
+            1,
+            5,
+            15,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        12,
+        0.0
+      ],
+      "to": [
+        16.0,
+        14,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_summon_altar",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_summon_altar",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            13,
+            16,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            13,
+            16,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            13,
+            16,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#firmament_pillar",
+          "uv": [
+            0,
+            13,
+            16,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        14,
+        0.0
+      ],
+      "to": [
+        2.0,
+        16,
+        2.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        0.0,
+        14,
+        14.0
+      ],
+      "to": [
+        2.0,
+        16,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        14.0,
+        14,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16,
+        2.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        14.0,
+        14,
+        14.0
+      ],
+      "to": [
+        16.0,
+        16,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#firmament_crystal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false
+    }
+  ]
+}

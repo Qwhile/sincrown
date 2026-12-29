@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "sincrown:broken_crown_tower",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 8,
+    "separation": 6,
+    "salt": 8024311,
+    "exclusion_zone": {
+      "other_set": "sincrown:unclaimed_court",
+      "chunk_count": 4
+    }
+  }
+}

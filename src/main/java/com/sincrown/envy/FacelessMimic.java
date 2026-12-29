@@ -553,6 +553,7 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
         if (contributors.isEmpty() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var server = level.getServer();
         SinEngine.completeDimension(server, SinType.ENVY, contributors);
+        com.sincrown.pride.Pride.realmVictory(server, contributors);
         var world = SinWorldData.get(server);
         for (var id : contributors) {
             world.reserveEnvy(id);

@@ -219,14 +219,7 @@ public final class SlothDamage {
         if (a != null && insideField(p, e) && SinTargets.eligible(p, e)) s.echo += loss;
         if (s.markReady && (a != null && a.weapon || s.casting) && !src.is(PIERCE)
                 && !(src instanceof SinResonanceManager.ReactionDamage) && SinTargets.eligible(p, e) && wearsMark(p)) {
-            s.markReady = false;
-            s.idle = 0;
-            SinResonanceManager.proc(p, e, SinType.SLOTH);
-            float multiplier = (float)SinWorldData.get(p.server).markMultiplier(p.getData(SinData.PLAYER).main().orElseThrow());
-            if (e.isAlive()) hurt(e, SinResonanceManager.slothMark(p),
-                    (5 + .25f * SkillPower.attack(p)) * multiplier * SlothPower.scale());
-            ModSounds.sloth(p, "mark");
-            sync(p);
+            forceMark(p,e);
         }
     }
     private static boolean insideField(ServerPlayer owner, LivingEntity target) {
@@ -259,5 +252,18 @@ public final class SlothDamage {
         float blocked = Math.min(shield(p), damage);
         if (blocked > 0) { s.shield -= blocked; sync(p); }
         return damage - blocked;
+    }
+
+    public static void forceMark(ServerPlayer p, LivingEntity e) {
+        var s = of(p);
+        if (e == null) { s.markReady = true; sync(p); return; }
+        s.markReady = false;
+        s.idle = 0;
+        SinResonanceManager.proc(p, e, SinType.SLOTH);
+        float multiplier = (float)SinWorldData.get(p.server).markMultiplier(p);
+        if (e.isAlive()) hurt(e, SinResonanceManager.slothMark(p),
+                (5 + .25f * SkillPower.attack(p)) * multiplier * SlothPower.scale());
+        ModSounds.sloth(p, "mark");
+        sync(p);
     }
 }

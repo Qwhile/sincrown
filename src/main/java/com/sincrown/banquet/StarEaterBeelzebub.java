@@ -273,6 +273,7 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         if (contributors.isEmpty() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         var server = level.getServer();
         SinEngine.completeDimension(server, GLUTTONY, contributors);
+        com.sincrown.pride.Pride.realmVictory(server, contributors);
         var world = SinWorldData.get(server);
         for (var id : contributors) {
             world.reserveGluttony(id);

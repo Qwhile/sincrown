@@ -109,7 +109,7 @@ public final class GreedState {
     public static GreedHudPayload panel(ServerPlayer p) { return p.hasData(STATE) ? of(p).last : null; }
     public static long vortexUntil(ServerPlayer p) { return p.hasData(STATE) ? of(p).vortex : 0; }
     public static float edgeFactor(ServerPlayer p) {
-        return p.hasData(STATE) && of(p).edge > now(p) && GreedItems.equipped(p, GreedItems.MARK) ? 1.15f : 1;
+        return p.hasData(STATE) && of(p).edge > now(p) && GreedItems.equipped(p, GreedItems.MARK) ? 1 + .15f * (float)com.sincrown.data.SinWorldData.get(p.server).markMultiplier(p) : 1;
     }
 
     public static boolean vortexActive(ServerPlayer p) {
@@ -193,6 +193,7 @@ public final class GreedState {
     }
 
     public static void shield(ServerPlayer p, float amount) {
+        if (com.sincrown.pride.Pride.aegis(p, amount)) return;
         if (!p.server.isSameThread() || !Float.isFinite(amount) || amount <= 0) return;
         var s = of(p);
         float before = goldShield(p);

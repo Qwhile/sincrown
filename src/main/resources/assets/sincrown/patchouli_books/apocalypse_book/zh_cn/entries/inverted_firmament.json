@@ -1,0 +1,69 @@
+{
+  "name": "倒悬天穹 · 三印寻庭",
+  "category": "sincrown:pride",
+  "icon": "sincrown:firmament_key",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "白玉道连接浮岛。记住回程门，沿锁链桥前行。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:firmament_portal_frame",
+      "text": "三批门框可搭一座门，四角可省。"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "enable_visualize": true,
+      "multiblock": {
+        "pattern": [
+          [
+            "_FF_"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "F  F"
+          ],
+          [
+            "_0F_"
+          ]
+        ],
+        "mapping": {
+          "0": "sincrown:firmament_portal_frame",
+          "F": "sincrown:firmament_portal_frame"
+        },
+        "symmetrical": false
+      },
+      "name": "天穹门框",
+      "text": "门洞宽 2 高 3，内部留空。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:firmament_key",
+      "text": "任选前六罪核心之一。持钥右键门框，回程门会送你回出发地。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:faceless_praetorian",
+      "scale": 0.55,
+      "text": "近卫警戒范围六格。举戟后 1.2 秒重劈，连击、技能或诱使其劈空可制造两秒破绽，承伤提高一半。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "sincrown:crown_cantor",
+      "scale": 0.73,
+      "text": "圣咏者为敌群覆盾。吟唱一秒后射出光束。贴近攻击或将它移位，引爆它来震伤敌群。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "sincrown:sovereign_seal",
+      "text": "在天穹潜行用钥，每五秒可指引一座未开箱的折冠观测塔。循白玉旋阶登顶，从中央箱取印。三印齐备后，钥匙改指无主王庭。绕过六根残柱，手持同叠三印右键中央王座。召唤成功才扣印。"
+    }
+  ]
+}

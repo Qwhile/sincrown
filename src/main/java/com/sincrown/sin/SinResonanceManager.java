@@ -36,8 +36,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import com.sincrown.pride.Pride;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -54,6 +53,8 @@ public final class SinResonanceManager {
         final Map<SinType, Mark> mains = new EnumMap<>(SinType.class);
         final Map<SinType, Mark> echoes = new EnumMap<>(SinType.class);
         final Map<SinType, Mark> mixed = new EnumMap<>(SinType.class);
+        final Map<UUID, Pool> sovereigns = new java.util.HashMap<>();
+        int rotation;
         Mark relay, proc, castPartner;
         long pairReady, trinityReady, vulnerable;
     }
@@ -93,6 +94,8 @@ public final class SinResonanceManager {
 
     public static boolean imprint(ServerPlayer p, LivingEntity target, SinType path) {
         if (!valid(p, target) || SinTargets.resonanceImmune(target) || !wears(p, path)) return false;
+        // The sovereign reads equipped slots directly; never overwrite another player’s proc.
+        if (p.getData(SinData.PLAYER).main().orElse(null)==SinType.PRIDE) return false;
         track(p, target);
         target.getData(MARK).echoes.put(path, new Mark(p.getUUID(), path, p.level().getGameTime() + WINDOW));
         return true;
@@ -101,10 +104,12 @@ public final class SinResonanceManager {
     // Direct casts (including borrowed actions) can contribute without treating every reflected ray as a melee hit.
     public static void skill(ServerPlayer p, LivingEntity target, SinType path) {
         if (!valid(p, target)) return;
+        Pride.touch(p,target);
         CrownEffects.aim(p, target);
         if (SinTargets.resonanceImmune(target)) return;
         var data = p.getData(SinData.PLAYER);
         var main = data.main().orElse(null);
+        if (main == SinType.PRIDE) { sovereign(p,target); return; }
         if (main == null || !PATHS.contains(main)) return;
         var pool = target.getData(MARK);
         long time = target.level().getGameTime();
@@ -128,6 +133,9 @@ public final class SinResonanceManager {
 
     private static SinResonanceEvent event(SinResonanceEvent.Phase phase, ServerPlayer p, LivingEntity target,
             Set<SinType> paths, Set<ServerPlayer> players, float amount) {
+        if (phase == SinResonanceEvent.Phase.POST) Pride.resonance(p,paths);
+        else if (p.getData(SinData.PLAYER).hasSkill(SinType.PRIDE,"absolute_contempt"))
+            amount *= KarmaScaling.primary(p,SinType.PRIDE);
         var event = new SinResonanceEvent(phase, p, target, paths, players, SinDamage.positive(amount) ? amount : 0);
         NeoForge.EVENT_BUS.post(event);
         return event;
@@ -229,7 +237,7 @@ public final class SinResonanceManager {
         var main = player.getData(SinData.PLAYER).main().orElseThrow();
         if (main == SinType.SLOTH) SlothKarma.award(player, points);
         else if (main == SinType.LUST) LustState.of(player).resonanceKarma(target, points);
-        else if (main != SinType.GREED) SinEngine.karma(player, main, points, true);
+        else if (main != SinType.PRIDE && main != SinType.GREED) SinEngine.karma(player, main, points, true);
     }
 
     private static void garden(ServerPlayer p, ServerPlayer partner, LivingEntity target, float amount, SinType other) {
@@ -255,7 +263,7 @@ public final class SinResonanceManager {
         }
         for (var ally : partner == null ? List.of(p) : List.of(p, partner)) {
             var main = ally.getData(SinData.PLAYER).main().orElseThrow();
-            if (main != SinType.GREED && SinTargets.rewards(ally, target)) SinEngine.karma(ally, main, partner == null ? 4 : 8, true);
+            if (main != SinType.PRIDE && main != SinType.GREED && SinTargets.rewards(ally, target)) SinEngine.karma(ally, main, partner == null ? 4 : 8, true);
             switch (main) {
                 case GLUTTONY -> {
                     GluttonyState.gain(ally, other == SinType.WRATH ? 25 : 20);
@@ -270,6 +278,7 @@ public final class SinResonanceManager {
                     if (stacks > 0) pierce(ally, target, stacks * 4);
                     ally.heal(4);
                 }
+                case PRIDE -> GluttonyState.shield(ally,4);
                 default -> throw new IllegalStateException("Unregistered feast path " + main);
             }
             ally.displayClientMessage(net.minecraft.network.chat.Component.translatable(
@@ -301,11 +310,11 @@ public final class SinResonanceManager {
 
     private static void forgeGrant(ServerPlayer p, LivingEntity target, boolean mirror, boolean solo) {
         var path = p.getData(SinData.PLAYER).main().orElseThrow();
-        if (path != SinType.GREED && SinTargets.rewards(p, target)) SinEngine.karma(p, path, solo ? 4 : 8, true);
+        if (path != SinType.PRIDE && path != SinType.GREED && SinTargets.rewards(p, target)) SinEngine.karma(p, path, solo ? 4 : 8, true);
         switch (path) {
             case WRATH -> WrathState.resonate(p, target, mirror);
             case ENVY -> EnvyCombat.igniteMirror(p, target);
-            case GREED -> GreedState.bolster(p, 4, 10);
+            case GREED, PRIDE -> GreedState.bolster(p, 4, 10);
             default -> throw new IllegalStateException("Unregistered forge path " + path);
         }
         if (!mirror) {
@@ -313,6 +322,27 @@ public final class SinResonanceManager {
             p.getAttribute(Attributes.ATTACK_DAMAGE).addOrUpdateTransientModifier(new AttributeModifier(
                     SinCrown.id("tempered_edge"), 6, AttributeModifier.Operation.ADD_VALUE));
         }
+    }
+
+    public static List<SinType> worn(ServerPlayer p) {
+        return PATHS.stream().filter(type -> wears(p,type)).toList();
+    }
+
+    private static boolean sovereign(ServerPlayer p, LivingEntity target) {
+        if (!Pride.awake(p) || !p.getData(SinData.PLAYER).hasSkill(SinType.PRIDE,"sixfold_resonance")) return false;
+        var marks = worn(p);
+        if (marks.size() < 2) return false;
+        // Solo procs cannot consume or lock a different player's pending relay.
+        track(p,target);
+        var pool = target.getData(MARK).sovereigns.computeIfAbsent(p.getUUID(), ignored -> new Pool());
+        long now = p.level().getGameTime();
+        if (now < pool.pairReady) return false;
+        if (marks.size() >= 3 && now >= pool.trinityReady)
+            return trinity(p,target,List.of(p),Set.copyOf(marks.subList(0,3)),pool,now);
+        int index = Math.floorMod(pool.rotation++, marks.size()*(marks.size()-1)/2);
+        for (int i=0;i<marks.size();i++) for (int j=i+1;j<marks.size();j++)
+            if (index-- == 0) return pair(p,null,target,Pair.of(marks.get(i),marks.get(j)),pool,now);
+        return false;
     }
 
     static boolean wears(ServerPlayer p, SinType path) {
@@ -346,7 +376,7 @@ public final class SinResonanceManager {
 
     private static void grant(ServerPlayer p, LivingEntity target, boolean solo) {
         var path = p.getData(SinData.PLAYER).main().orElseThrow();
-        if (path != SinType.GREED && SinTargets.rewards(p, target)) SinEngine.karma(p, path, solo ? 4 : 8, true);
+        if (path != SinType.PRIDE && path != SinType.GREED && SinTargets.rewards(p, target)) SinEngine.karma(p, path, solo ? 4 : 8, true);
         if (path == SinType.ENVY) EnvyCombat.resonate(p, solo);
         else GreedState.bolster(p, solo ? 2 : 4, solo ? 5 : 10);
     }
@@ -370,6 +400,7 @@ public final class SinResonanceManager {
                 GreedCombat.untrack(p, target);
                 if (!target.hasData(MARK)) continue;
                 var pool = target.getData(MARK);
+                pool.sovereigns.remove(id);
                 for (var map : List.of(pool.mains, pool.echoes, pool.mixed)) map.values().removeIf(m -> id.equals(m.owner()));
                 if (pool.relay != null && id.equals(pool.relay.owner())) pool.relay = null;
                 if (pool.proc != null && id.equals(pool.proc.owner())) pool.proc = null;
@@ -397,15 +428,7 @@ public final class SinResonanceManager {
                 p.removeData(EDGE);
             }
         });
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SinResonanceManager::onDefeat);
-    }
 
-    private static void onDefeat(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer player
-                && !player.isSpectator() && !player.isAlliedTo(event.getEntity())) {
-            player.getData(SinData.PLAYER).main().filter(sin -> sin != SinType.ENVY && sin != SinType.GREED && sin != SinType.WRATH && sin != SinType.GLUTTONY && sin != SinType.SLOTH && sin != SinType.LUST && SinPath.get(sin).implemented())
-                    .ifPresent(sin -> SinEngine.karma(player, sin, 1, true));
-        }
     }
 
     public static void onDamage(LivingDamageEvent.Post event) {
@@ -486,7 +509,7 @@ public final class SinResonanceManager {
         float before = target.getHealth();
         burst(p, target, pre.getDamage(), true);
         float loss = Math.max(0, before - target.getHealth());
-        pool.vulnerable = now + 100;
+        target.getData(MARK).vulnerable = now + 100;
         for (var ally : players) {
             Milestones.trinity(ally);
             CombatHud.resonance(ally, target, true, loss, ally == p);
@@ -500,9 +523,9 @@ public final class SinResonanceManager {
             if (directRelay(ally.getData(SinData.PLAYER).main().orElse(null))) reward(ally, target, solo ? 8 : 15);
             SinEngine.update(ally, data -> {
                 var main = data.main().orElseThrow();
-                for (var type : PATHS) {
+                for (var type : SinType.values()) {
                     var path = data.paths().get(type).shorten(now, .25);
-                    if (type == main && type != SinType.GREED && !directRelay(type) && SinTargets.rewards(ally, target))
+                    if (type == main && type != SinType.PRIDE && type != SinType.GREED && !directRelay(type) && SinTargets.rewards(ally, target))
                         path = path.withKarma(path.karma() + SinCrownConfig.karmaGain(solo ? 8 : 15));
                     data = data.update(type, path);
                 }
@@ -518,6 +541,7 @@ public final class SinResonanceManager {
         if (!valid(player, target) || SinTargets.resonanceImmune(target)) return false;
         var level = player.serverLevel();
         var sin = player.getData(SinData.PLAYER).main().orElse(null);
+        if (sin == SinType.PRIDE) return sovereign(player,target);
         if (sin == null || !PATHS.contains(sin)) return false;
         var pool = target.getData(MARK);
         var mark = pool.relay;

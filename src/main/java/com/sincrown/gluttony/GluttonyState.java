@@ -67,6 +67,7 @@ public final class GluttonyState {
     }
     public static float shield(ServerPlayer p) { return of(p).shieldUntil > now(p) ? of(p).shield : 0; }
     public static void shield(ServerPlayer p, float amount) {
+        if (com.sincrown.pride.Pride.aegis(p, amount)) return;
         var s = of(p);
         s.shield = Math.min(giant(p) ? 48 : 32, shield(p) + amount);
         s.shieldUntil = now(p) + 120;

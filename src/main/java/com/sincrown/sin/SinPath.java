@@ -12,7 +12,7 @@ public record SinPath(SinType type, boolean implemented, int shadow, int accent,
             new SinPath(SinType.LUST, true, 0x591735, 0xEF528A, 0xFFCCD9),
             new SinPath(SinType.ENVY, true, 0x0F5C42, 0x2AD69F, 0xB8FFF0),
             new SinPath(SinType.WRATH, true, 0x61131A, 0xE34238, 0xFFC7B2),
-            new SinPath(SinType.PRIDE, false, 0x381654, 0xA071E4, 0xF2D6FF));
+            new SinPath(SinType.PRIDE, true, 0x381654, 0xA071E4, 0xF2D6FF));
 
     private static Map<SinType, SinPath> register(SinPath... paths) {
         var registry = new EnumMap<SinType, SinPath>(SinType.class);

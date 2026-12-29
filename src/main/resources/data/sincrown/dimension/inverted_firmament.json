@@ -1,0 +1,10 @@
+{
+  "type": "sincrown:inverted_firmament",
+  "generator": {
+    "type": "sincrown:firmament_islands",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "sincrown:inverted_firmament"
+    }
+  }
+}

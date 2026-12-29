@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {"item":"sincrown:pride_core"},
+  "base": {"item":"sincrown:broken_crown_blade"},
+  "addition": {"item":"sincrown:crown_gold_flake"},
+  "result": {"id":"sincrown:broken_crown_blade", "components":{"sincrown:ascended":true}}
+}

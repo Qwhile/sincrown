@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "sincrown:pride_core"
+    },
+    "title": {
+      "translate": "advancement.sincrown.defeat_lucifer.title"
+    },
+    "description": {
+      "translate": "advancement.sincrown.defeat_lucifer.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "sincrown:three_crowns",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import com.sincrown.altar.AltarStructureValidator;
 import com.sincrown.data.SinData;
 import com.sincrown.banquet.RotBanquet;
 import com.sincrown.garden.GardenRealm;
+import com.sincrown.firmament.FirmamentRealm;
 import com.sincrown.slumber.SlumberRealm;
 import com.sincrown.slumber.Belphegor;
 import com.sincrown.fissure.CinderFissure;
@@ -43,7 +44,9 @@ public final class Guidance {
         SLUMBER(SinType.SLOTH, SlumberRealm.LEVEL, SlumberRealm.KEY, SlumberRealm.SEAL, SlothItems.HAMMER,
                 SlothItems.CROWN, "stopped_clocktower", "eternal_belfry"),
         GARDEN(SinType.LUST, GardenRealm.LEVEL, GardenRealm.KEY, GardenRealm.SEAL, LustItems.WHIP,
-                LustItems.VEIL, "rose_pavilion", "crimson_theater");
+                LustItems.VEIL, "rose_pavilion", "crimson_theater"),
+        FIRMAMENT(SinType.PRIDE, FirmamentRealm.LEVEL, FirmamentRealm.KEY, FirmamentRealm.SEAL,
+                com.sincrown.pride.PrideItems.BLADE, com.sincrown.pride.PrideItems.CROWN, "broken_crown_tower", "unclaimed_court");
         final SinType path;
         final ResourceKey<Level> dimension;
         final Supplier<Item> key, seal, weapon, relic;
@@ -61,6 +64,8 @@ public final class Guidance {
         }
         int count(ServerPlayer p) { return p.getInventory().countItem(seal.get()); }
         boolean encounterNearby(ServerPlayer p) {
+            if (this == FIRMAMENT) return !p.serverLevel().getEntitiesOfClass(com.sincrown.firmament.Lucifer.class,
+                    p.getBoundingBox().inflate(49), boss -> boss.isAlive() && p.distanceToSqr(boss.altar().getCenter()) <= 48*48).isEmpty();
             if (this == GARDEN) return !p.serverLevel().getEntitiesOfClass(com.sincrown.garden.Asmodeus.class,
                     p.getBoundingBox().inflate(64), boss -> boss.isAlive() && p.distanceToSqr(boss.altar().getCenter()) <= 48 * 48).isEmpty();
             return this == SLUMBER && !p.serverLevel().getEntitiesOfClass(Belphegor.class,
@@ -111,7 +116,8 @@ public final class Guidance {
         var path = data.main().orElse(null);
         int count = realm == null ? 0 : realm.count(p);
         int step, next = 0;
-        if (realm != null) step = data.cleared(realm.path) ? 8 : (count >= 3 || realm.encounterNearby(p)) ? 7 : 6;
+        if (realm != null) step = (data.cleared(realm.path) || realm == Realm.FIRMAMENT
+                && data.paths().get(SinType.PRIDE).hasGift("eclipse_throne")) ? 8 : (count >= 3 || realm.encounterNearby(p)) ? 7 : 6;
         else if (data.envyCleared() || data.greedCleared() || data.wrathCleared() || data.gluttonyCleared()
                 || data.slothCleared() || data.lustCleared()) step = 8;
         else if (path == null) step = (p.getData(FLAGS) & ALTAR) == 0 ? 1 : 2;

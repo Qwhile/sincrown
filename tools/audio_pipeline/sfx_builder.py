@@ -427,6 +427,24 @@ def gluttony_cues():
         yield key,reverb(np.tanh(wave),2200+i,.25),zh,en
 
 
+def pride_cues():
+    theme = sfx_themes.PRIDE
+    for i, (key, hz, length, delay, air, zh, en) in enumerate((
+            ("verdict", 438, .96, .09, .48, "御令斩落", "Imperial verdict falls"),
+            ("step", 724, .71, .21, .84, "凌空掠过", "A sovereign steps through air"),
+            ("edict", 302, 1.32, .18, .24, "敕令唤醒印记", "An edict stirs the marks"),
+            ("throne", 164, 2.1, .42, .35, "蚀日王座升起", "The eclipse throne rises"),
+            ("finale", 115, 1.54, .04, .71, "王座崩解，清算降临", "The throne shatters in judgment"),
+            ("cap", 233, .59, .01, .13, "轻蔑截断重击", "Contempt arrests a blow"),
+            ("witness", 852, .88, .06, .08, "逝者余响消散", "A passing echo fades"),
+            ("blade", 524, .77, .13, .65, "苍白剑压破空", "A pale blade tears the air"))):
+        t = timeline(length)
+        u = np.maximum(0, t-delay)
+        ring = additive(u, hz, theme["bell"]) + .4*additive(np.maximum(0,u-length*.18), hz*1.498, theme["bell"])
+        rush = filtered_noise(t, 650, 7500, 874+i)*envelope(t, delay*.6, length*.13)
+        yield key, ring + air*rush + .65*additive(t, 56+hz*.11, theme["impact"]), zh, en
+
+
 def lust_cues():
     pluck = sfx_themes.lust_pizzicato
     gliss = sfx_themes.lust_gliss
@@ -469,6 +487,35 @@ def lust_cues():
     t = timeline(1.37)
     wave = pluck(t, 98) + .96*pluck(t, 98, .16) + gliss(t, 294, .16, -.28, 10)
     yield "oath", wave + 1.1*lash(t, .45, 2819), "替死之誓生效，绯丝断裂", "Crimson threads snap to spare a life"
+
+
+def firmament_cues():
+    theme = sfx_themes.FIRMAMENT
+    bed = sfx_themes.ambient_bed(32, 4810, (42,122), (180,610), (850,3800,.37),
+                                 [(61.74,.48),(92.5,.34),(185,.18),(370,.08)], 5.2)
+    yield "firmament_ambient", bed, "云海翻涌，锁链低鸣", "Chains hum above rolling clouds", .55, .076
+    t = timeline(3.6)
+    yield "firmament_ambient_addition", [reverb(additive(t,hz,theme["marble"]),4811+i,2.2)
+            for i,hz in enumerate((185,277))], "断柱传来回响", "Broken pillars echo"
+    for i,(key,hz,seconds,shift,zh,en) in enumerate((
+            ("open",123,2.1,2,"天穹门开启","Firmament Portal opens"),
+            ("travel",370,1.8,-.7,"穿越天穹门","Firmament Portal transports"),
+            ("guide",740,.94,.12,"倒悬之钥鸣响","Inverted Key chimes"),
+            ("seal",247,1.5,.5,"王权诏印共鸣","Sovereign Seals resonate"),
+            ("charge",110,1.2,2.4,"无面近卫举戟","Praetorian raises its halberd"),
+            ("cleave",98,.78,-.65,"白玉戟重劈","Marble halberd strikes"),
+            ("stun",196,1.25,-.53,"无面近卫失衡","Praetorian staggers"),
+            ("chant",330,1,.68,"颂冠圣咏者吟唱","Crown Cantor chants"),
+            ("ray",988,.58,-.69,"苍白射线穿空","Pale ray sears the air"),
+            ("burst",82,1.76,-.77,"圣咏者碎冠自爆","Cantor detonates"))):
+        t = timeline(seconds)
+        u = t/seconds
+        rise = key in ("chant","charge")
+        body = np.sin(2*np.pi*hz*t*(1+.5*shift*u)) * ((.16+u**2) if rise else np.exp(-5*u))
+        wave = body + additive(t,hz*2,theme["air" if rise else "marble"])
+        if key in ("cleave","burst","ray","travel"):
+            wave += .26*np.random.default_rng(4820+i).normal(size=len(t))*np.exp(-12*u)
+        yield "firmament_"+key, wave*np.minimum(1,t/.006)*np.minimum(1,(seconds-t)/.04), zh,en
 
 
 def garden_cues():
@@ -547,6 +594,38 @@ def garden_cues():
     cut = gliss(t, 294, 0, -.12, 7) * np.clip((.19-t)*40, 0, 1)
     cut += lash(t, .18, 2932) + .82*pluck(t, 73, .19)
     yield "garden_interrupt", cut, "棘冠花妖的吟唱中断", "A Thorn Siren’s chant breaks off"
+
+
+def lucifer_cues():
+    # Gilt bells over a detuned brass fundamental. Each attack has its own transient pattern.
+    family = sfx_themes.LUCIFER
+    cues = [
+        ('summon', 2.7, 82, (0,.32,.83,1.4), '倒悬之王降临', 'The Inverted King descends'),
+        ('mirrors', 1.5, 488, (0,.43), '两枚镜冠浮现', 'Twin mirror crowns appear'),
+        ('break', .78, 790, (0,.032,.075,.13), '王庭机关碎裂', 'A royal device shatters'),
+        ('absorb', 1.8, 69, (0,.16,.55), '王威震退众人', 'Royal pressure erupts'),
+        ('cores', 2, 253, (0,.38,.76), '三根罪柱点亮', 'Three sin pillars ignite'),
+        ('skyfall', 1.5, 53, (0,.1,.22,.42), '天穹坠落', 'The firmament falls'),
+        ('stagger', 1.35, 185, (0,.21,.52), '王冠崩裂', 'The king staggers'),
+        ('sweep', 3, 101, (.04,1.04,2.04), '王权横斩三连', 'Three royal sweeps'),
+        ('imbalance', 2.5, 337, (0,.42,.98,1.7), '王冠失衡', 'The crown wavers'),
+        ('judgment', 1.5, 123, (0,.42,.76,1,1.18,1.31), '终焉裁决将至', 'Final judgment approaches'),
+        ('phase', 1.8, 157, (0,.2,.64), '路西法颁下敕令', 'Lucifer issues a decree'),
+        ('death', 3.3, 94, (0,.17,.58,1.24,1.89), '倒悬之王陨落', 'The Inverted King falls'),
+    ]
+    for i, (key, seconds, root, hits, zh, en) in enumerate(cues):
+        t = timeline(seconds)
+        wave = np.zeros_like(t)
+        for j, at in enumerate(hits):
+            u = np.maximum(0,t-at)
+            hz = root * (1.13 if key in ('judgment','cores','phase') else .87)**j
+            wave += additive(u,hz,family['brass']) + .64*additive(u,hz*2.4,family['bell'])
+            air = filtered_noise(t, 250+i*33, 7400, 6100+i*10+j)
+            wave += air * envelope(u,.003,.12)
+            if key == 'sweep':
+                wave += air * np.exp(-((u-.81)/.095)**2)*1.8
+        wet = reverb(wave, 6300+i, .55)[:len(t)]
+        yield 'lucifer_'+key, wet*np.minimum(1,(seconds-t)/.06), zh, en
 
 
 def asmodeus_cues():
@@ -1355,7 +1434,7 @@ def publish_realm(assets, cues):
             publish(assets, *cue[:4], stream=True, loop=True, volume=cue[4], peak=.36, target_rms=cue[5])
         elif cue[0].endswith("_addition"):
             publish(assets, *cue, volume=.40, peak=.32, target_rms=.044)
-        elif cue[0].startswith("asmodeus_"):
+        elif cue[0].startswith(("asmodeus_", "lucifer_")):
             # Match the soft, sustained bow to the high-crest-factor lash cues.
             publish(assets, *cue, target_rms=.108)
         else:
@@ -1369,7 +1448,9 @@ def build(assets=ASSETS):
     publish_realm(assets, banquet_cues())
     publish_realm(assets, slumber_cues())
     publish_realm(assets, garden_cues())
+    publish_realm(assets, firmament_cues())
     publish_realm(assets, asmodeus_cues())
+    publish_realm(assets, lucifer_cues())
     publish_realm(assets, belphegor_cues())
     for name, samples, zh, en, volume, level in ambient_cues():
         publish(assets, name, samples, zh, en, stream=True, volume=volume, loop=True, peak=.36, target_rms=level)
@@ -1389,6 +1470,8 @@ def build(assets=ASSETS):
         publish(assets, "gluttony_"+name, samples, zh, en)
     for name, samples, zh, en in sloth_cues():
         publish(assets, "sloth_"+name, samples, zh, en)
+    for name, samples, zh, en in pride_cues():
+        publish(assets, "pride_"+name, samples, zh, en)
     for name, samples, zh, en in lust_cues():
         publish(assets, "lust_"+name, samples, zh, en)
     for name, samples, zh, en in wrath_cues():

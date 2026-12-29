@@ -1,6 +1,10 @@
-# 罪冕：蚀天 v0.7.1 · 整合包接入指南
+# 罪冕：蚀天 v0.8.0 · 整合包接入指南
 
-联机协议 **13**。客户端与服务端同时替换为同一构建的 `sincrown-0.7.1.jar`。保留懒惰的 `skill_press`、`skill_release`、`sloth_hud`、`sloth_field`，色欲增加 `lust_hud` 与 `lust_links` 两个服务端下行通道。不要混用旧版或同协议的阶段测试包。
+联机协议 **14**。客户端与服务端同时替换为同一构建的 `sincrown-0.8.0.jar`。傲慢新增仅发本人的 `pride_hud`。保留懒惰的 `skill_press`、`skill_release`、`sloth_hud`、`sloth_field`，色欲增加 `lust_hud` 与 `lust_links` 两个服务端下行通道。不要混用旧版或同协议的阶段测试包。
+
+终局任务请监听个人进度 `sincrown:defeat_lucifer`。`sincrown:lucifer` 属于 `#c:bosses` 和 `#sincrown:bosses`；`pride_mirror_crown` 与 `sin_pillar_core` 是可攻击机关。六域通关按不同世界记录计数，强制设置位阶 6 不会代替通关。王庭胜利不发第七域通关事件、不改变位阶；调试指令 `/sincrown boss clear pride` 仅赠予技能，不能代替实战进度。
+
+每场胜利按贡献者发放 `pride_core` 和 `mark_of_pride`，离线或阵亡者重登、复活或换维时领取，满包定向掉落。请勿额外添加同物品实体掉落表。保留 Curios `sin_mark` 标签和 `sincrown:ascend_blade` 锻造配方；迁移断冠长剑时保留 `sincrown:ascended` 布尔组件。协议 14 沿用实体同步和已有技能数据，客户端与服务端必须同时更新。
 
 嫉妒、贪婪、暴怒、暴食、懒惰、色欲六条途径均可参与双罪共鸣与三罪蚀天。倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域、残香花苑六域平行开放。任务线若要保留自由顺序，请按不同罪域的通关数量解锁后续目标，不要强制指定主途径。
 
@@ -17,6 +21,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`gluttonyPowerScale`|1.0|0–10，暴食能力倍率|
 |`gluttonyMaxScale`|3.2|1.5–4，暴食体型上限|
 |`slothPowerScale`|1.0|0–10，懒惰技能、怠势加成与防护倍率；设为 0 不降低武器基础伤害|
+|`pridePowerScale`|1.0|0–10，傲慢百分比附伤和主动技伤害倍率，不影响武器基础面板|
 |`lustPowerScale`|1.0|0–10，色欲代伤、伤害及治疗等效果倍率；主修常态代伤最多 65%，剧场最多 75%，设为 0 不等于禁用连线|
 |`lustAllowAllyTransfer`|true|允许色欲连线同伴、宠物及友善生物；关闭后按常规技能目标规则筛选|
 |`bossHealthMultiplier`|1.0|0.1–100，人数、位阶缩放后应用|
@@ -95,7 +100,7 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 {"replace":false,"values":[{"id":"cataclysm:ignis","required":false},{"id":"#example:raid_bosses","required":false}]}
 ```
 
-Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和六域魔君。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
+Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙、六域魔君和路西法。精英包含所有 Boss、`#sincrown:elites`，以及开启自动识别时非和平难度下最大生命 ≥80 的第三方 `Enemy`。用词缀增强的原版实体仍是 `minecraft` 类型；若希望整个类型走精英逻辑，可在 `data/sincrown/tags/entity_type/elites.json` 添加：
 
 ```json
 {"replace":false,"values":[{"id":"twilightforest:minoshroom","required":false},"minecraft:vindicator"]}
@@ -113,7 +118,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙和六域魔君
 {"replace":false,"values":[{"id":"example:wand_bolt","required":false}]}
 ```
 
-**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json`、`wrath.json`、`gluttony.json`、`sloth.json` 或 `lust.json` 到 `data/sincrown/skill_trees/`。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
+**技能树。** 整个文件覆盖，不能按节点合并。从 [原树目录](src/main/resources/data/sincrown/skill_trees) 复制完整 `envy.json`、`greed.json`、`wrath.json`、`gluttony.json`、`sloth.json`、`lust.json` 或 `pride.json` 到 `data/sincrown/skill_trees/`。可选整型 `required_realms`（0～6，默认 0）按世界不同魔君通关数校验，`karma` 是业力门槛，`cost` 是技能点价格。下例是完整的暴怒树，将重劈冷却从 120 改为 100 刻。保留已有 ID、主动技 `id=action`、前置和大招，以便旧档装配、转途经与首通赠予继续生效。
 
 ```json
 {

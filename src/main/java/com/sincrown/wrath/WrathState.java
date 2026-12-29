@@ -170,7 +170,7 @@ public final class WrathState {
         var path = p.getData(SinData.PLAYER).main().orElse(null);
         if (path != SinType.WRATH) {
             if (path == null || !equipped(p, MARK)) return NONE;
-            float mark = raw * (float)SinWorldData.get(p.server).markMultiplier(path);
+            float mark = raw * (float)SinWorldData.get(p.server).markMultiplier(p);
             return scaled(mark, .28f, .20f);
         }
         boolean peak = present(p) && of(p).incarnate > now(p);
@@ -278,6 +278,7 @@ public final class WrathState {
 
     // Keep Z's five seconds separate from the six-second grants; spend the oldest first.
     void grant(ServerPlayer p, float amount, boolean roar) {
+        if (com.sincrown.pride.Pride.aegis(p,amount)) return;
         long time = now(p);
         float limit = p.getHealth() < p.getMaxHealth() * .5f || anchored > time || saved && incarnate > time ? 24 : 16;
         // A high-health build should still receive a whole Roar shield, without stacking repeated casts.

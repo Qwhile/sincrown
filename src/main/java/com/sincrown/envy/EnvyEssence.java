@@ -14,6 +14,7 @@ import com.sincrown.wrath.WrathEcho;
 import com.sincrown.gluttony.GluttonyEcho;
 import com.sincrown.sloth.SlothEcho;
 import com.sincrown.lust.LustEcho;
+import com.sincrown.pride.PrideEcho;
 import com.sincrown.garden.GardenMob;
 import com.sincrown.slumber.SlumberMob;
 import com.sincrown.wrath.WrathState;
@@ -59,14 +60,15 @@ final class EnvyEssence {
         this.borrower = new WeakReference<>(p);
         this.until = until;
         feast = borrow && GluttonyEcho.source(victim) ? GluttonyEcho.sample(victim) : null;
-        power = !borrow ? WrathState.NONE : LustEcho.source(victim) ? LustEcho.sample(victim)
+        power = !borrow ? WrathState.NONE : PrideEcho.source(victim) ? PrideEcho.sample(victim)
+                : LustEcho.source(victim) ? LustEcho.sample(victim)
                 : SlothEcho.source(victim) ? SlothEcho.sample(victim) : WrathEcho.sample(victim);
         var share = ultimate ? ULTIMATE : masked ? MASKED : NORMAL;
         double baseAttack = original(victim, ATTACK_DAMAGE);
         // Ranged mobs and ritual mirrors may have no attack attribute at all.
         double hit = baseAttack > 0 ? baseAttack * share.attack : masked ? 3 : 2;
         int bonus = SinWorldData.get(p.server).tier() - 1;
-        double scale = scale(p);
+        double scale = scale(p) * SinWorldData.get(p.server).markMultiplier(p);
         attack = feast != null ? feast.attack() : Math.clamp(tenths(hit), ultimate ? 3 : 0.1, limit(bonus, masked, ultimate)) * scale;
         armor = feast != null ? feast.armor() : scale * Math.clamp(Math.round(original(victim, ARMOR) * share.defense),
                 ultimate ? 4 : 0, share.maxArmor + bonus);
@@ -128,9 +130,10 @@ final class EnvyEssence {
         }
         // Replacing a loan on the same victim is one change of ceiling, not a heal followed by a drain.
         release(p, victim);
-        boolean extended = ultimate || GluttonyEcho.source(victim) || SlothEcho.source(victim) || LustEcho.source(victim);
+        boolean extended = ultimate || GluttonyEcho.source(victim) || SlothEcho.source(victim) || LustEcho.source(victim) || PrideEcho.source(victim);
         var loan = new EnvyEssence(p, victim, time + (extended ? 240 : 200), masked, ultimate,
                 trigger != Trigger.PASSIVE && EnvyCombat.knows(p, "envy_awakening"));
+        if (trigger != Trigger.PASSIVE) s.alliedCrownUntil = 0;
         s.essence = loan;
         ProcFeed.emit(p, "essence", (float)loan.attack, loan.life);
         com.sincrown.sin.CombatHud.hit(p, victim, "steal", (float)loan.attack, 0x2AD69F);
@@ -141,9 +144,10 @@ final class EnvyEssence {
         attribute(p, ATTACK_DAMAGE, KEY, loan.attack);
         attribute(p, ARMOR, KEY, loan.armor);
         attribute(p, ARMOR_TOUGHNESS, KEY, loan.toughness);
-        EnvyBenefits.grantEssenceGuard(p, loan.life);
+        if (com.sincrown.pride.Pride.aegis(p,loan.life)) loan.remaining = 0;
+        else EnvyBenefits.grantEssenceGuard(p, loan.life);
         if (!SinTargets.isBoss(victim) && !(victim instanceof ServerPlayer
-                && (WrathEcho.source(victim) || GluttonyEcho.source(victim) || SlothEcho.source(victim) || LustEcho.source(victim)))) {
+                && (WrathEcho.source(victim) || GluttonyEcho.source(victim) || SlothEcho.source(victim) || LustEcho.source(victim) || PrideEcho.source(victim)))) {
             var t = victim.getData(TARGET);
             t.loans.put(p.getUUID(), loan);
             weaken(victim, t);

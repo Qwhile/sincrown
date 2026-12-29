@@ -90,6 +90,7 @@ public final class SlothState {
         return 1 - (1 - block) * (1 - guard);
     }
     static void protect(ServerPlayer p, float amount, int ticks) {
+        if (com.sincrown.pride.Pride.aegis(p,amount)) return;
         var s = of(p);
         s.shield = Math.max(shield(p), amount);
         s.shieldUntil = Math.max(s.shieldUntil, now(p) + ticks);

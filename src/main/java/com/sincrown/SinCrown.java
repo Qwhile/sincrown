@@ -54,6 +54,8 @@ public final class SinCrown {
         com.sincrown.registry.GluttonyItems.register(modBus);
         com.sincrown.gluttony.GluttonyCombat.register();
         com.sincrown.registry.SlothItems.register(modBus);
+        com.sincrown.firmament.FirmamentMob.register(modBus);
+        com.sincrown.pride.Pride.register(modBus);
         com.sincrown.registry.LustItems.register(modBus);
         com.sincrown.lust.LustCombat.register();
         WrathItems.register(modBus);
@@ -65,6 +67,7 @@ public final class SinCrown {
         com.sincrown.slumber.SlumberMob.register(modBus);
         com.sincrown.garden.GardenRealm.register(modBus);
         com.sincrown.garden.GardenMob.register(modBus);
+        com.sincrown.firmament.FirmamentRealm.register(modBus);
         com.sincrown.banquet.RotBanquet.register(modBus);
         com.sincrown.banquet.BanquetMob.register(modBus);
         com.sincrown.fissure.CinderFissure.register(modBus);
@@ -108,6 +111,7 @@ public final class SinCrown {
             com.sincrown.banquet.StarEaterBeelzebub.claim(player);
             com.sincrown.slumber.Belphegor.claim(player);
             com.sincrown.garden.AsmodeusRewards.claim(player);
+            com.sincrown.firmament.LuciferRewards.claim(player);
             Milestones.refresh(player);
             SinNetwork.full(player);
         }

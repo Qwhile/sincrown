@@ -4,6 +4,30 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 整合包作者请参阅 [整合包接入指南](MODPACK_INTEGRATION.md)：配置、估值与怪物标签、技能树、指令返回值、FTB Quests 进度和 KubeJS 事件示例。
 
+## v0.8.0-phase3 · 路西法 · 协议 14
+
+`FirmamentRealm.summon` 校验维度、权限、触及和六域通关记录；`kindle` 在生成成功后才消耗同叠三印。`Lucifer` 以王座为原点，生命为 `340 × (1 + 0.5 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再应用服务端倍率与上限。`LivingDamageEvent.Pre` 在承伤系数后调用 `SlothDamage.limit`，`Post` 先于傲慢追加穿甲伤害记账。只有 `CORES` 期本体损血和破盾累计 12% 打断进度。机关靠 UUID 恢复，`lights` 的低六位保存亮柱，第七位保存王庭旋转方向。`LuciferFx` 使用同步的锁线、亮柱和结束刻渲染；服务器在最后一刻重新检查遮蔽与水平距离。
+
+| 状态 | 服务端时序 |
+| --- | --- |
+| `MIRRORS` | 120 刻，两镜冠；打断 80 刻承伤 140%，前三次掉片；失败对全队施加 30% 最大生命的威压并震退，恢复 8% 生命、20 盾。 |
+| `CORES` | 120 刻，常态承伤 80%，破三核或打满进度后 100 刻承伤 150%。失败末刻判定未亮柱，`SKYFALL` 为 30 刻后摇。 |
+| `SWEEP` | 常态承伤 65%，三次独立锁线，每 20 刻一次穿甲结算。`IMBALANCE` 50 刻承伤 160%，`JUDGMENT` 30 刻，终点半径含 5.5 格，命中造成目标最大生命 85% 的基础伤害并恢复 5% 生命、18 盾。 |
+
+`LuciferRewards` 按 UUID 快照发放，`pride_rewards` 可累计，`winners_pride` 用于核验个人进度。`PrideItems.ASCENDED` 为持久化、同步的布尔组件；`pride_guard` 保存重击保护的下次可用刻。`LuciferTests` 包含临时维度献印、阶段锁和嵌套伤害、实景柱体、读档、定向掉落及锻造回归。`tools/art_pipeline/lucifer.py` 校验 24 骨与动作首尾帧，预览见 [图集](tools/previews/lucifer_atlas.png)、[横斩](tools/previews/lucifer_sweep.png)、[奖励](tools/previews/lucifer_rewards.png)。`LUCIFER` 的 12 条单声道音效由 `sfx_builder.py` 合成，原版辅音在 `ModSounds` 分层播放。
+
+## v0.8.0-phase2 · 倒悬天穹 · 协议 14
+
+`FirmamentIslands` 以 Y=111 为地面，48 格一座主岛。`firmament_structures.py` 生成刚性单件，模板底层与地面齐平，塔箱和王座相对高度分别为 29、5。王庭六柱相对王座中心为 (±11,0)、(±5,±9)，各 3×3×10，半径 13～16 为无障碍环道。`FirmamentTests` 在临时存储中加载正式维度，检查双向传送目标、回调、开箱跳过和王庭环道；客户端换维动画另验。
+
+`firmament_art.py` 从本地 `firmament_ivory.png` 分离王冠并生成周期天球。`firmament_mobs.py` 打包两套 64 像素骨架。`FIRMAMENT` 含 12 个事件、13 个文件，蓄力和吟唱分别长 24、20 刻。`SinResonanceManager` 为每个目标上的傲慢玩家独立计时，六罪主修接力仍使用原有池。`PrideEcho` 只传递数值；`PrideReflection` 复用射线裁剪与位移落点。
+
+## v0.8.0-phase1 · 傲慢 · 协议 14
+
+`Pride` 使用服务端伤害容器移除防御减量，在 `LivingDamageEvent.Pre` 保留非通用保护、封顶并消耗轻蔑盾。`pride_pierce` 绕过护甲和受击间隔，继续走魔君阶段锁。六域奖励采用各自的有效贡献名单，其他首领按实际损血或吸收记录。`pride_karma` 保留最近 1200 刻的发放记录，前 40 全额、随后减半、上限 60，跨死亡保存。仅本人收到 `pride_hud`。
+
+`PrideTests.sustainedWither` 使用原版 300 最大生命凋灵，每轮记录实际损血并补回。1100 业力、9 攻、空印记槽，240 刻内 20 次满蓄、4 次剑压、2 次裁决、1 次敕令，不开王座。技能节点 `required_realms` 取 0～6，缺省 0。`/sincrown boss clear pride` 只赠予王座，不改变世界通关数。
+
 ## v0.7.1 · 六途径、六罪域与六魔君 · 协议 13
 
 `envy`、`greed`、`wrath`、`gluttony`、`sloth`、`lust` 各开放 12 个节点，对应倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域、残香花苑。六域平行开放，不以主途径或既有通关顺序设门槛。七树校验和傲慢的 2/4/6 阶梯仍保留。`Milestones.world` 按不同罪域的世界通关数判定三冕，不按位阶或个人击杀数推算。
@@ -110,7 +134,7 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 ./gradlew runGameTestServer
 ./gradlew clean build
 .\.venv\Scripts\python.exe tools/audio_pipeline/sfx_coverage.py
-.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.7.1.jar
+.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.8.0.jar
 ```
 
 `generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先更新发布资源与 `tools/previews/` 并校验，再运行独立夹具测试导出、解码和错误检测。`tools/self_test.py --game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
@@ -274,5 +298,5 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 - 服务端 `sincrown-server.toml`：`chaoticKarmaPerPoint=150`（10–10000），`crossPathPassiveScale=0.45`、`crossPathActiveScale=0.70`（0.10–1.0）。倍率用于分支基础效果，独立的冷却、层数、低预算与硬性生命限制仍生效。`GreedStat` 保持原五维。
 - `SinData.CODEC` 缺省 `chaotic_points`、`chaotic_earned` 为 0，`chaotic_unlocked` 和 `loadouts` 为空。原生解锁和槽位留在 `PathProgress`。跨途经购买键为 `path:id`，各主途经装配只覆盖 `1`～`3`。`SinEngine.update` 统一核对满序、原生返点与历史高水位；登录时同样核对旧档。封存不删数据，修改换算率不会追扣点数。
-- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。当前网络协议 13，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
+- 主途经专属两主干和 B。`skillMode` 统一查询，树的非主干分支按同分支前置深度计算 0/150/300 门槛。装配和施放在服务端校验，冷却归属来源途经。当前网络协议 14，客户端需同步更新。`CrownEffects` 管理 12 秒大招的回放、压制领域和血爆，瞬态状态不写盘。
 - OP：`/sincrown track info [player]` 查看各途经进度及封存状态；`/sincrown chaotic grant <points>` 给自己增加调试点，不提高自然获取的高水位。回归覆盖见 `TrackAndCrossBuildTests`。

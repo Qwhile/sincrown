@@ -106,6 +106,7 @@ public final class LustSkills {
             if (!LustMovement.exchange(p, target) && !SinTargets.isBoss(target)) return;
             if (SinTargets.isBoss(target)) s.invulnerable(8);
             else if (target instanceof GardenMob nativeMob) nativeMob.onSilkSwap();
+            else if (target instanceof com.sincrown.firmament.CrownCantor cantor) cantor.interrupt();
         } else {
             target = LustMovement.dash(p, s);
             if (start.equals(p.position())) return;

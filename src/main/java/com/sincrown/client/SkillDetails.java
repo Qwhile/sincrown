@@ -58,6 +58,11 @@ final class SkillDetails {
     static Component live(SinType path, SkillNode node) {
         var player = SinCrownClient.player();
         if (player == null) return null;
+        if (path == SinType.PRIDE && SinCrownClient.world() != null) {
+            int count = SinCrownClient.world().cleared().size();
+            return Component.translatable("pride.sincrown.realms", count, node.requiredRealms())
+                    .withStyle(count >= node.requiredRealms() ? ChatFormatting.GREEN : ChatFormatting.RED);
+        }
         if (path == SinType.LUST) return LustHud.live(node.id());
         var data = player.data();
         boolean cross = data.main().orElse(null) != path && SinData.branch(node.id());
