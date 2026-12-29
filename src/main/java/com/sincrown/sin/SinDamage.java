@@ -24,8 +24,8 @@ public final class SinDamage {
     public static boolean weapon(DamageSource source) {
         return source.getEntity() instanceof ServerPlayer && !(source instanceof SinResonanceManager.ReactionDamage)
                 && !(source instanceof CrossSkills.Impact) && !(source instanceof VaultHit)
-                && !source.is(DamageTypes.THORNS) && !source.typeHolder().unwrapKey()
-                .map(k -> k.location().getNamespace().equals(SinCrown.MODID)).orElse(false);
+                && !source.is(DamageTypes.THORNS) && (source.is(com.sincrown.sloth.SlothDamage.ARROW)
+                || !source.typeHolder().unwrapKey().map(k -> k.location().getNamespace().equals(SinCrown.MODID)).orElse(false));
     }
 
     public static boolean positive(float amount) { return Float.isFinite(amount) && amount > 0; }

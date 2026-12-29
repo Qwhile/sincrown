@@ -25,7 +25,7 @@ public final class SlothState {
     private static final AttributeModifier ANCHOR = new AttributeModifier(SinCrown.id("sloth_anchor"), 1,
             AttributeModifier.Operation.ADD_VALUE);
     float charge, shield, guard, pain, budget, echo, refund;
-    int radius, overflowTicks;
+    int radius;
     long quiet, shieldUntil, guardUntil, anchorUntil, freeUntil, cloudUntil, nextPoise, ultimateUntil, lockUntil;
     int still, jumps, idle, serial, sequence;
     private long liftUntil, nextLaunch;
@@ -116,7 +116,7 @@ public final class SlothState {
     }
     static void jump(ServerPlayer p) {
         var s = of(p);
-        if (!awake(p) || s.hold != null || s.exempt(p)) return;
+        if (!awake(p) || s.hold != null || SlothBow.drawing(p) || s.exempt(p)) return;
         if (s.jumps > 0) s.jumps = 24;
         else {
             s.jumps = 12;
@@ -132,12 +132,6 @@ public final class SlothState {
             protect(p, 4 * SlothPower.defense(p), 120);
             nextPoise = time + 120;
         }
-        if (!fast && time >= quiet && charge >= 100 && p.onGround() && p.getMainHandItem().is(SlothItems.HAMMER.get())) {
-            if (++overflowTicks >= 4) {
-                SlothItems.recharge(p, 1);
-                overflowTicks = 0;
-            }
-        } else overflowTicks = 0;
         if (fast && !exempt(p)) charge = Math.max(0, charge - .8f * loss(p));
         else if (time >= quiet && charge < 100) {
             float rate = (still > 0 ? 12 : 6) + (cloudUntil > time ? 3 : 0);
@@ -161,6 +155,7 @@ public final class SlothState {
         if (!wearsMark(p)) { s.idle = 0; s.markReady = false; }
         else if (!s.markReady && ++s.idle >= 60) { s.markReady = true; sync(p); }
         if (s.hold != null) SlothInput.tick(p);
+        else if (SlothBow.drawing(p)) { /* drawing freezes the Inertia meter */ }
         else if (awake(p)) s.move(p, time);
         s.lastPos = p.position();
         boolean full = effective(p) >= 100;
@@ -188,6 +183,7 @@ public final class SlothState {
             old.broadcast(p);
         }
         p.removeData(STATE);
+        SlothBow.clearState(p);
         p.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SLOW.id());
         p.getAttribute(Attributes.KNOCKBACK_RESISTANCE).removeModifier(ANCHOR.id());
         if (old.last != null) PacketDistributor.sendToPlayer(p, new SlothHudPayload(now(p),0,0,false,0,0,0,0,0,0,0,false,0,0,0,0));

@@ -6,7 +6,6 @@ import com.sincrown.data.SinData;
 import com.sincrown.fissure.BloodLink;
 import com.sincrown.fissure.BoilingBlood;
 import com.sincrown.registry.ModSounds;
-import com.sincrown.registry.SlothItems;
 import com.sincrown.sin.*;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
@@ -95,12 +94,10 @@ public final class SlothCombat {
                 s.pain > 0 && id.equals("stasis_veil"));
         return switch (id) {
             case "heavy_slump" -> {
-                var hammer = s.hold.hammer();
-                double radius = ((held ? 7 : 4.5) + passive(p, "lingering_weight")) * (hammer == null ? 1 : 1.2);
+                double radius = (held ? 7 : 4.5) + passive(p, "lingering_weight");
                 var enemies = nearby(p, radius, !held);
                 if (!held && enemies.isEmpty()) yield null;
                 yield () -> {
-                    if (hammer != null) hammer.set(SlothItems.ENERGY.get(), hammer.get(SlothItems.ENERGY.get()) - 20);
                     attack.commit(p);
                     for (var e : enemies) {
                         if (e instanceof BloodLink link) link.brittle(p);

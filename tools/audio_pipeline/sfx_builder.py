@@ -762,6 +762,20 @@ def sloth_cues():
     yield 'finale', wave, '终钟轰鸣，时摆骤停', 'The last bell thunders and the pendulum stops'
     t = timeline(.86)
     yield 'mark', swing(t, 121, .24, 2) + .67*chimes(t, ((.02, 615),)), '懒惰印记轻鸣', 'The Sloth mark chimes'
+    t = timeline(1.55)
+    wave = wind(t, .62, 8) + .42*chimes(t, ((.1, 392), (.72, 523), (1.16, 659)))
+    yield 'bow_draw', wave, '停摆长弓绷紧，霜粉轻响', 'The Stasis Longbow draws taut with a frosty chime'
+    t = timeline(.8)
+    wave = wind(t, .13, 3) + .74*chimes(t, ((.01, 440), (.09, 660)))
+    yield 'bow_loose', wave, '凝滞箭离弦', 'A stasis arrow leaves the string'
+    t = timeline(1.8)
+    wave = swing(t, 96, .3, 3) + .5*chimes(t, ((0, 330), (.18, 495), (.36, 660), (.54, 880)))
+    wave += .8*rumble(t, 2311)
+    yield 'bow_volley', wave, '六弦齐振，钟声收束', 'Six stasis arrows loose in a resonant volley'
+    t = timeline(.72)
+    wave = 2*filtered_noise(t, 700, 5200, 2312) * envelope(t, .004, .12)
+    wave += .58*chimes(t, ((.01, 720),))
+    yield 'bow_hit', wave, '凝滞箭触散成霜粉', 'A stasis arrow bursts into white powder'
 
 
 def slumber_cues():

@@ -1479,5 +1479,29 @@
     "sounds": [
       "sincrown:lucifer_death"
     ]
+  },
+  "sloth_bow_draw": {
+    "subtitle": "subtitles.sincrown.sloth_bow_draw",
+    "sounds": [
+      "sincrown:sloth_bow_draw"
+    ]
+  },
+  "sloth_bow_loose": {
+    "subtitle": "subtitles.sincrown.sloth_bow_loose",
+    "sounds": [
+      "sincrown:sloth_bow_loose"
+    ]
+  },
+  "sloth_bow_volley": {
+    "subtitle": "subtitles.sincrown.sloth_bow_volley",
+    "sounds": [
+      "sincrown:sloth_bow_volley"
+    ]
+  },
+  "sloth_bow_hit": {
+    "subtitle": "subtitles.sincrown.sloth_bow_hit",
+    "sounds": [
+      "sincrown:sloth_bow_hit"
+    ]
   }
 }

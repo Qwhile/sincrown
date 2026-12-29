@@ -442,7 +442,10 @@ public final class SinResonanceManager {
                 && event.getSource().getEntity() instanceof ServerPlayer player
                 && SinTargets.canTarget(player, event.getEntity())) {
             var mob = event.getEntity();
-            if (event.getNewDamage() > 0) hit(player, mob);
+            var direct = event.getSource().getDirectEntity();
+            boolean firstVolleyHit = !(direct instanceof com.sincrown.sloth.SlothArrow arrow)
+                    || com.sincrown.sloth.SlothDamage.claimResonance(arrow, mob);
+            if (event.getNewDamage() > 0) { if (firstVolleyHit) hit(player, mob); }
             else player.getData(SinData.PLAYER).main().ifPresent(path -> skill(player, mob, path));
         }
     }

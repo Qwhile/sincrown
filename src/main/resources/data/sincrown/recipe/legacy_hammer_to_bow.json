@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "sincrown:stasis_hammer"}],
+  "result": {"id": "sincrown:stasis_bow"}
+}

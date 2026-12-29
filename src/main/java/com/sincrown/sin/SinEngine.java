@@ -168,6 +168,7 @@ public final class SinEngine {
         if (!free && path.cooldowns().getOrDefault(id, 0L) > now) return Cast.NOT_READY;
         Runnable action = SkillActions.prepare(player, binding);
         if (action == null) return sin == SinType.WRATH ? Cast.REJECTED : Cast.NOT_READY;
+        com.sincrown.sloth.SlothBow.interrupt(player);
         // Commit before invoking effects so combat callbacks cannot bypass cooldown or lose rewards.
         boolean mainSloth = sin == SinType.SLOTH && data.main().orElse(null) == sin;
         // The debug no-cooldown mode casts without committing a timer at all.

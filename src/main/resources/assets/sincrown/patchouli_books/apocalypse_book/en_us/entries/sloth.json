@@ -1,17 +1,17 @@
 {
   "name": "Sloth and Inertia",
   "category": "sincrown:slumber",
-  "icon": "sincrown:stasis_hammer",
+  "icon": "sincrown:stasis_bow",
   "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Choose Sloth at the altar. Press $(k:key.sincrown.tree) to learn Sloth Awakening.$(br2)Rest 0.6s after a swing or cast. Gain 12 Inertia per second standing still or 6 walking, up to 100. Sprinting costs 16 per second. A single jump costs 5."
+      "text": "Choose Sloth at the altar. Press $(k:key.sincrown.tree) to learn Sloth Awakening. Rest first, then draw the bow.$(br2)Rest 0.6s after a swing, volley or cast. Gain 12 Inertia per second standing still or 6 walking, up to 100. Sprinting costs 16 per second. A single jump costs 5."
     },
     {
       "type": "patchouli:text",
       "title": "Wait for the chime",
-      "text": "A melee hit or arrow that deals damage spends your meter. At 50, 75 and 100 Inertia the base bonuses are +35%, +95% and +230%. Full charge also pierces armor.$(br2)Wait for the chime before striking."
+      "text": "A melee hit or the first damaging arrow of a stasis volley spends your meter; later arrows in that volley do not spend it again. At 50, 75 and 100 Inertia the base bonuses are +35%, +95% and +230%. Full charge also pierces armor.$(br2)Wait for the chime before loosing."
     },
     {
       "type": "patchouli:text",
@@ -55,13 +55,13 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "sincrown:stasis_hammer",
-      "text": "Equip Heavy Slump. Use the hammer in your main hand to brace instantly. Starts at 40 energy. Spend 20 for 20% more radius. Shares the skill cooldown."
+      "recipe": "sincrown:stasis_bow",
+      "text": "With Sloth awakened as your main path, hold Use with the longbow in your main hand. Drawing slows movement by 30% and freezes the Inertia meter; sprinting, jumping, casting or switching items interrupts it. The retired Stasis Hammer can be converted to a longbow in a crafting grid."
     },
     {
       "type": "patchouli:text",
-      "title": "Winding the hammer",
-      "text": "With the hammer in hand, hit an enemy at 60+ Inertia for 10 energy, or 15 at full charge. Kills add 10. Each bonus pays once per attack.$(br2)Take a hit while braced in Veil and land the counter for 18 more. Rest or walk at full Inertia for 5 per second, up to 100."
+      "title": "Draw and arrow count",
+      "text": "Release after 1.2s to fire, or let the bow fire automatically at 5s. Releasing at 1.2 / 1.95 / 2.7 / 3.45 / 4.2 / 4.95s looses 1–6 stasis arrows, one tick apart.$(br2)Cooldown is 0.75–2s (15 ticks for 1 arrow, 40 for 6). Releasing before 1.2s fires nothing and costs no cooldown."
     },
     {
       "type": "patchouli:crafting",
@@ -69,9 +69,14 @@
       "text": "Equip as a relic. Lose 25% less Inertia in motion, build it 20% faster and gain 15% more bonus damage at full charge."
     },
     {
-      "type": "patchouli:smithing",
-      "recipe": "sincrown:charge_hammer",
-      "text": "Smith an Astral Slumber Crystal, your hammer and an amethyst shard to keep its properties and fill it to 100 energy. No Sloth Core needed."
+      "type": "patchouli:text",
+      "title": "Stasis arrows",
+      "text": "All arrows in one loose share a single Inertia payment: it is spent only on the first damaging hit, and nothing is spent if all miss. Build Inertia before drawing.$(br2)Arrows fly at about 30% of a normal arrow's speed, ignore gravity, home with a limited turn rate, lock up to 3 visible targets within 36 blocks, and fly at most 100 blocks. With no target they fan out along your aim. Every arrow in the same loose deals full damage and is not eaten by hurt invulnerability frames."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Slow and exposure",
+      "text": "On normal enemies a stasis arrow applies Slowness II for 2s (Lingering Weight adds 1s) and exposes them to +8% weapon and skill damage for 4s. Bosses cannot be slowed, but take +15% exposure for 5s. If exposure is refused, the arrow itself deals +8% / +15% damage instead.$(br2)Exposure does not stack, only refreshes; later arrows in the same volley benefit from the first arrow's exposure."
     },
     {
       "type": "patchouli:text",

@@ -212,7 +212,7 @@ def run(game_test=False):
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(project_events) == 234 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 241
+        assert len(project_events) == 238 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 245
         asmodeus_audio_test(project_events)
         lucifer_audio_test(project_events)
         boss_cues = set(sfx_catalog.events_in(groups=("belphegor",), themes=("BELPHEGOR",)))
@@ -222,11 +222,11 @@ def run(game_test=False):
         realm_audio_test(project_events, "firmament", "open travel guide seal charge cleave stun chant ray burst")
         realm_audio_test(project_events, "garden",
                          "open travel guide seal dancer_charge dancer_dash dancer_stun siren_cast siren_shot snare interrupt")
-        assert len(sfx_rework.reworked_events()) == 113
+        assert len(sfx_rework.reworked_events()) == 117
         lust = sfx_catalog.events_in(groups=("lust",), themes=("LUST",))
         assert len(lust) == 11 and all(sfx_rework.applies(name) for name in lust)
         sloth = sfx_catalog.events_in(groups=("sloth",), themes=("SLOTH",))
-        assert len(sloth) == 12 and all(sfx_rework.applies(name) for name in sloth)
+        assert len(sloth) == 16 and all(sfx_rework.applies(name) for name in sloth)
         for name in (*sloth, *lust):
             assert project_events[name]["sounds"] == ["sincrown:" + name]
             pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")
