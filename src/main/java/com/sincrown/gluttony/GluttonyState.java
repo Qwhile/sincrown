@@ -26,7 +26,8 @@ public final class GluttonyState {
             () -> AttachmentType.builder(GluttonyState::new).build());
     private static final ResourceLocation MAW = SinCrown.id("endless_maw"), BUFF = SinCrown.id("feast_strength");
     private static final List<Holder<Attribute>> ATTRIBUTES = List.of(MAX_HEALTH, ATTACK_DAMAGE, ARMOR, ARMOR_TOUGHNESS,
-            SCALE, STEP_HEIGHT, ENTITY_INTERACTION_RANGE, BLOCK_INTERACTION_RANGE, KNOCKBACK_RESISTANCE, SAFE_FALL_DISTANCE, MOVEMENT_SPEED);
+            SCALE, STEP_HEIGHT, ENTITY_INTERACTION_RANGE, BLOCK_INTERACTION_RANGE, KNOCKBACK_RESISTANCE, SAFE_FALL_DISTANCE,
+            MOVEMENT_SPEED, JUMP_STRENGTH, ATTACK_SPEED);
     private final Set<ResourceLocation> foods = new LinkedHashSet<>();
     private float mass, shield, applied = 1;
     long shieldUntil, feast, eclipse, fresh, combat, nextHeal, nextMeat, nextDigest, nextShock, iron, fruit, decay;
@@ -150,6 +151,7 @@ public final class GluttonyState {
                 }
             }
             refresh(p);
+            GluttonyMassImpact.tick(p);
         }
         if (time % 5 == 0) {
             boolean mark = !main(p) && GluttonyItems.mark(p);
@@ -181,18 +183,25 @@ public final class GluttonyState {
         var s = of(p);
         float fit = fit(p, f.scale());
         double size = Math.min(1, (f.scale()-1)/2.2);
+        double massRatio = mass(p) / 100.0;
+        double mobility = SinCrownConfig.GLUTTONY_MOBILITY.get();
+        boolean boosted = main(p) && (awake(p) || giant(p));
         modify(p, MAX_HEALTH, MAW, f.health());
         modify(p, ATTACK_DAMAGE, MAW, f.attack());
         modify(p, ARMOR, MAW, f.armor());
         modify(p, ARMOR_TOUGHNESS, MAW, Math.min(12, .35 * f.attack()));
         modify(p, SCALE, MAW, fit-1);
         s.applied = fit;
-        modify(p, STEP_HEIGHT, MAW, Math.min(1.5, fit-1));
-        modify(p, ENTITY_INTERACTION_RANGE, MAW, 2.8*size);
-        modify(p, BLOCK_INTERACTION_RANGE, MAW, 2*size);
+        modify(p, STEP_HEIGHT, MAW, boosted ? Math.min(2.4, .022*mass(p)*mobility) : Math.min(1.5, fit-1));
+        modify(p, ENTITY_INTERACTION_RANGE, MAW, boosted ? 2.8*size + Math.min(4.0, .04*mass(p)*mobility) : 2.8*size);
+        modify(p, BLOCK_INTERACTION_RANGE, MAW, boosted ? 2*size + Math.min(3.5, .035*mass(p)*mobility) : 2*size);
         modify(p, KNOCKBACK_RESISTANCE, MAW, .85*size);
-        modify(p, SAFE_FALL_DISTANCE, MAW, 8*size);
-        modify(p, MOVEMENT_SPEED, MAW, Math.min(.15, .12*size*KarmaScaling.defense(p, GLUTTONY)));
+        modify(p, SAFE_FALL_DISTANCE, MAW, boosted ? Math.min(65, .65*mass(p)*mobility) : 8*size);
+        modify(p, MOVEMENT_SPEED, MAW, boosted
+                ? Math.min(.40, (.08*size + .24*massRatio)*KarmaScaling.defense(p, GLUTTONY)*mobility)
+                : Math.min(.15, .12*size*KarmaScaling.defense(p, GLUTTONY)));
+        modify(p, JUMP_STRENGTH, MAW, boosted ? Math.min(.65, .45*massRatio*mobility) : 0);
+        modify(p, ATTACK_SPEED, MAW, boosted ? -Math.min(.35, .22*massRatio*mobility) : 0);
     }
     private static void modify(ServerPlayer p, Holder<Attribute> key, ResourceLocation id, double value) {
         var a = p.getAttribute(key);
@@ -201,7 +210,7 @@ public final class GluttonyState {
         if ((old == null ? 0 : old.amount()) == value) return;
         float fraction = p.getHealth() / p.getMaxHealth();
         a.removeModifier(id);
-        if (value != 0) a.addTransientModifier(new AttributeModifier(id, value, key == MOVEMENT_SPEED || id == BUFF
+        if (value != 0) a.addTransientModifier(new AttributeModifier(id, value, key == MOVEMENT_SPEED || key == ATTACK_SPEED || id == BUFF
                 ? AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL : AttributeModifier.Operation.ADD_VALUE));
         if (key == MAX_HEALTH) p.setHealth(Math.min(1, fraction) * p.getMaxHealth());
         if (key == SCALE) p.refreshDimensions();
@@ -211,6 +220,7 @@ public final class GluttonyState {
         for (var key : ATTRIBUTES) modify(p, key, MAW, 0);
         modify(p, ATTACK_DAMAGE, BUFF, 0);
         p.removeData(STATE);
+        GluttonyMassImpact.reset(p);
         GluttonyCombat.clear(p);
     }
 }

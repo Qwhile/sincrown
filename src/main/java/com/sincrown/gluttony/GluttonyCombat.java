@@ -33,6 +33,7 @@ public final class GluttonyCombat {
     public static void register() {
         GluttonyState.register();
         GluttonyDamage.register();
+        GluttonyMassImpact.register();
         addInterceptor(BoilingBlood::intercept);
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((PlayerTickEvent.Post e) -> {

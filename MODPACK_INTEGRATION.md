@@ -16,6 +16,10 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`karmaPassiveScale`|1.0|0–5，主途径被动的业力成长，0 关闭|
 |`gluttonyPowerScale`|1.0|0–10，暴食能力倍率|
 |`gluttonyMaxScale`|3.2|1.5–4，暴食体型上限|
+|`gluttonyMobilityScale`|1.0|0–3，胀体移速/跳跃/免摔/跨步/触及增强与攻速削弱倍率，0 关闭|
+|`gluttonyImpactScale`|1.0|0–5，暴食冲撞、践踏与落地冲击的伤害倍率|
+|`gluttonyMassDestruction`|true|布尔，是否允许胀体冲撞、践踏与落地冲击破坏方块（false 仅保留属性与伤害）|
+|`gluttonyMassBlockDrops`|true|布尔，冲撞撞碎与落地震碎的方块是否掉落物品（行走践踏永不掉落）|
 |`slothPowerScale`|1.0|0–10，懒惰技能、怠势加成与防护倍率；设为 0 不降低武器基础伤害|
 |`lustPowerScale`|1.0|0–10，色欲代伤、伤害及治疗等效果倍率；主修常态代伤最多 65%，剧场最多 75%，设为 0 不等于禁用连线|
 |`lustAllowAllyTransfer`|true|允许色欲连线同伴、宠物及友善生物；关闭后按常规技能目标规则筛选|
