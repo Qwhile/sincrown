@@ -598,6 +598,12 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         for label in ("name", "subtitle", "landing_text"):
             require(book[label] in en, f"untranslated book {label}")
         pack = assets / "patchouli_books" / book_id
+        recipe_pages = {
+            "patchouli:crafting": {"minecraft:crafting_shaped", "minecraft:crafting_shapeless"},
+            "patchouli:smithing": {"minecraft:smithing_transform"},
+            "patchouli:smelting": {"minecraft:smelting"},
+            "patchouli:smoking": {"minecraft:smoking"},
+        }
         original = None
         for locale, lang in (("en_us", en), ("zh_cn", zh)):
             root = pack / locale
@@ -660,9 +666,9 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 chapter["pages"] = []
                 for page in pages:
                     kind = page["type"]
-                    require(kind in {"patchouli:"+t for t in ("text", "crafting", "smithing", "multiblock",
-                                                              "spotlight", "entity")}, f"unknown page {kind}")
-                    if kind in ("patchouli:crafting", "patchouli:smithing"):
+                    require(kind in recipe_pages or kind in {"patchouli:text", "patchouli:multiblock",
+                            "patchouli:spotlight", "patchouli:entity"}, f"unknown page {kind}")
+                    if kind in recipe_pages:
                         require("recipe" in page, f"{entry}: missing recipe")
                     else:
                         require(page["text"].strip(), f"{locale}/{entry}: empty page")
@@ -678,8 +684,8 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                     for tag in ("recipe", "recipe2"):
                         if tag in page:
                             key = local(page[tag])
-                            require(key in recipes and recipes[key]["type"].startswith(
-                                "minecraft:"+kind.split(":")[1]+"_"), f"{entry}: wrong or missing recipe {page[tag]}")
+                            require(key in recipes and recipes[key]["type"] in recipe_pages.get(kind, ()),
+                                    f"{entry}: wrong or missing recipe {page[tag]}")
                             used.add(key)
                     layout_page = {k:v for k,v in page.items() if k not in ("name", "title", "text")}
                     layout_page["references"] = sorted(re.findall(r"\$\(([lk]:[^)]+)\)", page.get("text","")))
@@ -884,6 +890,11 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             elif spec["type"] == "minecraft:crafting_shapeless":
                 parts = spec["ingredients"]
                 require(1 <= len(parts) <= 9, f"{name}: invalid ingredient count")
+            elif spec["type"] in ("minecraft:smelting", "minecraft:smoking"):
+                parts = [spec["ingredient"]]
+                require(type(spec["cookingtime"]) is int and spec["cookingtime"] > 0 and
+                        type(spec["experience"]) in (float, int) and spec["experience"] >= 0,
+                        f"{name}: invalid cooking time or experience")
             else:
                 require(spec["type"] == "minecraft:smithing_transform", f"{name}: unknown crafting station")
                 parts = [spec[key] for key in ("template", "base", "addition")]
@@ -895,6 +906,21 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                     (name.startswith("reclaim_") and result in salvage_outputs), f"{name}: bad craft output")
             require(result not in personal_rewards, f"{name}: personal boss reward is craftable")
             require(result != "sincrown:clockwork_seal", f"{name}: clockwork seal must come from the tower")
+
+        for station, ticks in (("smelting", 200), ("smoking", 100)):
+            key = "reclaim_honeycomb_from_" + station
+            spec = recipes[key]
+            require(spec["type"] == "minecraft:" + station and spec["cookingtime"] == ticks and
+                    spec["ingredient"] == {"tag": "sincrown:honeycomb_sources"} and
+                    set(inputs[key][0]) == {"sincrown:honey_chitin", "sincrown:gilded_marrow_ingot"} and
+                    spec["result"]["id"] == "minecraft:honeycomb" and spec["result"].get("count", 1) == 1,
+                    f"{key}: expected one honeycomb from either common Banquet drop")
+        # A 2x2 square is already the vanilla honeycomb block recipe.
+        honey = recipes["reclaim_honey_block_from_honeycomb"]
+        require(honey["type"] == "minecraft:crafting_shaped" and honey["pattern"] == [" H ", "H H", " H "]
+                and honey["key"] == {"H": {"item": "minecraft:honeycomb"}}
+                and honey["result"]["id"] == "minecraft:honey_block" and honey["result"].get("count", 1) == 1,
+                "four honeycombs in a diamond must make one honey block")
 
         # Legacy-save conversion is deliberately not reachable from fresh survival ingredients.
         inputs.pop("legacy_hammer_to_bow", None)

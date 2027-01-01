@@ -1,5 +1,6 @@
 package com.sincrown.gluttony;
 
+import com.mojang.serialization.Codec;
 import com.sincrown.SinCrown;
 import com.sincrown.data.SinData;
 import com.sincrown.data.SinWorldData;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.*;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.*;
+import static com.sincrown.gluttony.GluttonyGrowth.UNITS_PER_POINT;
 import static com.sincrown.gluttony.GluttonyState.*;
 import static com.sincrown.sin.SinType.GLUTTONY;
 
@@ -29,6 +31,8 @@ public final class GluttonyFood {
                     ResourceLocation.CODEC.listOf().<Set<ResourceLocation>>xmap(HashSet::new, List::copyOf)).copyOnDeath().build());
     private static final Supplier<AttachmentType<KarmaWindow>> WINDOW = SinData.TYPES.register("digestion_window",
             () -> AttachmentType.builder(KarmaWindow::new).serialize(KarmaWindow.CODEC).copyOnDeath().build());
+    private static final Supplier<AttachmentType<Integer>> MEAL_REMAINDER = SinData.TYPES.register("meal_remainder",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.intRange(0, UNITS_PER_POINT - 1)).copyOnDeath().build());
     private static final Set<Item> UNSAFE = Set.of(Items.CHICKEN, Items.ROTTEN_FLESH, Items.SPIDER_EYE,
             Items.PUFFERFISH, Items.POISONOUS_POTATO, Items.CHORUS_FRUIT);
     static void register() {
@@ -44,8 +48,8 @@ public final class GluttonyFood {
         });
     }
     public static int duration(ServerPlayer p, int ticks) {
-        float cut = (awake(p) ? relic(p) ? .55f : .4f : 0) + .2f * passive(p, "digestive_surge");
-        return cut == 0 ? ticks : Math.max(6, Math.round(ticks * (1 - Math.min(.7f, cut))));
+        float cut = (awake(p) ? relic(p) ? .625f : .5f : 0) + .2f * passive(p, "digestive_surge");
+        return cut == 0 || ticks <= 6 ? ticks : Math.max(6, Math.round(ticks * (1 - Math.min(.78f, cut))));
     }
     public static void clamp(ServerPlayer p) {
         var food = p.getFoodData();
@@ -59,8 +63,19 @@ public final class GluttonyFood {
     }
     static void award(ServerPlayer p, int base) {
         if (!awake(p)) return;
-        int paid = p.getData(WINDOW).claim(now(p), base);
+        // Only combat drops/bites use this budget. Meals no longer compete with them.
+        int paid = p.getData(WINDOW).claim(now(p), base, 25, 50);
         if (paid > 0) SinEngine.karma(p, GLUTTONY, paid, true);
+    }
+    private static void mealKarma(ServerPlayer p, ItemStack stack, ResourceLocation id, int nutrition) {
+        int tastes = variety(p);
+        boolean combat = of(p).combat > now(p) || p.getHealth() < p.getMaxHealth();
+        int units = p.getData(MEAL_REMAINDER) + GluttonyGrowth.mealUnits(nutrition, tastes, combat,
+                duration(p, stack.getUseDuration(p)));
+        p.setData(MEAL_REMAINDER, units % UNITS_PER_POINT);
+        int points = units / UNITS_PER_POINT;
+        if (p.getData(TASTED).add(id)) points += GluttonyGrowth.firstTaste(nutrition, tastes);
+        if (points > 0) SinEngine.karma(p, GLUTTONY, points, true);
     }
     static void digest(ServerPlayer p) {
         if (awake(p) && of(p).nextDigest <= now(p)) {
@@ -93,8 +108,7 @@ public final class GluttonyFood {
             var id = stack.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(stack.getItem());
             float overflow = Math.max(0, Math.min(before, 19) + nutrition - 19);
             taste(p, id, Math.max(1, overflow + .5f * Math.min(19, saturation)));
-            if (id != null && p.getData(TASTED).add(id)) SinEngine.karma(p, GLUTTONY, Math.clamp(6 + 2 * nutrition, 8, 28), true);
-            if (s.combat > now(p) || p.getHealth() < p.getMaxHealth()) award(p, Math.clamp(nutrition, 2, 10));
+            if (id != null) mealKarma(p, stack, id, nutrition);
             if (now(p) >= s.nextHeal) {
                 s.nextHeal = now(p) + 20;
                 p.heal(Math.clamp(nutrition * .5f, 1, 4));
