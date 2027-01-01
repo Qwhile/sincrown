@@ -27,7 +27,7 @@ public final class GluttonyState {
     private static final ResourceLocation MAW = SinCrown.id("endless_maw"), BUFF = SinCrown.id("feast_strength");
     private static final List<Holder<Attribute>> ATTRIBUTES = List.of(MAX_HEALTH, ATTACK_DAMAGE, ARMOR, ARMOR_TOUGHNESS,
             SCALE, STEP_HEIGHT, ENTITY_INTERACTION_RANGE, BLOCK_INTERACTION_RANGE, KNOCKBACK_RESISTANCE, SAFE_FALL_DISTANCE,
-            MOVEMENT_SPEED, JUMP_STRENGTH, ATTACK_SPEED);
+            MOVEMENT_SPEED, BLOCK_BREAK_SPEED, JUMP_STRENGTH, ATTACK_SPEED);
     private final Set<ResourceLocation> foods = new LinkedHashSet<>();
     private float mass, shield, applied = 1;
     long shieldUntil, feast, eclipse, fresh, combat, nextHeal, nextMeat, nextDigest, nextShock, nextBulk, nextKillRefund, iron, fruit, decay;
@@ -86,18 +86,22 @@ public final class GluttonyState {
         float old = s.mass;
         s.mass = Math.clamp(old + amount, 0, max);
         if (old < max && s.mass >= max && s.feast == 0 && knows(p, "feast_cycle")) {
-            s.feast = now(p) + (relic(p) ? 160 : 120);
+            s.feast = now(p) + GluttonyGrowth.frenzyTicks(variety(p), relic(p));
             ModSounds.maw(p, ModSounds.FEAST);
         }
     }
-    static void taste(ServerPlayer p, ResourceLocation item, float amount) {
-        if (!awake(p)) return;
+    static void renew(ServerPlayer p) {
         var s = of(p);
         if (s.fresh < now(p)) s.foods.clear();
-        if (item != null && s.foods.size() < (relic(p) ? 8 : 6)) s.foods.add(item);
-        s.fresh = now(p) + 900;
+        s.fresh = now(p) + 1200;
         s.decay = 0;
-        gain(p, amount * (1 + .1f * variety(p)));
+    }
+    static void taste(ServerPlayer p, ResourceLocation item, float amount) {
+        if (!awake(p)) return;
+        renew(p);
+        var foods = of(p).foods;
+        if (item != null && foods.size() < (relic(p) ? 8 : 6)) foods.add(item);
+        gain(p, amount * GluttonyGrowth.conversion(foods.size()));
     }
     static void eclipse(ServerPlayer p) {
         var s = of(p);
@@ -199,8 +203,9 @@ public final class GluttonyState {
         modify(p, KNOCKBACK_RESISTANCE, MAW, .85*size);
         modify(p, SAFE_FALL_DISTANCE, MAW, boosted ? Math.min(65, .65*mass(p)*mobility) : 8*size);
         modify(p, MOVEMENT_SPEED, MAW, boosted
-                ? Math.min(.40, (.08*size + .24*massRatio)*KarmaScaling.defense(p, GLUTTONY)*mobility)
+                ? Math.min(.55, (.08*size + .34*massRatio)*KarmaScaling.defense(p, GLUTTONY)*mobility)
                 : Math.min(.15, .12*size*KarmaScaling.defense(p, GLUTTONY)));
+        modify(p, BLOCK_BREAK_SPEED, MAW, boosted ? Math.min(.58, .40*massRatio*mobility) : 0);
         modify(p, JUMP_STRENGTH, MAW, boosted ? Math.min(.65, .45*massRatio*mobility) : 0);
         modify(p, ATTACK_SPEED, MAW, boosted ? -Math.min(.35, .22*massRatio*mobility) : 0);
     }
@@ -211,7 +216,8 @@ public final class GluttonyState {
         if ((old == null ? 0 : old.amount()) == value) return;
         float fraction = p.getHealth() / p.getMaxHealth();
         a.removeModifier(id);
-        if (value != 0) a.addTransientModifier(new AttributeModifier(id, value, key == MOVEMENT_SPEED || key == ATTACK_SPEED || id == BUFF
+        if (value != 0) a.addTransientModifier(new AttributeModifier(id, value,
+                key == MOVEMENT_SPEED || key == BLOCK_BREAK_SPEED || key == ATTACK_SPEED || id == BUFF
                 ? AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL : AttributeModifier.Operation.ADD_VALUE));
         if (key == MAX_HEALTH) p.setHealth(Math.min(1, fraction) * p.getMaxHealth());
         if (key == SCALE) p.refreshDimensions();

@@ -6,11 +6,15 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Choose Gluttony and awaken with $(k:key.sincrown.tree). First tastes earn karma. Eat every 45s. Each of 6 flavors adds 5% power and 10% conversion. Hunger or a lapse costs 8% mass each second."
+      "text": "Choose Gluttony and awaken with $(k:key.sincrown.tree). Eating refreshes all 6 flavors for 60s. Hunger or expiry clears them and normally costs 8% mass per second.$(br2)Each flavor adds 5% power. The first two add 5% mass conversion each, then 20 percentage points each: ×1.7 at five, ×1.9 at six."
     },
     {
       "type": "patchouli:text",
-      "text": "Sneak through doors at full strength. Bite to eat, stomp to swallow shots and belch during a 6s frenzy. Missing the window costs 25% mass and 3 HP and slows you."
+      "text": "Feast Cycle raises the mass cap to 100. At full mass, Frenzy adds 15% damage for 6s at 0–2 flavors, 7s at 3–4 or 8s at 5+. Time does not stack. Vent with Belch or Cleaver or lose 25% mass and up to 3 HP and suffer Slowness."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Each meal earns karma outside the combat cap. New foods give a bonus. More flavors, combat or injury speed up gains. Bite to feast, stomp to swallow shots. Apex Gorge refreshes flavors.$(br2)A 32-tick meal takes 16 ticks when awakened, 12 with the relic, 10 with Digestive Surge or 7 with both."
     },
     {
       "type": "patchouli:crafting",
@@ -24,7 +28,7 @@
     },
     {
       "type": "patchouli:crafting",
-      "text": "Wear for 120 mass, 8 flavors and 8s frenzy. Use to toggle safe feeding at 12 hunger or less.",
+      "text": "Caps: 120 mass and 8 flavors (×2.3). Frenzy lasts 2s longer. Use to toggle auto-feeding at 12 hunger or less.",
       "recipe": "sincrown:bottomless_maw"
     },
     {
@@ -44,19 +48,19 @@
     },
     {
       "type": "patchouli:text",
-      "text": "With Gluttony main and awakened, growing mass grants mobility plus ram, stomp and landing impact; at 0 mass none apply. Mobility scales with gluttonyMobilityScale: up to +40% speed, +0.65 jump velocity, +65 extra blocks of fall immunity above vanilla's 3, 3.0 total step height, +4/+3.5 entity/block reach, and up to 35% slower attack speed. Sneak keeps all stats."
+      "text": "Awakened mass boosts speed by up to 55% and mining by 40% at 100 mass (58% cap). Other caps: +0.65 jump velocity, +65 safe fall, 3 blocks of step height, +4/+3.5 reach for entities/blocks and 35% slower attacks. Adjust with gluttonyMobilityScale."
     },
     {
       "type": "patchouli:text",
-      "text": "Ram (ground sprint): T0 (mass < 20) has no destruction. T1 Gatebreaker (20 ≤ mass < 45) shatters blocks ahead up to hardness 2.0 (dirt, sand, stone, cobble, planks, logs) and damages and knocks back enemies. T2 Earthsplitter raises the cap to 2.5. T3 Citybreaker (75 ≤ mass < 120) reaches 3.0 (deepslate, common ores, copper; not cobbled deepslate 3.5 or iron 5.0). T4 Eclipse Maw (mass 145) reaches 5.0 (iron blocks, diamond blocks, iron bars) with a larger radius."
+      "text": "Sprint on the ground at 20+ mass to ram enemies. Run forward 2 blocks and touch a wall to break it once per sprint. Hardness limits at 20/45/75 mass and in Eclipse: 2/2.5/3/5.$(br2)At 45+ mass, walking tramples enemies, never terrain."
     },
     {
       "type": "patchouli:text",
-      "text": "Stomps: from T2 (45 ≤ mass < 75), every 5 ticks topsoil up to hardness 0.6 within radius 0.8 on the layer under your feet (grass, dirt, sand, gravel) is crushed with no drops and 1.8-block minor damage. T3 raises the cap to 1.5 (stone, stone bricks; not cobble) and radius to 1.1. T4 reaches 2.0 (cobble and wood break; deepslate 3.0 does not) and radius 1.5. $(br2)Landing impacts: from T2, a 6+ block fall shatters up to hardness 0.6 in radius. T3 needs 5+ blocks and shatters up to 1.5. T4 Star-Cinder Meteor needs 2.5 blocks, 20-tick cooldown, shatters up to 3.5 (max 2 blocks deep), grants 12 Maw Ward and heavy area damage. Strength is softly capped at 60."
+      "text": "Falls hit nearby foes from 6 blocks at 45 mass or 5 blocks at 75. At 75+, jumping up and down at least 1 block also works. Eclipse needs 2.5 blocks for a meteor and 12 ward; short hops give no ward.$(br2)Only full falls at 120+ mass dig (hardness 1.5, or 3.5 in Eclipse). Level jumps never dig."
     },
     {
       "type": "patchouli:text",
-      "text": "Elytra dives need pre-landing downward speed ≥ 1.2 blocks/tick, converted to equivalent height up to 49.5 blocks plus up to 20% drop bonus; level gliding converts nothing. $(br2)Always protected: blast resistance ≥ 1200 (obsidian, crying obsidian, netherite, ancient debris, anvils), bedrock (hardness -1), block entities (chests, furnaces, beacons), the Sin Altar, pedestals and all portals; claim checks (mayInteract, fireBlockBreak) apply. $(br2)Sneak (Shift): keeps mobility, triggers no ram or stomp, and landing deals no impact destruction or area damage while fall damage is cancelled. Stomps never drop items; ram and impact drops follow gluttonyMassBlockDrops, with master switches gluttonyMassDestruction and gluttonyImpactScale."
+      "text": "Dive at least 1.2 blocks/tick downward with elytra. Impact power caps at 60 blocks. Sneaking keeps stats but prevents rams, trampling, impacts and fall damage.$(br2)Protected blocks, containers, portals, altars and pedestals stay intact. Terrain and drops: gluttonyMassDestruction and gluttonyMassBlockDrops."
     }
   ]
 }

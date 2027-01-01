@@ -16,8 +16,10 @@ public class TrainingDummyTests {
         test.assertTrue(dummy.isAlive() && dummy.getHealth() == dummy.getMaxHealth(), "Overkill killed dummy");
         test.assertTrue(dummy.hasCustomName() && dummy.getCustomName().getString().contains("500.00"), "Damage capped");
         test.runAfterDelay(20, () -> {
-            dummy.hurt(dummy.damageSources().generic(), 7);
-            test.assertTrue(dummy.getCustomName().getString().contains("507.00"), "Missing second hit");
+            boolean hit = dummy.hurt(dummy.damageSources().generic(), 7);
+            test.assertTrue(dummy.hasCustomName() && dummy.getCustomName().getString().contains("507.00"),
+                    "Missing second hit: applied=" + hit + ", age=" + dummy.tickCount + ", invulnerable="
+                            + dummy.invulnerableTime + ", stats=" + dummy.getName().getString());
         });
         test.runAfterDelay(123, () -> {
             test.assertTrue(dummy.isAlive() && !dummy.hasCustomName(), "Session did not reset");
