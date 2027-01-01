@@ -5,7 +5,7 @@ import com.sincrown.network.SkillFeedbackS2CPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
+import com.sincrown.client.vfx.SinCrownVfxEngine;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -27,6 +27,7 @@ final class CombatFx {
     private static boolean eclipse;
 
     static void clear() {
+        SinCrownVfxEngine.clear();
         active.clear();
         numbers.clear();
         duration = 0;
@@ -54,7 +55,10 @@ final class CombatFx {
             }
             LiveHud.cast(id);
         }
-        if (!route && !SinCrownConfig.FLOATING_FEEDBACK.get()) return;
+        if (!route) {
+            SinCrownVfxEngine.play(msg, clock, msg.caster() == mc.player.getId());
+            if (!floating || !SinCrownConfig.FLOATING_FEEDBACK.get()) return;
+        }
         if (active.size() >= 48) active.removeFirst();
         int lane = 0;
         Component line = null;
@@ -66,7 +70,7 @@ final class CombatFx {
                     + LiveHud.num(msg.value()) : "";
             line = LiveHud.effect(id).copy().append(amount);
         }
-        active.add(new Flash(msg, clock, route ? 80 : floating ? 22 : 14, line, lane % 4));
+        active.add(new Flash(msg, clock, route ? 80 : 22, line, lane % 4));
     }
 
     private static void addNumber(SkillFeedbackS2CPayload msg) {
@@ -93,55 +97,26 @@ final class CombatFx {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.isPaused()) return;
         clock++;
+        SinCrownVfxEngine.tick(clock);
         numbers.removeIf(hit -> clock - hit.start >= NUMBER_TICKS);
         active.removeIf(fx -> clock - fx.start >= fx.lifetime);
         for (var fx : active) {
             int age = (int)(clock - fx.start);
             var msg = fx.msg;
+            if (!msg.effect().equals("navigate") || age % 2 != 0) continue;
             var dust = new DustParticleOptions(Vec3.fromRGB24(msg.tint()).toVector3f(), 1.12f);
-            if (msg.effect().equals("navigate")) {
-                if (age % 2 != 0) continue;
-                var v = msg.end().subtract(msg.origin()).multiply(1, 0, 1);
-                double span = Math.min(30, v.length());
-                for (int i = 0; i < 24; i++) {
-                    double t = (i + age%8/8.0) / 24;
-                    dot(mc.level, dust, msg.origin().add(v.normalize().scale(span*t)).add(0, .45+7*t, 0));
-                }
-                continue;
-            }
-            if (age > 12 || !SinCrownConfig.FLOATING_FEEDBACK.get()) continue;
-            if (msg.effect().equals("beam")) {
-                var a = msg.origin().add(0, 1.25, 0);
-                for (int i = 0; i <= 14; i++) {
-                    double t = i/14.0;
-                    dot(mc.level, dust, a.lerp(msg.end(), t).add(0, .42*Math.sin(t*Math.TAU), 0));
-                }
-            } else if (fx.label == null || msg.effect().equals("pair") || msg.effect().equals("trinity")) {
-                ring(mc.level, msg, dust, age/12.0);
+            var v = msg.end().subtract(msg.origin()).multiply(1, 0, 1);
+            double span = Math.min(30, v.length());
+            for (int i = 0; i < 24; i++) {
+                double t = (i + age%8/8.0) / 24;
+                var point = msg.origin().add(v.normalize().scale(span*t)).add(0, .45+7*t, 0);
+                mc.level.addParticle(dust, point.x, point.y, point.z, 0, .004, 0);
             }
         }
     }
 
-    private static void ring(ClientLevel level, SkillFeedbackS2CPayload msg, DustParticleOptions dust, double t) {
-        String id = msg.effect();
-        boolean arc = id.equals("blood_cleave"), pull = id.equals("hoard_vortex");
-        double radius = switch (id) {
-            case "blood_cleave" -> 1 + 3*t;
-            case "landing", "golden_sovereignty" -> 4.5*t;
-            case "hoard_vortex" -> 6*(1-t);
-            default -> .5+1.5*t;
-        };
-        for (int i = 0; i < 22; i++) {
-            double a = arc ? Math.toRadians(msg.yaw()) + (i/21.0-.5)*2.3 : Math.TAU*(i/22.0+t*.42);
-            double y = arc ? 1.25-.6*t+.28*Math.cos(a) : pull ? .15+1.8*t : .15+.3*t;
-            dot(level, dust, msg.origin().add(-Math.sin(a)*radius, y, Math.cos(a)*radius));
-        }
-    }
-
-    private static void dot(ClientLevel level, DustParticleOptions dust, Vec3 point) {
-        level.addParticle(dust, point.x, point.y, point.z, 0, .004, 0);
-    }
     static void render(RenderLevelStageEvent event) {
+        SinCrownVfxEngine.render(event, clock);
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || (active.isEmpty() && numbers.isEmpty())
                 || !SinCrownConfig.FLOATING_FEEDBACK.get()) return;
         var mc = Minecraft.getInstance();

@@ -24,7 +24,7 @@
     },
     {
       "type": "patchouli:spotlight",
-      "text": "Damage Moloch, a sac or a pylon. Each contributor earns a mark, a core, rank IV and permanent Cataclysm Incarnate. Respawn or reconnect for missed loot. Only the first clear raises world tier.",
+      "text": "Damage Moloch, a sac or a pylon. Each contributor earns a mark, a core, rank IV and permanent Cataclysm Incarnate. Respawn or reconnect for missed loot. Only your first win raises your tier.",
       "item": "sincrown:mark_of_wrath"
     }
   ]

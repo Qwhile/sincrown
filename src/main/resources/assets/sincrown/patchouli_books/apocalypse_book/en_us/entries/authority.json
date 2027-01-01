@@ -13,7 +13,7 @@
       "type": "patchouli:spotlight",
       "item": "sincrown:mark_of_envy",
       "title": "Authority",
-      "text": "Wear in a mark slot. Hit elites and bosses harder and steal ward, or $(l:sincrown:envy)essence$() if no ward remains. Only the first world clear raises Sin Tier."
+      "text": "Wear in a mark slot. Hit elites and bosses harder and steal ward, or $(l:sincrown:envy)essence$() if no ward remains. Only your first win raises your Sin Tier."
     },
     {
       "type": "patchouli:text",

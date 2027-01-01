@@ -48,7 +48,7 @@ public final class SinNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("14").executesOn(HandlerThread.MAIN);
+        var registrar = event.registrar("15").executesOn(HandlerThread.MAIN);
         registrar.playToClient(PrideHudPayload.TYPE, PrideHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(LustHudPayload.TYPE, LustHudPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
         registrar.playToClient(LustLinksPayload.TYPE, LustLinksPayload.CODEC, (msg, ctx) -> receiver.accept(msg));
@@ -109,15 +109,14 @@ public final class SinNetwork {
         com.sincrown.sin.CombatHud.reset(player);
         SinSlots.refresh(player);
         player(player);
-        PacketDistributor.sendToPlayer(player, SyncSinWorldS2CPayload.from(SinWorldData.get(player.server)));
+        PacketDistributor.sendToPlayer(player, SyncSinWorldS2CPayload.forPlayer(player));
     }
 
     public static void worldChanged(MinecraftServer server) {
-        var snapshot = SyncSinWorldS2CPayload.from(SinWorldData.get(server));
         for (var player : server.getPlayerList().getPlayers()) {
             com.sincrown.registry.Milestones.world(player);
             SinSlots.refresh(player);
-            PacketDistributor.sendToPlayer(player, snapshot);
+            PacketDistributor.sendToPlayer(player, SyncSinWorldS2CPayload.forPlayer(player));
         }
     }
 }

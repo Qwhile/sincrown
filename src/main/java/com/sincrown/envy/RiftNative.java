@@ -53,7 +53,7 @@ abstract class RiftNative extends MirrorMob implements Enemy {
     }
 
     void scale(ServerLevel level) {
-        int next = SinWorldData.get(level.getServer()).tier();
+        int next = SinWorldData.get(level.getServer()).targetTier(getTarget());
         if (tier==next) return;
         float fraction = getHealth()/getMaxHealth();
         tier = next;

@@ -32,7 +32,7 @@ public final class LustState {
     private final Map<LivingEntity, CharmMark> links = new LinkedHashMap<>();
     private LivingEntity looking;
     private int gaze, missed;
-    private long theaterEnd, shieldEnd, nextDetonation, nextTransfer, nextMark;
+    private long theaterEnd, shieldEnd, nextDetonation, nextTransfer, nextMark, relayGaze;
     long dashEnd, immuneEnd;
     private float shield, credit;
     private record Recovery(long tick, float amount) {}
@@ -75,7 +75,7 @@ public final class LustState {
     public void dash() { dashEnd = now() + 60; }
     float vulnerability(CharmMark m, boolean solo) {
         float bonus = m.exposed > now() ? .15f : 0;
-        return bonus + (active() && solo && SinTargets.isBoss(m.target()) ? .20f : 0);
+        return bonus + (active() && solo ? .20f : 0);
     }
     void leech(LivingEntity target, float loss) {
         float talent = passive("velvet_leech");
@@ -200,8 +200,12 @@ public final class LustState {
         }
         missed = 0;
         if (target != looking) { looking = target; gaze = 0; }
-        if (++gaze >= required()) {
-            if (mark(target) != null) ModSounds.lust(p, "mark");
+        boolean relay = now() < relayGaze && hostile(target) && get(target) == null;
+        if (++gaze >= (relay ? 6 : required())) {
+            if (mark(target) != null) {
+                if (relay) relayGaze = 0;
+                ModSounds.lust(p, "mark");
+            }
             gaze = 0;
             looking = null;
         }
@@ -258,6 +262,7 @@ public final class LustState {
         if (m == null || !links.remove(m.target(), m) || m.shallow || now() >= m.expires || !near(m.target())) return;
         if (hostile(m.target())) award(SinTargets.isElite(m.target()) ? 10 : 4);
         if (bond()) {
+            if (main() && eligible && hostile(m.target())) relayGaze = now()+60;
             p.heal(4 * scale());
             shield(6 * scale());
             ModSounds.lust(p, "death");

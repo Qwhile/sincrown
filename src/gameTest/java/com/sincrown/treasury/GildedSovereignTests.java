@@ -258,12 +258,13 @@ public final class GildedSovereignTests {
     @GameTest(template="bastion/mobs/empty",batch="mammon_scale")
     public static void scalingAndCrossPath(GameTestHelper t) {
         float[] previous=new float[4];
-        for (int tier=1;tier<=6;tier++) {
+        int[] solo = {740,830,930,1050,1180,1330,1480};
+        for (int tier=1;tier<=SinWorldData.MAX_TIER;tier++) {
             float last=0;
             for (int n=1;n<=4;n++) try (var a=new Arena(t,n,tier)) {
                 float hp=a.boss.getMaxHealth();
-                t.assertTrue(hp>last && hp>previous[n-1] && near(hp,740*(1+.55*(n-1))*(1+.18*(tier-1)))
-                        && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14.5+n-1)*(1+.12*(tier-1))),"scaling "+tier+"/"+n);
+                t.assertTrue(hp>last && hp>previous[n-1] && near(hp,solo[tier-1]*(1+.55*(n-1)))
+                        && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14.5+n-1)*new double[]{1,1.06,1.13,1.21,1.30,1.40,1.50}[tier-1]),"scaling "+tier+"/"+n);
                 previous[n-1]=last=hp;
             }
         }

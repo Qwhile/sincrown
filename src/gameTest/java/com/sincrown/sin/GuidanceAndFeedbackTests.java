@@ -225,11 +225,14 @@ public final class GuidanceAndFeedbackTests {
         t.assertTrue(CombatHud.damageColor(p.damageSources().playerAttack(p)) == 0xFFFFFF, "vanilla hit");
         var types = java.util.Map.of(
                 GLUTTONY, java.util.List.of("gluttony_maw", "gluttony_acid"),
-                SLOTH, java.util.List.of("sloth_pressure", "sloth_pierce"),
+                SLOTH, java.util.List.of("sloth_pressure", "sloth_pierce", "sloth_arrow"),
                 GREED, java.util.List.of("vault_hit"),
                 LUST, java.util.List.of("lust_transfer", "lust_pierce", "lust_strike", "lust_sting"),
                 ENVY, java.util.List.of("reflection"),
-                WRATH, java.util.List.of("wrath_flame", "wrath_pierce"));
+                WRATH, java.util.List.of("wrath_flame", "wrath_pierce"),
+                PRIDE, java.util.List.of("pride_pierce"));
+        t.assertTrue(types.keySet().stream().map(path -> SinPath.get(path).accent()).distinct().count()
+                == SinType.values().length, "each path needs a distinct damage color");
         types.forEach((path, ids) -> ids.forEach(id -> {
             var key = ResourceKey.create(Registries.DAMAGE_TYPE, com.sincrown.SinCrown.id(id));
             var source = new DamageSource(p.registryAccess().holderOrThrow(key), p);

@@ -186,10 +186,11 @@ public final class FacelessMimicTests {
     @GameTest(template="bastion/mobs/empty", batch="sanctum_recovery")
     public static void recovery(GameTestHelper t) {
         float previous = 0, health = 0;
-        for (int tier=1; tier<=6; tier++) try (var a = new Arena(t, 4, tier)) {
+        int[] solo = {680,760,850,960,1080,1220,1360};
+        for (int tier=1; tier<=SinWorldData.MAX_TIER; tier++) try (var a = new Arena(t, 4, tier)) {
             float damage = (float)a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE);
             t.assertTrue(damage>previous && a.boss.getMaxHealth()>health
-                    && Math.abs(a.boss.getMaxHealth() - 1802 * (1 + .18*(tier-1))) < .01, "tier scaling capped at "+tier);
+                    && Math.abs(a.boss.getMaxHealth() - 2.65 * solo[tier-1]) < .01, "tier scaling capped at "+tier);
             previous = damage;
             health = a.boss.getMaxHealth();
             a.ritual();

@@ -67,7 +67,7 @@ public final class RiftEnemy extends MirrorMob implements Enemy {
             p.displayClientMessage(Component.translatable("envy.sincrown.space"), true);
             return;
         }
-        mob.tier = SinWorldData.get(p.server).tier();
+        mob.tier = SinWorldData.get(p.server).tier(p);
         mob.scaleFight(1);
         mob.setHealth(mob.getMaxHealth());
         if (!p.isCreative()) mob.setTarget(p);
@@ -141,7 +141,7 @@ public final class RiftEnemy extends MirrorMob implements Enemy {
             var record = list.getCompound(i);
             contributors.put(record.getUUID("id"), record.getLong("hit"));
         }
-        tier = Math.clamp(tag.getInt("tier"), 1, 6);
+        tier = Math.clamp(tag.getInt("tier"), 1, SinWorldData.MAX_TIER);
         party = Math.clamp(tag.getInt("party"), 1, 4);
         rewarded = tag.getBoolean("rewarded");
     }

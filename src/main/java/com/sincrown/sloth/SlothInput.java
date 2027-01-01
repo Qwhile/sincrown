@@ -91,6 +91,8 @@ public final class SlothInput {
             if (h.elapsed(p) >= 5) enter(p);
             s.releasing = true;
             success = SinEngine.cast(p, h.slot);
+            if (success && s.stance && h.slot < 4 && awake(p))
+                protect(p, 8 * SlothPower.defense(p), 60);
             return success;
         } finally {
             if (!success && s.stance) s.lockUntil = now(p) + 20;

@@ -25,6 +25,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
+import com.sincrown.config.BossScaling;
 import com.sincrown.config.SinCrownConfig;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -108,7 +109,6 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
 
     void initialize(BlockPos pos) {
         arena = pos.immutable();
-        tier = SinWorldData.get(((ServerLevel)level()).getServer()).tier();
         scale(fighters().size());
         setHealth(getMaxHealth());
     }
@@ -119,11 +119,12 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
     }
 
     private void scale(int players) {
-        float ratio = getHealth() / getMaxHealth();
+        float previous = getMaxHealth(), ratio = getHealth()/previous;
         party = Math.clamp(players, 1, 4);
-        SinCrownConfig.scaleBoss(this, 680 * (1 + .55*(party-1)) * (1 + .18*(tier-1)),
-                (13 + .9*(party-1)) * (1 + .12*(tier-1)) * (phase()==3 ? 1.30 : 1));
+        tier = SinWorldData.get(level().getServer()).tier();
+        BossScaling.MIMIC.apply(this, tier, party, phase() == 3 ? 1.30 : 1);
         getAttribute(Attributes.ARMOR).setBaseValue(phase() == 3 ? 20 : 14);
+        strain *= getMaxHealth()/previous;
         setHealth(ratio * getMaxHealth());
     }
 
@@ -458,7 +459,9 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
             return;
         }
         deserted = 0;
-        if (tickCount % 20 == 0 && Math.min(players.size(), 4) != party) scale(players.size());
+        if (BossScaling.needsUpdate(this, tier, party, players.size())) {
+            scale(players.size());
+        }
         if (distanceToSqr(arena.getCenter()) > 19*19 || getY() < arena.getY()-2) home();
         if (phase()==1 && getHealth() <= getMaxHealth()*.65f+.001f) { changePhase(2); return; }
         if (phase()==2 && action()!=Action.RITUAL && getHealth() <= getMaxHealth()*.30f+.001f) {
@@ -562,7 +565,7 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
             if (player != null) claim(player);
         }
         for (var p : fighters()) p.displayClientMessage(Component.translatable("boss.sincrown.victory",
-                contributors.size(), world.tier()).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
+                contributors.size(), world.tier(p)).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
     }
 
     public static void claim(ServerPlayer p) {
@@ -627,7 +630,7 @@ public final class FacelessMimic extends MirrorMob implements Enemy {
         super.readAdditionalSaveData(tag);
         if (tag.contains("arena")) arena = BlockPos.of(tag.getLong("arena"));
         party = Math.clamp(tag.getInt("party"), 1, 4);
-        tier = Math.clamp(tag.getInt("tier"), 1, 6);
+        tier = Math.clamp(tag.getInt("tier"), 1, SinWorldData.MAX_TIER);
         entityData.set(PHASE, Math.clamp(tag.getInt("phase"), 1, 3));
         if (tag.contains("action")) enter(Action.valueOf(tag.getString("action")), tag.getInt("remaining"));
         specialDelay = tag.getInt("specialDelay");

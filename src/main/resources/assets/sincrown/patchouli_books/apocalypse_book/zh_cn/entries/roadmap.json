@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "01–02 · 觉醒",
-      "text": "在$(l:sincrown:awakening)祭坛图样$()页开启投影。核心四方各隔一格放基座。右键核心选途，按 $(k:key.sincrown.tree) 学习觉醒。$(br2)按 $(k:key.sincrown.guidance) 开关主线指引。"
+      "text": "在$(l:sincrown:awakening)祭坛图样$()页开启投影。核心四方各隔一格放基座。右键核心选途，按 $(k:key.sincrown.tree) 学习觉醒。$(br2)整合包内打开任务书「蚀天之路」查看下一步。"
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "08 · 再启征程",
-      "text": "出战前查看$(l:sincrown:feast_ritual)三印仪式$()或$(l:sincrown:asmodeus)剧场战法$()。胜利后按 G 佩戴副罪印记。$(br2)转途或与队友征服其余罪域。各域仅世界首胜推阶。组队前翻看$(l:sincrown:synergy_guide)联动指南$()。"
+      "text": "出战前查看$(l:sincrown:feast_ritual)三印仪式$()或$(l:sincrown:asmodeus)剧场战法$()。胜利后按 G 佩戴副罪印记。$(br2)转途或与队友征服其余罪域。每域首次参战获胜升一级，最高七级。组队前翻看$(l:sincrown:synergy_guide)联动指南$()。"
     }
   ]
 }

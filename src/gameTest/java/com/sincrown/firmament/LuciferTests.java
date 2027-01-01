@@ -61,11 +61,16 @@ public final class LuciferTests {
             p.setItemInHand(MAIN_HAND,seals);
             p.setPos(court.east(3).getBottomCenter());
             t.assertTrue(!FirmamentRealm.summon(p,court,MAIN_HAND) && seals.getCount()==3,"early sacrifice");
-            for (var sin : SinType.values()) if (sin!=PRIDE) world.complete(sin);
+            for (var sin : SinType.values()) if (sin!=PRIDE) {
+                world.complete(sin);
+                world.recordWinner(sin, p.getUUID());
+            }
             p.setPos(court.east(10).getBottomCenter());
             t.assertTrue(!FirmamentRealm.summon(p,court,MAIN_HAND) && seals.getCount()==3,"remote sacrifice");
             p.setPos(court.east(3).getBottomCenter());
             // The detached sky has no player tickets, so its spatial index is not ticking.
+            // Pin the encounter tier because the detached player is absent from fighters().
+            world.setTier(world.tier(p));
             var kings = new ArrayList<Lucifer>();
             Consumer<EntityJoinLevelEvent> listener = e -> {
                 if (e.getLevel()==p.level() && e.getEntity() instanceof Lucifer king) kings.add(king);
@@ -75,7 +80,7 @@ public final class LuciferTests {
                 t.assertTrue(FirmamentRealm.summon(p,court,MAIN_HAND) && seals.isEmpty(),"real court sacrifice");
             } finally { NeoForge.EVENT_BUS.unregister(listener); }
             t.assertTrue(kings.size()==1 && kings.getFirst().isAddedToLevel() && kings.getFirst().altar().equals(court)
-                    && near(kings.getFirst().getMaxHealth(),501.5),"court spawn");
+                    && near(kings.getFirst().getMaxHealth(),1620),"court spawn");
             kings.getFirst().discard();
         } finally {
             store.set("sincrown_world",original);
@@ -274,11 +279,12 @@ public final class LuciferTests {
     }
 
     @GameTest(template=EMPTY, batch="lucifer_scale")
-    public static void fourBySix(GameTestHelper t) {
-        for (int n=1; n<=4; n++) for (int tier=1; tier<=6; tier++) try (var a = new Arena(t,n,tier)) {
-            double expected = 340*(1+.5*(n-1))*(1+.095*(tier-1));
+    public static void fourBySeven(GameTestHelper t) {
+        int[] solo = {340,460,620,820,1050,1320,1620};
+        for (int n=1; n<=4; n++) for (int tier=1; tier<=SinWorldData.MAX_TIER; tier++) try (var a = new Arena(t,n,tier)) {
+            double expected = solo[tier-1]*(1+.5*(n-1));
             t.assertTrue(near(a.boss.getMaxHealth(),expected) && near(a.boss.getHealth(),expected)
-                    && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14+n)*(1+.12*(tier-1))),
+                    && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14+n)*new double[]{1,1.06,1.13,1.21,1.30,1.40,1.50}[tier-1]),
                     "party/tier "+n+"/"+tier+" hp "+a.boss.getHealth());
         }
         t.succeed();
@@ -293,14 +299,14 @@ public final class LuciferTests {
             SinCrownConfig.BOSS_HEALTH.set(2.0);
             SinCrownConfig.BOSS_DAMAGE.set(.5);
             SinCrownConfig.BOSS_CAP.set(1500);
-            try (var a = new Arena(t,4,6)) {
+            try (var a = new Arena(t,4,3)) {
                 var b = a.boss;
                 t.assertTrue(near(b.getMaxHealth(),1500) && near(b.getHealth(),1500)
-                        && near(b.getAttributeValue(Attributes.ATTACK_DAMAGE),14.4), "boss config/cap");
+                        && near(b.getAttributeValue(Attributes.ATTACK_DAMAGE),10.17), "boss config/cap");
                 a.shadow(a.p,150);
                 for (var ally : a.party.subList(1,4)) ally.creative = true;
                 a.tick(1);
-                t.assertTrue(near(b.getMaxHealth(),1003) && near(b.getHealth(),902.7), "capped party rescale");
+                t.assertTrue(near(b.getMaxHealth(),1240) && near(b.getHealth(),1116), "capped party rescale");
             }
         } finally {
             SinCrownConfig.BOSS_HEALTH.set(health);

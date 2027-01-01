@@ -20,6 +20,8 @@ def build():
         save_png(icon(name), path)
         textures.append(path)
     sheet(textures, PREVIEWS / "icons.png", columns=3)
+    from art_pipeline import training_dummy
+    training_dummy.build()
     altar.build()
     seals.build()
     gothic.build()
@@ -30,10 +32,13 @@ def build():
     sloth.build()
     lust.build()
     pride.build()
+    gothic.path_preview()
     slumber_art.build()
     slumber_mobs.build()
     slumber_boss.build()
     combat_preview.build()
+    from art_pipeline import vfx_preview
+    vfx_preview.build()
     reflections.build()
     rift_mobs.build()
     sanctum.build()
@@ -55,6 +60,8 @@ def build():
     fissure_mobs.build()
     fissure_boss.build()
     banquet_art.build()
+    from art_pipeline import sky_masonry
+    sky_masonry.build()
     banquet_mobs.build()
     banquet_boss.build()
     sin_seed_rupture.build()

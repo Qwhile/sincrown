@@ -205,7 +205,7 @@ public final class SinResonanceManager {
         burstRaw(p, target, damage, fire, null);
     }
 
-    private static void burstRaw(ServerPlayer p, LivingEntity target, float damage, boolean fire, SinType path) {
+    static void burstRaw(ServerPlayer p, LivingEntity target, float damage, boolean fire, SinType path) {
         if (!valid(p, target) || !SinDamage.positive(damage)) return;
         var source = new Burst(p, fire, path);
         if (target instanceof EnderDragon dragon) dragon.hurt(dragon.head, source, damage);

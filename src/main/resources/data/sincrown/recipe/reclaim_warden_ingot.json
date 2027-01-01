@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:warden_ingot"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gold_ingot",
+    "count": 2
+  }
+}

@@ -3,9 +3,10 @@ from itertools import product
 from math import sin, cos, tau
 import random
 import numpy as np
-from PIL import Image, ImageColor, ImageDraw, ImageFilter
+from PIL import Image, ImageColor, ImageDraw
 from .common import ASSETS, PREVIEWS, save_png, write_json
 from .wrath import INK, ROCK, IRON, VIOLET, LAVA, RED, ASH, WHITE, STEEL, EDGE, HOT, coal, finish
+from .fissure_sky import sky
 from .pixel_art import sprite_strip
 from .preview_renderer import block_sheet, sheet
 from .structure_builder import DATA
@@ -126,32 +127,6 @@ def model(name):
     result['textures']['particle']='sincrown:block/'+name
     if name==PORTAL:result.update(render_type='minecraft:translucent',ambientocclusion=False)
     return result
-
-
-def sky():
-    rng=random.Random(421)
-    y,x=np.mgrid[:512,:1024];a=tau*x/1023;v=y/512
-    dust=sum(np.sin(a*i+2*np.sin(v*i*.86+i)+rng.random()*tau)/i**.27 for i in (4,7,12,23,39,71,125,236))
-    belt=np.exp(-((v-.29-.068*np.sin(2*a)-.022*dust)/.088)**2)
-    heat=np.maximum(0,dust+.42)**2*belt
-    field=np.array([17,8,15])+belt[...,None]*[49,4,8]+heat[...,None]*[48,13,4]
-    sparks=Image.new('RGB',(1024,512));d=ImageDraw.Draw(sparks)
-    for i in range(1650):
-        u,vv=rng.randrange(16,1008),rng.randrange(27,250)
-        tone=rng.choice((LAVA,RED,RED,HOT,ASH))
-        if i%7==0:
-            h=rng.randint(3,20);d.line((u,vv,u+h*.32,vv-h),LAVA);d.line((u,vv,u+1,vv-3),RED)
-        d.point((u,vv),tone)
-    for blur,power in ((2,1.3),(8,1.8)):
-        field+=np.asarray(sparks.filter(ImageFilter.GaussianBlur(blur)))*power
-    field+=np.asarray(sparks)
-    fog=np.exp(-((y-256)/42)**2)[...,None]
-    field=field*(1-fog)+fog*[69,25,28]
-    field[:28]=[17,8,15]+(field[:28]-[17,8,15])*(y[:28]/28)[...,None]
-    field[:,-1]=field[:,0]
-    im=Image.fromarray(np.clip(field,0,255).astype('uint8'))
-    save_png(im,ASSETS/'textures/environment/fissure_sky.png')
-    save_png(im.crop((0,0,1024,288)),PREVIEWS/'fissure_sky.png')
 
 
 def build():

@@ -51,7 +51,7 @@ public final class CombatHud {
                 state.last = next;
                 state.dirty = false;
             }
-            if (p.tickCount % 10 == 0) Guidance.sync(p);
+            if (p.tickCount % 20 == 0) Expedition.sync(p);
         });
     }
 
@@ -72,11 +72,12 @@ public final class CombatHud {
         if (key == null || !SinCrown.MODID.equals(key.location().getNamespace())) return 0xFFFFFF;
         SinType path = switch (key.location().getPath()) {
             case "gluttony_maw", "gluttony_acid" -> SinType.GLUTTONY;
-            case "sloth_pressure", "sloth_pierce" -> SinType.SLOTH;
+            case "sloth_pressure", "sloth_pierce", "sloth_arrow" -> SinType.SLOTH;
             case "vault_hit" -> SinType.GREED;
             case "lust_transfer", "lust_sting", "lust_strike", "lust_pierce" -> SinType.LUST;
             case "reflection" -> SinType.ENVY;
             case "wrath_flame", "wrath_pierce" -> SinType.WRATH;
+            case "pride_pierce" -> SinType.PRIDE;
             default -> null;
         };
         return path == null ? 0xFFFFFF : SinPath.get(path).accent();

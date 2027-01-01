@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "01–02 · Awaken",
-      "text": "Project the $(l:sincrown:awakening)altar$(). Leave a gap between the core and each of four pedestals. Use the core to choose a path. Learn Awakening with $(k:key.sincrown.tree).$(br2)Toggle your tracker with $(k:key.sincrown.guidance)."
+      "text": "Project the $(l:sincrown:awakening)altar$(). Leave a gap between the core and each of four pedestals. Use the core to choose a path. Learn Awakening with $(k:key.sincrown.tree).$(br2)In the pack, follow the first chapter of the quest book."
     },
     {
       "type": "patchouli:text",
@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "08 · Beyond",
-      "text": "Prepare for the $(l:sincrown:feast_ritual)Feast$() or $(l:sincrown:asmodeus)Asmodeus$(). Press G to equip your mark.$(br2)Switch paths or team up. Only the first world clear of each realm advances its tier. See the $(l:sincrown:synergy_guide)synergy guide$()."
+      "text": "Prepare for the $(l:sincrown:feast_ritual)Feast$() or $(l:sincrown:asmodeus)Asmodeus$(). Press G to equip your mark.$(br2)Switch paths or team up. Your first win in each realm adds one tier, up to 7. See the $(l:sincrown:synergy_guide)synergy guide$()."
     }
   ]
 }

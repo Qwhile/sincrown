@@ -1,6 +1,7 @@
 package com.sincrown.garden;
 
 import static com.sincrown.garden.Asmodeus.Action.*;
+import com.sincrown.config.BossScaling;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinWorldData;
 import com.sincrown.envy.EnvyCombat;
@@ -96,7 +97,6 @@ public final class Asmodeus extends PathfinderMob implements Enemy, GeoEntity {
         if (!(level() instanceof ServerLevel server) || initialized) return;
         entityData.set(ALTAR, altar.immutable());
         initialized = true;
-        tier = SinWorldData.get(server.getServer()).tier();
         int count = fighters().size();
         scale(count);
         setHealth(getMaxHealth());
@@ -109,8 +109,8 @@ public final class Asmodeus extends PathfinderMob implements Enemy, GeoEntity {
     private void scale(int count) {
         float ratio = getHealth()/getMaxHealth();
         party = Math.clamp(count, 1, 4);
-        double hp = 280 * (1 + .50*(party-1)) * (1 + .095*(tier-1));
-        SinCrownConfig.scaleBoss(this, hp, (15+party-1)*(1+.12*(tier-1)));
+        tier = SinWorldData.get(level().getServer()).tier();
+        BossScaling.RITUAL.apply(this, tier, party, 1);
         setHealth(ratio*getMaxHealth());
     }
     boolean eligible(ServerPlayer p) {
@@ -353,7 +353,9 @@ public final class Asmodeus extends PathfinderMob implements Enemy, GeoEntity {
             return;
         }
         if (paused()) entityData.set(END, level().getGameTime()+remaining);
-        if (party!=Math.min(4,players.size())) scale(players.size());
+        if (BossScaling.needsUpdate(this, tier, party, players.size())) {
+            scale(players.size());
+        }
         if (action()==IDLE) getLookControl().setLookAt(Collections.min(players, Comparator.comparingDouble(p -> distanceToSqr(p))), 3, 1);
         // Subtraction at the phase lock and a simultaneous party rescale can round upwards.
         if (phase()<3 && getHealth() <= floor()+2*Math.ulp(getMaxHealth())) {
@@ -456,7 +458,7 @@ public final class Asmodeus extends PathfinderMob implements Enemy, GeoEntity {
         duration = Math.clamp(tag.getInt("duration"),1,120);
         remaining = Math.clamp(tag.getInt("remaining"),1,duration);
         party = Math.clamp(tag.getInt("party"),1,4);
-        tier = Math.clamp(tag.getInt("tier"),1,6);
+        tier = Math.clamp(tag.getInt("tier"), 1, SinWorldData.MAX_TIER);
         materials = Math.clamp(tag.getInt("materials"), 0, 3);
         rewarded = tag.getBoolean("rewarded");
         entityData.set(END, tag.getBoolean("paused") ? -(long)remaining : level().getGameTime()+remaining);

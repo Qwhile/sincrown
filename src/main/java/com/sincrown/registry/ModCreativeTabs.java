@@ -25,6 +25,7 @@ public final class ModCreativeTabs {
                 if (!book.isEmpty()) out.accept(book);
                 out.accept(ModBlocks.ALTAR.get());
                 out.accept(ModBlocks.PEDESTAL.get());
+                out.accept(com.sincrown.TrainingDummy.ITEM.get());
 
                 // 按 SinType 顺序分组：维度方块 → 道具与材料 → 武器、圣遗物与印记 → 刷怪蛋。
                 // 暴食

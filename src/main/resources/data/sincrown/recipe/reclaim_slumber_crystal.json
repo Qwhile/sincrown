@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:slumber_crystal"
+    },
+    {
+      "item": "sincrown:slumber_crystal"
+    }
+  ],
+  "result": {
+    "id": "minecraft:packed_ice",
+    "count": 1
+  }
+}

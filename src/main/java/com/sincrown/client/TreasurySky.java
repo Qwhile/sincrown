@@ -13,7 +13,7 @@ import org.joml.Matrix4f;
 
 /** A fixed eastern landmark against the drifting Treasury sky. */
 final class TreasurySky extends RiftSky {
-    private static final ResourceLocation BALANCE = SinCrown.id("textures/environment/treasury_balance.png");
+    private static final ResourceLocation GLINT_ATLAS = SinCrown.id("textures/environment/treasury_balance.png");
     // Match tools/art_pipeline/treasury_sky.py: a 2048² tangent plane, horizon at row 1552.
     private static final float FOCAL = 960, RISE = 528;
     private static final float PITCH = (float) Math.atan2(RISE, FOCAL);
@@ -24,35 +24,58 @@ final class TreasurySky extends RiftSky {
     @Override boolean rotateSkyObjects() { return false; }
 
     @Override void drawSkyObjects(Matrix4f view, Matrix4f projection, int ticks, float partial) {
+        SkyMasonry.TREASURY.draw(view, projection, ticks, partial);
         // Local -Z faces east (+X), right is south (+Z). No camera position or sky clock.
         pose.set(view).rotateY((float) (-Math.PI / 2)).rotateX(PITCH).translate(0, 0, -FOCAL / 32).scale(1f / 32);
+        drawTribute(ticks, partial);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         try {
             // POSITION_TEX preserves faint haze; POSITION_TEX_COLOR cuts off alpha below 0.1.
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderTexture(0, BALANCE);
+            RenderSystem.setShaderTexture(0, GLINT_ATLAS);
             var buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-            quad(buf, 0, 0, 2048, 1920, 0, 0, 2048, 1920);
 
-            // Spill sparks from both lips of the overloaded pan, fading in size into the mist.
-            float time = (Math.floorMod(ticks, 240) + partial) / 240;
-            for (int i = 0; i < 48; i++) {
-                int side = i % 2 == 0 ? 1 : -1;
-                float t = (time * (2 + i % 3) + i * .618034f) % 1;
-                float x = 1624 + side * (174 + (i * 13 % 29) + (18 + i % 19) * t);
-                float y = 1218 + 330 * t * t;
-                float size = 4 * t * (1 - t) * (4 + i % 5);
-                flare(buf, x, y, size, size * (1 + 5 * t));
-            }
-            double phase = 2 * Math.PI * time;
-            glint(buf, 1024, 774, 1.1f + (float) Math.cos(phase * 2));
-            glint(buf, 424, 672, .8f + .7f * (float) Math.sin(phase * 3));
-            glint(buf, 1624, 858, .8f - .7f * (float) Math.sin(phase * 3));
+            double phase = Math.TAU * (Math.floorMod(ticks, 240) + partial) / 240;
+            glint(buf, 1069, 649, 1.1f + (float) Math.cos(phase * 2));
+            glint(buf, 1024, 336, .8f + .7f * (float) Math.sin(phase * 3));
+            glint(buf, 475, 1253, .8f - .7f * (float) Math.sin(phase * 3));
             BufferUploader.drawWithShader(buf.buildOrThrow());
         } finally {
             RenderSystem.disableBlend();
         }
+    }
+
+    // Local coin coordinates share the idol's sightline, at a depth of 80 blocks.
+    private void drawTribute(int ticks, float partial) {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        var buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float time = (Math.floorMod(ticks, 240) + partial) / 240;
+        for (int i = 0; i < 48; i++) {
+            float t = (time * (2 + i % 3) + i * .618034f) % 1;
+            double phase = i * 1.137 + 7 * t;
+            float x = (float)Math.sin(phase) * (21 - 15*t);
+            float y = 76*t - 86;
+            float w = (1.2f + i%4 * .35f) * Math.min(1, Math.min(8*t, 7*(1-t)));
+            float h = w * (.15f + .75f * Math.abs((float)Math.cos(phase * 2)));
+            coinFace(buf, x, y - w*.32f, w, h, 0xffa7561d);
+            coinFace(buf, x, y, w, h, 0xffffcb49);
+            strip(buf, x-w*.64f, x, y+h*.4f, y+h, 0xfffff3ad);
+        }
+        BufferUploader.drawWithShader(buf.buildOrThrow());
+    }
+
+    private void coinFace(BufferBuilder buf, float x, float y, float w, float h, int color) {
+        strip(buf, x-w, x+w, y-h, y+h, color);
+        strip(buf, x-w*.66f, x+w*.66f, y-h*1.25f, y+h*1.25f, color);
+    }
+
+    private void strip(BufferBuilder buf, float l, float r, float b, float t, int color) {
+        float scale = FOCAL / 80;
+        buf.addVertex(pose, l*scale, b*scale, 0).setColor(color);
+        buf.addVertex(pose, r*scale, b*scale, 0).setColor(color);
+        buf.addVertex(pose, r*scale, t*scale, 0).setColor(color);
+        buf.addVertex(pose, l*scale, t*scale, 0).setColor(color);
     }
 
     private void glint(BufferBuilder buf, float x, float y, float strength) {

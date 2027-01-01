@@ -2,6 +2,7 @@ package com.sincrown.slumber;
 
 import static com.sincrown.slumber.Belphegor.Action.*;
 import static com.sincrown.sin.SinType.SLOTH;
+import com.sincrown.config.BossScaling;
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.*;
 import com.sincrown.envy.EnvyCombat;
@@ -93,7 +94,6 @@ public final class Belphegor extends PathfinderMob implements Enemy, GeoEntity {
     }
     void initialize(BlockPos altar) {
         arena = altar.immutable();
-        tier = SinWorldData.get(((ServerLevel)level()).getServer()).tier();
         scale(fighters().size());
         setHealth(getMaxHealth());
         entityData.set(END, level().getGameTime()+remaining);
@@ -105,8 +105,8 @@ public final class Belphegor extends PathfinderMob implements Enemy, GeoEntity {
     private void scale(int count) {
         float previous = getMaxHealth(), ratio = getHealth()/previous;
         party = Math.clamp(count, 1, 4);
-        double hp = 280 * (1 + .50*(party-1)) * (1 + .095*(tier-1));
-        SinCrownConfig.scaleBoss(this, hp, (15+party-1)*(1+.12*(tier-1)));
+        tier = SinWorldData.get(level().getServer()).tier();
+        BossScaling.RITUAL.apply(this, tier, party, 1);
         delegatedDamage *= getMaxHealth()/previous;
         setHealth(ratio*getMaxHealth());
     }
@@ -344,7 +344,9 @@ public final class Belphegor extends PathfinderMob implements Enemy, GeoEntity {
             return;
         }
         if (paused()) entityData.set(END, level().getGameTime()+remaining);
-        if (party!=Math.min(4,players.size())) scale(players.size());
+        if (BossScaling.needsUpdate(this, tier, party, players.size())) {
+            scale(players.size());
+        }
         var target = Collections.min(players, Comparator.comparingDouble(p -> distanceToSqr(p)));
         if (action()==IDLE) getLookControl().setLookAt(target, 1.2f, .6f);
         if (phase()<3 && getHealth() <= floor()+.0001f) {
@@ -466,7 +468,7 @@ public final class Belphegor extends PathfinderMob implements Enemy, GeoEntity {
         duration = Math.clamp(tag.getInt("duration"),1,120);
         remaining = Math.clamp(tag.getInt("remaining"),1,duration);
         party = Math.clamp(tag.getInt("party"),1,4);
-        tier = Math.clamp(tag.getInt("tier"),1,6);
+        tier = Math.clamp(tag.getInt("tier"), 1, SinWorldData.MAX_TIER);
         cycle = tag.getInt("cycle");
         materials = tag.getInt("materials");
         delegatedDamage = tag.getFloat("delegatedDamage");

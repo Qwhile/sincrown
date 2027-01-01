@@ -1,5 +1,5 @@
 """Seven carved silhouettes and a brass-bound folio, painted on a 32 px grid."""
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import ImageColor, Image, ImageDraw, ImageFilter
 
 from .altar import GOLD, SUN, BRONZE
 from .common import ASSETS, PREVIEWS, save_png, write_json
@@ -7,6 +7,15 @@ from .pixel_art import DEEP, JADE, MINT, VOID, SHADE, SLATE, SILVER, gem, outlin
 from .preview_renderer import sheet
 
 SINS = ("gluttony", "sloth", "greed", "lust", "envy", "wrath", "pride")
+TONES = {
+    'gluttony': ('#51250C', '#E88530', '#FFDE99'),
+    'sloth': ('#1E3A5F', '#6EC6FF', '#D6E4F0'),
+    'greed': ('#58400A', '#EDBF38', '#FFF6B0'),
+    'lust': ('#591735', '#EF528A', '#FFCCD9'),
+    'envy': (DEEP, JADE, MINT),
+    'wrath': ('#61131A', '#E34238', '#FFC7B2'),
+    'pride': ('#381654', '#A071E4', '#F2D6FF'),
+}
 LOW, MED, EDGE, FLASH = "#2B3543", "#566170", "#8793A0", "#B8B8AD"
 
 
@@ -46,15 +55,14 @@ def badge(name):
             d.polygon([(x-2, y), (x+2, y), (x, y+(8 if x in (5, 25) else 5))], EDGE)
             d.line((x-2, y, x, y+3), FLASH)
         for x in (9, 13, 17, 21):
-            y = 23 - abs(x-15)//2
-            d.polygon([(x-1, y), (x+2, y), (x+1, y-5)], EDGE)
+            y = 24 - abs(x-15)//2
+            d.polygon([(x-1, y), (x+2, y), (x+1, y-4)], EDGE)
         d.line([(9, 6), (14, 3), (20, 5)], MED)
         palette = {MED: '#E88530', EDGE: '#FFDE99', FLASH: '#FFF0B5', VOID: '#1A110B'}
-        from PIL import ImageColor
         amber = {ImageColor.getcolor(k, 'RGBA'): ImageColor.getcolor(v, 'RGBA') for k,v in palette.items()}
         im.putdata([amber.get(px, px) for px in im.getdata()])
-        d.polygon([(13,16),(16,12),(18,16),(16,20)], '#E88530', '#FFF0B5')
-        return outline(im, '#51250C')
+        d.polygon([(13,17),(16,13),(18,17),(16,20)], '#FF7522', '#51250C')
+        return luminous(im, name)
     elif name == "sloth":
         night, blue, ice, dream = "#1E3A5F", "#6EC6FF", "#D6E4F0", "#B88CFF"
         for y in (4, 26):
@@ -138,7 +146,18 @@ def badge(name):
         gem(d, 15, 15, 4, (LOW, EDGE, FLASH))
         for x, y in ((5, 23), (16, 28), (26, 23)):
             d.ellipse((x-1, y-1, x+1, y+1), EDGE)
-    return outline(im)
+    shadow, accent, high = TONES[name]
+    colors = dict(zip((LOW, MED, EDGE, FLASH), (shadow, accent, high, '#FFFFFF')))
+    mapping = {ImageColor.getcolor(k, 'RGBA'): ImageColor.getcolor(v, 'RGBA') for k,v in colors.items()}
+    im.putdata([mapping.get(px, px) for px in im.getdata()])
+    return luminous(im, name)
+
+
+def luminous(im, name):
+    glow = Image.new('RGBA', im.size, TONES[name][1])
+    glow.putalpha(im.getchannel('A').filter(ImageFilter.GaussianBlur(2.2)).point(lambda a: a*.82))
+    glow.alpha_composite(outline(im))
+    return glow
 
 
 def cover():

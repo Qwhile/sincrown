@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Any path can visit. No need to learn $(l:sincrown:lust)Lust$(). Pack a pick, torches and bridge blocks. Mark the return gate.$(br2)Toggle guidance with $(k:key.sincrown.guidance). Keep your Garden Key. It doubles as a compass."
+      "text": "Any path can visit. No need to learn $(l:sincrown:lust)Lust$(). Pack a pick, torches and bridge blocks. Mark the return gate.$(br2)See the quest book in the pack. Keep your Garden Key. It doubles as a compass."
     },
     {
       "type": "patchouli:crafting",

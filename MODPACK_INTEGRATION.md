@@ -1,14 +1,18 @@
-# 罪冕：蚀天 v0.8.0 · 整合包接入指南
+# 罪冕：蚀天 v0.9.0 · 整合包接入指南
 
-联机协议 **14**。客户端与服务端同时替换为同一构建的 `sincrown-0.8.0.jar`。傲慢新增仅发本人的 `pride_hud`。保留懒惰的 `skill_press`、`skill_release`、`sloth_hud`、`sloth_field`，色欲增加 `lust_hud` 与 `lust_links` 两个服务端下行通道。不要混用旧版或同协议的阶段测试包。
+联机协议 **15**。客户端与服务端同时替换为同一构建的 `sincrown-0.9.0.jar`。傲慢新增仅发本人的 `pride_hud`。保留懒惰的 `skill_press`、`skill_release`、`sloth_hud`、`sloth_field`，色欲增加 `lust_hud` 与 `lust_links` 两个服务端下行通道。不要混用旧版或同协议的阶段测试包。
 
 终局任务请监听个人进度 `sincrown:defeat_lucifer`。`sincrown:lucifer` 属于 `#c:bosses` 和 `#sincrown:bosses`；`pride_mirror_crown` 与 `sin_pillar_core` 是可攻击机关。六域通关按不同世界记录计数，强制设置位阶 6 不会代替通关。王庭胜利不发第七域通关事件、不改变位阶；调试指令 `/sincrown boss clear pride` 仅赠予技能，不能代替实战进度。
 
-每场胜利按贡献者发放 `pride_core` 和 `mark_of_pride`，离线或阵亡者重登、复活或换维时领取，满包定向掉落。请勿额外添加同物品实体掉落表。保留 Curios `sin_mark` 标签和 `sincrown:ascend_blade` 锻造配方；迁移断冠长剑时保留 `sincrown:ascended` 布尔组件。协议 14 沿用实体同步和已有技能数据，客户端与服务端必须同时更新。
+每场胜利按贡献者发放 `pride_core` 和 `mark_of_pride`，离线或阵亡者重登、复活或换维时领取，满包定向掉落。请勿额外添加同物品实体掉落表。保留 Curios `sin_mark` 标签和 `sincrown:ascend_blade` 锻造配方；迁移断冠长剑时保留 `sincrown:ascended` 布尔组件。协议 15 更新世界进度和傲慢 HUD 同步，客户端与服务端必须同时更新。
 
 嫉妒、贪婪、暴怒、暴食、懒惰、色欲六条途径均可参与双罪共鸣与三罪蚀天。倒影裂隙、沉没黄金圣库、烬裂熔渊、腐蜜饕渊、沉眠钟域、残香花苑六域平行开放。任务线若要保留自由顺序，请按不同罪域的通关数量解锁后续目标，不要强制指定主途径。
 
 Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21。双方只需罪冕及 Curios、GeckoLib、Patchouli。KubeJS、FTB Quests 与下文提到的内容模组均可缺省。建议先备份存档，在测试服用 `/reload` 验证数据包和日志，再推送整合包。
+
+## v8 任务主线
+
+移除旧追踪条、提醒和 J 键，使用协议 15 同步。F6 首页读取 `sincrown_pack` 进度。服务器每秒同步主途径、觉醒、真实 1～6 域记录。手工制作军需、联动铸兵和亲自触发异界掉落分别解锁行军、淬锋和追猎契。团队任务不代发个人收益；旧存档需重新完成未记录的操作。
 
 ## 配置
 
@@ -16,14 +20,15 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 
 |服务端字段|默认值|范围与用途|
 |---|---:|---|
+|`crownDominance`|false|v7 包内开启：敌对目标与木偶，近战专武 ×2（觉醒 ×2.5），罪技 ×1.5，外部伤害 ×0.45 且单击封顶 8；觉醒施法后 4 秒内外部近战或铁魔法弹体可接击一次 +6。`#sincrown:expedition_bosses` 独立控制远征掉落。|
 |`karmaMultiplier`|1.0|0–100，正向业力获取；不改消耗和绝对设值|
 |`karmaPassiveScale`|1.0|0–5，主途径被动的业力成长，0 关闭|
 |`gluttonyPowerScale`|1.0|0–10，暴食能力倍率|
 |`gluttonyMaxScale`|3.2|1.5–4，暴食体型上限|
 |`gluttonyMobilityScale`|1.0|0–3，胀体移速/跳跃/免摔/跨步/触及增强与攻速削弱倍率，0 关闭|
 |`gluttonyImpactScale`|1.0|0–5，暴食冲撞、践踏与落地冲击的伤害倍率|
-|`gluttonyMassDestruction`|true|布尔，是否允许胀体冲撞、践踏与落地冲击破坏方块（false 仅保留属性与伤害）|
-|`gluttonyMassBlockDrops`|true|布尔，冲撞撞碎与落地震碎的方块是否掉落物品（行走践踏永不掉落）|
+|`gluttonyMassDestruction`|true|布尔，是否允许胀体冲撞与落地冲击破坏方块（false 仅保留属性与伤害）|
+|`gluttonyMassBlockDrops`|true|布尔，冲撞撞碎与落地震碎的方块是否掉落物品（行走践踏不破坏方块）|
 |`slothPowerScale`|1.0|0–10，懒惰技能、怠势加成与防护倍率；设为 0 不降低武器基础伤害|
 |`pridePowerScale`|1.0|0–10，傲慢百分比附伤和主动技伤害倍率，不影响武器基础面板|
 |`lustPowerScale`|1.0|0–10，色欲代伤、伤害及治疗等效果倍率；主修常态代伤最多 65%，剧场最多 75%，设为 0 不等于禁用连线|
@@ -50,8 +55,8 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 
 |客户端字段|默认值|用途|
 |---|---|---|
+|`nativeRealmSkies`|true|Iris 1.8.x 兼容：七个无天光罪域使用罪冕原生天空、光照和雾，暂不套用第三方光影包；离开后自动恢复所选光影。已有针对七域的光影适配时可改为 false，重启客户端生效。|
 |`statPanelMode`|`"ALWAYS"`|常驻；另可选 `"COMBAT_ONLY"`、`"OFF"`，默认 O 切换|
-|`guidanceTrackerEnabled`|true|主线指引，默认 J 切换|
 |`vignetteIntensity`|0.65|0–1，边缘光晕强度，0 关闭|
 |`floatingFeedbackEnabled`|true|世界飘字和对应战斗特效|
 |`damageNumbersEnabled`|true|仅显示自己造成的实际扣血，不计吸收和溢出。暴食橙、懒惰蓝、贪婪金、色欲粉、嫉妒绿、暴怒红、跨罪共鸣紫，原版及未知来源白。受 `floatingFeedbackEnabled` 总开关控制，单独关闭不影响其他提示。|
@@ -60,12 +65,12 @@ NeoForge 负责加载。编辑该实例实际生成的 `sincrown-server.toml`（
 |`gardenPetalsEnabled`|true|残香花苑飘瓣，不改变服务端战斗|
 |`lustMarkGlowEnabled`|true|魅惑目标的额外轮廓辉光|
 |`lustThreadsEnabled`|true|色欲魅惑连线，不改变实际代伤|
-|`packHudLayout`|false|整合包 v6 开启。指引和混搭仪表沿左侧排列，右侧数值栏为小地图、坐标和快报留空；空间不足时轮显单行。|
+|`packHudLayout`|false|整合包 v6 开启。技能和混搭仪表沿左侧排列，右侧数值栏为小地图、坐标和快报留空；空间不足时轮显单行。|
 |`hudScale`|1.0|0.5–1.5，整套罪冕 HUD 按锚点缩放；世界飘字不参与|
 |`hudOpacity`|1.0|0.2–1，整套罪冕 HUD 不透明度；光晕与飘字不受影响|
 |`hudSkillBarEnabled`|true|左上技能槽、业力条、途经计量与计时|
 |`hudTargetPanelEnabled`|true|屏幕中央目标读数（体魄、印记、血烬、估值）|
-|`hudBannersEnabled`|true|施法/战力反馈横幅与主线提醒|
+|`hudBannersEnabled`|true|施法/战力反馈横幅|
 |`hudPulseAnimationsEnabled`|true|HUD 告警脉冲动画；关闭后使用固定亮度|
 
 ## 数据包
@@ -156,7 +161,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙、六域魔君
 - **开门与寻路**：4 黑曜石、4 深板岩砖、1 玫瑰丛合成 4 个 `garden_frame`，内空 2×3；`garden_key` 用玫瑰丛、紫水晶碎片、金锭、线、末影珍珠各 1 个。两配方均无序。保留独立回程记录 `garden_return`。潜行用钥找 `rose_pavilion`，三座花亭的 `chests/rose_pavilion` 各提供 1 枚 `vow_seal`，集齐后改寻剧场。不要将箱子换成无花印的通用战利品。
 - **召唤与场地**：非和平难度，由一人手持同叠 3 枚 `vow_seal` 使用 `garden_summon_altar`；须有建造与交互权限。确保台面上方容得下宽 2.6、高 4.4 格的本体，祭坛周围 48 格检查区内无存活的同种魔君。加入世界成功后才扣 3 印（创造不扣）。别用脚本重复扣印或直接召唤，保留相对祭坛 (±8, ±8) 的四根实心玫瑰柱和环形退路。
 - **标签**：`asmodeus` 同属 `#c:bosses` 与 `#sincrown:bosses`；不要把 `puppet_decoy`、`scent_censer` 标成首领。`sin_seed/lust.json` 只含 `porcelain_dancer` 与 `thorn_siren`，不含机关、首领和 `perfume_bolt`。保留瓷偶丝束 `porcelain_silk` 与花妖的绯棘花瓣 `thorn_petal`。
-- **战斗**：生命为 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再乘 `bossHealthMultiplier`、按 `bossHealthCap` 封顶。攻击属性走 `bossDamageMultiplier`。保留 65% / 30% 阶段锁。第二阶段 6 秒内击破三灯或本体实损达到最大生命的 12% 即打断；灯柱伤害不折算本体伤害。失败在第 6 秒末判定遮蔽，第三阶段金线固定半径 5.5 格，不随红环收缩。
+- **战斗**：生命为 `世界位阶单人生命（280/380/510/670/860/1080/1320）× (1 + 0.50 × (人数 − 1))`，再乘 `bossHealthMultiplier`、按 `bossHealthCap` 封顶。攻击属性走 `bossDamageMultiplier`。保留 65% / 30% 阶段锁。第二阶段 6 秒内击破三灯或本体实损达到最大生命的 12% 即打断；灯柱伤害不折算本体伤害。失败在第 6 秒末判定遮蔽，第三阶段金线固定半径 5.5 格，不随红环收缩。
 - **独立奖励**：在祭坛 48 格内，有效玩家让本体或任一所属机关实际损血或损盾即可记贡献。有效贡献者按 UUID 记入 `lust_rewards`，离线或阵亡者重连或复活后补领。每次各得 `mark_of_lust`、`lust_core`，四阶赠礼永久保留。不要按最后一击、战利品表或全队任务重复发奖。锻造配方 `charge_whip` 依次使用 `lust_core`、`thorn_whipblade`、`thorn_petal`，将物品组件 `sincrown:lust_energy` 设为 100；替换配方 ID 时也要改进度条件。
 
 **连线与共鸣。** 非队友玩家始终遵循服务器 PvP 规则，创造和旁观玩家不可连线。`lustAllowAllyTransfer=true` 时，同队玩家即使关闭友伤也能代伤，按原份额分摊，不享受主修反伤放大。若要保护村民与同伴，请同时设置 `allowSkillsHitVillagers=false`、`lustAllowAllyTransfer=false`。`lust_transfer`、`lust_pierce`、`lust_strike`、`lust_sting` 都是内部结算，不要加入 `weapon_hits`。`resonance_immune` 用于排除共鸣，并不是免疫魅惑的标签。
@@ -169,7 +174,7 @@ Boss 包含 `#c:bosses`、`#sincrown:bosses`、凋灵、末影龙、六域魔君
 
 - `slumber_frame` 围成内空 2×3 的竖门，用 `slumber_key` 点亮，进入 `slumber_realm`。潜行使用钟钥先寻 `stopped_clocktower`，携三印后改寻 `eternal_belfry`。不要移除塔顶箱的 `clockwork_seal` 或钟殿外圈四根遮蔽柱。
 - 由一人持同一叠 3 枚 `clockwork_seal` 右键 `slumber_summon_altar`，不用任务脚本另扣印或直接生成实体。`slumber_lord_belphegor` 属于 `#c:bosses`；不要把 `waking_core`、`proxy_anchor` 标为 Boss。`sin_seed/sloth.json` 默认只有 `clockwork_dreamkeeper`、`veil_dreamweaver`，不含机关和投射物 `dream_bubble`。
-- 贝尔芬格生命按 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))` 计算，再乘 `bossHealthMultiplier`，最后受 `bossHealthCap` 限制；攻击属性使用 `bossDamageMultiplier`。保留 65% / 30% 锁血。委派打断所需的 12% 按本体实际损血与破盾计算，不能用锚点伤害或攻击面板代替。
+- 贝尔芬格生命按 `世界位阶单人生命（280/380/510/670/860/1080/1320）× (1 + 0.50 × (人数 − 1))` 计算，再乘 `bossHealthMultiplier`，最后受 `bossHealthCap` 限制；攻击属性使用 `bossDamageMultiplier`。保留 65% / 30% 锁血。委派打断所需的 12% 按本体实际损血与破盾计算，不能用锚点伤害或攻击面板代替。
 - 本体、醒梦核和代劳锚点任一实际掉血或损盾即可记个人贡献。`sloth_rewards` 按 UUID 补发 `mark_of_sloth`、`sloth_core` 和永久赠礼，不依赖最后一击或实体战利品表。`charge_hammer` 用星眠晶（`slumber_crystal`）、`stasis_hammer`、紫水晶碎片把 `sincrown:sloth_energy` 充至 100。不要用任务重复发奖或重置玩家的待领奖励。
 
 ## 指令、记分板与 FTB Quests

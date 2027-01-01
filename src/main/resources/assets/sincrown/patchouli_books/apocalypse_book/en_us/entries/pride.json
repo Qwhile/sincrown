@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Choose Pride at the altar. Press $(k:key.sincrown.tree) to awaken. Armor utility, elytra and Feather Falling remain. The hit cap falls from 38% to 20% at 1100 karma, down to 15%. Capping cuts healing by 40% for 2s."
+      "text": "Choose Pride at the altar. Press $(k:key.sincrown.tree) to awaken. Hits do not wear down armor. Elytra and Feather Falling still work. Charged hits on hostiles grant 2 armor (max 6), refresh it for 5s and heal half a heart every 3s. The hit cap falls from 38% to 20% at 1100 karma, down to 15%. Capping cuts healing by 40% for 2s."
     },
     {
       "type": "patchouli:text",

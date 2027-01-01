@@ -25,6 +25,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
+import com.sincrown.config.BossScaling;
 import com.sincrown.config.SinCrownConfig;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -111,7 +112,6 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
 
     void initialize(BlockPos altar) {
         arena = altar.immutable();
-        tier = SinWorldData.get(((ServerLevel)level()).getServer()).tier();
         scale(fighters().size());
         setHealth(getMaxHealth());
     }
@@ -121,14 +121,18 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
         return attribute.equals(Attributes.MAX_HEALTH) ? SinCrownConfig.bossHealth(this, value) : value;
     }
 
+    private float heartThreshold() { return getMaxHealth() * (.14f - .008f * (party - 1)); }
+
     private void scale(int count) {
-        float ratio = getHealth()/getMaxHealth();
+        float previousThreshold = heartThreshold();
+        float previous = getMaxHealth(), ratio = getHealth()/previous;
         party = Math.clamp(count, 1, 4);
-        double hp = 740 * (1 + .55*(party-1)) * (1 + .18*(tier-1));
-        SinCrownConfig.scaleBoss(this, hp,
-                (14.5+1.0*(party-1))*(1+.12*(tier-1))*(phase()==3 ? 1.28 : 1));
+        tier = SinWorldData.get(level().getServer()).tier();
+        BossScaling.SOVEREIGN.apply(this, tier, party, phase() == 3 ? 1.28 : 1);
         getAttribute(Attributes.ARMOR).setBaseValue(phase()==3 ? 22 : 16);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(phase()==3 ? .35 : .28);
+        lockStrain *= getMaxHealth()/previous;
+        heartStrain *= heartThreshold()/previousThreshold;
         setHealth(ratio*getMaxHealth());
     }
 
@@ -226,7 +230,8 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
             if (player == null && level.getPlayerByUUID(id) instanceof ServerPlayer local) player = local;
             if (player != null) claim(player);
         }
-        tell("victory", contributors.size(), world.tier());
+        for (var p : fighters()) p.displayClientMessage(Component.translatable("treasury.sincrown.victory",
+                contributors.size(), world.tier(p)).withStyle(ChatFormatting.GOLD), true);
     }
 
     public static void claim(ServerPlayer p) {
@@ -311,7 +316,7 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
             }
             case HEART_OPEN -> {
                 b.heartStrain += damage;
-                if (b.heartStrain >= b.getMaxHealth()*(.14f-.008f*(b.party-1))) b.interrupt();
+                if (b.heartStrain >= b.heartThreshold()) b.interrupt();
             }
             case BAIT -> {
                 if (b.distanceToSqr(p) <= 4.5*4.5 && ++b.baitHits >= 3) b.counter(b.fighters());
@@ -434,7 +439,7 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
         super.readAdditionalSaveData(tag);
         if (tag.contains("arena")) arena = BlockPos.of(tag.getLong("arena"));
         party = Math.clamp(tag.getInt("party"), 1, 4);
-        tier = Math.clamp(tag.getInt("tier"), 1, 6);
+        tier = Math.clamp(tag.getInt("tier"), 1, SinWorldData.MAX_TIER);
         entityData.set(PHASE, Math.clamp(tag.getInt("phase"), 1, 3));
         specialDelay = tag.getInt("specialDelay");
         attackDelay = tag.getInt("attackDelay");
@@ -595,7 +600,9 @@ public final class GildedSovereign extends TreasuryMob implements Enemy, GreedEc
             return;
         }
         deserted = 0;
-        if (tickCount%20 == 0 && party != Math.min(4,players.size())) scale(players.size());
+        if (BossScaling.needsUpdate(this, tier, party, players.size())) {
+            scale(players.size());
+        }
         if (phase()==1 && getHealth() <= getMaxHealth()*.65f+.001f) { transition(2); return; }
         if (phase()==2 && getHealth() <= getMaxHealth()*.3f+.001f) transition(3);
         if (remaining > 0) remaining--;

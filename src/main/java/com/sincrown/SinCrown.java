@@ -74,6 +74,7 @@ public final class SinCrown {
         com.sincrown.fissure.CinderFissure.register(modBus);
         com.sincrown.fissure.FissureMob.register(modBus);
         TreasuryMob.register(modBus);
+        TrainingDummy.register(modBus);
         SunkenTreasury.register(modBus);
         com.sincrown.sloth.SlothCombat.register();
         com.sincrown.sin.CombatHud.register();

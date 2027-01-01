@@ -145,13 +145,13 @@ public final class GluttonyImpactTests {
             var level = p.serverLevel();
 
             t.assertTrue(GluttonyMassImpact.tierOf(p) == GluttonyMassImpact.Tier.T2, "50 mass is T2");
-            t.assertTrue(GluttonyMassImpact.canCrushBlock(p, level, dirt, GluttonyMassImpact.trampleHardness(GluttonyMassImpact.Tier.T2)), "T2 trample breaks dirt");
-            t.assertTrue(!GluttonyMassImpact.canCrushBlock(p, level, cobble, GluttonyMassImpact.trampleHardness(GluttonyMassImpact.Tier.T2)), "T2 trample cannot break cobble");
+            t.assertTrue(GluttonyMassImpact.canCrushBlock(p, level, dirt, GluttonyMassImpact.impactHardness(GluttonyMassImpact.Tier.T2)), "T2 landing breaks dirt");
+            t.assertTrue(!GluttonyMassImpact.canCrushBlock(p, level, cobble, GluttonyMassImpact.impactHardness(GluttonyMassImpact.Tier.T2)), "T2 landing cannot break cobble");
 
             p.mass(80);
             t.assertTrue(GluttonyMassImpact.tierOf(p) == GluttonyMassImpact.Tier.T3, "80 mass is T3");
-            t.assertTrue(GluttonyMassImpact.canCrushBlock(p, level, stone, GluttonyMassImpact.trampleHardness(GluttonyMassImpact.Tier.T3)), "T3 trample breaks stone");
-            t.assertTrue(!GluttonyMassImpact.canCrushBlock(p, level, cobble, GluttonyMassImpact.trampleHardness(GluttonyMassImpact.Tier.T3)), "T3 trample cannot break cobble");
+            t.assertTrue(GluttonyMassImpact.canCrushBlock(p, level, stone, GluttonyMassImpact.impactHardness(GluttonyMassImpact.Tier.T3)), "T3 landing breaks stone");
+            t.assertTrue(!GluttonyMassImpact.canCrushBlock(p, level, cobble, GluttonyMassImpact.impactHardness(GluttonyMassImpact.Tier.T3)), "T3 landing cannot break cobble");
             t.assertTrue(GluttonyMassImpact.canCrushBlock(p, level, deepslate, GluttonyMassImpact.chargeHardness(GluttonyMassImpact.Tier.T3)), "T3 charge breaks deepslate");
             t.assertTrue(!GluttonyMassImpact.canCrushBlock(p, level, iron, GluttonyMassImpact.chargeHardness(GluttonyMassImpact.Tier.T3)), "T3 charge cannot break iron block");
             t.assertTrue(GluttonyMassImpact.canCrushBlock(p, level, iron, GluttonyMassImpact.chargeHardness(GluttonyMassImpact.Tier.T4)), "T4 charge breaks iron block");
@@ -202,14 +202,18 @@ public final class GluttonyImpactTests {
             Vec3 base = t.absolutePos(new BlockPos(1, 8, 1)).getBottomCenter();
             p.setPos(base);
             p.mass(30); // T1
+            Vec3 contact = base.add(0, 0, 0.5 - p.getBbWidth() / 2 - 0.01);
+            p.setPos(contact.add(0, 0, -2.5));
             Zombie target = p.spawnZombie(t, 0, 0, 1.3);
             p.setSprinting(true);
             p.setShiftKeyDown(false);
-            for (int i = 0; i < 20; i++) {
+            for (int i = 0; i <= 10; i++) {
                 advanceClock(p, 1);
                 p.setOnGround(true);
-                p.setDeltaMovement(0, 0, 0.2);
+                p.setPos(contact.add(0, 0, (i - 10) * 0.25));
+                p.setDeltaMovement(0, 0, 0.25);
                 GluttonyMassImpact.tick(p);
+                if (i < 10) t.assertTrue(!plot.isAir(new BlockPos(1, 8, 2)), "no remote wall breaking");
             }
             t.assertTrue(plot.isAir(new BlockPos(1, 8, 2)), "wall cobble broken by charge");
             t.assertTrue(!plot.isAir(new BlockPos(1, 10, 2)), "iron block not broken by T1 charge");
@@ -219,6 +223,14 @@ public final class GluttonyImpactTests {
             for (int x = -1; x <= 1; x++) for (int y = 8; y <= 9; y++) {
                 plot.set(new BlockPos(1 + x, y, 1 + 1), Blocks.COBBLESTONE);
             }
+            p.setPos(contact.add(0, 0, -0.1));
+            p.setYRot(180);
+            GluttonyMassImpact.tick(p);
+            p.setYRot(0);
+            p.setPos(contact);
+            advanceClock(p, 1);
+            GluttonyMassImpact.tick(p);
+            t.assertTrue(!plot.isAir(new BlockPos(1, 8, 2)), "one wall per sprint");
             Zombie fresh = p.spawnZombie(t, 0, 0, 1.3);
             p.setShiftKeyDown(true);
             float hp = fresh.getHealth();
@@ -237,7 +249,7 @@ public final class GluttonyImpactTests {
     }
 
     @GameTest(template = EMPTY, batch = "gluttony_impact")
-    public static void trampleBreaksTopSoilWithoutDrops(GameTestHelper t) {
+    public static void tramplePreservesTopSoil(GameTestHelper t) {
         Plot plot = new Plot(t);
         try (var p = new Diner(t, "feast_cycle")) {
             for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 8; y <= 11; y++) {
@@ -257,7 +269,7 @@ public final class GluttonyImpactTests {
                 p.setDeltaMovement(0.07, 0, 0.07);
                 GluttonyMassImpact.tick(p);
             }
-            t.assertTrue(plot.isAir(new BlockPos(2, 8, 2)), "T2 trample broke dirt below");
+            t.assertTrue(!plot.isAir(new BlockPos(2, 8, 2)), "T2 trample preserves dirt below");
             t.assertTrue(!plot.isAir(new BlockPos(1, 8, 1)) && !plot.isAir(new BlockPos(3, 8, 3)), "T2 trample spared stone");
             for (ItemEntity item : t.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(feet, feet).inflate(15))) {
                 t.assertTrue(!item.getItem().is(Items.DIRT) && !item.getItem().is(Items.COBBLESTONE),

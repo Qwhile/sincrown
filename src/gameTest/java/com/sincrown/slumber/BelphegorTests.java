@@ -208,11 +208,12 @@ public final class BelphegorTests {
     }
 
     @GameTest(template=EMPTY, batch="belphegor_scale")
-    public static void fourBySix(GameTestHelper t) {
-        for (int n=1; n<=4; n++) for (int tier=1; tier<=6; tier++) try (var a = new Arena(t,n,tier)) {
-            double expected = 280*(1+.5*(n-1))*(1+.095*(tier-1));
+    public static void fourBySeven(GameTestHelper t) {
+        int[] solo = {280,380,510,670,860,1080,1320};
+        for (int n=1; n<=4; n++) for (int tier=1; tier<=SinWorldData.MAX_TIER; tier++) try (var a = new Arena(t,n,tier)) {
+            double expected = solo[tier-1]*(1+.5*(n-1));
             t.assertTrue(near(a.boss.getMaxHealth(),expected) && near(a.boss.getHealth(),expected)
-                    && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14+n)*(1+.12*(tier-1))),
+                    && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14+n)*new double[]{1,1.06,1.13,1.21,1.30,1.40,1.50}[tier-1]),
                     "party/tier "+n+"/"+tier+" hp "+a.boss.getHealth());
         }
         t.succeed();

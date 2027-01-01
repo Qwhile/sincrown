@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:treasury_bricks"
+    },
+    {
+      "item": "sincrown:treasury_bricks"
+    },
+    {
+      "item": "sincrown:treasury_bricks"
+    },
+    {
+      "item": "sincrown:treasury_bricks"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gold_nugget",
+    "count": 1
+  }
+}

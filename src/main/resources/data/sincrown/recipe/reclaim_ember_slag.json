@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:ember_slag"
+    },
+    {
+      "item": "sincrown:ember_slag"
+    }
+  ],
+  "result": {
+    "id": "minecraft:magma_cream",
+    "count": 1
+  }
+}

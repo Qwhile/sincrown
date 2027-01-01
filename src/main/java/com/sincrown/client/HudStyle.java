@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 final class HudStyle {
     private static float scale = 1f, opacity = 1f;
     private static boolean pulseAnimations = true;
-    private static int skillTop;
     static boolean packed() { return SinCrownConfig.PACK_HUD.get(); }
 
     // Xaero's automatic size follows the screen height; allow for the two effect
@@ -17,18 +16,14 @@ final class HudStyle {
 
     static void skills(GuiGraphics g) {
         pushScaleAround(g, 0, 0);
-        g.pose().translate(0, skillTop, 0);
     }
 
     static void begin(GuiGraphics g) {
-        // Keep a lane between the tracker and the crosshair for a banner and appraisal.
         float fit = Math.min(g.guiWidth() / 360f, g.guiHeight() / 240f);
-        skillTop = 0;
         if (packed()) {
             var data = SinCrownClient.player().data();
-            skillTop = LiveHud.tracking(net.minecraft.client.Minecraft.getInstance()) ? 42 : 0;
             // Reserve the main meter, then only the extra rows actually in use.
-            int height = skillTop + 164 + SlothHud.extraHeight(data) + LustHud.extraHeight(data);
+            int height = 164 + SlothHud.extraHeight(data) + LustHud.extraHeight(data);
             fit = Math.min(g.guiWidth() / 458f, (g.guiHeight() - 60f) / height);
             if (LiveHud.bossBottom > 0) fit = Math.min(fit, (g.guiWidth()/2f - 94) / 128);
         }

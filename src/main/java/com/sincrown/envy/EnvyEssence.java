@@ -33,8 +33,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 final class EnvyEssence {
     private static final String KEY = "envy_essence";
     private record Share(double attack, double defense, double hp, int maxAttack, int maxArmor, int maxToughness, int maxGuard) {}
-    private static final Share NORMAL = new Share(.40, .35, .16, 16, 12, 6, 32);
-    private static final Share MASKED = new Share(.50, .45, .22, 22, 16, 8, 44);
+    private static final Share NORMAL = new Share(.40, .35, .16, 16, 12, 6, 18);
+    private static final Share MASKED = new Share(.50, .45, .22, 22, 16, 8, 25);
     private static final Share ULTIMATE = new Share(.65, .60, .32, 32, 22, 12, 64);
     private final WeakReference<LivingEntity> source;
     private final WeakReference<ServerPlayer> borrower;
@@ -67,7 +67,7 @@ final class EnvyEssence {
         double baseAttack = original(victim, ATTACK_DAMAGE);
         // Ranged mobs and ritual mirrors may have no attack attribute at all.
         double hit = baseAttack > 0 ? baseAttack * share.attack : masked ? 3 : 2;
-        int bonus = SinWorldData.get(p.server).tier() - 1;
+        int bonus = SinWorldData.get(p.server).tier(p) - 1;
         double scale = scale(p) * SinWorldData.get(p.server).markMultiplier(p);
         attack = feast != null ? feast.attack() : Math.clamp(tenths(hit), ultimate ? 3 : 0.1, limit(bonus, masked, ultimate)) * scale;
         armor = feast != null ? feast.armor() : scale * Math.clamp(Math.round(original(victim, ARMOR) * share.defense),

@@ -68,6 +68,15 @@ tasks.register('generateAssets', Exec) {
 }
 
 // Optional visual QA on a graphics workstation; a headless release build needs no OpenGL context.
+tasks.register('checkVfxShaders', JavaExec) {
+    group = 'verification'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    dependsOn 'compileJava'
+    classpath = sourceSets.main.output.classesDirs + configurations.runtimeClasspath.filter { it.name.startsWith('lwjgl-') }
+    mainClass = file('tools/art_pipeline/CheckVfx.java').absolutePath
+    if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
+}
+
 tasks.register('renderMawFrames', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
     classpath = configurations.runtimeClasspath.filter { it.name.startsWith('lwjgl-') || it.name.startsWith('joml-') }

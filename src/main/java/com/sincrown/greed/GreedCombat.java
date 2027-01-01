@@ -244,6 +244,7 @@ public final class GreedCombat {
                 SinResonanceManager.pierce(p, e, SkillPower.midas(SkillPower.attack(p)) * active(p, "midas_touch"), SinType.GREED);
                 drop(p, e, new ItemStack(elite(e) || rich(p) ? Items.GOLD_INGOT : Items.GOLD_NUGGET, 2));
             }
+            if (p.getUUID().equals(e.getData(SHELL).caster)) CrossSkills.cashOut(p);
             float extra = Math.max(0, before - e.getHealth());
             ProcFeed.emit(p, "shell", extra);
             com.sincrown.sin.CombatHud.hit(p, e, "shell", extra, 0xFFCA42);

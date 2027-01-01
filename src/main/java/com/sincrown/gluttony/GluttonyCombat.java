@@ -93,6 +93,8 @@ public final class GluttonyCombat {
                     rich |= SinTargets.isElite(e);
                 }
                 if (meat) {
+                    // The bite cushions the first feeding cycle before Bulk takes over.
+                    if (!echo && awake(p) && shield(p)<6) shield(p, 6-shield(p));
                     if (awake(p) && !echo) GluttonyFood.meat(p,rich); else p.heal(3*factor);
                     if (rich && !echo) GluttonyFood.award(p,8);
                 }

@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "六域平行开放，不必先学$(l:sincrown:lust)色欲$()。带上镐、火把和搭桥石料。进门后记好回程路，再循花香上藤阶。$(br2)按 $(k:key.sincrown.guidance) 开关主线指引。花苑钥既能开门，也能指路。"
+      "text": "六域平行开放，不必先学$(l:sincrown:lust)色欲$()。带上镐、火把和搭桥石料。进门后记好回程路，再循花香上藤阶。$(br2)整合包内打开任务书「蚀天之路」查看下一步。花苑钥既能开门，也能指路。"
     },
     {
       "type": "patchouli:crafting",

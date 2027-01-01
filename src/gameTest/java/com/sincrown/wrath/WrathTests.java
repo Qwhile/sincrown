@@ -297,8 +297,8 @@ public final class WrathTests {
             near(t, power(furnace).attack(), .15 * 1.05, "furnace starts at 15%");
             near(t, power(furnace).guard(), .15 * .552, "furnace guard");
             checkDrain(t, awakening, .08, .10, 20, 6);
-            checkDrain(t, furnace, .11, .14, 15, 8);
-            checkDrain(t, edge, .17, .20, 15, 12);
+            checkDrain(t, furnace, .11, .14, 20, 6);
+            checkDrain(t, edge, .17, .20, 20, 8);
             of(edge).incarnate = now(edge)+240;
             checkDrain(t, edge, .28, .28, 8, 12);
             furnace.wear(SinSlots.MARK, new ItemStack(MARK.get()));
@@ -429,7 +429,7 @@ public final class WrathTests {
             p.setHealth(7);
             double kAtk = com.sincrown.sin.KarmaScaling.primary(p, WRATH);
             t.assertTrue(SinEngine.cast(p, 1), "cleave");
-            near(t, p.getHealth(), 20, "drain plus three embers");
+            near(t, p.getHealth(), 19, "drain plus three embers");
             near(t, before - boss.getHealth(), 21.6 * (1 + .75 * kAtk) * 1.25, "peak cleave and boss fallback");
             near(t, back.getHealth(), back.getMaxHealth(), "hit behind");
             t.assertTrue(mob.getArmorValue()==2 && of(p).brands.get(mob).count(now(p))==0
@@ -688,7 +688,7 @@ public final class WrathTests {
                 double kAtk = com.sincrown.sin.KarmaScaling.primary(p, WRATH);
                 double wrathAtk = .75 * kAtk;
                 near(t,hp-mob.getHealth(), (4 + 3*2.9) * (1 + wrathAtk), "three stacks at one attack");
-                t.assertTrue(s.nextFuryHit == now(p)+10, "missing fury interval");
+                t.assertTrue(s.nextFuryHit == now(p)+14, "missing fury interval");
                 hp = mob.getHealth();
                 p.hit(mob,4);
                 near(t,hp-mob.getHealth(), 4 * (1 + wrathAtk), "fury repeated during cooldown");
@@ -758,10 +758,10 @@ public final class WrathTests {
             s.nextDrain = now(p);
             mob.invulnerableTime = 0;
             mob.hurt(p.damageSources().indirectMagic(arrow, p), 42);
-            near(t,p.getHealth(),16,"spell life steal cap");
+            near(t,p.getHealth(),12,"spell life steal cap");
             arrow.discard();
             p.hit(mob,10);
-            near(t,p.getHealth(),16,"life steal ICD");
+            near(t,p.getHealth(),12,"life steal ICD");
         } finally { mob.discard(); }
         t.succeed();
     }

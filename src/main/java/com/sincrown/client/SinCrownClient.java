@@ -62,7 +62,6 @@ import org.lwjgl.glfw.GLFW;
 @Mod(value = SinCrown.MODID, dist = Dist.CLIENT)
 public final class SinCrownClient implements SinNetwork.Receiver {
     static final KeyMapping STATS = key("live_stats", GLFW.GLFW_KEY_O);
-    static final KeyMapping GUIDE = key("guidance", GLFW.GLFW_KEY_J);
     static final KeyMapping TREE = key("tree", GLFW.GLFW_KEY_K);
     static final KeyMapping VAULT = key("greed_vault", GLFW.GLFW_KEY_H);
     static final List<KeyMapping> SLOTS = List.of(key("slot_1", GLFW.GLFW_KEY_R),
@@ -78,6 +77,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     public SinCrownClient(IEventBus modBus) {
         SinNetwork.bind(this);
         modBus.addListener(BanquetSky::registerShader);
+        modBus.addListener(com.sincrown.client.vfx.CrownMaterials::register);
         modBus.addListener((RegisterMenuScreensEvent event) ->
                 event.register(GreedVaultMenu.TYPE.get(), GreedVaultScreen::new));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) ->
@@ -92,13 +92,13 @@ public final class SinCrownClient implements SinNetwork.Receiver {
         });
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(STATS);
-            event.register(GUIDE);
             event.register(TREE);
             event.register(VAULT);
             SLOTS.forEach(event::register);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerEntityRenderer(SinSeedRupture.TYPE.get(), SeedRenderer::new);
+            event.registerEntityRenderer(com.sincrown.TrainingDummy.TYPE.get(), NativeRenderer::new);
             event.registerEntityRenderer(SlothBow.ARROW.get(), SlothArrowRenderer::new);
             event.registerBlockEntityRenderer(ModBlocks.DISPLAY.get(), PedestalRenderer::new);
             event.registerEntityRenderer(SlumberMob.KEEPER.get(), NativeRenderer::new);
@@ -208,6 +208,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     private static void input(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         SlothKeys.tick(mc);
+        FissureSky.tick(mc);
         if (mc.player == null || mc.screen != null || mc.isPaused() || player == null || world == null) return;
         while (STATS.consumeClick()) {
             var modes = SinCrownConfig.StatPanelMode.values();
@@ -216,12 +217,6 @@ public final class SinCrownClient implements SinNetwork.Receiver {
             option.set(next);
             option.save();
             mc.player.displayClientMessage(Component.translatable("live.sincrown." + next.name()), true);
-        }
-        while (GUIDE.consumeClick()) {
-            var option = SinCrownConfig.GUIDANCE_TRACKER;
-            option.set(!option.get());
-            option.save();
-            mc.player.displayClientMessage(Component.translatable("live.sincrown.tracker_" + option.get()), true);
         }
         if (VAULT.consumeClick()) {
             if (canOpenVault() || player.data().hasSkill(SinType.GREED, "scrap_alchemy")) openVault();
@@ -247,7 +242,7 @@ public final class SinCrownClient implements SinNetwork.Receiver {
     @Override public void accept(PlayerStatsHudPayload msg) { LiveHud.update(msg); }
     @Override public void accept(ProcPayload msg) { ProcOverlay.receive(msg); }
     @Override public void accept(RadarPayload msg) { ProcOverlay.receive(msg); }
-    @Override public void accept(GuidancePayload msg) { LiveHud.guide(msg); }
+    @Override public void accept(GuidancePayload msg) { /* Protocol 14 compatibility; quests own navigation. */ }
     @Override public void accept(SkillFeedbackS2CPayload msg) { CombatFx.receive(msg); }
 
     static void openGuide() {

@@ -148,7 +148,7 @@ public abstract class FirmamentMob extends PathfinderMob implements Enemy, GeoEn
 
     @Override public void tick() {
         if (level() instanceof ServerLevel level && (tier == 0 || tickCount % 40 == 0))
-            scale(SinWorldData.get(level.getServer()).tier());
+            scale(SinWorldData.get(level.getServer()).targetTier(getTarget()));
         super.tick();
         if (!(level() instanceof ServerLevel level) || !isAlive() || isNoAi()) return;
         var target = getTarget();

@@ -37,7 +37,7 @@ public final class CrownEffects {
     private SinType path;
     private LivingEntity primary;
     private float hit, total;
-    private long until;
+    private long until, nextWave;
     private int recovery;
     private boolean refund, casting, bursting;
 
@@ -158,6 +158,10 @@ public final class CrownEffects {
         } else if (s.path == SinType.GLUTTONY && (s.casting || SinDamage.weapon(event.getSource())
                 && event.getSource().getDirectEntity() == p)
                 && !(event.getSource() instanceof SinResonanceManager.ReactionDamage)) {
+            // All victims of the same sweep share one wave, including nested damage callbacks.
+            long now = p.level().getGameTime();
+            if (now < s.nextWave) return;
+            s.nextWave = now + 30;
             s.bursting = true;
             try {
                 float power = com.sincrown.gluttony.GluttonyState.sizeMult(p);
@@ -166,11 +170,13 @@ public final class CrownEffects {
         } else if (s.path == SinType.WRATH) {
             s.total += Math.min(event.getNewDamage(), e.getMaxHealth());
             if (s.total < 40) return;
-            int waves = (int)(s.total / 40);
             s.total %= 40;
+            long now = p.level().getGameTime();
+            if (now < s.nextWave) return;
+            s.nextWave = now + 20;
             s.bursting = true;
             try {
-                for (var m : nearby(p, 5)) SinResonanceManager.pierce(p, m, waves * 6f, s.path);
+                for (var m : nearby(p, 5)) SinResonanceManager.burstRaw(p, m, 6f, true, s.path);
                 p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY(.5), p.getZ(), 42, 2, .3, 2, .06);
             } finally { s.bursting = false; }
         }

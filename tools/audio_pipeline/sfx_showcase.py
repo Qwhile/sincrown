@@ -35,7 +35,7 @@ except ImportError:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from audio_pipeline import sfx_catalog, sfx_rework, sfx_themes
+from audio_pipeline import sfx_catalog
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/main/resources/assets/sincrown"
@@ -143,7 +143,7 @@ def select_items(items, groups, families, events, scope="all"):
     events = {value.lower() for value in events}
     if groups - {group.lower() for group in sfx_catalog.GROUPS}:
         raise SystemExit("unknown group(s): " + ", ".join(sorted(groups - {g.lower() for g in sfx_catalog.GROUPS})))
-    known_themes = {name.upper() for name in sfx_themes.THEMES}
+    known_themes = {name.upper() for name in sfx_catalog.THEME_NAMES}
     if families - known_themes:
         raise SystemExit("unknown family/themes: " + ", ".join(sorted(families - known_themes)))
     known_events = {item["event"].lower() for item in items}
@@ -154,9 +154,7 @@ def select_items(items, groups, families, events, scope="all"):
         record = sfx_catalog.EVENTS.get(item["event"])
         if record is None:
             continue
-        if scope == "reworked" and not sfx_rework.applies(item["event"]):
-            continue
-        if scope == "unchanged" and sfx_rework.applies(item["event"]):
+        if scope == "unchanged":  # All catalog events now use the sample bank.
             continue
         if groups and record["group"].lower() not in groups:
             continue
@@ -245,7 +243,7 @@ def main():
     parser.add_argument("--family", action="append", help="theme family/families, e.g. SKILL_UI or ENVY")
     parser.add_argument("--event", action="append", help="exact event name(s), repeat or comma-separate")
     parser.add_argument("--scope", choices=("all", "reworked", "unchanged"), default="all",
-                        help="all events, only the AnyAudio-reworked events, or only the untouched ones")
+                        help="all events are now reworked; unchanged is empty")
     parser.add_argument("--highlight", action="store_true",
                         help="render the three decision cues: #011 envy_overload_burst, #021 mirror_sentinel_idle and #022 mirror_sentinel_hurt")
     parser.add_argument("--output", type=pathlib.Path, help="output mp4 path")

@@ -89,10 +89,26 @@ public final class PrideTests {
             p.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(8);
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,200,1));
             near(t,p.receive(p.damageSources().mobAttack(p.spawn(EntityType.HUSK)),5),5,"armor");
+            for (var stack : p.getArmorSlots()) near(t,stack.getDamageValue(),0,"armor durability");
             near(t,p.receive(p.damageSources().fall(),5),2.6,"feather falling");
             p.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Items.ELYTRA));
             p.setOnGround(false);
             t.assertTrue(p.tryToStartFallFlying(),"elytra");
+        }
+        t.succeed();
+    }
+    @GameTest(template=EMPTY,batch="pride")
+    public static void chargedDefense(GameTestHelper t) {
+        try (var p = new King(t)) {
+            p.setHealth(14);
+            p.charge();
+            p.attack(p.spawn(EntityType.HUSK));
+            near(t,p.getHealth(),15,"charged hit heals half a heart");
+            p.charge();
+            p.attack(p.spawn(EntityType.HUSK));
+            near(t,p.getHealth(),15,"same tick cannot heal twice");
+            near(t,p.receive(p.damageSources().cactus(),2),1.92,"one armor stack");
+            near(t,p.receive(p.damageSources().fall(),2),2,"armor bypass");
         }
         t.succeed();
     }
@@ -113,6 +129,30 @@ public final class PrideTests {
             p.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(10);
             p.setAbsorptionAmount(3);
             near(t,p.receive(source,30),1,"absorption after cap");
+        }
+        t.succeed();
+    }
+    @GameTest(template=EMPTY,batch="pride")
+    public static void stepFollowsCrosshair(GameTestHelper t) {
+        try (var p = new King(t)) {
+            var floor = p.blockPosition().below();
+            var level = t.getLevel();
+            var previous = new HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+            try {
+                for (int i=0;i<=13;i++) {
+                    var pos = floor.south(i);
+                    previous.put(pos,level.getBlockState(pos));
+                    level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+                }
+                p.setOnGround(true);
+                for (double distance : new double[]{3.25,12.5}) {
+                    p.setXRot((float)Math.toDegrees(Math.atan2(p.getEyeHeight(),distance)));
+                    var to = Pride.destination(p);
+                    var look = p.getLookAngle();
+                    near(t,to.z-p.getZ(),-p.getEyeHeight()*look.z/look.y,"aimed distance");
+                    near(t,to.y,p.getY(),"floor height");
+                }
+            } finally { previous.forEach(level::setBlockAndUpdate); }
         }
         t.succeed();
     }
@@ -144,6 +184,18 @@ public final class PrideTests {
             p.resetAttackStrengthTicker();
             mob.hurt(p.damageSources().playerAttack(p),1);
             near(t,hp-mob.getHealth(),5,"overflow");
+        }
+        t.succeed();
+    }
+    @GameTest(template=EMPTY,batch="pride")
+    public static void awakeningAgainstSmallTarget(GameTestHelper t) {
+        try (var p = new King(t)) {
+            var target = p.spawn(EntityType.HUSK);
+            target.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            p.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(9);
+            p.charge();
+            target.hurt(p.damageSources().playerAttack(p),9);
+            near(t,target.getMaxHealth()-target.getHealth(),14.4,"charged awakening floor");
         }
         t.succeed();
     }
@@ -334,7 +386,7 @@ public final class PrideTests {
                     if (tick==240) {
                         double dps = total[0]/12;
                         com.mojang.logging.LogUtils.getLogger().info("Pride 12s Wither DPS: {}",dps);
-                        t.assertTrue(dps>=75 && dps<=95,"12s Wither DPS: "+dps);
+                        t.assertTrue(dps>=49 && dps<=62,"12s Wither DPS: "+dps);
                         p.close();
                         t.succeed();
                     }

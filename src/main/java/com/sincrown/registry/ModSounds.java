@@ -117,6 +117,7 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> BANQUET_AMBIENT = register("banquet_ambient");
     public static final Supplier<SoundEvent> BANQUET_AMBIENT_ADDITION = register("banquet_ambient_addition");
     public static final Supplier<SoundEvent> FISSURE = register("fissure_ambient");
+    public static final Supplier<SoundEvent> FISSURE_THUNDER = register("fissure_thunder");
     public static final Supplier<SoundEvent> FISSURE_ADDITION = register("fissure_ambient_addition");
     public static final Supplier<SoundEvent> LEECH_IDLE = register("blister_leech_idle");
     public static final Supplier<SoundEvent> LEECH_SPIT = register("blister_leech_spit");

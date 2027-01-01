@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [" L ", "STS", " P "],
+  "key": {
+    "L": {"tag": "minecraft:logs"},
+    "S": {"item": "minecraft:stick"},
+    "T": {"item": "minecraft:target"},
+    "P": {"tag": "minecraft:planks"}
+  },
+  "result": {"id": "sincrown:training_dummy"}
+}

@@ -148,10 +148,10 @@ public final class BeelzebubTests {
 
     private static boolean near(double a,double b) { return Math.abs(a-b)<.001; }
     @GameTest(template="bastion/mobs/empty",batch="beelzebub_scale")
-    public static void fourBySix(GameTestHelper t) {
-        double[] base = {280,420,560,700};
-        for (int n=1;n<=4;n++) for (int tier=1;tier<=6;tier++) try (var a=new Arena(t,n,tier)) {
-            double hp=base[n-1]*(1+.095*(tier-1));
+    public static void fourBySeven(GameTestHelper t) {
+        int[] solo = {280,380,510,670,860,1080,1320};
+        for (int n=1;n<=4;n++) for (int tier=1;tier<=SinWorldData.MAX_TIER;tier++) try (var a=new Arena(t,n,tier)) {
+            double hp=solo[tier-1]*(1+.5*(n-1));
             t.assertTrue(near(a.boss.getMaxHealth(), Math.min(4096,hp)) && a.boss.getHealth()==a.boss.getMaxHealth(),
                     "party/tier "+n+"/"+tier+" hp "+a.boss.getMaxHealth());
         }

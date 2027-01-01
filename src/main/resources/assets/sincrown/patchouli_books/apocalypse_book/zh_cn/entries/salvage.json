@@ -1,0 +1,72 @@
+{
+  "name": "拆金与材料回收",
+  "category": "sincrown:origin",
+  "icon": "sincrown:taxman_ledger",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "所有配方都不挑摆放位置，重复的材料要分格放。$(br2)$(l:sincrown:treasury_natives)黄金圣库$()的砖柱可以拆金。残页与黑金锭各留一份，合在一起能铸成贪币，供武器充能时使用。$(br2)后半册收录其他维度的材料回收法。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_treasury_bricks",
+      "recipe2": "sincrown:reclaim_treasury_pillar"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_gilded_crystal_cluster",
+      "recipe2": "sincrown:reclaim_greed_coin"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_taxman_ledger",
+      "recipe2": "sincrown:reclaim_warden_ingot"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_taxman_ledger_and_warden_ingot",
+      "recipe2": "sincrown:reclaim_gilded_crystal_cluster_and_amethyst_shard"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_hollow_mirror_shard",
+      "recipe2": "sincrown:reclaim_mirror_pillar"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_ember_slag",
+      "recipe2": "sincrown:reclaim_ashen_ingot"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_blood_crystal_cluster",
+      "recipe2": "sincrown:reclaim_blood_cinder_and_coal"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_honey_chitin",
+      "recipe2": "sincrown:reclaim_gilded_marrow_ingot"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_amber_honey_cluster",
+      "recipe2": "sincrown:reclaim_amber_marrow"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_porcelain_silk",
+      "recipe2": "sincrown:reclaim_thorn_petal"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_garden_crystal",
+      "recipe2": "sincrown:reclaim_slumber_crystal"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:reclaim_marble_shard",
+      "recipe2": "sincrown:reclaim_crown_dust"
+    }
+  ]
+}

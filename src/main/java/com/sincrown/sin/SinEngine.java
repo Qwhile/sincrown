@@ -177,6 +177,8 @@ public final class SinEngine {
             com.sincrown.sloth.SlothCombat.cast(player, action);
             if (sin != SinType.PRIDE) CrownEffects.start(player, sin);
         } else CrownEffects.cast(player, () -> com.sincrown.sloth.SlothCombat.cast(player, action));
+        if (!free && slot < 4) CrossSkills.link(player, binding, now);
+        if (!free) PackCombat.arm(player);
         return feedback(player, node.action());
     }
 
@@ -206,7 +208,7 @@ public final class SinEngine {
             if (world.recordWinner(sin, id) && (player == null || !player.getData(SinData.PLAYER).cleared(sin))) first.add(id);
         }
         boolean worldFirst = world.complete(sin);
-        if (worldFirst) SinNetwork.worldChanged(server);
+        if (worldFirst || !first.isEmpty()) SinNetwork.worldChanged(server);
         if (worldFirst || !first.isEmpty()) NeoForge.EVENT_BUS.post(new SinDimensionClearEvent(
                 server, sin, old, world.tier(), worldFirst, online, contributors, first));
         return worldFirst;

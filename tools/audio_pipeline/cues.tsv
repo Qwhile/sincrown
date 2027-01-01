@@ -1,0 +1,244 @@
+altar_awaken	278826	altar_awaken	toll glass	罪环鸣响，倒影苏醒	Sin ring tolls and awakens
+altar_pedestal_place	48430	altar_pedestal_place	click chime	基座：晶石轻碰	Pedestal clinks
+asmodeus_absorb	91286	asmodeus_absorb	rise lash	阿斯蒙蒂斯收回替身瓷偶	Asmodeus reels in the decoys
+asmodeus_bow	110250	asmodeus_bow	chain air	阿斯蒙蒂斯力竭鞠躬	Asmodeus bows in exhaustion
+asmodeus_break	29988	asmodeus_break	glass lash	绯丝崩断，机关碎裂	Crimson threads snap as a prop shatters
+asmodeus_censers	111131	asmodeus_censers	fire lash	绯香灯柱点燃，圆舞曲响起	Scent Censers flare as the waltz begins
+asmodeus_curtain	66150	asmodeus_curtain	air lash	荆棘谢幕，棘丛横扫剧场	The Thorn Curtain sweeps the stage
+asmodeus_death	168020	asmodeus_death	death lash	琴弦断绝，阿斯蒙蒂斯殒命	The last string snaps as Asmodeus dies
+asmodeus_decoys	79379	asmodeus_decoys	air lash	红丝绷紧，替身瓷偶现身	Red threads tighten as porcelain decoys appear
+asmodeus_phase	109808	asmodeus_phase	chime lash	阿斯蒙蒂斯奏响下一幕	Asmodeus opens the next act
+asmodeus_stagger	102311	asmodeus_stagger	hurt lash	阿斯蒙蒂斯踉跄倒地	Asmodeus staggers and falls
+asmodeus_strangle	66150	asmodeus_strangle	chain lash	荆棘收紧，绞杀将至	The thorns tighten for the kill
+asmodeus_summon	149939	asmodeus_summon	lash chime	绯棘之主阿斯蒙蒂斯登场	Asmodeus, Lord of Crimson Thorns, takes the stage
+asmodeus_waltz	132300	asmodeus_waltz	lash air	阿斯蒙蒂斯踏着舞步连刺	Asmodeus lunges in waltz time
+attendant_choke	84413	attendant_choke	hurt gulp	饥颚侍者噎住	Attendant chokes
+attendant_death	105859	attendant_death	death gulp	饥颚侍者倒下	Attendant falls
+attendant_gorge	71308	attendant_gorge	crunch gulp	饥颚侍者张口	Attendant lunges
+attendant_hurt	61600	attendant_hurt	hurt gulp	饥颚侍者受伤	Attendant hurts
+attendant_idle	90376	attendant_idle	growl gulp	饥颚侍者磨牙	Attendant grinds its teeth
+banquet_ambient	1411200	banquet_ambient	cave1 rain	腐蜜饕渊：巨胃搏动	A vast stomach pulses
+banquet_ambient_addition	149939	banquet_ambient_addition_1	wet air	腐蜜滴落	Rotten honey drips
+banquet_resonance	101247	banquet_resonance	chime wet	星宴共鸣	Star feast resonates
+beelzebub_bite	66149	beelzebub_bite	crunch slime	别西卜：巨口咬合	Beelzebub: snaps its maw shut
+beelzebub_bite_sweep	73205	beelzebub_bite_sweep	blade slime	别西卜：巨颚横扫	Beelzebub: sweeps its jaws
+beelzebub_death	183455	beelzebub_death	death slime	别西卜：星宴崩散	Beelzebub: breaks apart
+beelzebub_gastric_boil	264600	beelzebub_gastric_boil	wet pulse	别西卜：胃腺沸腾，心跳加速	Beelzebub: gastric heartbeat accelerates
+beelzebub_rage	121715	beelzebub_rage	roar slime	别西卜：狂暴蜕变	Beelzebub: sheds its carapace
+beelzebub_regurgitate	104075	beelzebub_regurgitate	slime wet	别西卜：反刍星核	Beelzebub: spits out a star
+beelzebub_stagger	93050	beelzebub_stagger	hurt slime	别西卜：饥饿倒地	Beelzebub: collapses in hunger
+beelzebub_summon	143765	beelzebub_summon	roar slime	别西卜：破壳降临	Beelzebub: bursts from its shell
+beelzebub_vacuum_feast	264600	beelzebub_vacuum_feast	rise gulp	别西卜：鲸吞吸风	Beelzebub: draws in a gale
+belphegor_break	74969	belphegor_break	glass chain	梦境碎裂	The dream shatters
+belphegor_bubbles	88640	belphegor_bubbles	bubble chain	成群梦泡涌出	Dream bubbles swarm
+belphegor_death	254015	belphegor_death	death chain	魔王殒命，钟摆停歇	Belphegor dies and the pendulum stops
+belphegor_delegate	114218	belphegor_delegate	chime air	风铃呼唤代劳者	Wind chimes call for help
+belphegor_exhausted	118628	belphegor_exhausted	hurt chain	魔王力竭喘息	Belphegor pants in exhaustion
+belphegor_nap	136268	belphegor_nap	growl pulse	魔王打起鼾来	Belphegor starts snoring
+belphegor_press	85553	belphegor_press	hit chain	钟摆沉沉压下	The pendulum bears down
+belphegor_pressure	108485	belphegor_pressure	hit chain	重压步步逼近	Crushing pressure builds
+belphegor_roll	106280	belphegor_roll	thunder chain	魔王翻身，地面震颤	The ground shakes as Belphegor rolls over
+belphegor_smash	119510	belphegor_smash	hit chain	魔王重砸地面	Belphegor smashes the ground
+belphegor_summon	220499	belphegor_summon	toll roar	沉钟三响，魔王降临	Three tolls herald Belphegor
+belphegor_wake	100988	belphegor_wake	roar toll	魔王惊醒	Belphegor jolts awake
+blister_leech_hurt	70180	blister_leech_hurt	hurt slime	沸血瘤蛭：湿鸣	Leech squelches
+blister_leech_idle	110620	blister_leech_idle	pulse slime	沸血瘤蛭：背囊鼓动	Leech sac pulses
+blister_leech_rupture	107670	blister_leech_rupture	slime wet	沸血瘤蛭：血囊爆裂	Blood sac ruptures
+blister_leech_spit	103471	blister_leech_spit	slime wet	沸血瘤蛭：喷吐脓血	Leech spits boiling blood
+blood_shadow	102241	blood_shadow	air blade	血影共斩：双刃交鸣	Blood and shadow blades cross
+boss_collapse_boom	222704	boss_collapse_boom	thunder glass	镜界崩塌：万镜俱碎	Mirror Collapse detonates
+boss_collapse_charge	154350	boss_collapse_charge	rise glass	镜界崩塌：急速蓄力	Mirror Collapse builds
+boss_death	291941	boss_death	death glass	无面窃影：妒火熄灭	Envy fades into silence
+boss_mirror_retreat	179045	boss_mirror_retreat	air glass	四面楚歌：魔镜升起	Mirrors rise around the sanctum
+boss_slash	55565	boss_slash	blade glass	无面窃影：晶刃破空	Shardblade cuts the air
+boss_stagger	112454	boss_stagger	hurt glass	无面窃影：镜甲崩解	Faceless Mimic staggers
+boss_summon	228878	boss_summon	roar glass	无面窃影：裂界降临	Faceless Mimic tears the Rift open
+eclipse_trinity	211925	eclipse_trinity	thunder glass	三罪蚀天：蚀天裂爆	Eclipse Trinity erupts
+envy_mirror_shatter	102281	envy_mirror_shatter	glass chime	碎镜连锁崩裂	Mirrors shatter
+envy_overload_burst	112777	envy_overload_burst	hit chime	妒火迸裂	Envy erupts
+envy_overload_warn	105440	envy_overload_warn	pulse chime	妒火失衡：脉动警告	Envy overload pulses
+envy_resonance	129652	envy_resonance	chime air	竞逐共鸣和弦	Rivals resonate
+envy_shadow_swap	73173	envy_shadow_swap	air glass	影身破风换位	Shadows exchange places
+envy_steal	74205	envy_steal	rise chime	灵息倒流	Essence drawn in
+envy_ultimate	215107	envy_ultimate	thunder chime	万象窃影展开	Omniscient Mimicry unfolds
+firmament_ambient	1411200	firmament_ambient	wind gust	云海翻涌，锁链低鸣	Chains hum above rolling clouds
+firmament_ambient_addition	255779	firmament_ambient_addition_1	chime air	断柱传来回响	Broken pillars echo
+firmament_burst	77616	firmament_burst	hit chime	圣咏者碎冠自爆	Cantor detonates
+firmament_chant	44100	firmament_chant	toll chime	颂冠圣咏者吟唱	Crown Cantor chants
+firmament_charge	52920	firmament_charge	rise chime	无面近卫举戟	Praetorian raises its halberd
+firmament_cleave	34398	firmament_cleave	blade chime	白玉戟重劈	Marble halberd strikes
+firmament_guide	41454	firmament_guide	chime air	倒悬之钥鸣响	Inverted Key chimes
+firmament_open	92610	firmament_open	chime air	天穹门开启	Firmament Portal opens
+firmament_ray	25578	firmament_ray	air chime	苍白射线穿空	Pale ray sears the air
+firmament_seal	66150	firmament_seal	chime air	王权诏印共鸣	Sovereign Seals resonate
+firmament_stun	55125	firmament_stun	hurt chime	无面近卫失衡	Praetorian staggers
+firmament_travel	79380	firmament_travel	air chime	穿越天穹门	Firmament Portal transports
+fissure_ambient	1411200	fissure_ambient	loop4 cave1	烬裂熔渊：地脉低鸣	Deep magma rumbles
+fissure_ambient_addition	129653	fissure_ambient_addition_1	fire air	岩浆泡迸裂，熔隙泄压	Magma bubbles burst and vents growl
+fissure_thunder	195803	fissure_thunder	thunder fire	烬裂熔渊：闷雷滚过	Thunder rolls across the fissure
+garden_ambient	1411200	garden_ambient	crickets wind	残香花苑：晚风虫鸣	Crickets chirp in the garden breeze
+garden_ambient_addition	242549	garden_ambient_addition_1	chime air	花丛深处传来风铃声	Wind chimes echo among the roses
+garden_dancer_charge	35280	garden_dancer_charge	rise chime	瓷面舞偶绷紧丝线	A Porcelain Dancer draws its strings taut
+garden_dancer_dash	13230	garden_dancer_dash	blade lash	瓷面舞偶突刺	A Porcelain Dancer lunges
+garden_dancer_stun	88199	garden_dancer_stun	hurt chime	瓷面舞偶瘫倒	A Porcelain Dancer collapses
+garden_guide	68354	garden_guide	chime air	花苑指引响起	The garden guide chimes
+garden_interrupt	35280	garden_interrupt	lash chime	棘冠花妖的吟唱中断	A Thorn Siren’s chant breaks off
+garden_open	149939	garden_open	chime air	花苑门绽开	The Garden Portal blooms open
+garden_seal	72764	garden_seal	chime air	誓约花印共鸣	A Vow Seal resonates
+garden_siren_cast	52920	garden_siren_cast	air chime	棘冠花妖吟唱	A Thorn Siren chants
+garden_siren_shot	22932	garden_siren_shot	arrow chime	棘冠花妖射出迷香弹	A Thorn Siren fires a Perfume Bolt
+garden_snare	54683	garden_snare	chain chime	荆棘缠身	Thorns tighten around their prey
+garden_travel	115100	garden_travel	air chime	穿过花苑门	You pass through the Garden Portal
+gilded_taxman_cast	111311	gilded_taxman_cast	air coin	镀金税吏：征税	Taxman levies a toll
+gilded_taxman_death	117096	gilded_taxman_death	stone coin	镀金税吏：倒下	Taxman falls
+gilded_taxman_hurt	84427	gilded_taxman_hurt	steel coin	镀金税吏：受伤	Taxman rattles
+gilded_taxman_idle	102614	gilded_taxman_idle	chain coin	镀金税吏：拨动算筹	Taxman counts debts
+gluttony_backlash	67301	gluttony_backlash	gulp hit	胀腹反噬	Stomach recoils
+gluttony_belch	77055	gluttony_belch	gulp crunch	胃酸喷涌	Bile sprays
+gluttony_bite	58078	gluttony_bite	crunch slime	裂颚合拢	Jaws snap shut
+gluttony_burst_maw	102300	gluttony_burst_maw	crunch hit	星烬震爆	Star cinders detonate
+gluttony_charge_crush	50715	gluttony_charge_crush_1	hit stone	巨躯冲撞碎壁	Massive charge shatters walls
+gluttony_eclipse	120766	gluttony_eclipse	thunder crunch	巨胃鲸吞星光	Maw inhales starlight
+gluttony_feast	84519	gluttony_feast	gulp wet	过饱狂宴	Feast churns
+gluttony_gulp	52726	gluttony_gulp	gulp crunch	咕咚吞咽	Maw gulps
+gluttony_impact_crater	81585	gluttony_impact_crater_1	stone hit	重躯坠地崩裂	Heavy body craters the ground
+gluttony_meteor_fall	59535	gluttony_meteor_fall_1	fire air	陨星破空坠啸	Meteor whistles down from the sky
+gluttony_meteor_impact	125685	gluttony_meteor_impact_1	thunder hit	蚀星星烬陨爆	Star-cinder meteor detonates
+gluttony_release	70726	gluttony_release	fire wet	完美泄压	Pressure vents
+gluttony_stomp	79514	gluttony_stomp	hit crunch	巨躯震踏	Titan stomps
+gluttony_trample_step	38808	gluttony_trample_step_1	stone chain	巨足踏裂表土	Titan foot cracks the topsoil
+gold_shatter	104781	gold_shatter	glass coin	碎金爆裂：金壳迸碎	Gilded shell shatters
+gold_vortex	134354	gold_vortex	air coin	烈金炎涡：熔火回旋	Molten vortex roars
+greed_allocate	92168	greed_allocate	coin chain	金币洒落，财力分配	Coins cascade, wealth assigned
+greed_boss_counter	104516	greed_boss_counter	blade steel	玛门：反手横斩	Mammon counters
+greed_boss_death	207269	greed_boss_death	death coin	玛门：黄金王座崩塌	Mammon falls
+greed_boss_heart_open	264600	greed_boss_heart_open	chain pulse	玛门：心脏加速，合闸将至	Mammon’s heart races toward lockup
+greed_boss_lock_break	108044	greed_boss_lock_break	glass coin	玛门：锁芯崩裂	Mammon loses the lock
+greed_boss_seize	111572	greed_boss_seize	chain coin	玛门：锁链收紧	Mammon seizes wealth
+greed_boss_snap_shut	103061	greed_boss_snap_shut	hit coin	玛门：胸甲合闸	Mammon snaps shut
+greed_boss_stagger	120833	greed_boss_stagger	hurt coin	玛门：金心碎裂	Mammon staggers
+greed_boss_summon	136268	greed_boss_summon	chain toll	玛门：金秤鸣响	Mammon takes the scales
+greed_coin	59965	greed_coin	coin chain	罪金币叮当作响	Sin coins clink
+greed_fever	101598	greed_fever	coin toll	暴富狂潮：金钟急鸣	Gold rush: bells quicken
+greed_ledger	88200	greed_ledger	page toll	账簿翻动，钟声响起	Ledger turns, a bell tolls
+greed_midas	74528	greed_midas	coin chain	点金震波穿过岩层	Gilding ripples through stone
+greed_pressure	114028	greed_pressure	hit chain	黄金重压：金库崩落	Crushing gold: vault buckles
+greed_sovereignty	185005	greed_sovereignty	thunder coin	黄金王权展开	Golden Sovereignty unfurls
+greed_vortex	206607	greed_vortex	air coin	聚宝漩涡呼啸	Hoard vortex whistles
+grub_burst	77799	grub_burst	hit slime	星蜜迸裂	Star honey bursts
+grub_hurt	58013	grub_hurt	hurt slime	蜜囊蠕魔受伤	Grub hurts
+grub_idle	73811	grub_idle	pulse slime	蜜囊蠕魔蠕动	Grub squirms
+grub_spit	71650	grub_spit	slime wet	蜜囊蠕魔喷酸	Grub spits acid
+guide_milestone	84872	guide_milestone	chime page	启示录：里程碑达成	Apocalypse: milestone reached
+hollow_stalker_attack	81837	hollow_stalker_attack	blade growl	空壳潜行者：裂爪	Hollow Stalker slashes
+hollow_stalker_death	148732	hollow_stalker_death	death growl	空壳潜行者：消散	Hollow Stalker dissolves
+hollow_stalker_hurt	79657	hollow_stalker_hurt	hurt growl	空壳潜行者：嘶鸣	Hollow Stalker recoils
+hollow_stalker_idle	142525	hollow_stalker_idle	growl pulse	空壳潜行者：低语	Hollow Stalker whispers
+lucifer_absorb	79380	lucifer_absorb	rise steel	王威震退众人	Royal pressure erupts
+lucifer_break	34398	lucifer_break	glass steel	王庭机关碎裂	A royal device shatters
+lucifer_cores	88200	lucifer_cores	chime steel	三根罪柱点亮	Three sin pillars ignite
+lucifer_death	145530	lucifer_death	death steel	倒悬之王陨落	The Inverted King falls
+lucifer_imbalance	110250	lucifer_imbalance	rise steel	王冠失衡	The crown wavers
+lucifer_judgment	66150	lucifer_judgment	hit steel	终焉裁决将至	Final judgment approaches
+lucifer_mirrors	66150	lucifer_mirrors	glass steel	两枚镜冠浮现	Twin mirror crowns appear
+lucifer_phase	79380	lucifer_phase	chime steel	路西法颁下敕令	Lucifer issues a decree
+lucifer_skyfall	66150	lucifer_skyfall	hit steel	天穹坠落	The firmament falls
+lucifer_stagger	59535	lucifer_stagger	hurt steel	王冠崩裂	The king staggers
+lucifer_summon	119070	lucifer_summon	thunder toll	倒悬之王降临	The Inverted King descends
+lucifer_sweep	132300	lucifer_sweep	blade thunder	王权横斩三连	Three royal sweeps
+lust_backlash	42910	lust_backlash	slime lash	荆棘反噬	Thorns lash back
+lust_death	64765	lust_death	stone lash	魅印消逝，琴声低回	A charm fades with a low pluck
+lust_finale	121892	lust_finale	chime lash	猩红剧场谢幕，荆棘齐裂	Thorns snap at the final curtain
+lust_kiss	59458	lust_kiss	bubble lash	噬心棘吻绽裂	Thorn Kiss bursts
+lust_mark	26018	lust_mark	chime click	魅印落下，琴弦轻弹	A string plucks as a charm takes hold
+lust_oath	71990	lust_oath	air lash	替死之誓生效，绯丝断裂	Crimson threads snap to spare a life
+lust_step	52689	lust_step	air chime	牵丝换步，琴音回旋	Harp strings ripple with Silk Step
+lust_theater	131671	lust_theater	air lash	猩红剧场开幕	The Crimson Theater opens
+lust_transfer	35921	lust_transfer	lash pulse	绯丝传递痛楚	Crimson threads carry pain
+lust_vow	66222	lust_vow	chime lash	荆棘誓约缔结	A Thorn Vow is sealed
+lust_whip	33709	lust_whip	lash air	棘鞭破空	A thorn whip cracks
+maw_stalker_death	116049	maw_stalker_death	death fire	裂颚骨獒：炉息熄灭	Maw Stalker expires
+maw_stalker_hurt	64382	maw_stalker_hurt	hurt fire	裂颚骨獒：尖嚎	Maw Stalker yelps
+maw_stalker_idle	101506	maw_stalker_idle	growl fire	裂颚骨獒：喉中低鸣	Maw Stalker growls
+maw_stalker_lock	93670	maw_stalker_lock	chain fire	裂颚骨獒：双颚卡死	Jaws lock open
+maw_stalker_pounce	77157	maw_stalker_pounce	hit fire	裂颚骨獒：裂颚嘶吼	Split jaws roar
+mirror_ambient	1411200	mirror_ambient	dungeon wind	倒影裂隙：晶谷风鸣	Wind hums through the crystal valley
+mirror_ambient_addition	229319	mirror_ambient_addition_1	glass air	远处碎镜与冷晶轻鸣	Distant mirror shards and crystals chime
+mirror_cast	95463	mirror_cast	glass chime	倒影裂开	Reflection fractures
+mirror_sentinel_death	141788	mirror_sentinel_death	stone glass	镜面卫士：重甲崩解	Mirror Sentinel collapses
+mirror_sentinel_halberd_sweep	120624	mirror_sentinel_halberd_sweep	blade glass	镜面卫士：长戟横扫	Mirror Sentinel sweeps
+mirror_sentinel_hurt	102277	mirror_sentinel_hurt	steel glass	镜面卫士：甲胄震颤	Mirror Sentinel rattles
+mirror_sentinel_idle	125002	mirror_sentinel_idle	chain steel	镜面卫士：甲片摩擦	Mirror Sentinel shifts
+mirror_sentinel_shield_bash	111860	mirror_sentinel_shield_bash	hit glass	镜面卫士：盾击	Mirror Sentinel bashes
+portal_open	247237	portal_open	chime glass	倒影裂隙开启	Mirror gate opens
+portal_travel	139324	portal_travel	air glass	穿行镜界	Crossing the Rift
+pride_blade	51612	pride_blade	blade steel	苍白剑压破空	A pale blade tears the air
+pride_cap	43488	pride_cap	chime steel	轻蔑截断重击	Contempt arrests a blow
+pride_edict	75663	pride_edict	chime steel	敕令唤醒印记	An edict stirs the marks
+pride_finale	85404	pride_finale	chime steel	王座崩解，清算降临	The throne shatters in judgment
+pride_step	48829	pride_step	air steel	凌空掠过	A sovereign steps through air
+pride_throne	110058	pride_throne	toll steel	蚀日王座升起	The eclipse throne rises
+pride_verdict	59896	pride_verdict	blade steel	御令斩落	Imperial verdict falls
+pride_witness	56322	pride_witness	chime steel	逝者余响消散	A passing echo fades
+resonance	139018	resonance	toll chime	原罪共鸣	Sins resonate
+resonance_envy_greed	146238	resonance_envy_greed	glass coin	劫富映影：金镜齐鸣	Gilded Envy rings out
+resonance_wrath_envy	127484	resonance_wrath_envy	fire glass	妒火焚镜：火焰折射	Jealous fire refracts
+resonance_wrath_greed	127465	resonance_wrath_greed	fire coin	熔金淬刃：金刃淬火	Molten edge hisses
+sin_seed_birth	73205	sin_seed_birth	crunch glass	罪裔破壳而出	A sinborn breaks free
+sin_seed_crack	74087	sin_seed_crack	glass steel	罪种撕裂骨肉	A Sin Seed splits bone and flesh
+sin_seed_prime	229319	sin_seed_prime	toll thunder	原罪钟鸣，冲击波扩散	Prime Sin tolls, sending out a shockwave
+sloth_blink	53619	sloth_blink	air chime	一瞬跳摆	The pendulum skips a beat
+sloth_bow_draw	89289	sloth_bow_draw	bow rise	停摆长弓绷紧，霜粉轻响	The Stasis Longbow draws taut with a frosty chime
+sloth_bow_hit	52699	sloth_bow_hit	arrow glass	凝滞箭触散成霜粉	A stasis arrow bursts into white powder
+sloth_bow_loose	55988	sloth_bow_loose	blade arrow	凝滞箭离弦	A stasis arrow leaves the string
+sloth_bow_volley	100686	sloth_bow_volley	arrow chime	六弦齐振，钟声收束	Six stasis arrows loose in a resonant volley
+sloth_counter	64041	sloth_counter	blade chime	发条反震	Clockwork recoils
+sloth_crush	82801	sloth_crush	hit chime	重压轰然落下	Crushing weight crashes down
+sloth_finale	164556	sloth_finale	toll air	终钟轰鸣，时摆骤停	The last bell thunders and the pendulum stops
+sloth_full	87997	sloth_full	chime air	发条绷紧，风铃轻响	A spring winds tight and chimes ring
+sloth_mark	59205	sloth_mark	chime air	懒惰印记轻鸣	The Sloth mark chimes
+sloth_mist	118716	sloth_mist	rise chime	雾中风铃渐远	Wind chimes fade into mist
+sloth_refund	49278	sloth_refund	chime air	发条回弹	A spring snaps back
+sloth_slumber	132223	sloth_slumber	toll chime	钟摆渐息，万物沉眠	The pendulum slows into slumber
+sloth_slump	67578	sloth_slump	hit chime	钟摆沉坠	A pendulum sinks
+sloth_stance	75340	sloth_stance	air chime	沉钟起摆	A heavy pendulum starts swinging
+sloth_veil	92056	sloth_veil	rise chime	低鸣织成帷幕	A humming veil settles
+slumber_ambient	1411200	slumber_ambient	gust rain	沉眠钟域：钟摆低鸣	A deep pendulum ticks
+slumber_ambient_addition	291059	slumber_ambient_addition_1	toll air	远处风铃缓缓低鸣	Distant wind chimes ring slowly
+slumber_bubble_pop	34397	slumber_bubble_pop	bubble chime	梦泡破裂	A dream bubble pops
+slumber_cloud	92609	slumber_cloud	air bubble	眠云轻涌	Dream clouds billow
+slumber_keeper_break	89522	slumber_keeper_break	glass bubble	守梦人的发条崩断	The keeper's spring snaps
+slumber_keeper_slam	114659	slumber_keeper_slam	hit bubble	守梦人重砸地面	The keeper slams the ground
+slumber_keeper_wind	83789	slumber_keeper_wind	chain click	守梦人拧紧发条	The keeper winds a spring
+slumber_lift	101429	slumber_lift	air bubble	升腾云托举	A cloud lift rises
+slumber_resonance	178604	slumber_resonance	toll chime	沉眠之钟共鸣	The slumber bell resonates
+slumber_weaver_cast	106721	slumber_weaver_cast	air bubble	织梦者凝聚梦泡	The weaver conjures dream bubbles
+stat_rise	151261	stat_rise	chime steel	战斗增益提升	Combat power rises
+treasury_ambient	1499400	treasury_ambient	rain dungeon	沉没黄金圣库：穹顶下暗流回荡	Currents echo beneath the vault
+treasury_ambient_addition	304289	treasury_ambient_addition_1	chain air	库底传来钟声与金币轻响	Vault bells and loose coins echo
+ui_click	11025	ui_click	click stone	石键轻响	Stone key clicks
+ui_skill_unlock	106721	ui_skill_unlock	chime glass	技能解锁：碎镜清鸣	Skill unlocked: mirror shards chime
+vault_warden_death	142245	vault_warden_death	stone chain	金库重卫：沉重倒地	Vault Warden crumbles
+vault_warden_hurt	100921	vault_warden_hurt	steel chain	金库重卫：受伤	Vault Warden clangs
+vault_warden_idle	121372	vault_warden_idle	chain steel	金库重卫：锁链晃动	Vault Warden shifts chains
+vault_warden_lock	111334	vault_warden_lock	chain steel	金库重卫：锁芯震响	Vault Warden lock cracks
+vault_warden_slam	124346	vault_warden_slam	hit steel	金库重卫：重锤震库	Vault Warden slams its maul
+wayfinding_echo	109058	wayfinding_echo	air chime	罪域寻路脉冲回响	Wayfinding pulse echoes
+wrath_arc	105424	wrath_arc	blade fire	裂焰战斧划出熔弧	Cinder Greataxe sweeps
+wrath_boss_anvil_smash	71441	wrath_boss_anvil_smash	hit fire	摩洛克：铁砧砸地	Moloch: slams its anvil
+wrath_boss_bite	63503	wrath_boss_bite	steel crunch	摩洛克：肋笼咬合	Moloch: ribs snap shut
+wrath_boss_blood_eruption	125243	wrath_boss_blood_eruption	hit fire	摩洛克：血海沸爆	Moloch: blood erupts
+wrath_boss_death	165815	wrath_boss_death	death fire	摩洛克：血炉熄灭	Moloch: furnace falls silent
+wrath_boss_self_flay	86876	wrath_boss_self_flay	slime fire	摩洛克：撕开沸肉	Moloch: rips open its flesh
+wrath_boss_sever	56447	wrath_boss_sever	blade fire	摩洛克：血脉断裂	Moloch: tethers snap
+wrath_boss_stagger	104957	wrath_boss_stagger	hurt fire	摩洛克：倒地痛嚎	Moloch: howls in pain
+wrath_boss_summon	130976	wrath_boss_summon	roar fire	摩洛克：破炉怒吼	Moloch: roars from the forge
+wrath_boss_umbilical_drain	264600	wrath_boss_umbilical_drain	pulse fire	摩洛克：开膛饮血，炉心加速	Moloch: furnace heartbeat quickens
+wrath_cleave	100972	wrath_cleave	blade fire	燃血重劈破空	Blood Cleave tears the air
+wrath_counter	96194	wrath_counter	blade fire	铁砧反震	Anvil counter rings
+wrath_detonate	98197	wrath_detonate	hit fire	血烬引爆	Blood embers erupt
+wrath_ember	140623	wrath_ember	fire hit	不屈余烬：炉心复燃	Undying Ember rekindles
+wrath_hollow	95022	wrath_hollow	pulse fire	气血不足：心跳空响	Insufficient vitality: hollow heartbeat
+wrath_incarnate	220606	wrath_incarnate	roar fire	烬灭化身降临	Cataclysm Incarnate awakens
+wrath_leap	102099	wrath_leap	hit fire	燃骨猛跃踏碎地面	Fissure Leap cracks the ground
+wrath_roar	141103	wrath_roar	roar fire	血沸战吼震荡	Crimson Roar resounds

@@ -93,7 +93,10 @@ public final class GluttonyDamage {
             event.setAmount(event.getAmount()*(1+.22f*power));
             e.knockback(.55*power, p.getX()-e.getX(), p.getZ()-e.getZ());
         } else {
-            shield(p, 3*power);
+            if (of(p).nextBulk <= now(p)) {
+                of(p).nextBulk = now(p)+30;
+                shield(p, 3*power);
+            }
             if (!source.is(DamageTypeTags.BYPASSES_ARMOR)) event.addReductionModifier(DamageContainer.Reduction.ARMOR,
                     (damage, reduction) -> reduction*(1-.2f*power));
         }
@@ -131,7 +134,10 @@ public final class GluttonyDamage {
         if (e instanceof ServerPlayer dead) clear(dead);
         if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !SinTargets.rewards(p, e)) return;
-        if (!SinTargets.isBoss(e)) apex(p);
+        if (!SinTargets.isBoss(e) && knows(p,"apex_gorge") && of(p).nextKillRefund <= now(p)) {
+            of(p).nextKillRefund = now(p)+40;
+            apex(p);
+        }
         if (awake(p) && SinTargets.isElite(e)) {
             GluttonyFood.meat(p,true);
             GluttonyFood.award(p,8);

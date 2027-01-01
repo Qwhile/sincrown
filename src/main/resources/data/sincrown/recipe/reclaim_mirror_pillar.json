@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:mirror_pillar"
+    }
+  ],
+  "result": {
+    "id": "sincrown:mirror_stone_bricks",
+    "count": 1
+  }
+}

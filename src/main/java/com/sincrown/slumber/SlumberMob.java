@@ -120,7 +120,7 @@ public abstract class SlumberMob extends PathfinderMob implements Enemy, GeoEnti
 
     @Override public void tick() {
         if (level() instanceof ServerLevel level && (tier == 0 || tickCount % 40 == 0))
-            scale(SinWorldData.get(level.getServer()).tier());
+            scale(SinWorldData.get(level.getServer()).targetTier(getTarget()));
         super.tick();
         if (!(level() instanceof ServerLevel level) || !isAlive() || isNoAi()) return;
         var target = getTarget();

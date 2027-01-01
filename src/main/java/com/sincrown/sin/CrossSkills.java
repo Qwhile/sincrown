@@ -32,6 +32,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.minecraft.world.effect.MobEffects;
+import com.sincrown.sloth.SlothPower;
+import com.sincrown.sloth.SlothState;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
@@ -45,6 +49,8 @@ public final class CrossSkills {
     private static final class Effects {
         long shatter, fracture, ignition, slash, crown, dual, haste, crunch, roast, jaws, shockwave;
         SinType path;
+        SinData.Binding opener;
+        long linkUntil, followUntil, nextFollow;
     }
 
     private static final AttributeModifier FRACTURE = new AttributeModifier(SinCrown.id("molten_shards"), -8,
@@ -63,15 +69,89 @@ public final class CrossSkills {
     }
 
     static long dualUntil(ServerPlayer p) { return p.hasData(EFFECTS) ? p.getData(EFFECTS).dual : 0; }
-    static float damageFactor(ServerPlayer p) { return dualUntil(p) > p.level().getGameTime() ? 1.15f : 1; }
+    private static float dualFactor(ServerPlayer p) {
+        return dualUntil(p) > p.level().getGameTime() ? 1.15f : 1;
+    }
+
+    static float damageFactor(ServerPlayer p) {
+        float dual = dualFactor(p);
+        var data = p.getData(SinData.PLAYER);
+        var main = data.main().orElse(null);
+        if (main == null) return dual;
+        float progress = Math.clamp((data.paths().get(main).karma() - 1500) / 1800f, 0f, 1f);
+        float bonus = switch (main) {
+            case GLUTTONY -> .88f;
+            case SLOTH -> 1.12f;
+            case GREED -> 1.45f;
+            case LUST -> 1.45f;
+            case ENVY -> .56f;
+            case WRATH -> .53f;
+            case PRIDE -> 3.55f;
+        };
+        return dual * (1 + progress * bonus * com.sincrown.config.SinCrownConfig.KARMA_PASSIVE.get().floatValue());
+    }
+
+    // Only committed casts enter the chain. Swaps, recasts and failed targeting never refund a timer.
+    static void link(ServerPlayer p, SinData.Binding cast, long now) {
+        var s = p.getData(EFFECTS);
+        var previous = s.opener;
+        if (previous != null && now < s.linkUntil && !cast.equals(previous)) {
+            var source = previous.source();
+            SinEngine.update(p, d -> d.update(source, d.paths().get(source).refund(now, 12, previous.id())));
+            s.followUntil = Math.max(s.followUntil, now + 100);
+        }
+        s.opener = cast;
+        s.linkUntil = now + 80;
+    }
+
+    public static void cashOut(ServerPlayer p) {
+        if (!p.hasData(EFFECTS) || p.getData(SinData.PLAYER).main().orElse(null)!=GREED) return;
+        var s = p.getData(EFFECTS);
+        long now = p.server.overworld().getGameTime();
+        if (s.followUntil > now || s.linkUntil > now && s.opener != null && s.opener.id().equals("midas_touch"))
+            s.followUntil = Math.max(s.followUntil, now + 160);
+    }
+
+    private static void follow(LivingDamageEvent.Post event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !p.hasData(EFFECTS)
+                || !SinDamage.positive(event.getNewDamage()) || !SinDamage.weapon(event.getSource())
+                || !SinTargets.canTarget(p,event.getEntity())) return;
+        var s = p.getData(EFFECTS);
+        long now = p.server.overworld().getGameTime();
+        if (s.followUntil <= now || s.nextFollow > now) return;
+        if (event.getSource().getDirectEntity() != p && !(event.getSource().getDirectEntity()
+                instanceof net.minecraft.world.entity.projectile.Projectile)) return;
+        var main = p.getData(SinData.PLAYER).main().orElse(null);
+        if (main != GLUTTONY && main != GREED && main != SLOTH) return;
+        s.nextFollow = now + 10;
+        float growth = (float)(KarmaScaling.primary(p,main)-1);
+        float weight = switch (main) {
+            case GREED -> 3.0f;
+            case SLOTH -> 3.1f;
+            default -> 2.4f;
+        };
+        float amount = Math.min(12,SkillPower.attack(p)) * (.16f + weight * growth);
+        if (main == GLUTTONY && GluttonyState.giant(p)) return; // The Maw replaces single hits with waves.
+        if (main == GREED && SinTargets.rewards(p,event.getEntity())) GreedState.shield(p,Math.min(5,3 + 3.5f*growth));
+        if (main == SLOTH) {
+            amount *= SlothPower.scale();
+            if (SlothState.ultimate(p) && event.getEntity().hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) amount *= 1.5f;
+        }
+        if (amount > 0) pierce(p,event.getEntity(),amount,main);
+    }
 
     static void register() {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(CrossSkills::tick);
+        bus.addListener(CrossSkills::follow);
         bus.addListener((LivingIncomingDamageEvent event) -> {
             if (event.getSource().getEntity() instanceof ServerPlayer p && p != event.getEntity()
-                    && !settled(event.getSource()) && damageFactor(p) > 1)
-                event.setAmount(event.getAmount() * damageFactor(p));
+                    && !settled(event.getSource())) {
+                float factor = event.getEntity() instanceof net.minecraft.world.entity.player.Player
+                        || event.getSource().is(net.minecraft.world.damagesource.DamageTypes.THORNS)
+                        ? dualFactor(p) : damageFactor(p);
+                if (factor > 1) event.setAmount(event.getAmount() * factor);
+            }
         });
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer p) clear(p);

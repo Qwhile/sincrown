@@ -12,7 +12,7 @@ from art_pipeline import anim_builder, pixel_art, preview_renderer
 from art_pipeline.common import ASSETS, PREVIEWS, ROOT, read_json, save_png, write_json
 from art_pipeline.geo_builder import pack_uv
 from art_pipeline.reference import mirror_knight
-from audio_pipeline import sfx_builder, sfx_catalog, sfx_coverage, sfx_rework
+from audio_pipeline import sfx_builder, sfx_catalog, sfx_coverage, foley_mix
 from verify_assets import (check_asmodeus_motion, check_belphegor_motion, check_jar,
                            release_jar, release_version, verify)
 
@@ -65,14 +65,13 @@ def realm_audio_test(events, prefix, keys):
     assert expected == set(sfx_catalog.events_in(themes=(prefix.upper(),)))
     assert expected == {name for name in events if name.startswith(prefix + "_")}
     for name in expected:
-        assert not sfx_rework.applies(name), f"{name} must stay fully synthesized"
         assert events[name]["subtitle"] == "subtitles.sincrown." + name
         samples = events[name]["sounds"]
         loop = name == prefix + "_ambient"
-        variants = 2 if name == prefix + "_ambient_addition" else 1
+        variants = 3
         assert len(samples) == variants
         for i, sample in enumerate(samples, 1):
-            key = name if variants == 1 else f"{name}_{i}"
+            key = name if i == 1 and not name.endswith("_addition") else f"{name}_{i}"
             entry = {"name": sample} if isinstance(sample, str) else sample
             assert entry["name"] == "sincrown:" + key and entry.get("stream", False) is loop
             pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{key}.ogg")
@@ -96,8 +95,7 @@ def lucifer_audio_test(events):
     assert len(cues) == 12 and cues == {key for key in events if key.startswith("lucifer_")}
     ticks = {"lucifer_sweep": 60, "lucifer_imbalance": 50, "lucifer_judgment": 30, "lucifer_skyfall": 30}
     for name in cues:
-        assert not sfx_rework.applies(name)
-        assert events[name] == {"subtitle": "subtitles.sincrown." + name, "sounds": ["sincrown:" + name]}
+        assert events[name]["subtitle"] == "subtitles.sincrown." + name and len(events[name]["sounds"]) == 3
         pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")
         assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .01, name
         assert abs(pcm[0, 0]) < .015, f"{name}: abrupt attack"
@@ -110,8 +108,7 @@ def asmodeus_audio_test(events):
     assert len(cues) == 12 and cues == {key for key in events if key.startswith("asmodeus_")}
     ticks = {"asmodeus_waltz": 60, "asmodeus_bow": 50, "asmodeus_strangle": 30, "asmodeus_curtain": 30}
     for name in cues:
-        assert not sfx_rework.applies(name)
-        assert events[name] == {"subtitle": "subtitles.sincrown." + name, "sounds": ["sincrown:" + name]}
+        assert events[name]["subtitle"] == "subtitles.sincrown." + name and len(events[name]["sounds"]) == 3
         pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")
         assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .01, name
         assert abs(pcm[0, 0]) < .015, f"{name}: abrupt attack"
@@ -119,8 +116,10 @@ def asmodeus_audio_test(events):
             assert len(pcm) == ticks[name] * sfx_builder.RATE // 20, name
         if name == "asmodeus_waltz":
             # The loudest transient in each bar must hit the first lunge tick.
-            for bar in pcm.reshape(3, sfx_builder.RATE):
-                assert np.argmax(np.abs(bar)) * 20 // sfx_builder.RATE == 15
+            for ref in events[name]["sounds"]:
+                take = sfx_builder.check_ogg(ASSETS / "sounds" / (ref.split(":")[1] + ".ogg"))
+                for bar in take.reshape(3, sfx_builder.RATE):
+                    assert np.argmax(np.abs(bar)) * 20 // sfx_builder.RATE == 15
 
 
 def asmodeus_motion_test(root):
@@ -190,33 +189,22 @@ def run(game_test=False):
         asmodeus_motion_test(root)
         geo = rig_test(assets)
         pixel_test(assets)
-        mono = sfx_builder.mirror_cast()
+        mono = foley_mix.render("mirror_cast", 44100, ["glass", "chime"], 0)
         stereo = np.column_stack((mono, np.roll(mono, 83)))
         sfx_builder.publish(assets, "fixture", stereo, "镜鸣", "Mirror chimes")
         ogg = assets / "sounds/fixture.ogg"
         assert sfx_builder.check_ogg(ogg).shape == stereo.shape
-        # Family themes must actually drive the cue bodies, not just sit beside them.
-        themes = sfx_builder.sfx_themes
-        click = sfx_builder.ui_click()
-        click_layers = themes.SKILL_UI["click_layers"]
-        try:
-            themes.SKILL_UI["click_layers"] = (
-                ("skill_stone_thud", 1.0, .6, 0.0, 1.0, 0.0, 900),)
-            assert not np.array_equal(click, sfx_builder.ui_click())
-        finally:
-            themes.SKILL_UI["click_layers"] = click_layers
-        assert np.array_equal(click, sfx_builder.ui_click())
         project_events = read_json(ASSETS / "sounds.json")
         assert not sfx_coverage.audit(project_events, ASSETS / "sounds")
         missing = dict(project_events)
         missing.pop("ui_click")
         assert any("catalog events missing from sounds.json" in error
                    for error in sfx_coverage.audit(missing, ASSETS / "sounds"))
-        assert len(project_events) == 243 and len(list((ASSETS / "sounds").glob("*.ogg"))) == 255
+        assert len(project_events) == len(sfx_catalog.EVENTS) and len(list((ASSETS / "sounds").glob("*.ogg"))) == 3 * len(project_events)
         assert len(sfx_catalog.events_in(groups=("gluttony",), themes=("GLUTTONY",))) == 14
         for cue in ("charge_crush", "trample_step", "impact_crater", "meteor_impact", "meteor_fall"):
             ev = "gluttony_" + cue
-            assert not sfx_rework.applies(ev) and len(project_events[ev]["sounds"]) == 2
+            assert len(project_events[ev]["sounds"]) == 3
             assert project_events[ev]["subtitle"] == "subtitles.sincrown." + ev
             for entry in project_events[ev]["sounds"]:
                 ref = entry if isinstance(entry, str) else entry["name"]
@@ -231,28 +219,8 @@ def run(game_test=False):
         realm_audio_test(project_events, "firmament", "open travel guide seal charge cleave stun chant ray burst")
         realm_audio_test(project_events, "garden",
                          "open travel guide seal dancer_charge dancer_dash dancer_stun siren_cast siren_shot snare interrupt")
-        assert len(sfx_rework.reworked_events()) == 117
-        lust = sfx_catalog.events_in(groups=("lust",), themes=("LUST",))
-        assert len(lust) == 11 and all(sfx_rework.applies(name) for name in lust)
-        sloth = sfx_catalog.events_in(groups=("sloth",), themes=("SLOTH",))
-        assert len(sloth) == 16 and all(sfx_rework.applies(name) for name in sloth)
-        for name in (*sloth, *lust):
-            assert project_events[name]["sounds"] == ["sincrown:" + name]
-            pcm = sfx_builder.check_ogg(ASSETS / "sounds" / f"{name}.ogg")
-            assert pcm.shape[1] == 1 and np.abs(pcm).max() < 1 and sfx_builder.rms(pcm) > .01
-        assert sfx_rework.applies("greed_coin") and not sfx_rework.applies("boss_slash")
-        assert all(not sfx_rework.applies(name) for name in
-                   ("ui_skill_unlock", "ui_click", "greed_allocate", "stat_rise"))
-        assert sfx_rework.applies("guide_milestone")
-        assert not sfx_rework.applies("mirror_ambient") and not sfx_rework.applies("wrath_boss_death")
-        motif_events = [event for event in sfx_rework.reworked_events()
-                        if {"ENVY", "RIFT"}.intersection(sfx_catalog.EVENTS[event]["themes"])]
-        assert len(motif_events) == 19
-        assert all(any(name.startswith("envy_") or name == "plate_low"
-                       for name, _, _ in sfx_rework.profile_for(event)["accents"])
-                   for event in motif_events)
-        layer_names = {path.stem for path in sfx_rework.BANK.glob("*.wav")}
-        assert {"impact_drum", "plate_low", "envy_clav_tear", "envy_harpsi_high"} <= layer_names
+        for path, expected in (("lust", 11), ("sloth", 16)):
+            assert len(sfx_catalog.events_in(groups=(path,), themes=(path.upper(),))) == expected
         print("PASS fixtures:", verify(assets, java))
         if game_test:
             wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")

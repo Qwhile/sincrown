@@ -21,7 +21,7 @@
     },
     {
       "type": "patchouli:crafting",
-      "text": "Warden ingots are worth 40 and reinforce Treasury bricks.",
+      "text": "Warden ingots are worth 40 and reinforce Treasury bricks.$(br2)See $(l:sincrown:salvage)Salvage and Minting$() for spare blocks and loot.",
       "recipe": "sincrown:treasury_pillar"
     }
   ]

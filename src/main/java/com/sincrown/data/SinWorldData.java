@@ -17,9 +17,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public final class SinWorldData extends SavedData {
+    public static final int MAX_TIER = 7; // Starting tier plus six distinct realm victories.
     private static final Factory<SinWorldData> FACTORY = new Factory<>(SinWorldData::new, SinWorldData::load);
     private final EnumSet<SinType> cleared = EnumSet.noneOf(SinType.class);
     private final HashMap<UUID, Integer> pendingEnvy = new HashMap<>();
@@ -139,13 +141,36 @@ public final class SinWorldData extends SavedData {
         return true;
     }
 
+    // Winners include offline contributors; older saves may only have the player flags.
+    public int personalClears(ServerPlayer player) {
+        var data = player.getData(SinData.PLAYER);
+        int count = 0;
+        for (var sin : SinType.values()) {
+            if (sin != SinType.PRIDE && (won(sin, player.getUUID()) || data.cleared(sin))) count++;
+        }
+        return count;
+    }
+
+    public int tier(ServerPlayer player) {
+        return override == 0 ? Math.min(MAX_TIER, 1 + personalClears(player)) : override;
+    }
+
+    public int encounterTier(List<ServerPlayer> fighters) {
+        return tier();
+    }
+
+    public int targetTier(net.minecraft.world.entity.LivingEntity target) {
+        return target instanceof ServerPlayer player ? tier(player) : Math.max(1, override);
+    }
+
+    /** Aggregate realm progress for server events and console commands. */
     public int tier() {
-        return override == 0 ? Math.min(6, 1 + cleared.size()) : override;
+        return override == 0 ? Math.min(MAX_TIER, 1 + cleared.size()) : override;
     }
 
     public void setTier(int tier) {
         if (server != null && !server.isSameThread()) throw new IllegalStateException("Sin Tier requires the server thread");
-        if (tier < 1 || tier > 6) throw new IllegalArgumentException("Sin Tier: " + tier);
+        if (tier < 1 || tier > MAX_TIER) throw new IllegalArgumentException("Sin Tier: " + tier);
         int previous = tier();
         override = tier;
         setDirty();
@@ -214,7 +239,7 @@ public final class SinWorldData extends SavedData {
             data.cleared.addAll(SinType.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("cleared")).getOrThrow());
             data.cleared.remove(SinType.PRIDE);
         }
-        data.override = Math.clamp(tag.getInt("tier_override"), 0, 6);
+        data.override = Math.clamp(tag.getInt("tier_override"), 0, MAX_TIER);
         var pending = tag.getCompound("envy_rewards");
         for (String id : pending.getAllKeys()) data.pendingEnvy.put(UUID.fromString(id), pending.getInt(id));
         var greed = tag.getCompound("greed_rewards");

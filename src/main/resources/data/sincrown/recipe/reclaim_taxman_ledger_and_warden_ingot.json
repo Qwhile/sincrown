@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:taxman_ledger"
+    },
+    {
+      "item": "sincrown:warden_ingot"
+    }
+  ],
+  "result": {
+    "id": "sincrown:greed_coin",
+    "count": 1
+  }
+}

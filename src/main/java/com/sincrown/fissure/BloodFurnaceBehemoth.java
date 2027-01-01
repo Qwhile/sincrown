@@ -28,6 +28,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import com.sincrown.config.BossScaling;
 import com.sincrown.config.SinCrownConfig;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -118,7 +119,6 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
     void initialize(BlockPos altar) {
         arena = altar.immutable();
         entityData.set(END, level().getGameTime()+remaining);
-        tier = SinWorldData.get(((ServerLevel)level()).getServer()).tier();
         scale(fighters().size());
         setHealth(getMaxHealth());
     }
@@ -129,12 +129,12 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
     }
 
     private void scale(int count) {
-        float ratio = getHealth()/getMaxHealth();
+        float previous = getMaxHealth(), ratio = getHealth()/previous;
         party = Math.clamp(count, 1, 4);
-        double hp = 780 * (1 + .55*(party-1)) * (1 + .18*(tier-1));
-        SinCrownConfig.scaleBoss(this, hp,
-                (15+1.0*(party-1))*(1+.12*(tier-1)));
+        tier = SinWorldData.get(level().getServer()).tier();
+        BossScaling.BEHEMOTH.apply(this, tier, party, 1);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(phase()==3 ? .35 : .28);
+        heartDamage *= getMaxHealth()/previous;
         setHealth(ratio*getMaxHealth());
     }
 
@@ -232,7 +232,8 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
             if (player == null && level.getPlayerByUUID(id) instanceof ServerPlayer local) player = local;
             if (player != null) claim(player);
         }
-        tell("victory", contributors.size(), world.tier());
+        for (var p : fighters()) p.displayClientMessage(Component.translatable("fissure.sincrown.victory",
+                contributors.size(), world.tier(p)).withStyle(ChatFormatting.RED), true);
     }
 
     public static void claim(ServerPlayer p) {
@@ -536,7 +537,9 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
         }
         if (deserted > 0) entityData.set(END, level().getGameTime()+remaining-1);
         deserted = 0;
-        if (tickCount%20 == 0 && party != Math.min(4, players.size())) scale(players.size());
+        if (BossScaling.needsUpdate(this, tier, party, players.size())) {
+            scale(players.size());
+        }
         if (brittle > 0) brittle--;
         if (action() != UMBILICAL_DRAIN && tickCount%tempo(20) == 0)
             playSound(net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, .46f, phase()==3 ? .92f : .69f);
@@ -632,7 +635,7 @@ public final class BloodFurnaceBehemoth extends PathfinderMob implements Enemy, 
         if (tag.contains("arena")) arena = BlockPos.of(tag.getLong("arena"));
         entityData.set(PHASE, Math.clamp(tag.getInt("phase"), 1, 3));
         party = Math.clamp(tag.getInt("party"), 1, 4);
-        tier = Math.clamp(tag.getInt("tier"), 1, 6);
+        tier = Math.clamp(tag.getInt("tier"), 1, SinWorldData.MAX_TIER);
         duration = Math.clamp(tag.getInt("duration"), 1, 120);
         remaining = Math.clamp(tag.getInt("remaining"), 0, duration);
         attackDelay = tag.getInt("attackDelay");

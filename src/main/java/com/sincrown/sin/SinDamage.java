@@ -33,6 +33,7 @@ public final class SinDamage {
     public static void register() {
         // Check both the original input and the output of multipliers, then armor/absorption modifiers.
         var bus = NeoForge.EVENT_BUS;
+        PackCombat.register();
         bus.addListener(EventPriority.HIGHEST, SinDamage::incoming);
         bus.addListener(EventPriority.LOWEST, SinDamage::incoming);
         bus.addListener(EventPriority.HIGHEST, SinDamage::reduced);

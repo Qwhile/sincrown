@@ -36,7 +36,7 @@
     },
     {
       "type": "patchouli:spotlight",
-      "text": "Hit the boss, a morsel or a gland for a personal mark, core, rank IV and permanent Eclipse Maw. Respawn, change worlds or reconnect to claim. Only the first clear raises tier.",
+      "text": "Hit the boss, a morsel or a gland for a personal mark, core, rank IV and permanent Eclipse Maw. Respawn, change worlds or reconnect to claim. Only your first win raises your tier.",
       "item": "sincrown:mark_of_gluttony"
     }
   ]

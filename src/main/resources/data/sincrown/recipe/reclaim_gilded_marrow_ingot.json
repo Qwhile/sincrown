@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:gilded_marrow_ingot"
+    }
+  ],
+  "result": {
+    "id": "sincrown:amber_marrow",
+    "count": 2
+  }
+}

@@ -1,10 +1,10 @@
 """SinCrown sound-event catalog: every event -> usage group -> theme family.
 
-`sounds.json` owns registration, files and subtitles.  This module owns the two
+`cues.tsv` drives sounds.json, files and subtitles.  This module owns the two
 editorial axes used for choosing and changing sounds:
 
 * ``group``  - where the sound is used in play (skill UI, a path, a boss, ambient).
-* ``themes`` - which sfx_themes.py motif(s) voice the cue.  A cue may combine
+* ``themes`` - editorial families for grouping auditions.  A cue may combine
   more than one theme (greed_allocate mixes SKILL_UI coin layers with GREED).
 
 Coverage is checked by tools/audio_pipeline/sfx_coverage.py; run verify_assets
@@ -156,6 +156,7 @@ CATALOG = {
         "firmament_ambient_addition": ("AMBIENT", "FIRMAMENT"),
         "garden_ambient": ("AMBIENT", "GARDEN"),
         "garden_ambient_addition": ("AMBIENT", "GARDEN"),
+        "fissure_thunder": ("AMBIENT",),
         "fissure_ambient": ("AMBIENT",),
         "mirror_ambient_addition": ("AMBIENT",),
         "treasury_ambient_addition": ("AMBIENT",),

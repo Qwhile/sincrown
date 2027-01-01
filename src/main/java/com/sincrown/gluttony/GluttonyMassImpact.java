@@ -42,7 +42,8 @@ public final class GluttonyMassImpact {
     private static final class Motion {
         boolean initialized, wasAirborne, lastTickElytra, sawElytra, fallWhistled;
         int airTicks;
-        double peakY, prevX, prevZ;
+        double peakY, prevX, prevZ, sprintDistance;
+        boolean wallHit;
         float recentFallSpeed, lastFallEventDist;
         long nextTrample, lastImpact, lastTrampleSound;
         final Map<UUID, Long> chargeHits = new HashMap<>(), trampleHits = new HashMap<>();
@@ -92,15 +93,6 @@ public final class GluttonyMassImpact {
             case T2 -> 2.5f;
             case T3 -> 3.0f;
             case T4 -> 5.0f;
-        };
-    }
-
-    public static float trampleHardness(Tier tier) {
-        return switch (tier) {
-            case T0, T1 -> 0f;
-            case T2 -> 0.6f;
-            case T3 -> 1.5f;
-            case T4 -> 2.0f;
         };
     }
 
@@ -259,7 +251,12 @@ public final class GluttonyMassImpact {
             m.initialized = true;
         }
         Tier tier = tierOf(p);
-        if (p.getAbilities().flying || p.isPassenger() || p.isInWaterOrBubble() || p.isInLava() || !p.isAlive()) {
+        boolean inactive = p.getAbilities().flying || p.isPassenger() || p.isInWaterOrBubble() || p.isInLava() || !p.isAlive();
+        if (inactive || tier == Tier.T0 || !p.isSprinting() || p.isShiftKeyDown()) {
+            m.sprintDistance = 0;
+            m.wallHit = false;
+        }
+        if (inactive) {
             m.clearAir();
             m.prevX = p.getX();
             m.prevZ = p.getZ();
@@ -297,56 +294,37 @@ public final class GluttonyMassImpact {
         m.prevX = p.getX();
         m.prevZ = p.getZ();
 
-        tryCharge(p, tier, now);
+        if (tier != Tier.T0 && p.isSprinting() && !p.isShiftKeyDown() && p.onGround()) {
+            tryCharge(p, tier, dx, dz, m, now);
+        } else {
+            m.sprintDistance = 0;
+        }
         tryTrample(p, tier, dx * dx + dz * dz, m, now);
     }
 
-    private static void tryCharge(ServerPlayer p, Tier tier, long now) {
-        if (tier == Tier.T0) return;
-        if (now % 2 != 0) return;
-        if (!p.isSprinting() || !p.onGround() || p.isShiftKeyDown() || p.getAbilities().flying || p.isPassenger()) return;
-        if (p.isInWaterOrBubble() || p.isInLava()) return;
-        Vec3 vel = p.getDeltaMovement();
-        if (vel.horizontalDistance() < 0.04) return;
+    private static void tryCharge(ServerPlayer p, Tier tier, double dx, double dz, Motion m, long now) {
+        Vec3 fwd = Vec3.directionFromRotation(0, p.getYRot());
+        double forward = dx * fwd.x + dz * fwd.z;
+        if (forward < 0.04 || dx * dx + dz * dz > 4) {
+            m.sprintDistance = 0;
+            return;
+        }
+        m.sprintDistance += forward;
+        ServerLevel level = p.serverLevel();
+        int broken = 0;
+        if (!m.wallHit && m.sprintDistance >= 2 && SinCrownConfig.GLUTTONY_MASS_DESTRUCTION.get()) {
+            broken = breakContactWall(p, level, tier, fwd);
+            if (broken > 0) m.wallHit = true;
+        }
+        if (broken == 0 && now % 2 != 0) return;
 
         float scale = p.getScale();
         double length = 0.9 + 0.7 * scale;
         double halfW = 0.45 + 0.25 * scale;
-        Vec3 fwd = new Vec3(-Math.sin(Math.toRadians(p.getYRot())), 0, Math.cos(Math.toRadians(p.getYRot())));
-        if (fwd.lengthSqr() < 1e-6) return;
-        fwd = fwd.normalize();
         Vec3 perp = new Vec3(-fwd.z, 0, fwd.x);
         AABB box = p.getBoundingBox();
         AABB query = new AABB(box.minX - length - halfW, box.minY, box.minZ - length - halfW,
                 box.maxX + length + halfW, box.maxY, box.maxZ + length + halfW);
-
-        float hardness = chargeHardness(tier);
-        int maxBlocks = switch (tier) {
-            case T1 -> 8;
-            case T2 -> 14;
-            case T3 -> 22;
-            case T4 -> 36;
-            default -> 0;
-        };
-
-        ServerLevel level = p.serverLevel();
-        List<BlockPos> candidates = new ArrayList<>();
-        BlockPos min = BlockPos.containing(query.minX, query.minY, query.minZ);
-        BlockPos max = BlockPos.containing(query.maxX - 1e-4, query.maxY - 1e-4, query.maxZ - 1e-4);
-        for (BlockPos cursor : BlockPos.betweenClosed(min, max)) {
-            BlockPos pos = cursor.immutable();
-            double rx = pos.getX() + 0.5 - p.getX(), rz = pos.getZ() + 0.5 - p.getZ();
-            double along = rx * fwd.x + rz * fwd.z;
-            double side = Math.abs(rx * perp.x + rz * perp.z);
-            if (along < 0.1 || along > length || side > halfW) continue;
-            if (canCrushBlock(p, level, pos, hardness)) candidates.add(pos);
-        }
-        candidates.sort(Comparator.comparingDouble(pos -> pos.distSqr(p.blockPosition())));
-        int broken = 0;
-        for (BlockPos pos : candidates) {
-            if (broken >= maxBlocks) break;
-            if (destroyCrushed(p, level, pos, hardness, SinCrownConfig.GLUTTONY_MASS_BLOCK_DROPS.get())) broken++;
-        }
 
         float damage = switch (tier) {
             case T1 -> 5f + 0.10f * GluttonyState.mass(p);
@@ -362,7 +340,7 @@ public final class GluttonyMassImpact {
             case T4 -> 2.8f;
             default -> 0f;
         };
-        Motion m = ofMotion(p);
+        m.chargeHits.entrySet().removeIf(e -> e.getValue() <= now);
         int hits = 0;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, query.expandTowards(0, 0.5, 0),
                 e -> SinTargets.canTarget(p, e))) {
@@ -393,30 +371,32 @@ public final class GluttonyMassImpact {
         }
     }
 
+    private static int breakContactWall(ServerPlayer p, ServerLevel level, Tier tier, Vec3 fwd) {
+        // Only the leading edge of the body can hit a wall. Exclude the supporting surface.
+        AABB body = p.getBoundingBox().deflate(0.001);
+        AABB contact = body.move(fwd.scale(0.08));
+        int broken = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(contact.minX, contact.minY, contact.minZ),
+                BlockPos.containing(contact.maxX, contact.maxY, contact.maxZ))) {
+            if (!level.isLoaded(pos)) continue;
+            BlockState state = level.getBlockState(pos);
+            for (AABB part : state.getCollisionShape(level, pos).toAabbs()) {
+                AABB shape = part.move(pos);
+                if (shape.intersects(contact) && !shape.intersects(body)) {
+                    if (destroyCrushed(p, level, pos.immutable(), chargeHardness(tier),
+                            SinCrownConfig.GLUTTONY_MASS_BLOCK_DROPS.get())) broken++;
+                    break;
+                }
+            }
+        }
+        return broken;
+    }
+
     private static void tryTrample(ServerPlayer p, Tier tier, double moveSq, Motion m, long now) {
-        float hardness = trampleHardness(tier);
-        if (hardness <= 0f || now < m.nextTrample) return;
-        if (!p.onGround() || p.isShiftKeyDown() || p.getAbilities().flying || p.isPassenger()) return;
-        if (p.isInWaterOrBubble() || p.isInLava() || moveSq < 0.0008) return;
+        if (tier == Tier.T0 || tier == Tier.T1 || now < m.nextTrample) return;
+        if (!p.onGround() || p.isShiftKeyDown() || moveSq < 0.0008) return;
         m.nextTrample = now + 5;
-
-        double radius = switch (tier) {
-            case T2 -> 0.8;
-            case T3 -> 1.1;
-            case T4 -> 1.5;
-            default -> 0;
-        };
-        int maxBlocks = switch (tier) {
-            case T2 -> 3;
-            case T3 -> 5;
-            case T4 -> 10;
-            default -> 0;
-        };
         ServerLevel level = p.serverLevel();
-        int broken = breakRegion(p, level, p.blockPosition().below(), radius, 0, 0, hardness, maxBlocks, false);
-        boolean trampledAura = tier == Tier.T4 && moveSq >= 0.0008;
-        if (broken <= 0 && !trampledAura) return;
-
         double dmgRadius = switch (tier) {
             case T2 -> 1.8;
             case T3 -> 2.4;
@@ -429,7 +409,7 @@ public final class GluttonyMassImpact {
             case T4 -> 6f + 0.05f * GluttonyState.mass(p);
             default -> 0f;
         } * SinCrownConfig.GLUTTONY_IMPACT.get().floatValue();
-        damageArea(p, p.position(), dmgRadius, damage, 0.35f, m.trampleHits, 25, false);
+        if (damageArea(p, p.position(), dmgRadius, damage, 0.35f, m.trampleHits, 25, false) == 0) return;
 
         level.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 0.1, p.getZ(), 1 + (tier == Tier.T4 ? 1 : 0), 0.2, 0.05, 0.2, 0);
         level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.15, p.getZ(), 4, 0.35, 0.08, 0.35, 0.01);

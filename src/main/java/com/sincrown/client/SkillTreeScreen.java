@@ -87,7 +87,7 @@ public final class SkillTreeScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(x(a), y(a), 0);
         g.pose().mulPose(Axis.ZP.rotation((float)Math.atan2(dy, dx)));
-        draw(g, active ? "link_lit" : "link", 0, -3, length, 7);
+        draw(g, active ? themed(path(), "link_lit") : "link", 0, -3, length, 7);
         g.pose().popPose();
     }
 
@@ -97,13 +97,7 @@ public final class SkillTreeScreen extends Screen {
         boolean ready = ready(progress, n);
         if (n.rank() == 4) draw(g, "ultimate", cx - side/2, cy - side/2, side, side);
         int frame = (int)Math.round(34 * zoom);
-        String learned = switch (path()) {
-            case WRATH -> "wrath_learned";
-            case GLUTTONY -> "greed_learned";
-            case SLOTH -> "sloth_learned";
-            case LUST -> "lust_learned";
-            default -> "learned";
-        };
+        String learned = themed(path(), "learned");
         draw(g, known ? learned : ready ? "available" : "locked", cx - frame/2, cy - frame/2, frame, frame);
         if (!known && !ready) g.setColor(.46f, .54f, .59f, 1);
         image(g, n.icon(), cx - icon/2, cy - icon/2, icon, icon);
@@ -204,9 +198,8 @@ public final class SkillTreeScreen extends Screen {
         }
         draw(g, "tree_footer", 0, bottom(), width, FOOT);
         if (path() != null) {
-            centered(g, font, text("progress", p.karma(), p.points()), width/4, bottom()+9, width/2-22, JADE);
-            if (path() == SinType.WRATH) SinHud.fireBar(g, width/4 - 60, bottom()+20, p);
-            else SinHud.bar(g, width/4 - 60, bottom()+20, p, false);
+            centered(g, font, text("progress", p.karma(), p.points()), width/4, bottom()+9, width/2-22, SinPath.get(path()).highlight());
+            SinHud.bar(g, width/4 - 60, bottom()+20, path(), p, false);
             int rank = data.rank(path());
             centered(g, font, text("rank", rank), width*3/4, bottom()+9, width/2-22, GOLD);
             centered(g, font, rank < p.rank() ? boss() : rank < 4 ? text("next", rank*100) : text("max"),

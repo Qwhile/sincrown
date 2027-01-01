@@ -81,13 +81,16 @@ public final class EngineTests {
         if (assets != null) readRig(test, Path.of(assets));
         var world = new SinWorldData();
         var lookup = test.getLevel().registryAccess();
+        test.assertTrue(world.tier() == 1, "wrong starting tier");
         for (var sin : SinType.values()) {
-            if (sin == SinType.PRIDE) break;
+            if (sin == SinType.PRIDE) continue;
+            int before = world.tier();
             test.assertTrue(world.complete(sin) && !world.complete(sin), "duplicate clear counted");
+            test.assertTrue(world.tier() == before + 1, "wrong tier after " + sin);
             test.assertTrue(world.markSlots(SinType.PRIDE) == 3 + world.cleared().size() / 2, "wrong slot count");
         }
         var restored = SinWorldData.load(world.save(new CompoundTag(), lookup), lookup);
-        test.assertTrue(!restored.complete(SinType.PRIDE) && restored.tier() == 6 && restored.prideStage() == 3,
+        test.assertTrue(!restored.complete(SinType.PRIDE) && restored.tier() == 7 && restored.prideStage() == 3,
                 "world save lost clears");
         var packet = SyncSinWorldS2CPayload.from(restored);
         var buffer = Unpooled.buffer();

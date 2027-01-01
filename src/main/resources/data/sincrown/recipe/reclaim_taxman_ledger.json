@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:taxman_ledger"
+    }
+  ],
+  "result": {
+    "id": "minecraft:paper",
+    "count": 3
+  }
+}

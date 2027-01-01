@@ -173,7 +173,7 @@ public final class ModpackApiTests {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(SinDimensionClearEvent.class, clear);
         bus.addListener(SinTierChangeEvent.class, tier);
-        try (var p = new Hero(t, ENVY)) {
+        try (var p = new Hero(t, ENVY); var other = new Hero(t, GREED)) {
             var offline = UUID.randomUUID();
             var ids = Set.of(p.getUUID(), offline);
             SinEngine.completeDimension(server, ENVY, ids);
@@ -183,11 +183,18 @@ public final class ModpackApiTests {
             var access = t.getLevel().registryAccess();
             storage.set("sincrown_world", SinWorldData.load(SinWorldData.get(server).save(new CompoundTag(), access), access));
             SinEngine.completeDimension(server, ENVY, ids);
-            var newcomer = UUID.randomUUID();
-            SinEngine.completeDimension(server, ENVY, Set.of(newcomer, offline));
+            var world = SinWorldData.get(server);
+            t.assertTrue(world.tier(p) == 2 && world.tier(other) == 1 && world.won(ENVY, offline)
+                    && world.encounterTier(List.of(other)) == 2
+                    && com.sincrown.network.SyncSinWorldS2CPayload.forPlayer(other).tier() == 1, "tier leaked to bystander");
+            var newcomer = other.getUUID();
+            SinEngine.completeDimension(server, ENVY, Set.of(newcomer, offline, p.getUUID()));
+            t.assertTrue(world.tier(p) == 2 && world.tier(other) == 2, "personal first clear on replay");
             t.assertTrue(clears.size() == 2 && !clears.getLast().isWorldFirst()
                     && clears.getLast().getFirstClearIds().equals(Set.of(newcomer)) && tiers.size() == 1
                     && tiers.getFirst().getOldTier() == 1 && tiers.getFirst().getNewTier() == 2, "replay or tier duplication");
+            for (var path : SinType.values()) if (path != PRIDE) SinEngine.completeDimension(server, path, Set.of(p.getUUID()));
+            t.assertTrue(world.tier(p) == 7 && world.tier(other) == 2, "six-realm personal tier");
         } finally {
             bus.unregister(clear);
             bus.unregister(tier);
@@ -303,7 +310,7 @@ public final class ModpackApiTests {
                     && changes.getLast().getOldPath() == ENVY && changes.getLast().getNewPath() == WRATH, "path event count");
             t.assertTrue(commands.execute("sincrown tier add 2", source) == 3
                     && commands.execute("sincrown tier get", source) == 3, "Brigadier tier result");
-            t.assertTrue(commands.execute("sincrown tier add 2147483647", source) == 6
+            t.assertTrue(commands.execute("sincrown tier add 2147483647", source) == 7
                     && commands.execute("sincrown tier add -2147483648", source) == 1, "tier overflow");
             t.assertTrue(commands.execute("sincrown stats", source.withEntity(p)) == 1
                     && commands.execute("sincrown guidance reset", source.withEntity(p)) == 1, "player commands");

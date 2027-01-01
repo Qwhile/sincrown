@@ -2,6 +2,7 @@
 from PIL import Image, ImageDraw, ImageFont
 
 from .common import ASSETS, PREVIEWS, read_json, save_png, write_json
+from .gothic import bezel, TONES
 from .envy import cut, paper
 from .pixel_art import gem
 from .preview_renderer import sheet
@@ -312,26 +313,13 @@ def frame(w, h):
     return cut(im)
 
 
-def learned():
-    im, d = paper(26)
-    d.rounded_rectangle((2,2,23,23), 7, INK, WINE, 2)
-    d.line([(2,15),(2,8),(8,2),(17,2),(23,8)], BLUSH)
-    d.line([(2,17),(8,23),(17,23),(23,17)], ROSE)
-    for x in (4,21):
-        for y in (4,21):
-            gem(d, x, y, 2, (WINE, ROSE, PINK))
-    d.line([(10,21),(12,23),(15,20)], ROSE, 2)
-    d.line([(10,21),(12,23),(15,20)], MARBLE)
-    return cut(im)
-
-
 def preview(ui, active):
     scene = Image.new("RGBA", (128,120), "#231A2A")
     scene.alpha_composite(ui["title"], (9,2))
     scene.alpha_composite(ui["plate"], (6,19))
     for i, icon in enumerate(active):
         x = 6+30*i
-        scene.alpha_composite(ui["learned"], (x,51))
+        scene.alpha_composite(ui["learned"].resize((26,26), Image.Resampling.NEAREST), (x,51))
         scene.alpha_composite(icon.resize((14,14), Image.Resampling.NEAREST), (x+6,57))
     scene.alpha_composite(ui["wing"], (14,83))
     scene.alpha_composite(ui["wing"].transpose(Image.Transpose.FLIP_LEFT_RIGHT), (68,83))
@@ -360,7 +348,7 @@ def build():
     nodes = read_json(ASSETS.parents[1]/"data/sincrown/skill_trees/lust.json")["nodes"]
     skills = {n["id"]: glyph(n["id"]) for n in nodes}
     sheet([texture("skill",k,v) for k,v in skills.items()], PREVIEWS/"lust_skills.png", 4)
-    ui = {"title": frame(110,16), "plate": frame(116,30), "learned": learned(),
+    ui = {"title": frame(110,16), "plate": frame(116,30), "learned": bezel("learned", TONES["lust"]),
           "mark": emblem(), "wing": wing(), "petal": gaze_petal()}
     for key, image in ui.items():
         texture("gui", "lust_"+key, image)

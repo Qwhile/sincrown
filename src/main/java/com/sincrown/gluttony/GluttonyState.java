@@ -30,7 +30,7 @@ public final class GluttonyState {
             MOVEMENT_SPEED, JUMP_STRENGTH, ATTACK_SPEED);
     private final Set<ResourceLocation> foods = new LinkedHashSet<>();
     private float mass, shield, applied = 1;
-    long shieldUntil, feast, eclipse, fresh, combat, nextHeal, nextMeat, nextDigest, nextShock, iron, fruit, decay;
+    long shieldUntil, feast, eclipse, fresh, combat, nextHeal, nextMeat, nextDigest, nextShock, nextBulk, nextKillRefund, iron, fruit, decay;
     private GluttonyHudPayload last;
 
     static void register() { GluttonyFood.register(); }

@@ -2,6 +2,7 @@
 from PIL import Image, ImageDraw, ImageFont
 
 from .common import ASSETS, PREVIEWS, read_json, save_png, write_json
+from .gothic import bezel, TONES
 from .envy import paper, cut
 from .pixel_art import VOID, SLATE
 from .preview_renderer import sheet
@@ -296,23 +297,6 @@ def bar(color):
     return im
 
 
-def slot(focus):
-    im, d = paper(32)
-    if not focus:
-        d.rounded_rectangle((1,1,30,30), 7, VOID, NIGHT, 3)
-        d.rounded_rectangle((4,4,27,27), 5, '#101A30', BLUE)
-        d.line([(5,8),(8,5),(16,5)], ICE)
-        d.line([(15,26),(23,26),(26,23)], DREAM)
-    else:
-        d.rounded_rectangle((1,1,30,30), 8, outline=BLUE)
-        for angle in (0,90,180,270):
-            d.arc((3,3,28,28), angle+25, angle+65, DREAM)
-    for x in (5,26):
-        for y in (5,26):
-            star(d,x,y,ICE if x+y < 32 else DREAM)
-    return im
-
-
 def preview(ui, skills):
     board = Image.new('RGBA',(124,130),SLATE)
     board.alpha_composite(ui['title'], (7,2))
@@ -326,7 +310,7 @@ def preview(ui, skills):
         board.alpha_composite(ui['learned'].resize((26,26), Image.Resampling.NEAREST), (x,96))
         board.alpha_composite(skills[key].resize((14,14), Image.Resampling.NEAREST), (x+6,102))
         if i == 3:
-            board.alpha_composite(ui['focus'], (x-3,93))
+            board.alpha_composite(ui['focus'].resize((32,32), Image.Resampling.NEAREST), (x-3,93))
     board = board.resize((620,650),Image.Resampling.NEAREST)
     d = ImageDraw.Draw(board)
     for y,text,c in ((10,'Karma 1100 / IV',ICE),(29,'50 / 100',ICE),(45,'50%',BLUE),
@@ -370,7 +354,7 @@ def build():
     sheet([texture('item',k,v) for k,v in gear.items()] + [arrow_path], PREVIEWS/'sloth_gear.png', 4)
     sheet([texture('skill',k,v) for k,v in skills.items()], PREVIEWS/'sloth_skills.png', 4)
     ui = {'title': frame(110,16), 'plate': frame(116,32), 'flow': bar(BLUE), 'prime': bar(DREAM),
-          'learned': slot(False), 'focus': slot(True)}
+          'learned': bezel('learned', TONES['sloth']), 'focus': bezel('focus')}
     for key,image in ui.items():
         texture('gui','sloth_'+key,image)
     preview(ui, skills)

@@ -114,7 +114,7 @@ public final class SinCommands {
                         .then(literal("get").executes(c -> tier(c.getSource(), null, false)))
                         .then(literal("add").then(argument("delta", integer()).executes(c ->
                                 tier(c.getSource(), getInteger(c, "delta"), true))))
-                        .then(literal("set").then(argument("tier", integer(1, 6)).executes(c ->
+                        .then(literal("set").then(argument("tier", integer(1, SinWorldData.MAX_TIER)).executes(c ->
                                 tier(c.getSource(), getInteger(c, "tier"), false)))))
                 .then(literal("guidance").then(literal("reset").executes(c -> guidance(c.getSource(), self(c)))
                         .then(argument("player", EntityArgument.player()).executes(c ->
@@ -169,13 +169,13 @@ public final class SinCommands {
         var server = source.getServer();
         var world = SinWorldData.get(server);
         if (value != null) {
-            int next = add ? Math.clamp((long)world.tier() + value, 1, 6) : value;
+            int next = add ? Math.clamp((long)world.tier() + value, 1, SinWorldData.MAX_TIER) : value;
             if (!add || next != world.tier()) {
                 world.setTier(next);
                 SinNetwork.worldChanged(server);
             }
         }
-        int result = world.tier();
+        int result = source.getEntity() instanceof ServerPlayer p ? world.tier(p) : world.tier();
         source.sendSuccess(() -> Component.literal("Sin Tier " + result), value != null);
         return result;
     }
@@ -285,7 +285,7 @@ public final class SinCommands {
         var data = player.getData(SinData.PLAYER);
         var world = SinWorldData.get(player.server);
         var message = Component.literal(player.getScoreboardName() + " | " + data.main().map(SinType::getSerializedName)
-                .orElse("—") + " | Sin Tier " + world.tier() + " | " + world.cleared().size() + "/6 | " + data.marks());
+                .orElse("—") + " | Sin Tier " + world.tier(player) + " | " + world.personalClears(player) + "/6 | " + data.marks());
         for (var sin : SinType.values()) {
             var path = data.paths().get(sin);
             message.append("\n").append(Component.translatable("command.sincrown.progress",

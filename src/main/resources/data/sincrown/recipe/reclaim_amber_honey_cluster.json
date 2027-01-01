@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:amber_honey_cluster"
+    },
+    {
+      "item": "sincrown:amber_honey_cluster"
+    }
+  ],
+  "result": {
+    "id": "minecraft:honey_block",
+    "count": 1
+  }
+}

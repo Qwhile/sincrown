@@ -17,10 +17,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 
 final class SinHud {
-    static void bar(GuiGraphics g, int x, int y, PathProgress p, boolean overload) {
-        draw(g, "karma_frame", x, y, 120, 14);
+    static void bar(GuiGraphics g, int x, int y, SinType sin, PathProgress p, boolean overload) {
+        draw(g, sin == SinType.ENVY ? "karma_frame" : themed(sin, "karma"), x, y, 120, 14);
+        String flow = switch (sin) {
+            case WRATH -> "wrath_flow";
+            case GREED -> "greed_fever";
+            default -> themed(sin, "karma_liquid");
+        };
         int filled = Math.min(p.karma(), 1100) * 98 / 1100;
-        if (filled > 0) g.blit(art("karma_liquid"), x + 11, y + 5, 0, 0, filled, 4, 98, 4);
+        if (filled > 0) g.blit(art(flow), x + 11, y + 5, 0, 0, filled, 4, sin == SinType.GREED ? 100 : 98, 4);
         if (overload) {
             HudStyle.tint(g, 1f, 1f, 1f, HudStyle.pulse(Minecraft.getInstance().level.getGameTime(), .68f, .3f, .4));
             draw(g, "overload", x, y, 120, 14);
@@ -66,6 +71,7 @@ final class SinHud {
         if (SinCrownConfig.HUD_SKILL_BAR.get()) {
             HudStyle.skills(g);
             try {
+                bar(g, 6, 15, sin, p, overload);
                 drawSlots(g, mc, snapshot, world, state, now, delta);
                 SlothHud.drawMeter(g, mc, snapshot.data());
                 if (sin == SinType.GLUTTONY) maw(g, mc, p, now, snapshot.data().rank(sin));
@@ -115,9 +121,9 @@ final class SinHud {
             if (slot == 4) draw(g, "ultimate", x - 3, 27, 32, 32);
             boolean feast = source == SinType.GLUTTONY || echo && com.sincrown.gluttony.GluttonyEcho.SKILLS.contains(state.stolenSkill());
             boolean lust = source == SinType.LUST || echo && com.sincrown.lust.LustEcho.SKILLS.contains(state.stolenSkill());
-            draw(g, source == SinType.SLOTH ? "sloth_learned" : lust ? "lust_learned" : source == SinType.WRATH || blood ? "wrath_learned" : source == SinType.GREED || echo || feast
-                    ? "greed_learned" : "learned", x, 30, 26, 26);
-            if (feast) g.renderOutline(x + 2, 32, 22, 22, 0xFFE88530);
+            var frame = blood ? SinType.WRATH : feast ? SinType.GLUTTONY : lust ? SinType.LUST
+                    : echo ? SinType.GREED : source;
+            draw(g, themed(frame, "learned"), x, 30, 26, 26);
             if (ticks > 0) HudStyle.tint(g, .37f, .44f, .47f, 1f);
             image(g, echo ? com.sincrown.SinCrown.id("textures/skill/" + state.stolenSkill() + ".png") : n.icon(),
                     x + 6, 36, 14, 14);
@@ -134,7 +140,6 @@ final class SinHud {
     private static void envyMeter(GuiGraphics g, Minecraft mc, PathProgress p, EnvyHudPayload state,
             boolean overload, long now, int rank) {
         draw(g, "hud_title", 11, 3, 110, 16);
-        bar(g, 6, 15, p, overload);
         centered(g, mc.font, overload ? Component.translatable("hud.sincrown.overload", (state.danger() - now + 19) / 20,
                 rank) : Component.translatable("hud.sincrown.karma", p.karma(), rank),
                 66, 7, 94, overload ? 0xFF927F : JADE);
@@ -214,16 +219,9 @@ final class SinHud {
         if (s.variety() > 0) timer(g, "variety", s.fresh()-now, line);
     }
 
-    static void fireBar(GuiGraphics g, int x, int y, PathProgress p) {
-        draw(g, "wrath_karma", x, y, 120, 14);
-        int fill = Math.min(1100, p.karma()) * 98 / 1100;
-        if (fill > 0) g.blit(art("wrath_flow"), x + 11, y + 5, 0, 0, fill, 4, 98, 4);
-    }
-
     private static void furnace(GuiGraphics g, Minecraft mc, PathProgress p, long now, int rank) {
         draw(g, "wrath_title", 11, 3, 110, 16);
         centered(g, mc.font, Component.translatable("hud.sincrown.karma", p.karma(), rank), 66, 7, 94, 0xFFC7B2);
-        fireBar(g, 6, 15, p);
         var s = SinCrownClient.wrath;
         if (s == null) return;
         draw(g, "wrath_plate", 8, 68, 116, 32);
@@ -256,9 +254,6 @@ final class SinHud {
     private static void gold(GuiGraphics g, Minecraft mc, PathProgress p, long now, int rank) {
         draw(g, "greed_title", 11, 3, 110, 16);
         centered(g, mc.font, Component.translatable("hud.sincrown.karma", p.karma(), rank), 66, 7, 94, 0xFFF6B0);
-        draw(g, "greed_karma", 6, 15, 120, 14);
-        int fill = Math.min(1100, p.karma()) * 98 / 1100;
-        if (fill > 0) g.blit(art("greed_fever"), 17, 20, 0, 0, fill, 4, 100, 4);
         var s = SinCrownClient.greed;
         if (s == null) return;
         if (!SinCrownClient.canOpenVault()) {

@@ -222,12 +222,29 @@ public final class AsmodeusTests {
         t.succeed();
     }
 
+    @GameTest(template=EMPTY, batch="asmodeus_live_tier")
+    public static void activeWorldTier(GameTestHelper t) {
+        try (var a = new Arena(t,1,1)) {
+            a.tick(2);
+            a.boss.setHealth(224);
+            a.world.setTier(7);
+            a.tick(20);
+            t.assertTrue(near(a.boss.getMaxHealth(),1320) && near(a.boss.getHealth(),1056)
+                    && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),22.5), "live tier increase");
+            a.world.setTier(1);
+            a.tick(20);
+            t.assertTrue(near(a.boss.getHealth(),224) && near(a.boss.getMaxHealth(),280), "live tier decrease");
+        }
+        t.succeed();
+    }
+
     @GameTest(template=EMPTY, batch="asmodeus_scale")
-    public static void fourBySix(GameTestHelper t) {
-        for (int n=1; n<=4; n++) for (int tier=1; tier<=6; tier++) try (var a = new Arena(t,n,tier)) {
-            double expected = 280*(1+.5*(n-1))*(1+.095*(tier-1));
+    public static void fourBySeven(GameTestHelper t) {
+        int[] solo = {280,380,510,670,860,1080,1320};
+        for (int n=1; n<=4; n++) for (int tier=1; tier<=SinWorldData.MAX_TIER; tier++) try (var a = new Arena(t,n,tier)) {
+            double expected = solo[tier-1]*(1+.5*(n-1));
             t.assertTrue(near(a.boss.getMaxHealth(),expected) && near(a.boss.getHealth(),expected)
-                    && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14+n)*(1+.12*(tier-1))),
+                    && near(a.boss.getAttributeValue(Attributes.ATTACK_DAMAGE),(14+n)*new double[]{1,1.06,1.13,1.21,1.30,1.40,1.50}[tier-1]),
                     "party/tier "+n+"/"+tier+" hp "+a.boss.getHealth());
         }
         t.succeed();
@@ -242,14 +259,14 @@ public final class AsmodeusTests {
             SinCrownConfig.BOSS_HEALTH.set(2.0);
             SinCrownConfig.BOSS_DAMAGE.set(.5);
             SinCrownConfig.BOSS_CAP.set(1500);
-            try (var a = new Arena(t,4,6)) {
+            try (var a = new Arena(t,4,3)) {
                 var b = a.boss;
                 t.assertTrue(near(b.getMaxHealth(),1500) && near(b.getHealth(),1500)
-                        && near(b.getAttributeValue(Attributes.ATTACK_DAMAGE),14.4), "boss config/cap");
+                        && near(b.getAttributeValue(Attributes.ATTACK_DAMAGE),10.17), "boss config/cap");
                 a.shadow(a.p,150);
                 for (var ally : a.party.subList(1,4)) ally.creative = true;
                 a.tick(1);
-                t.assertTrue(near(b.getMaxHealth(),826) && near(b.getHealth(),743.4), "capped party rescale");
+                t.assertTrue(near(b.getMaxHealth(),1020) && near(b.getHealth(),918), "capped party rescale");
             }
         } finally {
             SinCrownConfig.BOSS_HEALTH.set(health);
@@ -726,7 +743,7 @@ public final class AsmodeusTests {
             oneReward(t,a.p);
             var access = a.level.registryAccess();
             var restored = SinWorldData.load(a.world.save(new CompoundTag(),access),access);
-            t.assertTrue(restored.tier()==6 && restored.cleared().size()==6 && restored.prideStage()==3
+            t.assertTrue(restored.tier()==7 && restored.cleared().size()==6 && restored.prideStage()==3
                     && restored.markSlots(PRIDE)==6 && near(restored.markMultiplier(PRIDE),1.3)
                     && !restored.complete(LUST) && restored.claimLust(a.p.getUUID())==0,
                     "sixth world clear lost at cap or counted twice");

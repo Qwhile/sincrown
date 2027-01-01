@@ -31,6 +31,10 @@ final class GothicGui {
         image(g, art(texture), x, y, w, h);
     }
 
+    static String themed(SinType path, String texture) {
+        return path == SinType.ENVY ? texture : path.getSerializedName() + "_" + texture;
+    }
+
     static void seal(GuiGraphics g, SinType path, int x, int y, int size) {
         draw(g, "seal/" + path.getSerializedName(), x - size / 2, y - size / 2, size, size);
     }

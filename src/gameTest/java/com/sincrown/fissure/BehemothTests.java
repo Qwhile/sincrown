@@ -124,10 +124,10 @@ public final class BehemothTests {
 
     private static boolean near(double a,double b) { return Math.abs(a-b)<.001; }
     @GameTest(template="bastion/mobs/empty",batch="moloch_scale")
-    public static void fourBySix(GameTestHelper t) {
-        double[] base = {780,1209,1638,2067};
-        for (int n=1;n<=4;n++) for (int tier=1;tier<=6;tier++) try (var a=new Arena(t,n,tier)) {
-            double hp=base[n-1]*(1+.18*(tier-1));
+    public static void fourBySeven(GameTestHelper t) {
+        int[] solo = {780,870,980,1100,1230,1380,1540};
+        for (int n=1;n<=4;n++) for (int tier=1;tier<=SinWorldData.MAX_TIER;tier++) try (var a=new Arena(t,n,tier)) {
+            double hp=solo[tier-1]*(1+.55*(n-1));
             t.assertTrue(near(a.boss.getMaxHealth(), Math.min(4096,hp)) && a.boss.getHealth()==a.boss.getMaxHealth(),
                     "party/tier "+n+"/"+tier+" hp "+a.boss.getMaxHealth());
         }

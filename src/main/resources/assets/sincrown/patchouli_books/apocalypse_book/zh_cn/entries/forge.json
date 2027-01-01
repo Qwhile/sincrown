@@ -44,6 +44,11 @@
       "type": "patchouli:text",
       "title": "花苑工艺",
       "text": "鞭剑、面纱与充能配方见$(l:sincrown:lust)色欲途径$()。$(br2)前往$(l:sincrown:crimson_garden)残香花苑$()投影门框、合成花苑钥。棘冠花妖掉落绯棘花瓣。击败$(l:sincrown:asmodeus)阿斯蒙蒂斯$()取得色欲核心。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:training_dummy",
+      "text": "用伤害测试木偶练习连招，对比装备更换前后的伤害。"
     }
   ]
 }

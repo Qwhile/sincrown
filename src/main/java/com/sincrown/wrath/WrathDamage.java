@@ -235,8 +235,8 @@ final class WrathDamage {
         boolean furnace = knows(p, "blood_furnace");
         boolean edge = knows(p, "hemorrhage_edge");
         float rate = drainRate(missingFraction(p.getHealth(), p.getMaxHealth()), furnace, edge, peak);
-        float cap = peak || edge ? 12 : furnace ? 8 : 6;
-        s.nextDrain = time + (peak ? 8 : furnace ? 15 : 20);
+        float cap = peak ? 12 : edge ? 8 : 6;
+        s.nextDrain = time + (peak ? 8 : 20);
         leech(p, Math.min(cap, dealt * rate));
     }
 
@@ -297,7 +297,8 @@ final class WrathDamage {
         drain(p, dealt);
         if (s.incarnate > time) {
             ring(p, 5, true);
-            for (var other : nearby(p, 5, true)) strike(p, other, 8 + .55f * SkillPower.attack(p), false);
+            for (var other : nearby(p, 5, true)) if (other != e)
+                strike(p, other, 8 + .55f * SkillPower.attack(p), false);
         }
         float bonus = 0;
         if (s.frenzy > time && knows(p, "relentless_fury")) {
@@ -305,7 +306,7 @@ final class WrathDamage {
                 bonus = 2 * s.primed * passive(p, "relentless_fury");
             } else if (time >= s.nextFuryHit) {
                 // One proc per attacker, even for multi-projectile or sweeping hits.
-                s.nextFuryHit = time + 10;
+                s.nextFuryHit = time + 14;
                 bonus = s.fury * SkillPower.furyPerStack(SkillPower.attack(p), s.incarnate > time);
             }
         }

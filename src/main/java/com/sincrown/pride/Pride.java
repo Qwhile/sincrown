@@ -8,6 +8,7 @@ import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.*;
 import java.util.*;
 import java.util.function.Supplier;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -48,8 +49,11 @@ public final class Pride {
     }
     private static final Supplier<AttachmentType<Contact>> CONTACT = SinData.TYPES.register("pride_contact",
             () -> AttachmentType.builder(Contact::new).build());
-    private long contempt, step, edict, throne, nextAttack, nextWitness, nextCap, nextEcho, shieldEnd;
+    private long contempt, parryUntil, step, edict, throne, nextAttack, nextWitness, nextCap, nextEcho, shieldEnd;
     private float overflow, shield;
+    private int armor;
+    private long armorUntil, nextHeal;
+    private int activeArmor(long time) { return time < armorUntil ? armor : 0; }
     private final Set<SinType> invoked = EnumSet.noneOf(SinType.class);
     private PrideHudPayload last;
     private Pride() {}
@@ -75,6 +79,10 @@ public final class Pride {
                             && slots.getStacks().getStackInSlot(i).isEmpty()) count++;
                     return count;
                 }).orElse(0);
+    }
+    public static float shield(ServerPlayer p) {
+        var s = of(p);
+        return s.shieldEnd > now(p) ? s.shield : 0;
     }
     static float cap(ServerPlayer p) {
         if (of(p).throne > now(p)) return .15f;
@@ -156,6 +164,12 @@ public final class Pride {
         var src = event.getSource();
         if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         float raw = event.getNewDamage();
+        var s = of(p);
+        long time = now(p);
+        // Only armor earned through attacks counts, without equipment toughness.
+        int armor = s.activeArmor(time);
+        if (armor > 0 && !src.is(DamageTypeTags.BYPASSES_ARMOR))
+            raw = CombatRules.getDamageAfterAbsorb(p,raw,src,armor,0);
         if (!src.is(DamageTypeTags.BYPASSES_EFFECTS) && !src.is(DamageTypeTags.BYPASSES_ENCHANTMENTS)) {
             MutableFloat protection = new MutableFloat();
             EnchantmentHelper.runIterationOnEquipment(p, (key, rank, slot) -> {
@@ -165,9 +179,7 @@ public final class Pride {
             });
             raw = CombatRules.getDamageAfterMagicAbsorb(raw,protection.floatValue());
         }
-        var s = of(p);
         float limit = p.getMaxHealth()*cap(p);
-        long time = now(p);
         if (raw > limit) {
             s.contempt = time+40;
             if (s.step > time) s.overflow = Math.min(budget(p),s.overflow + (raw-limit)*.4f);
@@ -176,6 +188,11 @@ public final class Pride {
             ModSounds.pride(p,"cap");
             raw = limit;
         } else if (raw < .1f*p.getMaxHealth() && knows(p,"scorn_the_trivial")) raw *= .6f;
+        // A charged hit prepares one parry. It cannot block hazards or accumulate charges.
+        if (s.parryUntil > time && src.getEntity() instanceof Mob attacker && SinTargets.eligible(p,attacker)) {
+            s.parryUntil = 0;
+            raw *= .22f;
+        }
         if (s.shieldEnd > time) {
             float used = Math.min(raw,s.shield);
             s.shield -= used;
@@ -200,14 +217,34 @@ public final class Pride {
         if (target instanceof EnderDragon dragon) return dragon.hurt(dragon.head,source,amount);
         return target.hurt(source,amount);
     }
+    // Bound the percentage component before applying the skill multiplier. Keep step overflow separate.
+    private static float judgment(ServerPlayer p, LivingEntity target) {
+        float atk = attack(p)*scale();
+        float ceiling = Math.max(4.5f*scale(), atk * (.64f + 1.6f * (float)(KarmaScaling.primary(p,PRIDE)-1)));
+        if (of(p).edict > now(p)) ceiling *= 1.2f;
+        float damage = Math.clamp(percent(p)*target.getMaxHealth(), .60f*atk, ceiling);
+        // Replace missing mark triggers while the throne is active, without multiplying a full mark loadout.
+        return of(p).throne > now(p) && SinResonanceManager.worn(p).isEmpty() ? damage * 1.65f : damage;
+    }
     private static void strike(ServerPlayer p, LivingEntity target, float multiplier, boolean basic) {
         var s = of(p);
         long time = now(p);
         float bonus = s.overflow;
         s.overflow = 0;
         if (!basic || time >= s.nextAttack && p.getAttackStrengthScale(.5f) >= .9f) {
-            if (basic) s.nextAttack = time + (PrideItems.blade(p) ? 8 : 10);
-            bonus += percent(p)*target.getMaxHealth()*multiplier;
+            if (basic) {
+                s.nextAttack = time + (PrideItems.blade(p) ? 8 : 10);
+                if (SinTargets.rewards(p,target)) {
+                    s.parryUntil = time + 20;
+                    s.armor = Math.min(6,s.activeArmor(time) + 2);
+                    s.armorUntil = time + 100;
+                    if (time >= s.nextHeal && p.getHealth() < p.getMaxHealth()) {
+                        s.nextHeal = time + 60;
+                        p.heal(1);
+                    }
+                }
+            }
+            bonus += judgment(p,target)*multiplier;
         }
         pierce(p,target,Math.min(budget(p),bonus));
         if (s.throne > time && target.isAlive()) force(p,target);
@@ -253,13 +290,21 @@ public final class Pride {
         var dir = p.getLookAngle().normalize();
         var eye = p.getEyePosition();
         var hit = p.level().clip(new ClipContext(eye,eye.add(dir.scale(16)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
-        double max = Math.min(16,eye.distanceTo(hit.getLocation())+1e-6);
-        var result = p.position();
-        for (double i=.125; i<=max; i+=.125) {
-            var box = p.getBoundingBox().move(dir.scale(i));
+        var start = p.position();
+        // A floor hit marks the feet's destination. Moving the feet along the eye ray hits the floor immediately.
+        var delta = hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP
+                ? hit.getLocation().subtract(start) : hit.getLocation().subtract(eye);
+        if (delta.y < 0 && p.onGround() && hit.getLocation().y >= start.y - 1e-6) {
+            delta = new Vec3(delta.x,0,delta.z);
+        }
+        int steps = (int)Math.ceil(delta.length()*8);
+        var result = start;
+        for (int i=1; i<=steps; i++) {
+            var offset = delta.scale((double)i/steps);
+            var box = p.getBoundingBox().move(offset);
             if (!p.level().getWorldBorder().isWithinBounds(box) || box.minY < p.level().getMinBuildHeight()
                     || box.maxY > p.level().getMaxBuildHeight() || !p.level().noCollision(p,box)) break;
-            if (!p.level().containsAnyLiquid(box)) result = p.position().add(dir.scale(i));
+            if (!p.level().containsAnyLiquid(box)) result = start.add(offset);
         }
         return result;
     }
@@ -330,7 +375,7 @@ public final class Pride {
         CrossSkills.closeCrown(p,PRIDE);
         int count = s.invoked.size();
         s.invoked.clear();
-        for (var e : nearby(p)) pierce(p,e,Math.min(budget(p),percent(p)*e.getMaxHealth())*count);
+        for (var e : nearby(p)) pierce(p,e,Math.min(budget(p),judgment(p,e))*count);
         ModSounds.pride(p,"finale");
         return true;
     }
@@ -346,7 +391,7 @@ public final class Pride {
                         p.getZ()+14*Math.sin(a),1,0,.15,0,.02);
             }
         }
-        var hud = new PrideHudPayload(cap(p),percent(p),s.contempt,s.overflow,s.throne,s.shieldEnd>time?s.shield:0);
+        var hud = new PrideHudPayload(cap(p),percent(p),s.contempt,s.overflow,s.throne,shield(p),s.activeArmor(time));
         if (!hud.equals(s.last)) {
             s.last = hud;
             PacketDistributor.sendToPlayer(p,hud);
@@ -364,6 +409,9 @@ public final class Pride {
             ModSounds.pride(p,"cap");
         });
         var bus = NeoForge.EVENT_BUS;
+        bus.addListener((ArmorHurtEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && awake(p)) e.setCanceled(true);
+        });
         bus.addListener(Pride::incoming);
         bus.addListener(EventPriority.HIGHEST,Pride::before);
         bus.addListener(EventPriority.HIGHEST,Pride::after);

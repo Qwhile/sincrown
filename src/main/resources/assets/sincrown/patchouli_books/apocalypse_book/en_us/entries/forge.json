@@ -44,6 +44,11 @@
       "type": "patchouli:text",
       "title": "Garden smithing",
       "text": "See $(l:sincrown:lust)Lust$() to craft the whipblade and veil or recharge the blade.$(br2)Open $(l:sincrown:crimson_garden)Crimson Garden$() for the frame projection and key. Get a petal from a Thorn Siren and a Lust Core from $(l:sincrown:asmodeus)Asmodeus$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "sincrown:training_dummy",
+      "text": "Practice combos on a training dummy and compare damage before and after swapping gear."
     }
   ]
 }

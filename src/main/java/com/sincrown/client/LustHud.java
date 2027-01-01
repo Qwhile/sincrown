@@ -157,7 +157,6 @@ public final class LustHud {
         if (main) {
             draw(g, "lust_title", 11, 3, 110, 16);
             var path = data.paths().get(SinType.LUST);
-            SinHud.bar(g, 6, 15, path, false);
             centered(g, mc.font, Component.translatable("hud.sincrown.karma", path.karma(), data.rank(SinType.LUST)),
                     66, 7, 94, FOCUS);
         }

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:marble_shard"
+    }
+  ],
+  "result": {
+    "id": "sincrown:firmament_marble",
+    "count": 4
+  }
+}

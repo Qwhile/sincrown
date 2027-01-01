@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:treasury_pillar"
+    },
+    {
+      "item": "sincrown:treasury_pillar"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gold_nugget",
+    "count": 3
+  }
+}

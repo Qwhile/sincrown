@@ -143,7 +143,7 @@ public final class EnvyCombat {
         return meter(p).danger > now(p) && knows(p, "envy_awakening") ? equipped(p, MASK) ? 1.5f : 1.3f : 1;
     }
     public static float cap(ServerPlayer p, boolean ultimate) {
-        int bonus = com.sincrown.data.SinWorldData.get(p.server).tier() - 1;
+        int bonus = com.sincrown.data.SinWorldData.get(p.server).tier(p) - 1;
         return (float)(EnvyEssence.limit(bonus, equipped(p, MASK), ultimate)
                 * EnvyEssence.scale(p));
     }

@@ -27,6 +27,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import com.sincrown.config.BossScaling;
 import com.sincrown.config.SinCrownConfig;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -154,7 +155,6 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
     void initialize(BlockPos altar) {
         arena = altar.immutable();
         entityData.set(END, level().getGameTime()+remaining);
-        tier = SinWorldData.get(((ServerLevel)level()).getServer()).tier();
         scale(fighters().size());
         setHealth(getMaxHealth());
     }
@@ -168,9 +168,8 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         float previous = getMaxHealth();
         float ratio = getHealth()/previous;
         party = Math.clamp(count, 1, 4);
-        double hp = 280 * (1 + .50*(party-1)) * (1 + .095*(tier-1));
-        SinCrownConfig.scaleBoss(this, hp,
-                (15+1.0*(party-1))*(1+.12*(tier-1)));
+        tier = SinWorldData.get(level().getServer()).tier();
+        BossScaling.RITUAL.apply(this, tier, party, 1);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(phase()==3 ? .35 : .28);
         boilDamage *= getMaxHealth()/previous;
         setHealth(ratio*getMaxHealth());
@@ -281,7 +280,8 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
             if (player == null && level.getPlayerByUUID(id) instanceof ServerPlayer local) player = local;
             if (player != null) claim(player);
         }
-        tell("victory", contributors.size(), world.tier());
+        for (var p : fighters()) p.displayClientMessage(Component.translatable("banquet.sincrown.victory",
+                contributors.size(), world.tier(p)).withStyle(ChatFormatting.RED), true);
     }
 
     public static void claim(ServerPlayer p) {
@@ -594,9 +594,7 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         if (distanceToSqr(arena.getCenter()) > 19*19 || getY() < arena.getY()-2) home();
         if (deserted > 0) entityData.set(END, level().getGameTime()+Math.max(0, remaining-1));
         deserted = 0;
-        int worldTier = SinWorldData.get(((ServerLevel)level()).getServer()).tier();
-        if (party != Math.min(4, players.size()) || worldTier != tier) {
-            tier = worldTier;
+        if (BossScaling.needsUpdate(this, tier, party, players.size())) {
             scale(players.size());
         }
         if (tickCount%tempo(20) == 0)
@@ -685,7 +683,7 @@ public final class StarEaterBeelzebub extends PathfinderMob implements Enemy, Ge
         if (tag.contains("arena")) arena = BlockPos.of(tag.getLong("arena"));
         entityData.set(PHASE, Math.clamp(tag.getInt("phase"), 1, 3));
         party = Math.clamp(tag.getInt("party"), 1, 4);
-        tier = Math.clamp(tag.getInt("tier"), 1, 6);
+        tier = Math.clamp(tag.getInt("tier"), 1, SinWorldData.MAX_TIER);
         duration = Math.clamp(tag.getInt("duration"), 0, 120);
         remaining = Math.clamp(tag.getInt("remaining"), 0, duration);
         attackDelay = tag.getInt("attackDelay");

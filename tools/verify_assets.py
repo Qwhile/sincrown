@@ -12,7 +12,7 @@ from PIL import Image
 from art_pipeline.common import ASSETS, ROOT, read_json
 from art_pipeline.geo_builder import box_faces
 from audio_pipeline.sfx_builder import RATE, check_ogg
-from audio_pipeline import sfx_coverage
+from audio_pipeline import sfx_catalog, sfx_coverage
 
 
 def require(ok, message):
@@ -269,6 +269,19 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
             errors.append(f"{path}: {exc}")
             return None
 
+    def sky_mesh(path):
+        # SkyMasonry reads four big-endian XYZ triples and RGB per face.
+        raw = path.read_bytes()
+        require(raw and len(raw) % 27 == 0, f"{path}: truncated sky mesh")
+        points = np.ndarray((len(raw)//27, 4, 3), dtype=">i2", buffer=raw, strides=(27,6,2))
+        span = np.ptp(points, axis=1)
+        require(np.all(np.sort(span, axis=1) == [0,2,2]) and np.all(points[:,:,2] > 0),
+                f"{path}: invalid sky block geometry")
+
+    for key in ("blade", "fissure", "treasury"):
+        mesh = assets/"sky"/(key+"_sky.mesh")
+        check(mesh, sky_mesh, mesh)
+
     def table(name):
         path = assets / name
         obj = parsed.get(path)
@@ -310,23 +323,21 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     def event_check(event, value):
         require(isinstance(value["sounds"], list) and value["sounds"], "expected nonempty sounds list")
         count = len(value["sounds"])
-        if event.startswith(("sloth_", "slumber_", "belphegor_", "lust_", "garden_", "firmament_", "asmodeus_", "lucifer_")):
-            require(count == (2 if event.endswith("_ambient_addition") else 1), f"unexpected sample count: {event}")
-        if event.endswith("_ambient_addition"):
-            require(2 <= count <= 3, "expected two or three ambient variants")
+        if event in sfx_catalog.EVENTS:
+            require(count >= 3, f"expected at least three takes: {event}")
         for index, entry in enumerate(value["sounds"], 1):
             item = {"name": entry} if isinstance(entry, str) else entry
             name = local(item["name"])
             require(name and item["name"].startswith(namespace+":") and item.get("type", "file") == "file",
                     f"expected a local Vorbis sample, got {item}")
-            require(name == (event if count == 1 else f"{event}_{index}"), f"mismatched sample {name}")
+            require(name == f"{event}_{index}" or (index == 1 and name == event), f"mismatched sample {name}")
             volume = item.get("volume", 1)
             require(type(volume) in (float, int) and 0 < volume <= 1 and type(item.get("stream", False)) is bool,
                     f"invalid volume or stream flag: {item}")
             if event.startswith(("slumber_", "belphegor_", "garden_", "firmament_", "asmodeus_", "lucifer_")) and not event.endswith("_ambient"):
                 require(not item.get("stream"), "Slumber one-shots must not stream")
             if event.endswith("_ambient"):
-                require(count == 1 and item.get("stream") is True, "ambient loop must use stream: true")
+                require(item.get("stream") is True, "ambient loop must use stream: true")
                 require(.52 <= volume <= .58, "ambient loop volume outside 0.52–0.58")
             path = assets / "sounds" / f"{name}.ogg"
             require(path not in files, f"duplicate sample: {name}")
@@ -338,10 +349,11 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     def sound_check(path):
         # check_ogg applies the builder's decoded seam checks to every *_ambient.ogg.
         frames = check_ogg(path)
-        if path.stem.startswith(("sloth_", "slumber_", "belphegor_", "lust_", "garden_", "firmament_", "asmodeus_", "lucifer_")) and path.stem not in durations:
+        loop_key = path.stem.removesuffix("_2").removesuffix("_3")
+        if loop_key in sfx_catalog.EVENTS and loop_key not in durations:
             require(frames.shape[1] == 1, f"expected mono sample: {path.stem}")
-        if path.stem in durations:
-            require(frames.shape == (durations[path.stem] * RATE, 2), "incorrect ambient duration or channels")
+        if loop_key in durations:
+            require(frames.shape == (durations[loop_key] * RATE, 2), "incorrect ambient duration or channels")
 
     prefix = f"subtitles.{namespace}."
     for key in en.keys() | zh.keys():
@@ -455,7 +467,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
     recipes = catalog(data/"recipe")
 
     def check_registry():
-        registration = "\n".join(source(f) for f in ("registry/ModBlocks", "registry/EnvyItems", "registry/GreedItems",
+        registration = "\n".join(source(f) for f in ("TrainingDummy", "registry/ModBlocks", "registry/EnvyItems", "registry/GreedItems",
                                                     "registry/WrathItems", "registry/GluttonyItems", "registry/SlothItems",
                                                     "registry/LustItems", "pride/PrideItems", "garden/GardenRealm", "firmament/FirmamentRealm",
                                                     "rift/MirrorRift", "treasury/SunkenTreasury", "fissure/CinderFissure",
@@ -482,11 +494,12 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         # SlumberMob.BOSS and MirrorMob.BOSS are independent registrations.
         firmament = re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("firmament/FirmamentMob"))
         require(dict(firmament)==firmament_types, "Firmament entity registry")
-        entities = [*types.items(), *natives, *garden, *firmament]
+        dummy = re.findall(r'(\w+)\s*=\s*TYPES\.register\(\s*"(\w+)"', source("TrainingDummy"))
+        entities = [*dummy, *types.items(), *natives, *garden, *firmament]
         mobs.update(mob for _, mob in entities)
         require(len(natives) == len(slumber_types) and dict(natives) == slumber_types,
                 f"Slumber entity registry: {set(natives) ^ set(slumber_types.items())}")
-        require(len(blocks) == 48 and len(items) == 115 and len(mobs) == len(entities) == 40, "registry coverage changed")
+        require(len(blocks) == 48 and len(items) == 116 and len(mobs) == len(entities) == 41, "registry coverage changed")
         require(not re.search(r'DeferredSpawnEggItem\(\s*SlumberMob\.(BOSS|CORE|PROXY)\b', registration),
                 "unexpected Slumber encounter spawn egg")
         require(slumber_blocks <= blocks and {"slumber_key", "clockwork_seal", "clockwork_dreamkeeper_spawn_egg",
@@ -530,6 +543,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 owner="FissureMob"
             if mob in ("honeycomb_grub", "maw_attendant", "star_eater_beelzebub", "star_morsel", "gastric_gland"): owner="BanquetMob"
             if mob == 'sin_seed_rupture': owner = 'SinSeedRupture'
+            if mob == "training_dummy": owner = "com.sincrown.TrainingDummy"
             if mob in slumber_types.values(): owner = "SlumberMob"
             if mob in firmament_types.values(): owner = "FirmamentMob"
             if mob in garden_types.values(): owner = "GardenMob"
@@ -852,7 +866,13 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                      "iron_ingot", "iron_axe", "iron_sword", "diamond_sword", "obsidian", "diamond", "gold_block",
                      "magma_block", "blaze_rod", "iron_block", "deepslate_bricks", "magma_cream",
                      "packed_ice", "clock", "phantom_membrane", "string", "chain", "rose_bush", "ender_pearl", "ender_eye", "amethyst_block"}
+        materials.update(("coal", "target", "oak_log", "oak_planks"))
+        vanilla_examples = {"minecraft:logs": ["minecraft:oak_log"], "minecraft:planks": ["minecraft:oak_planks"]}
         accessible = {"minecraft:"+item for item in materials}
+        salvage_outputs = {"minecraft:" + item for item in (
+            "gold_nugget", "gold_ingot", "paper", "glowstone_dust", "amethyst_shard", "magma_cream",
+            "iron_ingot", "fire_charge", "honeycomb", "honey_block", "bone_meal", "string", "red_dye",
+            "quartz", "packed_ice")}
         inputs = {}
         for name, spec in recipes.items():
             if spec["type"] == "minecraft:crafting_shaped":
@@ -868,9 +888,11 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 require(spec["type"] == "minecraft:smithing_transform", f"{name}: unknown crafting station")
                 parts = [spec[key] for key in ("template", "base", "addition")]
             inputs[name] = [[p["item"]] if "item" in p else
+                            vanilla_examples[p["tag"]] if p["tag"] in vanilla_examples else
                             parsed[data/"tags/item"/(local(p["tag"])+".json")]["values"] for p in parts]
             result = spec["result"]["id"]
-            require(local(result) in items or result == "patchouli:guide_book", f"{name}: bad craft output")
+            require(local(result) in items or result == "patchouli:guide_book" or
+                    (name.startswith("reclaim_") and result in salvage_outputs), f"{name}: bad craft output")
             require(result not in personal_rewards, f"{name}: personal boss reward is craftable")
             require(result != "sincrown:clockwork_seal", f"{name}: clockwork seal must come from the tower")
 
@@ -1020,7 +1042,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
                 require(image.size == (side, side) and image.getbbox(), key+": item")
         for slot, key in (("sin_relic", "crimson_veil"), ("sin_mark", "mark_of_lust")):
             require("sincrown:"+key in parsed[data.parent/"curios/tags/item"/(slot+".json")]["values"], key)
-        for key, size in {"title": (110, 16), "plate": (116, 30), "learned": (26, 26), "mark": (32, 32),
+        for key, size in {"title": (110, 16), "plate": (116, 30), "learned": (34, 34), "mark": (32, 32),
                           "petal": (16, 16), "wing": (32, 16)}.items():
             with Image.open(assets/"textures/gui"/f"lust_{key}.png") as image:
                 require(image.size == size and image.getbbox(), "Lust HUD: "+key)
@@ -1066,7 +1088,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         for slot, item in (("sin_relic", "veil_crown"), ("sin_mark", "mark_of_sloth")):
             require("sincrown:"+item in parsed[data.parent/"curios/tags/item"/(slot+".json")]["values"], item)
         for name, size in {"title": (110, 16), "plate": (116, 32), "flow": (98, 4), "prime": (98, 4),
-                           "learned": (32, 32), "focus": (32, 32)}.items():
+                           "learned": (34, 34), "focus": (48, 48)}.items():
             with Image.open(assets/"textures/gui"/f"sloth_{name}.png") as image:
                 require(image.size == size and image.getbbox(), "Sloth HUD: "+name)
         for key in ("sloth_pressure", "sloth_pierce", "sloth_arrow"):
@@ -1323,7 +1345,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
         world = data/"worldgen"
         with Image.open(assets/f"textures/environment/{sky_name}.png") as im:
             sky = np.asarray(im)
-            high_res = key in ("sincrown:crimson_garden", "sincrown:sunken_treasury")
+            high_res = key in ("sincrown:crimson_garden", "sincrown:sunken_treasury", "sincrown:cinder_fissure")
             expected = (2048, 1024) if high_res else (1024, 512)
             require(im.size == expected and np.array_equal(sky[:,0], sky[:,-1]) and
                     np.all(sky[im.height//2] == list(biome["effects"]["fog_color"].to_bytes(3,"big"))), "sky seam or horizon")
@@ -1836,7 +1858,7 @@ def verify(assets=ASSETS, java=ROOT / "src/main/java"):
 
     project = (code_root/"registry/GuideBook.java").exists() or (assets/"patchouli_books").exists()
     if project:
-        errors.extend(sfx_coverage.audit(events, assets / "sounds", ROOT / "tools/audio_pipeline/sfx_builder.py"))
+        errors.extend(sfx_coverage.audit(events, assets / "sounds"))
         check("registry", check_registry)
         check("Sin Seed", check_seed)
         check("opening resources", check_opening)

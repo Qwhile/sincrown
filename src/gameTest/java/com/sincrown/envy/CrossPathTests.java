@@ -351,7 +351,7 @@ public final class CrossPathTests {
                 SinCrownConfig.ENVY_ESSENCE.set(.5);
                 boss.initialize(e.blockPosition());
                 t.assertTrue(boss.getHealth()==2048 && boss.getMaxHealth()==2048
-                        && near(boss.getAttributeValue(Attributes.ATTACK_DAMAGE),27.8 * (1 + .12 * (SinWorldData.get(e.server).tier()-1))),"scaled boss or vanilla HP clamp: "+boss.getMaxHealth()+"/"+boss.getAttributeValue(Attributes.ATTACK_DAMAGE));
+                        && near(boss.getAttributeValue(Attributes.ATTACK_DAMAGE),27.8 * new double[]{1,1.06,1.13,1.21,1.30,1.40,1.50}[SinWorldData.get(e.server).tier()-1]),"scaled boss or vanilla HP clamp: "+boss.getMaxHealth()+"/"+boss.getAttributeValue(Attributes.ATTACK_DAMAGE));
                 t.assertTrue(GreedVault.budget(6,false)==1 && GreedVault.budget(42,false)==2,"wealth scale");
                 var target = pair.spawn(EntityType.RAVAGER);
                 t.assertTrue(!SinResonanceManager.hit(g,target) && SinResonanceManager.hit(e,target)
@@ -359,7 +359,7 @@ public final class CrossPathTests {
                         "damage and karma scaling");
                 EnvyEssence.take(e,boss,EnvyEssence.Trigger.MIMICRY);
                 double eKarmaScale = KarmaScaling.primary(1116);
-                t.assertTrue(near(of(e).essence.life, (63+SinWorldData.get(e.server).tier()) * .5 * eKarmaScale),"essence scale: "+of(e).essence.life);
+                t.assertTrue(near(of(e).essence.life, (63+SinWorldData.get(e.server).tier(e)) * .5 * eKarmaScale),"essence scale: "+of(e).essence.life);
                 SinCrownConfig.WRATH_POWER.set(.5);
                 wrath(t,g);
                 g.setHealth(4);
@@ -391,13 +391,13 @@ public final class CrossPathTests {
             boss.getAttribute(Attributes.ARMOR).setBaseValue(30);
             double scale = KarmaScaling.primary(e, ENVY);
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.PILFER);
-            t.assertTrue(near(of(e).essence.attack,16*scale) && near(of(e).essence.life,32*scale) && of(e).essence.until==EnvyCombat.now(e)+200,"tier I: "+of(e).essence.attack+"/"+of(e).essence.life);
+            t.assertTrue(near(of(e).essence.attack,16*scale) && near(of(e).essence.life,18*scale) && of(e).essence.until==EnvyCombat.now(e)+200,"tier I: "+of(e).essence.attack+"/"+of(e).essence.life);
             world.setTier(6);
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.PILFER);
-            t.assertTrue(near(of(e).essence.attack,21*scale) && near(of(e).essence.armor,11*scale) && near(of(e).essence.life,37*scale),"tier VI: "+of(e).essence.attack+"/"+of(e).essence.armor+"/"+of(e).essence.life);
+            t.assertTrue(near(of(e).essence.attack,21*scale) && near(of(e).essence.armor,11*scale) && near(of(e).essence.life,23*scale),"tier VI: "+of(e).essence.attack+"/"+of(e).essence.armor+"/"+of(e).essence.life);
             CuriosApi.getCuriosInventory(e).orElseThrow().setEquippedCurio("sin_relic",0,new ItemStack(EnvyItems.MASK.get()));
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.PILFER);
-            t.assertTrue(near(of(e).essence.attack,29.5*scale) && near(of(e).essence.life,49*scale),"masked cap: "+of(e).essence.attack+"/"+of(e).essence.life);
+            t.assertTrue(near(of(e).essence.attack,29.5*scale) && near(of(e).essence.life,30*scale),"masked cap: "+of(e).essence.attack+"/"+of(e).essence.life);
             EnvyEssence.take(e,boss,EnvyEssence.Trigger.MIMICRY);
             t.assertTrue(near(of(e).essence.attack,42*scale) && near(e.getAbsorptionAmount(),69*scale) && boss.getMaxHealth()==680,"ultimate guard cap: "+of(e).essence.attack+"/"+e.getAbsorptionAmount());
             var mob = pair.spawn(EntityType.RAVAGER);

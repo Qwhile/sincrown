@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Joining the fight",
-      "text": "Stay within 48 blocks of the altar. No active fighters? The fight pauses.$(br2)Base health: 280. Add 50% per extra fighter, up to four players. Multiply by 1 + 9.5% per tier above I. Server scaling and caps apply."
+      "text": "Stay within 48 blocks of the altar. No active fighters? The fight pauses.$(br2)Solo HP by world tier I–VII: 280, 380, 510, 670, 860, 1080, 1320. Add 50% per extra fighter, up to four players. Server scaling and caps apply."
     },
     {
       "type": "patchouli:entity",
@@ -64,7 +64,7 @@
     {
       "type": "patchouli:text",
       "title": "Personal rewards",
-      "text": "Deal real health or shield damage to Asmodeus, a decoy or a censer. You need not land the last hit.$(br2)Each contributor earns a share. Respawn or log back in to claim it. Only the first world victory advances the tier."
+      "text": "Deal real health or shield damage to Asmodeus, a decoy or a censer. You need not land the last hit.$(br2)Each contributor earns a share. Respawn or log back in to claim it. Only your first win raises your tier."
     },
     {
       "type": "patchouli:spotlight",

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:honey_chitin"
+    }
+  ],
+  "result": {
+    "id": "minecraft:honeycomb",
+    "count": 2
+  }
+}

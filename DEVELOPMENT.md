@@ -6,7 +6,7 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 ## v0.8.0-phase3 · 路西法 · 协议 14
 
-`FirmamentRealm.summon` 校验维度、权限、触及和六域通关记录；`kindle` 在生成成功后才消耗同叠三印。`Lucifer` 以王座为原点，生命为 `340 × (1 + 0.5 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再应用服务端倍率与上限。`LivingDamageEvent.Pre` 在承伤系数后调用 `SlothDamage.limit`，`Post` 先于傲慢追加穿甲伤害记账。只有 `CORES` 期本体损血和破盾累计 12% 打断进度。机关靠 UUID 恢复，`lights` 的低六位保存亮柱，第七位保存王庭旋转方向。`LuciferFx` 使用同步的锁线、亮柱和结束刻渲染；服务器在最后一刻重新检查遮蔽与水平距离。
+`FirmamentRealm.summon` 校验维度、权限、触及和六域通关记录；`kindle` 在生成成功后才消耗同叠三印。`Lucifer` 以王座为原点，生命为 `世界位阶单人生命（340/460/620/820/1050/1320/1620）× (1 + 0.5 × (人数 − 1))`，再应用服务端倍率与上限。`LivingDamageEvent.Pre` 在承伤系数后调用 `SlothDamage.limit`，`Post` 先于傲慢追加穿甲伤害记账。只有 `CORES` 期本体损血和破盾累计 12% 打断进度。机关靠 UUID 恢复，`lights` 的低六位保存亮柱，第七位保存王庭旋转方向。`LuciferFx` 使用同步的锁线、亮柱和结束刻渲染；服务器在最后一刻重新检查遮蔽与水平距离。
 
 | 状态 | 服务端时序 |
 | --- | --- |
@@ -14,7 +14,7 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 | `CORES` | 120 刻，常态承伤 80%，破三核或打满进度后 100 刻承伤 150%。失败末刻判定未亮柱，`SKYFALL` 为 30 刻后摇。 |
 | `SWEEP` | 常态承伤 65%，三次独立锁线，每 20 刻一次穿甲结算。`IMBALANCE` 50 刻承伤 160%，`JUDGMENT` 30 刻，终点半径含 5.5 格，命中造成目标最大生命 85% 的基础伤害并恢复 5% 生命、18 盾。 |
 
-`LuciferRewards` 按 UUID 快照发放，`pride_rewards` 可累计，`winners_pride` 用于核验个人进度。`PrideItems.ASCENDED` 为持久化、同步的布尔组件；`pride_guard` 保存重击保护的下次可用刻。`LuciferTests` 包含临时维度献印、阶段锁和嵌套伤害、实景柱体、读档、定向掉落及锻造回归。`tools/art_pipeline/lucifer.py` 校验 24 骨与动作首尾帧，预览见 [图集](tools/previews/lucifer_atlas.png)、[横斩](tools/previews/lucifer_sweep.png)、[奖励](tools/previews/lucifer_rewards.png)。`LUCIFER` 的 12 条单声道音效由 `sfx_builder.py` 合成，原版辅音在 `ModSounds` 分层播放。
+`LuciferRewards` 按 UUID 快照发放，`pride_rewards` 可累计，`winners_pride` 用于核验个人进度。`PrideItems.ASCENDED` 为持久化、同步的布尔组件；`pride_guard` 保存重击保护的下次可用刻。`LuciferTests` 包含临时维度献印、阶段锁和嵌套伤害、实景柱体、读档、定向掉落及锻造回归。`tools/art_pipeline/lucifer.py` 校验 24 骨与动作首尾帧，预览见 [图集](tools/previews/lucifer_atlas.png)、[横斩](tools/previews/lucifer_sweep.png)、[奖励](tools/previews/lucifer_rewards.png)。`LUCIFER` 的 12 条单声道音效由 `sfx_builder.py` 混录，原版辅音在 `ModSounds` 分层播放。
 
 ## v0.8.0-phase2 · 倒悬天穹 · 协议 14
 
@@ -41,7 +41,7 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 ### 残香花苑 · 阿斯蒙蒂斯
 
 - `GardenRealm.LEVEL` 为 `sincrown:crimson_garden`，`GardenTerraces` 生成地形。`GardenPortal` 独立保存 `garden_return`。`Guidance` 与 `Wayfinding` 按 `garden_key`、`vow_seal` 在 `rose_pavilion` 和 `crimson_theater` 之间切换。`GardenRealm.summon` 检查维度、触及距离和权限，`kindle` 检查同叠三印、难度、附近首领与净空，只有 `addFreshEntity` 成功才消耗生存玩家的花印。
-- `GardenMob.BOSS / DECOY / CENSER` 注册 `asmodeus`、`puppet_decoy`、`scent_censer`。`Asmodeus.initialize` 锁定祭坛与位阶；48 格内有效参战人数按 1～4 缩放，人数变化保留生命比例，无人暂停。生命基数 280，每多一人 +50%，每高一阶 +9.5%，两项相乘后经 `SinCrownConfig.scaleBoss` 缩放、封顶。`GardenLink` 保存所有者 UUID、同步实体 ID。
+- `GardenMob.BOSS / DECOY / CENSER` 注册 `asmodeus`、`puppet_decoy`、`scent_censer`。`Asmodeus.initialize` 锁定祭坛与位阶；48 格内有效参战人数按 1～4 缩放，人数变化保留生命比例，无人暂停。生命基数取 `BossScaling.RITUAL` 的世界位阶表，每多一人 +50%，再经 `SinCrownConfig.scaleBoss` 缩放、封顶。`GardenLink` 保存所有者 UUID、同步实体 ID。
 - `Asmodeus.listen` 在 `LivingDamageEvent.Pre` 先算当前承伤倍率，再调用 `SlothDamage.limit` 锁 65% / 30%；`Post` 只按实际损血和破盾向来源玩家记贡献。两类机关都能记贡献，但只有 `CENSERS` 期间本体损失才推进 12% 打断计量；按当次最大生命折算进度，避免增减队员时重置。
 
 | 服务端动作 | 结算边界（20 刻/秒） |
@@ -50,7 +50,7 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 | `CENSERS` | 常态 ×0.8。120 刻内拆三灯或本体实损达标，`STAGGER` 100 刻、承伤 ×1.5，参战者各回 6 血、得 6 盾。否则当刻按 `sheltered` 裁决，`CURTAIN` 仅后摇 30 刻；射线须穿过指定玫瑰柱并通过实际柱体检查。 |
 | `WALTZ` → `BOW` → `STRANGLE` | 常态 ×0.65。60 刻三刺，每刺独立锁线；鞠躬 50 刻承伤 ×1.6，随后绞杀 30 刻。红环用后两段共 80 刻计时，固定金线按水平距离 ≤5.5 格在末刻结算一次，命中回 5% 最大生命、补 16 盾。 |
 
-`AsmodeusRewards.complete` 先按贡献者 UUID 快照调用 `SinEngine.completeDimension`，再逐人 `reserveLust`、`claimLust`。世界首胜才推进位阶，`lust_rewards` 按人累计待领份数；重登或重生只补领，不重放通关事件。每份发一枚迷心权柄和一颗核心，背包已满时剩余物品定向掉落；`grantCapstone` 永久赠予槽 4。`Milestones.refresh` 根据 `hasTheater()` 补两项个人进度。
+`AsmodeusRewards.complete` 先按贡献者 UUID 快照调用 `SinEngine.completeDimension`，再逐人 `reserveLust`、`claimLust`。个人首胜才推进位阶，`lust_rewards` 按人累计待领份数；重登或重生只补领，不重放通关事件。每份发一枚迷心权柄和一颗核心，背包已满时剩余物品定向掉落；`grantCapstone` 永久赠予槽 4。`Milestones.refresh` 根据 `hasTheater()` 补两项个人进度。
 
 ### v0.7.1 资源与回归入口
 
@@ -71,7 +71,7 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 `SlumberRealm.LEVEL` 为 `sincrown:slumber_realm`。`SlumberIslands` 提供浮岛地形，`SlumberPortal` 复用 `FramedPortal` 并独立保存 `slumber_return`。`SleepCloud` 在服务端处理弹起、潜行停留和运动豁免；`slumberStarsEnabled` 只控制客户端星尘。`Guidance` 与 `Wayfinding` 用 `slumber_key`、`clockwork_seal` 在 `stopped_clocktower` 和 `eternal_belfry` 之间切换指引。
 
-玩家持同一叠 3 枚发条印交互 `slumber_summon_altar`，由服务端校验召唤，成功后才扣印。`slumber_lord_belphegor` 的基础生命为 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再乘 `bossHealthMultiplier`，最后按 `bossHealthCap` 封顶。阶段分别锁血于 65% 和 30%，不能用过量伤害跳过机制。
+玩家持同一叠 3 枚发条印交互 `slumber_summon_altar`，由服务端校验召唤，成功后才扣印。`slumber_lord_belphegor` 的基础生命为 `世界位阶单人生命（280/380/510/670/860/1080/1320）× (1 + 0.50 × (人数 − 1))`，再乘 `bossHealthMultiplier`，最后按 `bossHealthCap` 封顶。阶段分别锁血于 65% 和 30%，不能用过量伤害跳过机制。
 
 | 阶段 | 服务端判定（20 刻/秒） |
 | --- | --- |
@@ -85,7 +85,7 @@ Minecraft 1.21.1 · NeoForge 21.1.268 · Mojmap · JDK 21 · Gradle 9.3.1。开�
 
 - [sloth.py](tools/art_pipeline/sloth.py) 生成装备、技能图标和 HUD；[slumber_art.py](tools/art_pipeline/slumber_art.py)、[slumber_mobs.py](tools/art_pipeline/slumber_mobs.py) 负责钟域方块、天空与原生怪。[slumber_structures.py](tools/art_pipeline/slumber_structures.py) 回读 NBT，检查四向入口、塔梯与中心箱可达性、钟殿四根厚柱和环形退路。
 - [slumber_boss.py](tools/art_pipeline/slumber_boss.py) 生成 24 骨九动作的 128×128 魔君、两套 64×64 机关及发光层。[图集](tools/previews/slumber_boss_atlas.png)与各动作四视图用于人工复查。`validate()` 从落盘几何与动画按 20 Hz 采样，包含首尾帧，核对地面净空、关节间隙、部件重叠和外廓。
-- `sfx_builder.py` 中 `sloth_cues()`、`slumber_cues()`、`belphegor_cues()` 对应技能、钟域与魔君。12 项 `belphegor_*` 事件使用 44.1 kHz 单声道 Vorbis，由 `ModSounds` 叠加原版音效。核对 `sounds.json`、中英文字幕、注册与实际解码；环境变体不能只按事件数统计。Patchouli 的 `slumber` 分类含双语 `sloth`、`slumber_realm`、`belphegor` 三篇，检查门框虚影、实体页及合成、锻造引用。
+- `cues.tsv` 中 `sloth_*`、`slumber_*`、`belphegor_*` 对应技能、钟域与魔君。12 项 `belphegor_*` 事件使用 44.1 kHz 单声道 Vorbis，由 `ModSounds` 叠加原版音效。核对 `sounds.json`、中英文字幕、注册与实际解码；环境变体不能只按事件数统计。Patchouli 的 `slumber` 分类含双语 `sloth`、`slumber_realm`、`belphegor` 三篇，检查门框虚影、实体页及合成、锻造引用。
 - 逻辑回归入口见 `SlothTests`、`SlothEchoTests`、`sin.CrossPathTests`、`SlumberTests` 和 `DreamMobTests`。`BelphegorTests` 覆盖召唤失败不扣印、多人缩放、阶段锁、两种委派打断、遮蔽与金线边界、离线补领和重复击败。自然生成、实际往返、多人读条与客户端视听需在游戏内单独验收。
 
 ## 构建与运行
@@ -116,12 +116,12 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 ## 扩展接口
 
 - 技能树位于 `src/main/resources/data/sincrown/skill_trees/`，以 `envy.json` 为例。`/reload` 会校验七棵树和前置图，再同步在线玩家。坐标是树内相对坐标。`slot` 为 1～4，同一途径不可重复；省略 `slot` 和 `action` 是被动节点。`cooldown` 单位为游戏刻。新增主动效果须在 `SkillActions` 注册。
-- 世界通关统一调用 `SinEngine.completeDimension`。前六维度首次通关各计一次，位阶为 `min(6, 1 + 通关数)`。OP 手动位阶在下次首次通关时恢复自动计算。傲慢在通关 2/4/6 个维度时分别多 1/2/3 个副罪槽；增幅接口为 `SinWorldData.markMultiplier`。
+- 世界通关统一调用 `SinEngine.completeDimension`。世界通关和傲慢解封保留全服记录。个人位阶按获胜者 UUID 与旧档个人通关标记取并集，前六维度首次参战获胜各计一次，位阶为 `1 + 通关数（最高 7 级）`。OP 手动位阶在下次首次通关时恢复自动计算。傲慢在通关 2/4/6 个维度时分别多 1/2/3 个副罪槽；增幅接口为 `SinWorldData.markMultiplier`。
 - 新的 Curios 物品通过 `data/curios/tags/item/sin_relic.json` 或 `sin_mark.json` 声明可佩戴。`mark grant` 写入印记取得记录，不创建物品。
 
 ## 暴食圣殿 · 别西卜
 
-`RotBanquet.summon` 是玩家交互入口；包内 `kindle` 在超平坦测试服单独验证放置事务。`StarEaterBeelzebub` 以召唤台为中心扫描 48 格内生存玩家；基础生命 `280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1))`，再应用 Boss 配置。`LivingDamageEvent.Pre` 在护甲之后、吸收之前锁定 65% / 30% 阶段线，Post 按生命与吸收的实际损失累计贡献和反刍进度。首次世界通关与个人奖励分开：`gluttony_rewards` 记录每个 UUID 待领份数，旧档缺省为空。
+`RotBanquet.summon` 是玩家交互入口；包内 `kindle` 在超平坦测试服单独验证放置事务。`StarEaterBeelzebub` 以召唤台为中心扫描 48 格内生存玩家；基础生命 `世界位阶单人生命（280/380/510/670/860/1080/1320）× (1 + 0.50 × (人数 − 1))`，再应用 Boss 配置。`LivingDamageEvent.Pre` 在护甲之后、吸收之前锁定 65% / 30% 阶段线，Post 按生命与吸收的实际损失累计贡献和反刍进度。首次世界通关与个人奖励分开：`gluttony_rewards` 记录每个 UUID 待领份数，旧档缺省为空。
 
 `BanquetLink` 持久化所有者 UUID，运行时同步实体 ID。动作剩余时间存相对刻数；客户端从同步的截止刻绘制连线和咬合圈，负值表示冻结。`SanctumFx` 和战斗逻辑共用柱体射线、5.5 格半径，不增加 payload。`BeelzebubTests` 覆盖献印、缩放、打断、阶段锁、遮蔽、暂停、读档及奖励。
 
@@ -134,12 +134,23 @@ Gradle 默认使用项目 `.venv`，也可传 `-PpythonExecutable=解释器路�
 ./gradlew runGameTestServer
 ./gradlew clean build
 .\.venv\Scripts\python.exe tools/audio_pipeline/sfx_coverage.py
-.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.8.0.jar
+.\.venv\Scripts\python.exe tools/verify_assets.py --jar build/libs/sincrown-0.9.0.jar
 ```
 
 `generateAssets` 等价于执行 `tools/build_assets.py --self-test`：先更新发布资源与 `tools/previews/` 并校验，再运行独立夹具测试导出、解码和错误检测。`tools/self_test.py --game-test` 在临时目录清理前启动 NeoForge 测试服，用 GeckoLib 解析模型和两段动画，并运行玩家、世界、共鸣、发书、双语多方块虚影、仪式和生存测试。只运行服务端逻辑测试可直接用 `./gradlew runGameTestServer`。`build` 编译 GameTest、执行正式资源和成品 JAR 质检，不自动启动游戏。
 
 如需同时验证临时导出物，另执行 `.\.venv\Scripts\python.exe tools/self_test.py --game-test`。执行 `clean` 前先将验收日志暂存到 `out/`。
+
+### 采样音效（当前管线）
+
+在项目根目录运行 `.venv/Scripts/python.exe tools/audio_pipeline/sfx_builder.py`，再执行 `./gradlew build`。离线构建只需本地素材；不依赖外部接口或旧合成器。
+
+- `tools/audio_pipeline/foley/sources.json` 记录每条 CC0 素材的作品名、来源页、文件和 SHA-256。Freesound 使用高质量 OGG 预览，OpenGameArt 使用发布文件，另复用库内已有的实录教堂钟声。
+- `cues.tsv` 每行依次为事件、帧数、首个文件名、主音与辅助音、中文字幕、英文字幕。首个文件保留原路径，后两个为 `_2` 和 `_3`。`foley_mix.py` 选择录音、剪辑并混音；`sfx_builder.py` 负责限幅、编码、注册和字幕。
+- Minecraft 按相同权重选取三个版本之一；客户端 `SoundVariationMixin` 在选定声音后独立随机调整响度和音高，同一次播放不再重抽。时序敏感事件变调限制为 ±0.3%。
+- `.venv/Scripts/python.exe tools/audio_pipeline/sfx_coverage.py` 检查清单、文件、解码后的变体差异、时长、声道和电平。试听可运行 `sfx_showcase.py --group skill_ui`。
+
+以下旧分支的合成、母题和素材编号仅作历史记录。
 
 ### 音频家族母题（分支 `audio/family-motifs`）
 
@@ -235,7 +246,7 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 ### v0.4.0 阶段一
 
-- `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 4096，最高 16384）。三个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。召唤、阶段和人数变化时重新计算。
+- `SinCrownConfig` 通过 `ModContainer` 分别注册 `sincrown-server.toml` 和 `sincrown-client.toml`。服务端配置由 NeoForge 同步。`karmaMultiplier` 作用于正向增加的业力，绝对设值不变。`bossHealthMultiplier` 在人数和位阶之后应用，再按 `bossHealthCap` 截断（默认 4096，最高 16384）。七个首领只对自身超出原版范围的生命属性还原修饰器；`bossDamageMultiplier` 作用于首领攻击属性。`BossScaling` 按世界位阶取单人血量，攻击倍率依次为 1/1.06/1.13/1.21/1.30/1.40/1.50。召唤、人数变化时读取世界位阶，战斗中每 20 tick 复查，保留剩余血量比例。
 - `envyEssenceScale` 缩放精粹的攻击、护甲、韧性和吸收，`greedWealthScale` 以购买力换算门槛（2 表示减半，0 停止供点），`wrathPowerScale` 缩放薪血（免伤上限 90%），`resonanceDamageScale` 缩放共鸣穿甲爆发。`allowCrossModElites` 默认将非和平难度下第三方最大生命 ≥80 的 `Enemy` 纳入精英判定，关闭不影响显式标签。客户端的 `statPanelMode`、`guidanceTrackerEnabled`、`vignetteIntensity`、`floatingFeedbackEnabled`、`hudScale`、`hudOpacity`、`hudSkillBarEnabled`、`hudTargetPanelEnabled`、`hudBannersEnabled`、`hudPulseAnimationsEnabled` 由客户端独立读取。
 
 ### HUD 缩放、透明度与显示选项（分支 `hud-display-options`）
@@ -249,8 +260,8 @@ v0.4.1 是 v0.4.0 之后的维护版本，把两条已验证的功能分支合�
 
 ### v0.3.0 暴怒终章
 
-- `CinderFissure.summon` 校验维度、祭坛、距离和权限。`kindle` 检查交互手单叠三印、非和平、48 格唯一性、边界及净空，只有 `addFreshEntity` 成功才扣印。`BloodFurnaceBehemoth` 按祭坛周围 48 格内的生存参战人数缩放，人数变化保留血量比例。`min(1024, 280 × (1 + 0.50 × (人数 − 1)) × (1 + 0.095 × (位阶 − 1)))` 与前两座圣殿一致。
-- `LivingDamageEvent.Pre` 在护甲之后、吸收之前结算免伤或易伤，阶段决定 65% / 30% 锁血下限。`Post` 记录伤及本体或 `BloodLink` 的玩家，包括打掉护盾和致死伤害。击败后按 UUID 累加 `wrath_rewards`，领取时发权柄、核心及零价四阶技能。登录、复活、换维度都会尝试补发。重复击败仍有个人奖励，世界仅首胜推进。
+- `CinderFissure.summon` 校验维度、祭坛、距离和权限。`kindle` 检查交互手单叠三印、非和平、48 格唯一性、边界及净空，只有 `addFreshEntity` 成功才扣印。`BloodFurnaceBehemoth` 按祭坛周围 48 格内的生存参战人数缩放，人数变化保留血量比例。`世界位阶单人生命（280/380/510/670/860/1080/1320）× (1 + 0.50 × (人数 − 1))` 与前两座圣殿一致。
+- `LivingDamageEvent.Pre` 在护甲之后、吸收之前结算免伤或易伤，阶段决定 65% / 30% 锁血下限。`Post` 记录伤及本体或 `BloodLink` 的玩家，包括打掉护盾和致死伤害。击败后按 UUID 累加 `wrath_rewards`，领取时发权柄、核心及零价四阶技能。登录、复活、换维度都会尝试补发。重复击败仍有个人奖励，个人位阶仅首胜推进。
 - 自残沸血 120 刻，两颗囊泡或破甲打断，硬直 80 刻。开膛饮血 120 / 90 刻，断三柱或对本体累计造成最大生命 12% 的有效伤害（含护盾）触发 100 刻瘫痪。三扑后露怯 50 刻。保存动作、时长、剩余刻数、朝向、目标、脐带 UUID、贡献及掉渣计数。读档按剩余刻数同步结束时间，不重复生成关联实体。无人时暂停。`SanctumFx` 共用 `sheltered()` 的铁柱射线和咬合半径；客户端只显示预警。
 - [fissure_boss.py](tools/art_pipeline/fissure_boss.py) 输出 24 骨九动作、两套辅助骨架及[图集](tools/previews/fissure_boss_atlas.png)。`verify_assets.py` 从落盘数据按 20 Hz 采样 577 帧，包含每段的首尾，按父子变换和实际膨胀量检查地面及关键部件 AABB。`moloch_cues()` 生成九项音效；预警为 264600 帧、44.1 kHz 单声道 Vorbis，三阶段变速至 4/3。见 [BehemothTests](src/gameTest/java/com/sincrown/fissure/BehemothTests.java)。
 

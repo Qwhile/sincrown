@@ -8,6 +8,8 @@ public final class SinCrownConfig {
     public enum StatPanelMode { ALWAYS, COMBAT_ONLY, OFF }
 
     private static final ModConfigSpec.Builder SERVER_BUILDER = new ModConfigSpec.Builder();
+    public static final ModConfigSpec.BooleanValue CROWN_DOMINANCE = SERVER_BUILDER
+            .define("crownDominance", false);
     public static final ModConfigSpec.DoubleValue KARMA = SERVER_BUILDER
             .comment("Scales positive karma gains. Absolute values and costs are unchanged.")
             .defineInRange("karmaMultiplier", 1.0, 0, 100);
@@ -37,10 +39,10 @@ public final class SinCrownConfig {
             .comment("Scales entity damage from Gluttony charge, trample and landing impacts.")
             .defineInRange("gluttonyImpactScale", 1.0, 0.0, 5.0);
     public static final ModConfigSpec.BooleanValue GLUTTONY_MASS_DESTRUCTION = SERVER_BUILDER
-            .comment("Allow Gluttony mass charge, trample and landing impacts to break protected-gated blocks.")
+            .comment("Allow Gluttony charge and landing impacts to break unprotected blocks.")
             .define("gluttonyMassDestruction", true);
     public static final ModConfigSpec.BooleanValue GLUTTONY_MASS_BLOCK_DROPS = SERVER_BUILDER
-            .comment("Drop items from blocks broken by charge and landing impacts. Walking trample never drops items.")
+            .comment("Drop items from blocks broken by charge and landing impacts.")
             .define("gluttonyMassBlockDrops", true);
     public static final ModConfigSpec.DoubleValue SLOTH_POWER = SERVER_BUILDER
             .defineInRange("slothPowerScale", 1.0, 0, 10);
@@ -82,10 +84,16 @@ public final class SinCrownConfig {
     private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();
     public static final ModConfigSpec.EnumValue<StatPanelMode> STAT_PANEL_MODE = CLIENT_BUILDER
             .defineEnum("statPanelMode", StatPanelMode.ALWAYS);
-    public static final ModConfigSpec.BooleanValue GUIDANCE_TRACKER = CLIENT_BUILDER
-            .define("guidanceTrackerEnabled", true);
     public static final ModConfigSpec.DoubleValue VIGNETTE_INTENSITY = CLIENT_BUILDER
             .defineInRange("vignetteIntensity", .65, 0, 1);
+    public static final ModConfigSpec.DoubleValue VFX_AURA = CLIENT_BUILDER
+            .comment("Local skill halos and light shafts. Set to zero to disable.")
+            .defineInRange("vfxAuraIntensity", 1.0, 0, 1);
+    public static final ModConfigSpec.BooleanValue VFX_LENS = CLIENT_BUILDER.define("vfxRefraction", true);
+    public static final ModConfigSpec.BooleanValue VFX_TRAILS = CLIENT_BUILDER.define("vfxWeaponTrails", true);
+    public static final ModConfigSpec.IntValue VFX_QUALITY = CLIENT_BUILDER
+            .comment("Skill geometry: 0 off, 1 low, 2 medium, 3 high, 4 ultra. Independent of floating feedback.")
+            .defineInRange("vfxQuality", 4, 0, 4);
     public static final ModConfigSpec.BooleanValue FLOATING_FEEDBACK = CLIENT_BUILDER
             .define("floatingFeedbackEnabled", true);
     public static final ModConfigSpec.BooleanValue DAMAGE_NUMBERS = CLIENT_BUILDER
@@ -96,6 +104,9 @@ public final class SinCrownConfig {
     public static final ModConfigSpec.BooleanValue LUST_THREADS = CLIENT_BUILDER
             .define("lustThreadsEnabled", true);
     public static final ModConfigSpec.BooleanValue PROC_FEED = CLIENT_BUILDER.define("procFeedEnabled", true);
+    public static final ModConfigSpec.BooleanValue NATIVE_REALM_SKIES = CLIENT_BUILDER
+            .comment("Use SinCrown rendering in the seven skyless realms. Disable for shader packs with dedicated realm support.")
+            .define("nativeRealmSkies", true);
     public static final ModConfigSpec.BooleanValue PACK_HUD = CLIENT_BUILDER
             .comment("Stack guidance and skills on the left, reserving top centre for tooltips and top right for a minimap.")
             .define("packHudLayout", false);

@@ -13,7 +13,7 @@
       "type": "patchouli:spotlight",
       "item": "sincrown:mark_of_envy",
       "title": "窥视权柄",
-      "text": "戴入副罪印记槽。对精英与首领明显增伤，命中能窃盾，无盾则取$(l:sincrown:envy)精粹$()。$(br2)世界首次攻克圣殿会推进堕落位阶，重打不会再升。"
+      "text": "戴入副罪印记槽。对精英与首领明显增伤，命中能窃盾，无盾则取$(l:sincrown:envy)精粹$()。$(br2)首次参与攻克圣殿会推进堕落位阶，重打不会再升。"
     },
     {
       "type": "patchouli:text",

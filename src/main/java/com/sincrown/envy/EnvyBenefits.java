@@ -63,7 +63,7 @@ final class EnvyBenefits {
     }
 
     private static int guardCap(ServerPlayer p) {
-        return 64 + com.sincrown.data.SinWorldData.get(p.server).tier() - 1;
+        return 64 + com.sincrown.data.SinWorldData.get(p.server).tier(p) - 1;
     }
 
     static void shield(ServerPlayer p, float amount) {

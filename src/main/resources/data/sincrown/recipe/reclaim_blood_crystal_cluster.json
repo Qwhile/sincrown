@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:blood_crystal_cluster"
+    },
+    {
+      "item": "sincrown:blood_crystal_cluster"
+    }
+  ],
+  "result": {
+    "id": "sincrown:blood_cinder",
+    "count": 1
+  }
+}

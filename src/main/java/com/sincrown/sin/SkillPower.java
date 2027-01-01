@@ -18,14 +18,14 @@ public final class SkillPower {
     public static float scorch(float atk) { return 4 + .4f * atk; }
     public static float roar(float atk) { return 22 + 1.8f * atk; }
     // Incarnate already adds an area strike to each weapon hit.
-    public static float furyPerStack(float atk, boolean incarnate) { return incarnate ? 2 : 2 + Math.min(9, .9f * atk); }
+    public static float furyPerStack(float atk, boolean incarnate) { return incarnate ? 2 : 2 + Math.min(1f, .9f * atk); }
     public static float plunder(float atk) { return 10 + .9f * atk; }
     public static float midas(float atk) { return 10 + .75f * atk; }
-    public static float goldenWave(float budget) { return Math.min(10, budget / 3); }
+    public static float goldenWave(float budget) { return Math.clamp(budget / 3, 8, 10); }
     public static float vortex(float atk) { return 12 + atk; }
     public static float pilfer(float atk, boolean mask) { return (mask ? 14 : 10) + atk * .95f; }
     public static float shatter(float atk, int marks, boolean charged) { return 7 + 4.8f * marks + (charged ? 19 : 0) + atk * .95f; }
-    public static float mirror(float atk) { return 4 + atk * .35f; }
+    public static float mirror(float atk) { return 2 + atk * .25f; }
     public static float reflect(float atk) { return 12 + atk * .85f; }
     public static float mimic(float atk) { return 15 + atk * 1.3f; }
     public static float echo(float hit) { return Math.clamp(hit * .4f, 2, 45); }

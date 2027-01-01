@@ -1,0 +1,828 @@
+{
+  "arrow0": {
+    "file": "arrow0.ogg",
+    "title": "Arrow Impact",
+    "url": "https://freesound.org/people/omerbhatti34/sounds/521552/",
+    "license": "CC0-1.0",
+    "sha256": "3c43c0bb2ce80085b3dfdb88985cc6e562c3ba952c76ad3c591776ece6e143bb"
+  },
+  "arrow3": {
+    "file": "arrow3.ogg",
+    "title": "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01",
+    "url": "https://freesound.org/people/JoeDinesSound/sounds/534956/",
+    "license": "CC0-1.0",
+    "sha256": "bb66838cc2217d1d31031198c64bbd2ba04c78d591ceb7a4bd0e0a94780ecc4b"
+  },
+  "book0": {
+    "file": "book0.ogg",
+    "title": "Paging through book",
+    "url": "https://freesound.org/people/Aurelon/sounds/677130/",
+    "license": "CC0-1.0",
+    "sha256": "fb971bb94f00541426a1caeda042155f490ea03ae4944d1d46261b3eb97835cb"
+  },
+  "book4": {
+    "file": "book4.ogg",
+    "title": "fliping a page in a book OWI.wav",
+    "url": "https://freesound.org/people/1skyland/sounds/543168/",
+    "license": "CC0-1.0",
+    "sha256": "f65f192b0aa33d2added1eac90472ad7d304c6289df7aef13682f4c22723cb8e"
+  },
+  "bow0": {
+    "file": "bow0.ogg",
+    "title": "Bow Drawn",
+    "url": "https://freesound.org/people/Paveroux/sounds/490556/",
+    "license": "CC0-1.0",
+    "sha256": "9492219fa2d3e365803be6b4a2cc56dc080f559d7e66a3f2fcfe22eab75f344e"
+  },
+  "bubble2": {
+    "file": "bubble2.ogg",
+    "title": "Bubble Pop",
+    "url": "https://freesound.org/people/Mafon2/sounds/253956/",
+    "license": "CC0-1.0",
+    "sha256": "82729b57c216191142f23e8173801b88a0ecaca579bc73481760097f05fa4215"
+  },
+  "bubble3": {
+    "file": "bubble3.ogg",
+    "title": "pop out, bubble, soft bursting",
+    "url": "https://freesound.org/people/chaferwitt/sounds/776443/",
+    "license": "CC0-1.0",
+    "sha256": "131641cc612fa09f2aed548f51a6769455be9f0e787b0546cb6de1176fdd6f79"
+  },
+  "bubble4": {
+    "file": "bubble4.ogg",
+    "title": "Bubble Pop",
+    "url": "https://freesound.org/people/TheBuilder15/sounds/411462/",
+    "license": "CC0-1.0",
+    "sha256": "0a8a8edb7e16be61609305f2103892644d85601609195c15c9eb7d624c672c60"
+  },
+  "button1": {
+    "file": "button1.ogg",
+    "title": "Button click",
+    "url": "https://freesound.org/people/Kolombooo/sounds/629020/",
+    "license": "CC0-1.0",
+    "sha256": "fc9f16b9ac4f4890b51634f90a221d10789eed29202ee575674cb361d5f1d525"
+  },
+  "button2": {
+    "file": "button2.ogg",
+    "title": "Videogame Menu BUTTON CLICK",
+    "url": "https://freesound.org/people/Christopherderp/sounds/342200/",
+    "license": "CC0-1.0",
+    "sha256": "20db8f0e0ee2ca103610027a2c819cb74525f547a5d21d5c956e35f693a9ceaa"
+  },
+  "cave1": {
+    "file": "cave1.ogg",
+    "title": "Cave Ambience Loop",
+    "url": "https://freesound.org/people/hushless/sounds/770379/",
+    "license": "CC0-1.0",
+    "sha256": "37c6645c2e27446302cfe06053021f266ba7626ad3c17f14d9364fa872a675e9"
+  },
+  "coin0": {
+    "file": "coin0.ogg",
+    "title": "Coin dropped on table 5",
+    "url": "https://freesound.org/people/HoseNoseSounds/sounds/510735/",
+    "license": "CC0-1.0",
+    "sha256": "0a61332a96d7a7b51a33852525e6dffaf43c90e030a6669583febafdd0580765"
+  },
+  "coin1": {
+    "file": "coin1.ogg",
+    "title": "Coin_Drop_28",
+    "url": "https://freesound.org/people/Valenspire/sounds/699523/",
+    "license": "CC0-1.0",
+    "sha256": "d3181ed087cad1e5f0d232e656c526ed6f8f33c84607cde833eb875fd7d2aeef"
+  },
+  "coin2": {
+    "file": "coin2.ogg",
+    "title": "Singular Coin Dropping.wav",
+    "url": "https://freesound.org/people/Flem0527/sounds/630018/",
+    "license": "CC0-1.0",
+    "sha256": "19dd6414af7f5c1bada45a62bbfc25186cb6ada55fb0c87c0cabfe0efedc2861"
+  },
+  "coin3": {
+    "file": "coin3.ogg",
+    "title": "Drop Coin 1",
+    "url": "https://freesound.org/people/OutbreakProtocol/sounds/746472/",
+    "license": "CC0-1.0",
+    "sha256": "d485f715e268cb5a83a83e1c0cbc3a86e2f2fd82105b8f74177f16a51b1cada7"
+  },
+  "coin4": {
+    "file": "coin4.ogg",
+    "title": "Drop Coin.wav",
+    "url": "https://freesound.org/people/abstraktgeneriert/sounds/233410/",
+    "license": "CC0-1.0",
+    "sha256": "c5566c6acaeb9b9cca18b32e7d110174916f71ef3e858ac77f169b341b454686"
+  },
+  "crickets": {
+    "file": "crickets.mp3",
+    "title": "crickets-ambient-noise-loopable",
+    "url": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+    "license": "CC0-1.0",
+    "sha256": "5b5bd1f744087888c5623543c3ff80be9c2ce106093993e7c8a8492b0280b2c0"
+  },
+  "crunch0": {
+    "file": "crunch0.ogg",
+    "title": "Apple Bite",
+    "url": "https://freesound.org/people/aidansamuel/sounds/540128/",
+    "license": "CC0-1.0",
+    "sha256": "ba3aaa836a1b1bc5491c2db8ee0e301466dd7c87e4869f42e0598ec500f88a3b"
+  },
+  "crunch3": {
+    "file": "crunch3.ogg",
+    "title": "Crunch",
+    "url": "https://freesound.org/people/steenish/sounds/528962/",
+    "license": "CC0-1.0",
+    "sha256": "4c294c89a0d331a757cf471940f50943746419a1b17469418731c65e92fb3ec3"
+  },
+  "crunch4": {
+    "file": "crunch4.ogg",
+    "title": "Crunch",
+    "url": "https://freesound.org/people/qubodup/sounds/816237/",
+    "license": "CC0-1.0",
+    "sha256": "922977ec647b09a2eae454f1975693137188cd519528bd40f19eb00d786371e7"
+  },
+  "dragon1": {
+    "file": "dragon1.ogg",
+    "title": "Dragon Roar",
+    "url": "https://freesound.org/people/tambascot/sounds/203105/",
+    "license": "CC0-1.0",
+    "sha256": "5a687c51e9338a4a285131f95bad4419636e1dab7c2d036c590516e5af76a7b1"
+  },
+  "dragon3": {
+    "file": "dragon3.ogg",
+    "title": "Dragon Roar",
+    "url": "https://freesound.org/people/qubodup/sounds/442964/",
+    "license": "CC0-1.0",
+    "sha256": "3a04d9c74aa49444593762ddf46f684713bb88926ba1f8d09f66c3e2f0238244"
+  },
+  "dragon4": {
+    "file": "dragon4.ogg",
+    "title": "DRAGON_ROAR.wav",
+    "url": "https://freesound.org/people/JoelAudio/sounds/85568/",
+    "license": "CC0-1.0",
+    "sha256": "9085a5dea2a7665e4667252ee5794f625999d4ba176604a7ef1bcfb4f2db4e3d"
+  },
+  "loop0": {
+    "file": "loop0.ogg",
+    "title": "fire crackling loop.wav",
+    "url": "https://freesound.org/people/soundofsong/sounds/650574/",
+    "license": "CC0-1.0",
+    "sha256": "f1df322077b4a2f8b8f6f52c35af7c3038f083ec75864c2ac7aed88e130b1a12"
+  },
+  "loop3": {
+    "file": "loop3.ogg",
+    "title": "fire2.wav",
+    "url": "https://freesound.org/people/tc630/sounds/47835/",
+    "license": "CC0-1.0",
+    "sha256": "e0c8e16a840c750b5dc5cee0cb7e8ec0bc9a396d832aa88ac5fdd16fc7ade3a4"
+  },
+  "loop4": {
+    "file": "loop4.ogg",
+    "title": "Fire Burning Loop",
+    "url": "https://freesound.org/people/midimagician/sounds/249418/",
+    "license": "CC0-1.0",
+    "sha256": "3b78ccaa4785bb5551084b3d719665785867977c5d65c85acfbf7012c57ca402"
+  },
+  "fire0": {
+    "file": "fire0.ogg",
+    "title": "Basic Fire Whoosh 2",
+    "url": "https://freesound.org/people/LookIMadeAThing/sounds/260555/",
+    "license": "CC0-1.0",
+    "sha256": "1606590a751692584abd85022eebb61912b1cf9c750edcd7f1959e5f2b8201ef"
+  },
+  "fire1": {
+    "file": "fire1.ogg",
+    "title": "fire-whoosh.wav",
+    "url": "https://freesound.org/people/hnhnh/sounds/244926/",
+    "license": "CC0-1.0",
+    "sha256": "e567f17dc104916a618144a25a3ddc7158da5360cf41d5439c1db69b43fe5f3b"
+  },
+  "fire4": {
+    "file": "fire4.ogg",
+    "title": "Bonfire Being Lit",
+    "url": "https://freesound.org/people/samararaine/sounds/186374/",
+    "license": "CC0-1.0",
+    "sha256": "8c9d27d3cc0727beb900f7998dab2d672554ffeeb883be74b6c5f4928e4bc1bf"
+  },
+  "glass0": {
+    "file": "glass0.ogg",
+    "title": "glass shatter",
+    "url": "https://freesound.org/people/ccen18/sounds/686849/",
+    "license": "CC0-1.0",
+    "sha256": "963f6121b10d554fba54ab1153f67372b9b4bd8db8f57f4056ef1d95f933dd6c"
+  },
+  "glass1": {
+    "file": "glass1.ogg",
+    "title": "Glass Bottle Shatter",
+    "url": "https://freesound.org/people/decadylan/sounds/825803/",
+    "license": "CC0-1.0",
+    "sha256": "04adcc225c4d2dfb87975510b27a51867082a4b8bfe7e50076381b72bb2a947a"
+  },
+  "glass3": {
+    "file": "glass3.ogg",
+    "title": "Glass panel shattering",
+    "url": "https://freesound.org/people/LukaCafuka/sounds/758207/",
+    "license": "CC0-1.0",
+    "sha256": "8e2b9c6fb23b4aa7b876a98da164eb7ae7dd320e44bb46e706d5778bd81fe817"
+  },
+  "glass4": {
+    "file": "glass4.ogg",
+    "title": "Slow Motion Glass Shatter",
+    "url": "https://freesound.org/people/bevibeldesign/sounds/349905/",
+    "license": "CC0-1.0",
+    "sha256": "e73b9631b028b58b875b62d7c93bd539c5c467c5487a85beb23b05832174cde0"
+  },
+  "gulp0": {
+    "file": "gulp0.ogg",
+    "title": "Gulp - Hard Swallow",
+    "url": "https://freesound.org/people/magnuswaker/sounds/531755/",
+    "license": "CC0-1.0",
+    "sha256": "cfe210ae832f9dcf6577d3c7b9e74b1f4ecdcc8e34351d0f915fe8e3d806e29a"
+  },
+  "gulp1": {
+    "file": "gulp1.ogg",
+    "title": "Gulp!",
+    "url": "https://freesound.org/people/DrBodkin/sounds/795472/",
+    "license": "CC0-1.0",
+    "sha256": "9f89d81e349e065aeee79e3746ce87f6feec2322f283d355f22d828cf8ce07b7"
+  },
+  "gulp2": {
+    "file": "gulp2.ogg",
+    "title": "Gulp.mp3",
+    "url": "https://freesound.org/people/nikki_bass/sounds/404296/",
+    "license": "CC0-1.0",
+    "sha256": "2f59e0b965a064396ff2153b08f0cf6e50c09bd96fc2d1e6fd7ee1b5bf1f82df"
+  },
+  "heartbeat1": {
+    "file": "heartbeat1.ogg",
+    "title": "Heartbeat 97 BPM",
+    "url": "https://freesound.org/people/Cloud-10/sounds/688735/",
+    "license": "CC0-1.0",
+    "sha256": "614e0ba2dc5d4e4739a97afd74a8f3f22845a4e434a374088ef206b68b177d90"
+  },
+  "heartbeat2": {
+    "file": "heartbeat2.ogg",
+    "title": "Heartbeat.wav",
+    "url": "https://freesound.org/people/morganpurkis/sounds/384662/",
+    "license": "CC0-1.0",
+    "sha256": "f0ab859d1c8756ed157f114e62cf09a18dc10564096c6bf0777645fc935a198e"
+  },
+  "heartbeat4": {
+    "file": "heartbeat4.ogg",
+    "title": "Heartbeat Real.wav",
+    "url": "https://freesound.org/people/Kevinflo/sounds/91258/",
+    "license": "CC0-1.0",
+    "sha256": "56b28b69c1842470dc5343c63cbcb065ac1675113f373f101836878dfe0e01cc"
+  },
+  "heavy1": {
+    "file": "heavy1.ogg",
+    "title": "GROSS IMPACT",
+    "url": "https://freesound.org/people/magnuswaker/sounds/641040/",
+    "license": "CC0-1.0",
+    "sha256": "ba0ea1a321774513f180dd8f6f0c0d2b86c4e4aa01cbd570701a70118de41cdc"
+  },
+  "heavy2": {
+    "file": "heavy2.ogg",
+    "title": "impact-stone-heavy.wav",
+    "url": "https://freesound.org/people/kasparsj/sounds/513694/",
+    "license": "CC0-1.0",
+    "sha256": "4b3a45db5e6e728221b71fce0c60c795f521a22178cf67337c344b54f46caa73"
+  },
+  "heavy4": {
+    "file": "heavy4.ogg",
+    "title": "Subterranean Deep Sub-Bass Rumble Drop",
+    "url": "https://freesound.org/people/brktkrgll/sounds/856174/",
+    "license": "CC0-1.0",
+    "sha256": "ba3abb3c2ed1ed331229cdc649807c1e1c6112f8919bde7440ef06cab6c0683c"
+  },
+  "dungeon": {
+    "file": "dungeon.ogg",
+    "title": "loopable-dungeon-ambience",
+    "url": "https://opengameart.org/content/loopable-dungeon-ambience",
+    "license": "CC0-1.0",
+    "sha256": "df491823e4877371c34dbda4e9321cd83a4a14fa7573cee0ebca1ae423b70e6e"
+  },
+  "metal0": {
+    "file": "metal0.ogg",
+    "title": "metal_chain_pickup2",
+    "url": "https://freesound.org/people/funkysandwich/sounds/871036/",
+    "license": "CC0-1.0",
+    "sha256": "3f33da1581e2e61d661667d8f1aa93e7579b14e5a3083f66980464271a2ed8ed"
+  },
+  "metal2": {
+    "file": "metal2.ogg",
+    "title": "Light Metal Chain Shake",
+    "url": "https://freesound.org/people/loganzsound/sounds/874471/",
+    "license": "CC0-1.0",
+    "sha256": "b025cf0725ec43b0b397728dcf5bb5873d0f861524561145000d9a1b4bc0523c"
+  },
+  "metal4": {
+    "file": "metal4.ogg",
+    "title": "Metal chain set down on hard floor.wav",
+    "url": "https://freesound.org/people/99021905683/sounds/571330/",
+    "license": "CC0-1.0",
+    "sha256": "22bacd9b7f24334b6b2d6a2d7ea4012274a6a0ae5bc55a311db48665b374547b"
+  },
+  "monster0": {
+    "file": "monster0.ogg",
+    "title": "monster_sound_big_death.wav",
+    "url": "https://freesound.org/people/Leadstarson/sounds/568000/",
+    "license": "CC0-1.0",
+    "sha256": "f7c9172bd4a88b188804942215ef160b858158113bfedf1c5adc582d2d3660fd"
+  },
+  "monster1": {
+    "file": "monster1.ogg",
+    "title": "monster_sound_medium_death.wav",
+    "url": "https://freesound.org/people/Leadstarson/sounds/559621/",
+    "license": "CC0-1.0",
+    "sha256": "4fa47acd4337cf948e9b0409d53c8b7491f696114dfbca398b13381c7acbe2e7"
+  },
+  "monster3": {
+    "file": "monster3.ogg",
+    "title": "dyingBeast",
+    "url": "https://freesound.org/people/QuantumFellow/sounds/734841/",
+    "license": "CC0-1.0",
+    "sha256": "3b23b47965fcef708fa538b81dbce4d5de49299ddfca03c579edc38faf9c40e4"
+  },
+  "hurt0": {
+    "file": "hurt0.ogg",
+    "title": "Monster AAH!",
+    "url": "https://freesound.org/people/LilMati/sounds/506514/",
+    "license": "CC0-1.0",
+    "sha256": "2e2f751a30a606d31850252c7ea0139160ca55631e44112223e5a5bde66e2f8e"
+  },
+  "hurt1": {
+    "file": "hurt1.ogg",
+    "title": "Dragon Hurt",
+    "url": "https://freesound.org/people/qubodup/sounds/442966/",
+    "license": "CC0-1.0",
+    "sha256": "d853016f96537bedaf4948e23a04b1c435a4448f06413125711089f4ef04d164"
+  },
+  "hurt3": {
+    "file": "hurt3.ogg",
+    "title": "Hit02",
+    "url": "https://freesound.org/people/pdfpxf520/sounds/784771/",
+    "license": "CC0-1.0",
+    "sha256": "b6b366a0b311e60ba60675c8b5c26cc8c6b8feb0b844613f75c3cfa7b20c277f"
+  },
+  "rain": {
+    "file": "rain.mp3",
+    "title": "rain-gutter-loop",
+    "url": "https://opengameart.org/content/rain-gutter-loop",
+    "license": "CC0-1.0",
+    "sha256": "216f57eebace492b1d56226c13a728582735de7282c5cca43059cd3c960f083e"
+  },
+  "rock0": {
+    "file": "rock0.ogg",
+    "title": "RockSlide22",
+    "url": "https://freesound.org/people/falcospizaetus/sounds/489647/",
+    "license": "CC0-1.0",
+    "sha256": "f72fa74ef8dcc8e4bd18f4ce5735b45d0fbab39fb6a4cbb3da0e19cdf763a120"
+  },
+  "rock1": {
+    "file": "rock1.ogg",
+    "title": "SLIDING ON GRAVEL.wav",
+    "url": "https://freesound.org/people/trexlasso/sounds/630008/",
+    "license": "CC0-1.0",
+    "sha256": "32b4164cb7a7f7020dd5fb4b9066c387631b815b63c209d80850d8c3151282b3"
+  },
+  "rock2": {
+    "file": "rock2.ogg",
+    "title": "Stone Sliding",
+    "url": "https://freesound.org/people/qubodup/sounds/743262/",
+    "license": "CC0-1.0",
+    "sha256": "34c0e35055672ba3d2cd1a283b9de2894dd1dde6b785e051c170571a419c0ba6"
+  },
+  "slime0": {
+    "file": "slime0.ogg",
+    "title": "slime noise 8_1.wav",
+    "url": "https://freesound.org/people/jtap97/sounds/448893/",
+    "license": "CC0-1.0",
+    "sha256": "85231c4526f77495bf6745e2a536076ee5713e65d93f7195f3a47ed6839ef415"
+  },
+  "slime1": {
+    "file": "slime1.ogg",
+    "title": "Slime attack or movement",
+    "url": "https://freesound.org/people/wubitog/sounds/188384/",
+    "license": "CC0-1.0",
+    "sha256": "4b02bfd60d0270021dd724b5a855660820a87c8ad17a2f6e303b9bd1279a2a0a"
+  },
+  "slime2": {
+    "file": "slime2.ogg",
+    "title": "Slime Attack 2",
+    "url": "https://freesound.org/people/qubodup/sounds/751339/",
+    "license": "CC0-1.0",
+    "sha256": "ba595701ed27f4f9ba15ef6d518c28e47ce718e11286d3a8c05517f0c8b4c859"
+  },
+  "slime3": {
+    "file": "slime3.ogg",
+    "title": "Slime Death",
+    "url": "https://freesound.org/people/qubodup/sounds/751340/",
+    "license": "CC0-1.0",
+    "sha256": "ca7cedcffba9d585866853baf7e98aa4a3a6a8564fbef041b9ddcca0613a1b99"
+  },
+  "slime4": {
+    "file": "slime4.ogg",
+    "title": "SlimeJump.wav",
+    "url": "https://freesound.org/people/Zuzek06/sounds/353250/",
+    "license": "CC0-1.0",
+    "sha256": "810057c3ed1f4b69fc27019273391ba2f6a60d87aed804ca2c7b73982629a747"
+  },
+  "gust": {
+    "file": "gust.mp3",
+    "title": "space-winds",
+    "url": "https://opengameart.org/content/space-winds",
+    "license": "CC0-1.0",
+    "sha256": "3bdabe35e510365c38bef3c47f140c05efb2ba677350e67390298dda001058dd"
+  },
+  "sword0": {
+    "file": "sword0.ogg",
+    "title": "Sword_Clash (7).wav",
+    "url": "https://freesound.org/people/JohnBuhr/sounds/326868/",
+    "license": "CC0-1.0",
+    "sha256": "d43df243a2804fa36544e50f88cb90369b334d1f3d0dad677edfc6ab0c37d269"
+  },
+  "sword1": {
+    "file": "sword1.ogg",
+    "title": "Swords Clash - High Quality #2",
+    "url": "https://freesound.org/people/Christopherderp/sounds/364530/",
+    "license": "CC0-1.0",
+    "sha256": "d1edaba95bf73f6b659a426b32d05282e1740b32e84716aea97541b485ab1844"
+  },
+  "sword4": {
+    "file": "sword4.ogg",
+    "title": "Sword clash 1.wav",
+    "url": "https://freesound.org/people/spycrah/sounds/471095/",
+    "license": "CC0-1.0",
+    "sha256": "46a11c8ffa23fdf82301f62f190308b8c16634334302bf29e856e0fb88b0491c"
+  },
+  "swing2": {
+    "file": "swing2.ogg",
+    "title": "Fantasy Sword Swing Whoosh (Game SFX)",
+    "url": "https://freesound.org/people/Assetsmith/sounds/876166/",
+    "license": "CC0-1.0",
+    "sha256": "a42a65e441e84003fab161d2f430c663b2420cfbb80041acb308efcfd2805cbe"
+  },
+  "swing3": {
+    "file": "swing3.ogg",
+    "title": "Sword Swings",
+    "url": "https://freesound.org/people/SamsterBirdies/sounds/353708/",
+    "license": "CC0-1.0",
+    "sha256": "bd2a4a6c641fcc83445522481d85525213ee905f3bacb083220b516f31e944e6"
+  },
+  "swing4": {
+    "file": "swing4.ogg",
+    "title": "Knife/sword swing",
+    "url": "https://freesound.org/people/spycrah/sounds/471097/",
+    "license": "CC0-1.0",
+    "sha256": "54934ab6488d6d10b5a970f53aafefec42f09b6a91aac0ead459b9d50a45afdb"
+  },
+  "thunder0": {
+    "file": "thunder0.ogg",
+    "title": "Short_Thunder_Mid.wav",
+    "url": "https://freesound.org/people/SholeColtis/sounds/683421/",
+    "license": "CC0-1.0",
+    "sha256": "d7e13bae714f02b2a8412cd00bf9d67ae62385da48ff570faff05b5791436d22"
+  },
+  "thunder1": {
+    "file": "thunder1.ogg",
+    "title": "thunder11",
+    "url": "https://freesound.org/people/saha213131/sounds/696550/",
+    "license": "CC0-1.0",
+    "sha256": "120629a84f5ab5dd0fc335d995838e5e66f7b1d8eb42385f5450a603af0219d2"
+  },
+  "thunder2": {
+    "file": "thunder2.ogg",
+    "title": "thunder7.wav",
+    "url": "https://freesound.org/people/nednednerb/sounds/38250/",
+    "license": "CC0-1.0",
+    "sha256": "5665513b974d7bb54a6855084fa7775fe3b25e4fc42402e5591d1862d7e91892"
+  },
+  "water0": {
+    "file": "water0.ogg",
+    "title": "Waboba Moon Ball Water Splash 1",
+    "url": "https://freesound.org/people/qubodup/sounds/867456/",
+    "license": "CC0-1.0",
+    "sha256": "00967c107b3cc3c20a0725f10e4823df5ace21da9300d4dd0a9120976a5b9e9e"
+  },
+  "water1": {
+    "file": "water1.ogg",
+    "title": "WaterSplashing",
+    "url": "https://freesound.org/people/MathewGuerrero/sounds/838838/",
+    "license": "CC0-1.0",
+    "sha256": "b25c3612d7827f4eaeadb306b284439a08966e912108728cf99b3216cff0abca"
+  },
+  "water2": {
+    "file": "water2.ogg",
+    "title": "water trickle small splash roomy bgsound.flac",
+    "url": "https://freesound.org/people/kyles/sounds/454337/",
+    "license": "CC0-1.0",
+    "sha256": "e6539b9a6695412998b39fb57ff2356d2fb9323635489fb02a3745d3c7e74491"
+  },
+  "whip0": {
+    "file": "whip0.ogg",
+    "title": "Whip Crack.m4a",
+    "url": "https://freesound.org/people/SciFiSounds/sounds/529925/",
+    "license": "CC0-1.0",
+    "sha256": "f8fe8e7d9d6f8dd1b4b77d26bc4595c7ae47687d580015841c0113e5db708fa2"
+  },
+  "whip1": {
+    "file": "whip1.ogg",
+    "title": "whip and crack sound",
+    "url": "https://freesound.org/people/JayRom01/sounds/615761/",
+    "license": "CC0-1.0",
+    "sha256": "1e836376386b712edd5a8379f805a33c0126fcb8603478c5f28521ff845a1468"
+  },
+  "whip3": {
+    "file": "whip3.ogg",
+    "title": "WhipCrack",
+    "url": "https://freesound.org/people/mat_cook/sounds/885624/",
+    "license": "CC0-1.0",
+    "sha256": "ae47c12c54ea458b7d369f8af6c9fa9cce4cb7d059193d614e3525eb05f71655"
+  },
+  "whoosh1": {
+    "file": "whoosh1.ogg",
+    "title": "Whoosh Swirl Spinning",
+    "url": "https://freesound.org/people/Qvantor/sounds/877983/",
+    "license": "CC0-1.0",
+    "sha256": "f5f3092b84a63607fe547efc5d3aad53e6686f36de3d0538c5e55c7b21f7d068"
+  },
+  "whoosh2": {
+    "file": "whoosh2.ogg",
+    "title": "Little Whoosh 2",
+    "url": "https://freesound.org/people/ch_ase/sounds/423799/",
+    "license": "CC0-1.0",
+    "sha256": "d492109b72cc366a59b4239396b6bb6a076f1b2130a44ac6feadbdae73002467"
+  },
+  "whoosh3": {
+    "file": "whoosh3.ogg",
+    "title": "Ukulele Whoosh 3.wav",
+    "url": "https://freesound.org/people/saturdaysoundguy/sounds/391449/",
+    "license": "CC0-1.0",
+    "sha256": "5a23e4239c71cf29c72ad1a0e6aba53a1906d526cb52800c382cd99a3b1391ab"
+  },
+  "whoosh4": {
+    "file": "whoosh4.ogg",
+    "title": "Whoosh For Whip Zoom",
+    "url": "https://freesound.org/people/BennettFilmTeacher/sounds/486234/",
+    "license": "CC0-1.0",
+    "sha256": "ba1ed485b8ea0decc1bb877041bfd24d3256ed45185c491737ca1015d799f6f5"
+  },
+  "wind0": {
+    "file": "wind0.ogg",
+    "title": "wind chimes - single 04.wav",
+    "url": "https://freesound.org/people/Anthousai/sounds/398496/",
+    "license": "CC0-1.0",
+    "sha256": "65a87ee5c9f1b6d3825048e08082b324f79dba74ead055390de00cfc8c85792e"
+  },
+  "wind2": {
+    "file": "wind2.ogg",
+    "title": "Wind Chimes",
+    "url": "https://freesound.org/people/Qvantor/sounds/879798/",
+    "license": "CC0-1.0",
+    "sha256": "5ac1d110e102a628cacb5388e9960f796bd232d20dff42c79406cecda5c1ad9a"
+  },
+  "wind3": {
+    "file": "wind3.ogg",
+    "title": "METLTonl_wind chime sound_DOI_FCS2",
+    "url": "https://freesound.org/people/danielaolivares25/sounds/826692/",
+    "license": "CC0-1.0",
+    "sha256": "5d8112e1dcda0b2288efa4f678cbbe683f18cacab76177f81808411d639b4066"
+  },
+  "wind": {
+    "file": "wind.ogg",
+    "title": "wind-whoosh-loop",
+    "url": "https://opengameart.org/content/wind-whoosh-loop",
+    "license": "CC0-1.0",
+    "sha256": "0cfdbd3f21ed449689a9024264edf267d0037a6495813a7010827672ec191dac"
+  },
+  "toll": {
+    "file": "../anyaudio_bank/ledger_bell.wav",
+    "title": "Church Clock Strikes 1 (existing CC0 excerpt)",
+    "url": "https://freesound.org/s/219047/",
+    "license": "CC0-1.0",
+    "sha256": "7e2de17a29422d2e73bd50f9a752b52031b23c9ca0ceba4aa3a0a4d4b78fec15"
+  },
+  "rpgarmor_light": {
+    "file": "rpgarmor_light.wav",
+    "title": "RPG Sound Pack/inventory/armor-light.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "1600329c7607eede7a441f66152f0626dd84e4b13f84ccd07887d020ba1c6b9e"
+  },
+  "rpgbeads": {
+    "file": "rpgbeads.wav",
+    "title": "RPG Sound Pack/inventory/beads.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "dd8ae313bcb28b50725050780fe0d312d248e3aad15f33d7bea2ba58cbb2093b"
+  },
+  "rpgbottle": {
+    "file": "rpgbottle.wav",
+    "title": "RPG Sound Pack/inventory/bottle.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "b80e52ce602f0e8f75b3a80516771a759b815416f749888f72cadcd9448ecea0"
+  },
+  "rpgbubble": {
+    "file": "rpgbubble.wav",
+    "title": "RPG Sound Pack/inventory/bubble.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "c5f15d81e2b169784b737d31876ef67eb6957232f3e9c8186dde12c2370c822e"
+  },
+  "rpgbubble2": {
+    "file": "rpgbubble2.wav",
+    "title": "RPG Sound Pack/inventory/bubble2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "fea5d8f0049a71b0a73b3086271fc18d0b5d733965b53fbfe550b6de26b1bef9"
+  },
+  "rpgbubble3": {
+    "file": "rpgbubble3.wav",
+    "title": "RPG Sound Pack/inventory/bubble3.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "d6a3d8e0119b902f5d01ceeda42bf34f31da6b53e854742db65f06b805a9c302"
+  },
+  "rpgchainmail1": {
+    "file": "rpgchainmail1.wav",
+    "title": "RPG Sound Pack/inventory/chainmail1.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "44d4d6b0cda8138c9d5545ba4f434f53b7817ba32d98ddfdf5bff6ae7acdefdf"
+  },
+  "rpgchainmail2": {
+    "file": "rpgchainmail2.wav",
+    "title": "RPG Sound Pack/inventory/chainmail2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "74b5e34233ea69fd76b6f016bae74f3432d7ca1921fa403c32f6c45cab2fdfa8"
+  },
+  "rpgcloth_heavy": {
+    "file": "rpgcloth_heavy.wav",
+    "title": "RPG Sound Pack/inventory/cloth-heavy.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "73bbbd383b5bbc8b8313f6fee84040aecc1de09714afbe51ba4e5162cbac3528"
+  },
+  "rpgcloth": {
+    "file": "rpgcloth.wav",
+    "title": "RPG Sound Pack/inventory/cloth.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "d829b5ed7a47086771c639495713498e44ce28814f4ea6ddf30cb1f18c085c3f"
+  },
+  "rpgcoin": {
+    "file": "rpgcoin.wav",
+    "title": "RPG Sound Pack/inventory/coin.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "ee72adacc8630cb590f22130a9c7c855f6eeb698d9fce6461667255ec45ed184"
+  },
+  "rpgcoin2": {
+    "file": "rpgcoin2.wav",
+    "title": "RPG Sound Pack/inventory/coin2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "4147e7fbe404d2cd97ba7b5af61e88ebe4f652626589c4ee9d570595262b8802"
+  },
+  "rpgcoin3": {
+    "file": "rpgcoin3.wav",
+    "title": "RPG Sound Pack/inventory/coin3.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "b7ee8ca02c9ba9293e6ea91bc518213b44aea39636c05801af7b7d8c542e738e"
+  },
+  "rpgmetal_ringing": {
+    "file": "rpgmetal_ringing.wav",
+    "title": "RPG Sound Pack/inventory/metal-ringing.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "55b1ba32e57070ef150c3fe88e1e04f0a4dc382f47e0bfc77249d1ac62dba517"
+  },
+  "rpgmetal_small1": {
+    "file": "rpgmetal_small1.wav",
+    "title": "RPG Sound Pack/inventory/metal-small1.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "8ebfaf55f946fd2af5086c333551dfc7c774a908759022081010c32085d600b3"
+  },
+  "rpgmetal_small2": {
+    "file": "rpgmetal_small2.wav",
+    "title": "RPG Sound Pack/inventory/metal-small2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "19c13a87e0f241cf05417506760d32eb1e2a61dc77c7798ea86b22fa9260f596"
+  },
+  "rpgmetal_small3": {
+    "file": "rpgmetal_small3.wav",
+    "title": "RPG Sound Pack/inventory/metal-small3.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "d68a259dfe36bd8cb5974154cfabb7baeaf1c92bce4526352dbb103f1865e1e8"
+  },
+  "rpgwood_small": {
+    "file": "rpgwood_small.wav",
+    "title": "RPG Sound Pack/inventory/wood-small.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "679184e2a0c37e68450f8f2b511daca8ce187af306789215197dc73c0193386e"
+  },
+  "rpgburp": {
+    "file": "rpgburp.wav",
+    "title": "RPG Sound Pack/misc/burp.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "cebc5ef40701bd7916b7e9661f23fe431efa5df1d4a52aad769e27b4c7f29f15"
+  },
+  "rpgbite_small": {
+    "file": "rpgbite_small.wav",
+    "title": "RPG Sound Pack/NPC/beetle/bite-small.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "bc0e9d150aaf71aefa99111cfff90ca1deea5e72fb31c7371df75288d74ab2b5"
+  },
+  "rpgbite_small2": {
+    "file": "rpgbite_small2.wav",
+    "title": "RPG Sound Pack/NPC/beetle/bite-small2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "58318528da572fc30eb50487aa733a6dc7f9c06d2ca5141dae8ab57aac022c96"
+  },
+  "rpgbite_small3": {
+    "file": "rpgbite_small3.wav",
+    "title": "RPG Sound Pack/NPC/beetle/bite-small3.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "6451f3d697ba8e741e1d4bc032d771a5bd3ee33c3c01e81417c60947d3d1b25d"
+  },
+  "rpgslime1": {
+    "file": "rpgslime1.wav",
+    "title": "RPG Sound Pack/NPC/slime/slime1.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "522bbe111f080fa762d0109e99db5fef8e23d030003294562972d8dd49a744a8"
+  },
+  "rpgslime10": {
+    "file": "rpgslime10.wav",
+    "title": "RPG Sound Pack/NPC/slime/slime10.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "d1fb3c56e73d9739e71123f5ece3d9ba1b4a06af2c08e85d0d61b86f2658031d"
+  },
+  "rpgslime2": {
+    "file": "rpgslime2.wav",
+    "title": "RPG Sound Pack/NPC/slime/slime2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "decdb2ac4c3dcc8db1a1b24a12bf4af2f599f993ed6aff0b180efeb3f192a3c2"
+  },
+  "rpgslime3": {
+    "file": "rpgslime3.wav",
+    "title": "RPG Sound Pack/NPC/slime/slime3.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "ed8d37011ad1b575553b6b683ad0b8e6cfe93940b79aead709acd3ba30eabf5b"
+  },
+  "rpgswing": {
+    "file": "rpgswing.wav",
+    "title": "RPG Sound Pack/battle/swing.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "c7d50b9cb20ccda5aee6c023f4450915594061e36f3f9e78af241ca9fde0f817"
+  },
+  "rpgswing2": {
+    "file": "rpgswing2.wav",
+    "title": "RPG Sound Pack/battle/swing2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "2e4064e294d136e06c40cc562df969493907e6873f39895ca86b4a6b2e034c6e"
+  },
+  "rpgswing3": {
+    "file": "rpgswing3.wav",
+    "title": "RPG Sound Pack/battle/swing3.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "d725421956c9958de6d7a17c4fca299abe583a1800c59eaec358ec2e82d79bae"
+  },
+  "rpgsword_unsheathe": {
+    "file": "rpgsword_unsheathe.wav",
+    "title": "RPG Sound Pack/battle/sword-unsheathe.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "2cc0518b65d3a11b4f7cf22a5be6700d36fa1e681491dfb71b87ae5bce2296f6"
+  },
+  "rpgsword_unsheathe2": {
+    "file": "rpgsword_unsheathe2.wav",
+    "title": "RPG Sound Pack/battle/sword-unsheathe2.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "1df8bdb5e4f852821a9b5b7cf27b2c1c516c3a6382cb14b2865005d786503b0a"
+  },
+  "rpgsword_unsheathe3": {
+    "file": "rpgsword_unsheathe3.wav",
+    "title": "RPG Sound Pack/battle/sword-unsheathe3.wav",
+    "url": "https://opengameart.org/content/rpg-sound-pack",
+    "license": "CC0-1.0",
+    "sha256": "4a1a54402789bd08278c332086ed427805dc5d42c3e7c3fce0f30d1e19e20c91"
+  }
+}

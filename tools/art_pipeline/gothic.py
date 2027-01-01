@@ -2,13 +2,13 @@
 from math import cos, sin, tau
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 from .altar import BRONZE, GOLD, SUN
 from .common import ASSETS, PREVIEWS, save_png
 from .pixel_art import DEEP, JADE, MINT, SLATE, STEEL, SILVER, VOID, VIOLET, gem
 from .preview_renderer import sheet
-from .seals import SINS, badge
+from .seals import SINS, TONES, badge
 
 BRASS = (BRONZE, GOLD, SUN)
 GREEN = (DEEP, JADE, MINT)
@@ -123,11 +123,10 @@ def disc(tracery=False):
     if not tracery:
         for i in range(7):
             cx, cy = pt(i*tau/7, 80)
+            tones = TONES[SINS[(i + SINS.index("envy")) % len(SINS)]]
             d.ellipse(circle(cx, cy, 21), INK)
             for r in (21, 19, 17):
-                rim(d, circle(cx, cy, r), GREEN if i == 0 else (BRASS if r != 17 else STEELWORK))
-            if i:
-                d.rounded_rectangle((cx-24, cy+15, cx+24, cy+26), 5, INK, PATINA)
+                rim(d, circle(cx, cy, r), tones if r != 19 else BRASS)
         d.rounded_rectangle((74, 122, 150, 137), 7, INK, GILT)
     mask = Image.new("L", im.size)
     ImageDraw.Draw(mask).ellipse(circle(112, 112, 111), fill=50 if tracery else 255)
@@ -149,12 +148,12 @@ def panel():
     return im
 
 
-def bezel(state):
+def bezel(state, tones=GREEN):
     size = {"ultimate": 44, "focus": 48}.get(state, 34)
     im = Image.new("RGBA", (size, size))
     d = ImageDraw.Draw(im)
     c = size//2
-    colors = {"locked": STEELWORK, "available": BRASS, "learned": GREEN,
+    colors = {"locked": STEELWORK, "available": BRASS, "learned": tones,
               "ultimate": (VIOLET, "#AE78D8", SUN), "focus": BRASS}[state]
     lo, mid, hi = colors
     if state == "focus":
@@ -182,9 +181,9 @@ def bezel(state):
         d.rectangle((13, 28, 19, 32), SILVER, STEEL)
         d.line((16, 29, 16, 31), VOID)
     elif state == "learned":
-        d.ellipse((11, 23, 22, 33), INK, DEEP)
-        d.line([(13, 28), (16, 31), (20, 26)], JADE, 2)
-        d.line([(13, 27), (16, 30), (20, 25)], MINT)
+        d.ellipse((11, 23, 22, 33), INK, lo)
+        d.line([(13, 28), (16, 31), (20, 26)], mid, 2)
+        d.line([(13, 27), (16, 30), (20, 25)], hi)
     elif state == "available":
         d.ellipse((11, 23, 21, 33), INK, BRONZE)
         d.line((13, 28, 19, 28), SUN)
@@ -192,10 +191,10 @@ def bezel(state):
     return im
 
 
-def link(active):
+def link(active, tones=GREEN):
     im = Image.new("RGBA", (64, 7))
     d = ImageDraw.Draw(im)
-    a, b, c = GREEN if active else STEELWORK
+    a, b, c = tones if active else STEELWORK
     for y, color in enumerate((INK, a, b, a, INK), 1):
         d.line((0, y, 63, y), color)
     d.polygon([(25, 3), (32, 0), (39, 3), (32, 6)], VOID, b)
@@ -203,7 +202,7 @@ def link(active):
     return im
 
 
-def gauge(alert=False):
+def gauge(alert=False, tones=GREEN):
     im = Image.new("RGBA", (120, 14))
     d = ImageDraw.Draw(im)
     colors = ("#8A2246", "#FF653F", "#FFDDAD") if alert else BRASS
@@ -218,17 +217,21 @@ def gauge(alert=False):
         d.polygon([(x-2, 12), (x+2, 12), (x, 9)], mid)
     for x in (6, 113):
         gem(d, x, 6, 6, colors)
-        gem(d, x, 6, 4, (INK, lo, hi) if alert else GREEN)
+        gem(d, x, 6, 4, (INK, lo, hi) if alert else tones)
     return im
 
 
-def liquid():
+def liquid(tones=GREEN):
+    low, mid, high = map(ImageColor.getrgb, tones)
+    def mix(a, b):
+        return tuple((x+y)//2 for x,y in zip(a,b))
+    crest, trough = mix(mid, high), mix(low, mid)
     im = Image.new("RGBA", (98, 4))
     for x in range(98):
         wave = sin(tau*x/14)+cos(tau*x/19)
-        for y, color in enumerate((MINT if wave > 1 else "#72F9CD", JADE,
-                                   JADE if wave > 0 else "#18AA7F", DEEP)):
-            im.putpixel((x, y), tuple(bytes.fromhex(color[1:])))
+        for y, color in enumerate((high if wave > 1 else crest, mid,
+                                   mid if wave > 0 else trough, low)):
+            im.putpixel((x, y), color)
     return im
 
 
@@ -310,6 +313,14 @@ def build():
                 "link": link(False), "link_lit": link(True)}
     for name in ("available", "learned", "ultimate", "locked", "focus"):
         textures[name] = bezel(name)
+    for name, tones in TONES.items():
+        if name != 'envy':
+            textures[name + '_link_lit'] = link(True, tones)
+        if name in ('sloth', 'gluttony', 'lust', 'pride'):
+            textures[name + '_karma'] = gauge(tones=tones)
+            textures[name + '_karma_liquid'] = liquid(tones)
+        if name in ('gluttony', 'pride'):
+            textures[name + '_learned'] = bezel('learned', tones)
     textures.update(live_hud())
     files = {}
     for name, im in textures.items():
@@ -332,3 +343,23 @@ def build():
             composite.alpha_composite(textures["focus"], (x-24, y-24))
         composite.alpha_composite(badge(sin_name), (x-16, y-16))
     save_png(composite.resize((896, 896), Image.Resampling.NEAREST), PREVIEWS/"ring_composite.png")
+
+
+def path_preview():
+    gui = ASSETS / 'textures/gui'
+    board = Image.new('RGBA',(232,42*7),INK)
+    for i,name in enumerate(SINS):
+        y = i*42
+        prefix = '' if name == 'envy' else name + '_'
+        def put(key,x,dy,clip=None):
+            im = Image.open(gui/(key+'.png')).convert('RGBA')
+            if clip: im = im.crop((0,0,clip,4))
+            board.alpha_composite(im,(x,y+dy))
+        put('seal/'+name,4,5)
+        put(prefix+'link_lit',39,18)
+        put(prefix+'learned',46,4)
+        put('../skill/'+name+'_awakening',55,13)
+        put(prefix+'karma' if prefix else 'karma_frame',106,14)
+        flow = {'greed':'greed_fever','wrath':'wrath_flow'}.get(name,prefix+'karma_liquid')
+        put(flow,117,19,76)
+    save_png(board.resize((696,882),Image.Resampling.NEAREST),PREVIEWS/'path_lighting.png')

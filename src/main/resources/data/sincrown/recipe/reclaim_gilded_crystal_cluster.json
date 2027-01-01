@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sincrown:gilded_crystal_cluster"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gold_nugget",
+    "count": 4
+  }
+}
