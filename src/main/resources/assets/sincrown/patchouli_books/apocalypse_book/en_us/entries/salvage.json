@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Most salvage recipes are shapeless. Put each piece in its own slot.$(br2)Salvage gold from $(l:sincrown:treasury_natives)Treasury$() masonry, or combine a ledger and a warden ingot to mint a coin for recharging your reaper.$(br2)Other realms follow the Treasury recipes."
+      "text": "All recipes are shapeless. Put each piece in its own slot.$(br2)Salvage gold from $(l:sincrown:treasury_natives)Treasury$() masonry, or combine a ledger and a warden ingot to mint a coin for recharging your reaper.$(br2)Other realms follow the Treasury recipes."
     },
     {
       "type": "patchouli:crafting",
@@ -52,21 +52,6 @@
       "type": "patchouli:crafting",
       "recipe": "sincrown:reclaim_amber_honey_cluster",
       "recipe2": "sincrown:reclaim_amber_marrow"
-    },
-    {
-      "type": "patchouli:smelting",
-      "recipe": "sincrown:reclaim_honeycomb_from_smelting",
-      "text": "Smelt one Honey Chitin from a Honeycomb Grub or one Gilded Marrow Ingot from a Maw Attendant for one Honeycomb."
-    },
-    {
-      "type": "patchouli:smoking",
-      "recipe": "sincrown:reclaim_honeycomb_from_smoking",
-      "text": "A smoker turns either drop into one Honeycomb in half the time."
-    },
-    {
-      "type": "patchouli:crafting",
-      "recipe": "sincrown:reclaim_honey_block_from_honeycomb",
-      "text": "Place four Honeycombs around an empty center in a diamond for a Honey Block. A 2×2 square still makes a Honeycomb Block."
     },
     {
       "type": "patchouli:crafting",

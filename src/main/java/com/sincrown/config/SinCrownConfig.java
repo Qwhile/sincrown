@@ -33,7 +33,7 @@ public final class SinCrownConfig {
     public static final ModConfigSpec.DoubleValue GLUTTONY_MAX_SCALE = SERVER_BUILDER
             .defineInRange("gluttonyMaxScale", 3.2, 1.5, 4.0);
     public static final ModConfigSpec.DoubleValue GLUTTONY_MOBILITY = SERVER_BUILDER
-            .comment("Scales mass-driven movement, mining, jump, safe fall, step and reach growth, plus the attack-speed penalty. 0 disables them.")
+            .comment("Scales mass-driven movement, jump, safe fall, step and reach growth, plus the attack-speed penalty. 0 disables them.")
             .defineInRange("gluttonyMobilityScale", 1.0, 0.0, 3.0);
     public static final ModConfigSpec.DoubleValue GLUTTONY_IMPACT = SERVER_BUILDER
             .comment("Scales entity damage from Gluttony charge, trample and landing impacts.")

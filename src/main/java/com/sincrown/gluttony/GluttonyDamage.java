@@ -106,7 +106,7 @@ public final class GluttonyDamage {
         if (f <= 0) return;
         p.heal((p.getMaxHealth()-p.getHealth())*.15f*f);
         SinEngine.update(p, d -> d.update(GLUTTONY, d.paths().get(GLUTTONY).shorten(now(p), .25*f)));
-        if (awake(p)) GluttonyState.renew(p);
+        if (awake(p)) of(p).fresh = now(p)+900;
     }
     private static void hit(LivingDamageEvent.Post event) {
         if (event.getSource() instanceof com.sincrown.lust.LustTransferDamage) return;

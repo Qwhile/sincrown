@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "多数回收配方不挑摆放位置，重复的材料要分格放。$(br2)$(l:sincrown:treasury_natives)黄金圣库$()的砖柱可以拆金。残页与黑金锭各留一份，合在一起能铸成贪币，供武器充能时使用。$(br2)后半册收录其他维度的材料回收法。"
+      "text": "所有配方都不挑摆放位置，重复的材料要分格放。$(br2)$(l:sincrown:treasury_natives)黄金圣库$()的砖柱可以拆金。残页与黑金锭各留一份，合在一起能铸成贪币，供武器充能时使用。$(br2)后半册收录其他维度的材料回收法。"
     },
     {
       "type": "patchouli:crafting",
@@ -52,21 +52,6 @@
       "type": "patchouli:crafting",
       "recipe": "sincrown:reclaim_amber_honey_cluster",
       "recipe2": "sincrown:reclaim_amber_marrow"
-    },
-    {
-      "type": "patchouli:smelting",
-      "recipe": "sincrown:reclaim_honeycomb_from_smelting",
-      "text": "蜜囊蠕魔掉落蜜囊甲壳，饥颚侍者掉落焦蜜骨锭。任选一件，放进熔炉烧出一份蜜脾。"
-    },
-    {
-      "type": "patchouli:smoking",
-      "recipe": "sincrown:reclaim_honeycomb_from_smoking",
-      "text": "烟熏炉也能从蜜囊甲壳或焦蜜骨锭中提取蜜脾，耗时减半，产量相同。"
-    },
-    {
-      "type": "patchouli:crafting",
-      "recipe": "sincrown:reclaim_honey_block_from_honeycomb",
-      "text": "工作台中央留空，上下左右各放一份蜜脾，摆成菱形可得蜂蜜块。摆成 2×2 方形仍是蜜脾块。"
     },
     {
       "type": "patchouli:crafting",
