@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "misc",
+  "ingredient": {
+    "tag": "sincrown:honeycomb_sources"
+  },
+  "result": {
+    "id": "minecraft:honeycomb"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

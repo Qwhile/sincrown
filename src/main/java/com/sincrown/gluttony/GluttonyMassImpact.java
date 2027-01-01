@@ -2,7 +2,6 @@ package com.sincrown.gluttony;
 
 import com.sincrown.config.SinCrownConfig;
 import com.sincrown.data.SinData;
-import com.sincrown.registry.GluttonyItems;
 import com.sincrown.registry.ModBlocks;
 import com.sincrown.registry.ModSounds;
 import com.sincrown.sin.SinTargets;
@@ -19,6 +18,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -30,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 /**
@@ -38,17 +39,21 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
  */
 public final class GluttonyMassImpact {
     public enum Tier { T0, T1, T2, T3, T4 }
+    private static final float CRATER_MASS = 120f;
+    private static final float CONTACT_DAMAGE_SCALE = 0.8f;
 
     private static final class Motion {
         boolean initialized, wasAirborne, lastTickElytra, sawElytra, fallWhistled;
         int airTicks;
         double peakY, prevX, prevZ, sprintDistance;
-        boolean wallHit;
+        boolean wallHit, jumped;
+        double takeoffY;
         float recentFallSpeed, lastFallEventDist;
-        long nextTrample, lastImpact, lastTrampleSound;
+        long nextTrample, lastImpact = -30, lastTrampleSound;
         final Map<UUID, Long> chargeHits = new HashMap<>(), trampleHits = new HashMap<>();
         void clearAir() {
             wasAirborne = false;
+            jumped = false;
             lastTickElytra = false;
             sawElytra = false;
             fallWhistled = false;
@@ -66,11 +71,19 @@ public final class GluttonyMassImpact {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(GluttonyMassImpact::onFall);
+        NeoForge.EVENT_BUS.addListener((LivingEvent.LivingJumpEvent event) -> {
+            // ServerGamePacketListenerImpl calls jumpFromGround before moving the player.
+            if (event.getEntity() instanceof ServerPlayer p && p.onGround() && (GluttonyState.awake(p) || GluttonyState.giant(p))) {
+                Motion m = ofMotion(p);
+                m.jumped = true;
+                m.takeoffY = p.getY();
+            }
+        });
     }
 
     static Motion ofMotion(ServerPlayer p) { return p.getData(MOTION); }
 
-    static void resetImpactCooldown(ServerPlayer p) { ofMotion(p).lastImpact = 0; }
+    static void resetImpactCooldown(ServerPlayer p) { ofMotion(p).lastImpact = -30; }
 
     public static void reset(ServerPlayer p) {
         if (p.hasData(MOTION)) p.removeData(MOTION);
@@ -214,6 +227,12 @@ public final class GluttonyMassImpact {
         return broken;
     }
 
+    private static void knockAway(ServerPlayer p, LivingEntity e, float knockback) {
+        // Stronger displacement for mobs only; do not buff PvP or bypass boss resistance.
+        double scale = SinTargets.isBoss(e) ? 0.35 : e instanceof Mob ? 1.35 : 1.0;
+        e.knockback(knockback * scale, p.getX() - e.getX(), p.getZ() - e.getZ());
+    }
+
     private static int damageArea(ServerPlayer p, Vec3 center, double radius, float damage, float knockback,
                                   Map<UUID, Long> cooldowns, long cooldownTicks, boolean applySlow) {
         ServerLevel level = p.serverLevel();
@@ -228,10 +247,7 @@ public final class GluttonyMassImpact {
             if (!GluttonyDamage.strike(p, e, damage, false, false)) continue;
             cooldowns.put(e.getUUID(), now + cooldownTicks);
             hitCount++;
-            if (knockback > 0) {
-                double kb = SinTargets.isBoss(e) ? knockback * 0.35 : knockback;
-                e.knockback(kb, p.getX() - e.getX(), p.getZ() - e.getZ());
-            }
+            if (knockback > 0) knockAway(p, e, knockback);
             if (applySlow && e.position().distanceToSqr(center) <= (radius * 0.6) * (radius * 0.6)) {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0), p);
             }
@@ -252,7 +268,7 @@ public final class GluttonyMassImpact {
         }
         Tier tier = tierOf(p);
         boolean inactive = p.getAbilities().flying || p.isPassenger() || p.isInWaterOrBubble() || p.isInLava() || !p.isAlive();
-        if (inactive || tier == Tier.T0 || !p.isSprinting() || p.isShiftKeyDown()) {
+        if (inactive || tier == Tier.T0 || p.isShiftKeyDown()) {
             m.sprintDistance = 0;
             m.wallHit = false;
         }
@@ -262,16 +278,11 @@ public final class GluttonyMassImpact {
             m.prevZ = p.getZ();
             return;
         }
-        if (m.wasAirborne && p.onGround()) {
-            double drop = m.peakY - p.getY();
-            resolveLanding(p, tier, drop, m.lastFallEventDist, m.recentFallSpeed, m.lastTickElytra, m, now);
+        if (p.onGround()) {
+            if (m.wasAirborne) resolveLanding(p, tier, m, now);
             m.clearAir();
-        }
-        if (!p.onGround()) {
-            if (!m.wasAirborne) {
-                m.clearAir();
-                m.peakY = p.getY();
-            }
+        } else {
+            if (!m.wasAirborne) m.peakY = p.getY();
             m.wasAirborne = true;
             m.airTicks++;
             m.peakY = Math.max(m.peakY, p.getY());
@@ -294,29 +305,34 @@ public final class GluttonyMassImpact {
         m.prevX = p.getX();
         m.prevZ = p.getZ();
 
-        if (tier != Tier.T0 && p.isSprinting() && !p.isShiftKeyDown() && p.onGround()) {
+        if (tier != Tier.T0 && !p.isShiftKeyDown() && p.onGround() && (p.isSprinting() || m.sprintDistance > 0)) {
             tryCharge(p, tier, dx, dz, m, now);
         } else {
             m.sprintDistance = 0;
         }
+        if (!p.isSprinting()) m.wallHit = false;
         tryTrample(p, tier, dx * dx + dz * dz, m, now);
     }
 
     private static void tryCharge(ServerPlayer p, Tier tier, double dx, double dz, Motion m, long now) {
         Vec3 fwd = Vec3.directionFromRotation(0, p.getYRot());
         double forward = dx * fwd.x + dz * fwd.z;
-        if (forward < 0.04 || dx * dx + dz * dz > 4) {
+        if (forward < 0 || dx * dx + dz * dz > 4) {
             m.sprintDistance = 0;
             return;
         }
-        m.sprintDistance += forward;
+        // STOP_SPRINTING may precede the clipped move. Consume banked distance once
+        // on that final sample, but only allow a hit if the leading edge actually touches.
+        boolean advancing = p.isSprinting() && forward >= 0.04;
+        double distance = m.sprintDistance + forward;
+        m.sprintDistance = advancing ? distance : 0;
         ServerLevel level = p.serverLevel();
         int broken = 0;
-        if (!m.wallHit && m.sprintDistance >= 2 && SinCrownConfig.GLUTTONY_MASS_DESTRUCTION.get()) {
+        if (!m.wallHit && distance >= 2 && SinCrownConfig.GLUTTONY_MASS_DESTRUCTION.get()) {
             broken = breakContactWall(p, level, tier, fwd);
             if (broken > 0) m.wallHit = true;
         }
-        if (broken == 0 && now % 2 != 0) return;
+        if (broken == 0 && (!advancing || now % 2 != 0)) return;
 
         float scale = p.getScale();
         double length = 0.9 + 0.7 * scale;
@@ -332,7 +348,7 @@ public final class GluttonyMassImpact {
             case T3 -> 12f + 0.15f * GluttonyState.mass(p);
             case T4 -> 22f + 0.18f * GluttonyState.mass(p);
             default -> 0f;
-        } * SinCrownConfig.GLUTTONY_IMPACT.get().floatValue();
+        } * CONTACT_DAMAGE_SCALE * SinCrownConfig.GLUTTONY_IMPACT.get().floatValue();
         float knockback = switch (tier) {
             case T1 -> 1.2f;
             case T2 -> 1.5f;
@@ -352,8 +368,7 @@ public final class GluttonyMassImpact {
             if (until != null && until > now) continue;
             if (!GluttonyDamage.strike(p, e, damage, false, false)) continue;
             m.chargeHits.put(e.getUUID(), now + 15);
-            double kb = SinTargets.isBoss(e) ? knockback * 0.35 : knockback;
-            e.knockback(kb, p.getX() - e.getX(), p.getZ() - e.getZ());
+            knockAway(p, e, knockback);
             hits++;
         }
         if (broken > 0 || hits > 0) {
@@ -378,7 +393,8 @@ public final class GluttonyMassImpact {
         int broken = 0;
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(contact.minX, contact.minY, contact.minZ),
                 BlockPos.containing(contact.maxX, contact.maxY, contact.maxZ))) {
-            if (!level.isLoaded(pos)) continue;
+            // Do not carve the supporting layer, even for stairs, slabs or protruding shapes.
+            if (pos.getY() < p.getY() - 0.001 || !level.isLoaded(pos)) continue;
             BlockState state = level.getBlockState(pos);
             for (AABB part : state.getCollisionShape(level, pos).toAabbs()) {
                 AABB shape = part.move(pos);
@@ -408,7 +424,7 @@ public final class GluttonyMassImpact {
             case T3 -> 3f + 0.04f * GluttonyState.mass(p);
             case T4 -> 6f + 0.05f * GluttonyState.mass(p);
             default -> 0f;
-        } * SinCrownConfig.GLUTTONY_IMPACT.get().floatValue();
+        } * CONTACT_DAMAGE_SCALE * SinCrownConfig.GLUTTONY_IMPACT.get().floatValue();
         if (damageArea(p, p.position(), dmgRadius, damage, 0.35f, m.trampleHits, 25, false) == 0) return;
 
         level.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 0.1, p.getZ(), 1 + (tier == Tier.T4 ? 1 : 0), 0.2, 0.05, 0.2, 0);
@@ -420,21 +436,27 @@ public final class GluttonyMassImpact {
         }
     }
 
-    private static void resolveLanding(ServerPlayer p, Tier tier, double drop, float fallEventDist, float recentSpeed,
-                                       boolean lastTickElytra, Motion m, long now) {
+    private static void resolveLanding(ServerPlayer p, Tier tier, Motion m, long now) {
         if (tier == Tier.T0 || tier == Tier.T1) return;
-        if (p.getAbilities().flying || p.isPassenger() || p.isInWaterOrBubble() || p.isInLava()) return;
-        float effH = effectiveImpactHeight(drop, fallEventDist, recentSpeed, lastTickElytra);
-        if (effH < impactMinHeight(tier)) return;
+        double drop = m.peakY - p.getY();
+        float effH = effectiveImpactHeight(drop, m.lastFallEventDist, m.recentFallSpeed, m.lastTickElytra);
+        boolean fullFall = effH >= impactMinHeight(tier);
+        boolean standingJump = (tier == Tier.T3 || tier == Tier.T4) && m.jumped && !m.sawElytra
+                && m.peakY - m.takeoffY >= 1 && drop >= 1;
+        if (!fullFall && !standingJump) return;
         // Sneak landing is braced: never breaks blocks or deals AoE damage.
         if (p.isShiftKeyDown()) return;
         long cooldown = tier == Tier.T4 ? 20 : 30;
         if (now - m.lastImpact < cooldown) return;
         m.lastImpact = now;
-        performImpact(p, tier, impactStrength(effH), now);
+        // A boosted standing jump can exceed the normal fall threshold. Count only
+        // the actual descent from the take-off surface when deciding to dig.
+        boolean crater = GluttonyState.mass(p) >= CRATER_MASS && fullFall
+                && (!m.jumped || m.sawElytra || m.takeoffY - p.getY() >= impactMinHeight(tier));
+        performImpact(p, tier, impactStrength(effH), crater, fullFall && tier == Tier.T4);
     }
 
-    private static void performImpact(ServerPlayer p, Tier tier, float strength, long now) {
+    private static void performImpact(ServerPlayer p, Tier tier, float strength, boolean crater, boolean meteor) {
         ServerLevel level = p.serverLevel();
         double radius = impactRadius(tier, strength);
         float mass = GluttonyState.mass(p);
@@ -447,11 +469,11 @@ public final class GluttonyMassImpact {
 
         Motion m = ofMotion(p);
         float knockback = tier == Tier.T4 ? 2.5f : tier == Tier.T3 ? 2.0f : 1.5f;
-        damageArea(p, p.position(), radius, damage, knockback, m.trampleHits, 20, tier == Tier.T4);
-        int broken = breakRegion(p, level, center, craterRadius, yMin, 1, hardness, maxBlocks,
+        damageArea(p, p.position(), radius, damage, knockback, m.trampleHits, 20, meteor);
+        if (crater) breakRegion(p, level, center, craterRadius, yMin, 1, hardness, maxBlocks,
                 SinCrownConfig.GLUTTONY_MASS_BLOCK_DROPS.get());
 
-        if (tier == Tier.T4) {
+        if (meteor) {
             GluttonyState.shield(p, 12);
             level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.METEOR_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.5f, 0.6f);
